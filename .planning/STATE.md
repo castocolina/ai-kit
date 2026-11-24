@@ -11,11 +11,11 @@ last_activity: 2026-11-28
 last_activity_desc: Phase 43 complete, transitioned to Phase 44
 state_head: 567ac996d7e9a3b9da2dd6e73fe88a90132cf964
 progress:
-  total_phases: 41
+  total_phases: 42
   completed_phases: 25
   total_plans: 340
   completed_plans: 340
-  percent: 61
+  percent: 60
 ---
 
 # Project State
@@ -34,7 +34,7 @@ Plan: Not started
 Status: Ready to plan
 Last activity: 2026-11-28 — Phase 43 complete, transitioned to Phase 44
 
-Progress: [██████░░░░] 61%
+Progress: [██████░░░░] 60%
 
 ## Performance Metrics
 
@@ -246,6 +246,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
   milestone inputs (gates and flow first, removals before the baseline, rules before dist, hooks after
   playbooks, wake after the shared quota decision).
 - Phase 47.2 inserted after Phase 47.1: Goal-prompt learns rails from sessions: proposes learned rails from the current and previous session, deduplicated against AGENTS.md and the generated block (owner request 2026-11-16)
+- Phase 44.1 inserted after Phase 44: jev falls back to the host advisor on low confidence
 
 ## Deferred Verification
 
