@@ -22,8 +22,10 @@ from ai_kit_gsd_curated_config import (
     cross_ai,
     gsd_catalog,
     plan_edit,
+    plan_header,
     plan_io,
     plan_schema,
+    recommend,
 )
 
 from tests.test_curated_config_golden import build_golden_inventory
@@ -318,6 +320,20 @@ class TestPlanSetRefusals(unittest.TestCase):
             "{oops",
             {"a": 1},
         )
+
+    def test_branch_and_path_keys_keep_the_typed_text(self):
+        """A branch or path name is never coerced to a number, a bool or a list."""
+        for key in ("git.base_branch", "git.phase_branch_template", "git.milestone_branch_template",
+                    "git.quick_branch_template", "graphify.graph_path", "claude_md_path"):
+            for raw in ("3.10", "1e3", "2024", "true", "[1]", "develop"):
+                with self.subTest(key=key, raw=raw):
+                    self.assertEqual(plan_edit.parse_value(key, raw, None), raw)
+
+    def test_a_branch_name_config_set_would_retype_is_refused_unchanged(self):
+        for raw in ("3.10", "1e3", "2024", "true"):
+            with self.subTest(raw=raw), tempfile.TemporaryDirectory() as tmp:
+                self._assert_refusal(tmp, ("git.base_branch", raw),
+                                     "would be re-typed by config-set")
 
     def test_timeout_floor(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1440,6 +1456,23 @@ class TestExecutionToggle(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("artifact", err)
             self.assertEqual(_read_bytes(plan_path), raw)
+            self.assertIn("turn execution on with plan-set plan:cross-ai.exec y", err)
+            self.assertNotIn("--cross-ai-exec", err)
+
+    def test_runner_choice_without_artifact_names_the_header_edit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _inv, _plan = _write_pair(tmp, host="opencode")
+            raw = _read_bytes(plan_path)
+            for code, _, err in (
+                _run_plan_set(plan_path, inv_path, "script:cross-ai.model.pi",
+                              "placeholder-model-1"),
+                _run_plan_unset(plan_path, inv_path, "script:cross-ai.model.pi"),
+            ):
+                self.assertEqual(code, 2)
+                self.assertIn("no cross-AI script artifact; turn execution on with "
+                              "plan-set plan:cross-ai.exec y", err)
+                self.assertNotIn("--cross-ai-exec", err)
+                self.assertEqual(_read_bytes(plan_path), raw)
 
     def test_invalid_plan_blocks_plan_set_at_load(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1701,6 +1734,338 @@ class TestScriptRouterBacked(unittest.TestCase):
         self.assertTrue(row["router_confirmed"])
         self.assertEqual(row["name_declared_purpose"], "review")
         self.assertIs(self._backed(row), False)
+
+
+class TestHeaderEdits(unittest.TestCase):
+    def test_invalid_header_values_are_refused(self):
+        cases = [
+            ("plan:rigor", "extreme", "plan:rigor: expected one of mvp, standard, rigorous"),
+            ("plan:profile", "fast",
+             "plan:profile: expected one of quality, balanced, budget, adaptive"),
+            ("plan:cross-ai.review", "maybe",
+             "plan:cross-ai.review: expected one of y, n, default"),
+            ("plan:cross-ai.exec", "maybe", "plan:cross-ai.exec: expected one of y, n, default"),
+            ("plan:other", "x", "header keys: plan:rigor, plan:profile, "
+             "plan:cross-ai.review, plan:cross-ai.exec"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _, _ = _write_pair(tmp)
+            before = _read_bytes(plan_path)
+            for key, value, text in cases:
+                with self.subTest(key=key):
+                    code, _, err = _run_plan_set(plan_path, inv_path, key, value)
+                    self.assertEqual(code, 2)
+                    self.assertIn(text, err)
+                    self.assertEqual(_read_bytes(plan_path), before)
+
+    def test_plan_unset_of_a_header_key_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _, _ = _write_pair(tmp)
+            before = _read_bytes(plan_path)
+            code, _, err = _run_plan_unset(plan_path, inv_path, "plan:rigor")
+            self.assertEqual(code, 2)
+            self.assertIn("header keys take plan-set <key> <value>", err)
+            self.assertEqual(_read_bytes(plan_path), before)
+
+    def test_force_on_a_header_key_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _, _ = _write_pair(tmp)
+            before = _read_bytes(plan_path)
+            code, out, err = _run_plan_set(plan_path, inv_path, "plan:rigor", "rigorous",
+                                           force=True)
+            self.assertEqual(code, 2)
+            self.assertEqual(out, "")
+            self.assertEqual(err.strip().splitlines(), [
+                "ai-kit-gsd-curated-config: header edits take no --force; re-run each dropped "
+                "forced edit with plan-set <key> <value> --force"])
+            self.assertEqual(_read_bytes(plan_path), before)
+
+    def test_a_malformed_cross_ai_header_is_a_clean_refusal(self):
+        good = {"answer": "y", "defaulted": True}
+        for bad in ("y", {"review": "y", "exec": good}, {"review": good},
+                    {"review": {"answer": "yes", "defaulted": False}, "exec": good},
+                    {"review": {"answer": "y", "defaulted": "no"}, "exec": good}):
+            with self.subTest(bad=bad), tempfile.TemporaryDirectory() as tmp:
+                inv_path, plan_path, inv, plan = _write_pair(tmp)
+                plan["cross_ai"] = bad
+                _save_plan(plan_path, inv, plan)
+                before = _read_bytes(plan_path)
+                code, out, err = _run_plan_set(plan_path, inv_path, "plan:rigor", "rigorous")
+                self.assertEqual(code, 2)
+                self.assertEqual(out, "")
+                self.assertEqual(err.strip().splitlines(), [
+                    "ai-kit-gsd-curated-config: the plan's cross_ai header is malformed; "
+                    "re-run recommend"])
+                self.assertEqual(_read_bytes(plan_path), before)
+
+    def test_stale_digest_is_refused_by_the_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _, plan = _write_pair(tmp)
+            plan["inventory_digest"] = "sha256:dead"
+            with open(plan_path, "w", encoding="utf-8") as handle:
+                handle.write(plan_io.canonical_json(plan))
+            before = _read_bytes(plan_path)
+            code, _, err = _run_plan_set(plan_path, inv_path, "plan:rigor", "rigorous")
+            self.assertEqual(code, 2)
+            self.assertIn("inventory digest does not match", err)
+            self.assertEqual(_read_bytes(plan_path), before)
+
+    def test_reopened_runner_choices_are_named(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, _, inv, plan = _write_pair(tmp)
+            config = plan["artifacts"][0]["config"]
+            runner = sorted(config["models"])[0]
+            other = next(r for r in sorted(config["models"]) if r != config["runtime"])
+            config["models"][runner] = "placeholder-model-1"
+            config["runtime"] = other
+            plan["artifacts"][0]["source"] = "user"
+            _, warnings = plan_header.rebuild(
+                plan_header.HeaderEdit(plan, inv, None, _strict_encode()),
+                "plan:rigor", "standard", cli.VALID_MODEL_PROFILES)
+            self.assertEqual([w for w in warnings if w.startswith("reopened ")], [
+                f"reopened script:cross-ai.model.{runner} (was placeholder-model-1); pick it again",
+                f"reopened script:cross-ai.runtime (was {other}); pick it again",
+            ])
+            _, _, inv, plan = _write_pair(tmp)
+            _, warnings = plan_header.rebuild(
+                plan_header.HeaderEdit(plan, inv, None, _strict_encode()),
+                "plan:rigor", "standard", cli.VALID_MODEL_PROFILES)
+            self.assertEqual([w for w in warnings if w.startswith("reopened ")], [])
+
+    def test_runner_choices_are_not_reopened_when_execution_turns_off(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, _, inv, plan = _write_pair(tmp)
+            config = plan["artifacts"][0]["config"]
+            runner = sorted(config["models"])[0]
+            other = next(r for r in sorted(config["models"]) if r != config["runtime"])
+            config["models"][runner] = "placeholder-model-1"
+            config["runtime"] = other
+            plan["artifacts"][0]["source"] = "user"
+            edited, warnings = plan_header.rebuild(
+                plan_header.HeaderEdit(plan, inv, None, _strict_encode()),
+                "plan:cross-ai.exec", "n", cli.VALID_MODEL_PROFILES)
+            self.assertEqual(edited["artifacts"], [])
+            self.assertEqual([w for w in warnings if w.startswith("reopened ")], [])
+
+    def test_unset_runner_model_is_named_after_a_rebuild(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _, plan = _write_pair(tmp)
+            config = plan["artifacts"][0]["config"]
+            runner = next(r for r in sorted(config["models"]) if r != config["runtime"])
+            code, _, err = _run_plan_unset(plan_path, inv_path, f"script:cross-ai.model.{runner}")
+            self.assertEqual(code, 0, err)
+            code, out, err = _run_plan_set(plan_path, inv_path, "plan:rigor", "standard")
+            self.assertEqual(code, 0, err)
+            reopened = [w for w in json.loads(out)["warnings"] if w.startswith("reopened ")]
+            self.assertEqual(reopened, [
+                f"reopened script:cross-ai.model.{runner} (not in your edited runner menu); "
+                "plan-unset it again to remove it",
+            ])
+            reloaded, err = plan_io.load_plan(plan_path)
+            self.assertIsNone(err)
+            assert reloaded is not None
+            self.assertIn(runner, reloaded["artifacts"][0]["config"]["models"])
+
+    def test_same_header_rebuild_is_byte_identical(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _, _ = _write_pair(tmp)
+            before = _read_bytes(plan_path)
+            code, out, err = _run_plan_set(plan_path, inv_path, "plan:rigor", "standard")
+            self.assertEqual(code, 0, err)
+            self.assertEqual(json.loads(out)["warnings"], [])
+            self.assertEqual(_read_bytes(plan_path), before)
+
+    def test_profile_and_review_header_keys(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _, _ = _write_pair(tmp)
+            code, _, err = _run_plan_set(plan_path, inv_path, "plan:profile", "quality")
+            self.assertEqual(code, 0, err)
+            reloaded, _ = plan_io.load_plan(plan_path)
+            assert reloaded is not None
+            self.assertEqual(reloaded["profile"], "quality")
+            self.assertEqual(next(e["value"] for e in reloaded["entries"]
+                                  if e["key"] == "model_profile"), "quality")
+            code, _, err = _run_plan_set(plan_path, inv_path, "plan:cross-ai.review", "n")
+            self.assertEqual(code, 0, err)
+            reloaded, _ = plan_io.load_plan(plan_path)
+            assert reloaded is not None
+            self.assertEqual(reloaded["cross_ai"]["review"], {"answer": "n", "defaulted": False})
+            code, _, err = _run_plan_set(plan_path, inv_path, "plan:cross-ai.review", "default")
+            self.assertEqual(code, 0, err)
+            reloaded, _ = plan_io.load_plan(plan_path)
+            assert reloaded is not None
+            self.assertIs(reloaded["cross_ai"]["review"]["defaulted"], True)
+
+    def test_exec_header_key_turns_execution_on_and_off(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _inv, plan = _write_pair(tmp, host="opencode")
+            self.assertEqual(plan["cross_ai"]["exec"], {"answer": "n", "defaulted": True})
+            self.assertEqual(plan["artifacts"], [])
+            code, _, err = _run_plan_set(plan_path, inv_path, "plan:cross-ai.exec", "y")
+            self.assertEqual(code, 0, err)
+            reloaded, _ = plan_io.load_plan(plan_path)
+            assert reloaded is not None
+            self.assertEqual(reloaded["cross_ai"]["exec"], {"answer": "y", "defaulted": False})
+            self.assertEqual(len(reloaded["artifacts"]), 1)
+            self.assertIs(next(e["value"] for e in reloaded["entries"]
+                               if e["key"] == "workflow.cross_ai_execution"), True)
+            self.assertTrue(any(e["key"] == "workflow.cross_ai_command"
+                                for e in reloaded["entries"]))
+            code, _, err = _run_plan_set(plan_path, inv_path, "plan:cross-ai.exec", "n")
+            self.assertEqual(code, 0, err)
+            reloaded, _ = plan_io.load_plan(plan_path)
+            assert reloaded is not None
+            self.assertEqual(reloaded["cross_ai"]["exec"], {"answer": "n", "defaulted": False})
+            self.assertEqual(reloaded["artifacts"], [])
+            self.assertIs(next(e["value"] for e in reloaded["entries"]
+                               if e["key"] == "workflow.cross_ai_execution"), False)
+            self.assertFalse(any(e["key"] == "workflow.cross_ai_command"
+                                 for e in reloaded["entries"]))
+            code, _, err = _run_plan_set(plan_path, inv_path, "plan:cross-ai.exec", "default")
+            self.assertEqual(code, 0, err)
+            reloaded, _ = plan_io.load_plan(plan_path)
+            assert reloaded is not None
+            self.assertEqual(reloaded["cross_ai"]["exec"], {"answer": "n", "defaulted": True})
+            self.assertEqual(reloaded["artifacts"], [])
+
+    def test_explicit_answers_survive_a_rigor_change(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, _, inv, _plan = _write_pair(tmp)
+            plan = recommend.build_plan(
+                inv, recommend.RecommendOpts("adaptive", "standard", cross_ai_review="n"))
+            edited, _ = plan_header.rebuild(
+                plan_header.HeaderEdit(plan, inv, None, _strict_encode()),
+                "plan:rigor", "rigorous", cli.VALID_MODEL_PROFILES)
+            self.assertEqual(edited["cross_ai"]["review"], {"answer": "n", "defaulted": False})
+            self.assertEqual(edited["rigor"], "rigorous")
+
+    def test_header_edit_replaces_a_prior_decision_on_its_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _, _ = _write_pair(tmp)
+            code, _, err = _run_plan_set(
+                plan_path, inv_path, "workflow.cross_ai_execution", "false")
+            self.assertEqual(code, 0, err)
+            code, out, err = _run_plan_set(plan_path, inv_path, "plan:cross-ai.exec", "y")
+            self.assertEqual(code, 0, err)
+            self.assertIn("replaced your decision for workflow.cross_ai_execution: "
+                          "plan:cross-ai.exec y decides it now", json.loads(out)["warnings"])
+            reloaded, _ = plan_io.load_plan(plan_path)
+            assert reloaded is not None
+            self.assertEqual(reloaded["cross_ai"]["exec"], {"answer": "y", "defaulted": False})
+            self.assertEqual(len(reloaded["artifacts"]), 1)
+            self.assertIs(next(e["value"] for e in reloaded["entries"]
+                               if e["key"] == "workflow.cross_ai_execution"), True)
+        with tempfile.TemporaryDirectory() as tmp:
+            _, _, inv, plan = _write_pair(tmp)
+            row = next(e for e in plan["entries"] if e["key"] == "model_profile")
+            row["value"], row["why"] = "balanced", plan_edit.USER_WHY
+            edited, warnings = plan_header.rebuild(
+                plan_header.HeaderEdit(plan, inv, None, _strict_encode()),
+                "plan:profile", "quality", cli.VALID_MODEL_PROFILES)
+            self.assertIn("replaced your decision for model_profile: "
+                          "plan:profile quality decides it now", warnings)
+            self.assertFalse(any(w.startswith("kept your decision for model_profile")
+                                 for w in warnings))
+            self.assertEqual(next(e["value"] for e in edited["entries"]
+                                  if e["key"] == "model_profile"), "quality")
+
+    def test_plan_rigor_rebuilds_the_plan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _inv, _plan = _write_pair(tmp)
+            code, out, err = _run_plan_set(plan_path, inv_path, "plan:rigor", "rigorous")
+            self.assertEqual(code, 0, err)
+            self.assertEqual(json.loads(out), {"key": "plan:rigor", "op": "header",
+                                               "plan": plan_path, "warnings": []})
+            reloaded, _ = plan_io.load_plan(plan_path)
+            assert reloaded is not None
+            self.assertEqual(reloaded["rigor"], "rigorous")
+            self.assertEqual(reloaded["profile"], "adaptive")
+            self.assertEqual(reloaded["cross_ai"]["review"], {"answer": "y", "defaulted": True})
+            self.assertEqual(next(e["value"] for e in reloaded["entries"]
+                                  if e["key"] == "granularity"), "fine")
+            self.assertEqual(
+                _read_bytes(plan_path), plan_io.canonical_json(reloaded).encode("utf-8"))
+
+    def test_user_decisions_are_carried_over(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _inv, _plan = _write_pair(tmp)
+            code, _, err = _run_plan_set(plan_path, inv_path, "granularity", "coarse")
+            self.assertEqual(code, 0, err)
+            code, _, err = _run_plan_unset(plan_path, inv_path, "workflow.tdd_mode")
+            self.assertEqual(code, 0, err)
+            code, out, err = _run_plan_set(plan_path, inv_path, "plan:rigor", "rigorous")
+            self.assertEqual(code, 0, err)
+            warnings = json.loads(out)["warnings"]
+            self.assertIn("kept your decision for granularity", warnings)
+            self.assertIn("kept your decision for workflow.tdd_mode", warnings)
+            reloaded, _ = plan_io.load_plan(plan_path)
+            assert reloaded is not None
+            granularity = next(e for e in reloaded["entries"] if e["key"] == "granularity")
+            tdd = next(e for e in reloaded["entries"] if e["key"] == "workflow.tdd_mode")
+            self.assertEqual((granularity["value"], granularity["why"]),
+                             ("coarse", plan_edit.USER_WHY))
+            self.assertEqual((tdd["op"], tdd["why"]), ("keep", plan_edit.UNSET_WHY))
+
+    def test_plan_set_of_a_key_recommend_never_writes_is_kept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _inv, _plan = _write_pair(tmp)
+            code, _, err = _run_plan_set(plan_path, inv_path, "git.base_branch", "develop")
+            self.assertEqual(code, 0, err)
+            code, out, err = _run_plan_set(plan_path, inv_path, "plan:rigor", "rigorous")
+            self.assertEqual(code, 0, err)
+            self.assertIn("kept your decision for git.base_branch", json.loads(out)["warnings"])
+            reloaded, _ = plan_io.load_plan(plan_path)
+            assert reloaded is not None
+            row = next(e for e in reloaded["entries"] if e["key"] == "git.base_branch")
+            self.assertEqual((row["value"], row["why"]), ("develop", plan_edit.USER_WHY))
+
+    def test_unset_decision_for_a_missing_key_is_dropped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, _, inv, plan = _write_pair(tmp)
+            plan["entries"].append({"key": "git.base_branch", "op": "keep", "value": None,
+                                    "source": "user", "why": plan_edit.UNSET_WHY, "existing": None})
+            edited, warnings = plan_header.rebuild(
+                plan_header.HeaderEdit(plan, inv, None, _strict_encode()),
+                "plan:rigor", "rigorous", cli.VALID_MODEL_PROFILES)
+            self.assertIn("dropped your decision for git.base_branch: "
+                          "the rebuilt plan has no such key", warnings)
+            self.assertFalse(any(e["key"] == "git.base_branch" for e in edited["entries"]))
+
+    def test_refused_decision_is_dropped_with_the_reason(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, _, inv, plan = _write_pair(tmp)
+            row = next(e for e in plan["entries"] if e["key"] == "workflow.tdd_mode")
+            row["value"], row["why"] = "maybe", plan_edit.USER_WHY
+            edited, warnings = plan_header.rebuild(
+                plan_header.HeaderEdit(plan, inv, None, _strict_encode()),
+                "plan:rigor", "rigorous", cli.VALID_MODEL_PROFILES)
+            self.assertIn("dropped your decision for workflow.tdd_mode: workflow.tdd_mode: "
+                          "expected true or false (got 'maybe')", warnings)
+            self.assertIs(next(e["value"] for e in edited["entries"]
+                               if e["key"] == "workflow.tdd_mode"), True)
+
+    def test_execution_off_strips_a_replayed_manager_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _inv, plan = _write_pair(tmp)
+            flags = next(e["value"] for e in plan["entries"] if e["key"] == "manager.flags.execute")
+            self.assertIn("--cross-ai", flags.split())
+            code, _, err = _run_plan_set(plan_path, inv_path, "manager.flags.execute", flags)
+            self.assertEqual(code, 0, err)
+            code, out, err = _run_plan_set(plan_path, inv_path, "plan:cross-ai.exec", "n")
+            self.assertEqual(code, 0, err)
+            warnings = json.loads(out)["warnings"]
+            self.assertIn("replaced your decision for manager.flags.execute: "
+                          "plan:cross-ai.exec n decides it now", warnings)
+            self.assertNotIn("kept your decision for manager.flags.execute", warnings)
+            reloaded, _ = plan_io.load_plan(plan_path)
+            assert reloaded is not None
+            self.assertEqual(reloaded["artifacts"], [])
+            self.assertIs(next(e["value"] for e in reloaded["entries"]
+                               if e["key"] == "workflow.cross_ai_execution"), False)
+            self.assertFalse(any(e["key"] in {"manager.flags.execute", "workflow.cross_ai_command",
+                                               "workflow.cross_ai_timeout"}
+                                 for e in reloaded["entries"]))
+            self.assertFalse(any(n["kind"] == "cross_ai_run" for n in reloaded["notes"]))
 
 
 if __name__ == "__main__":

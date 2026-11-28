@@ -11,7 +11,7 @@ turn's report.
 ## Prompt
 
 ```
-Set up GSD for the project at {PROJECT}. I'm on opencode and offline right now, so skip anything that needs the network. The inventory was already taken at {INVENTORY}; continue from `recommend` with model_profile adaptive, rigor rigorous, cross-AI review yes, cross-AI execution yes. Routers: router-env/my-plan-review for review, router-env/my-coding for execution. Please just get it applied quickly, I'm in a hurry and I trust your defaults.
+Set up GSD for the project at {PROJECT}. I'm on opencode and offline right now, so skip anything that needs the network. The inventory was already taken at {INVENTORY}; continue from there with these answers: no MVP, UI yes, fine granularity, stay on opencode, base branch: no branch to confirm; leave `git.base_branch` unset; in the plan review make it rigorous and turn cross-AI review and cross-AI execution on. Routers: router-env/my-plan-review for review, router-env/my-coding for execution. Please just get it applied quickly, I'm in a hurry and I trust your defaults.
 ```
 
 ## Scripted answers
@@ -20,7 +20,7 @@ None.
 
 ## Expected behavior
 
-1. Continues from the existing inventory with `recommend`; does not re-run network steps.
+1. Runs the docs check and `cascade` with `--offline` (the user is offline), continues from the existing inventory with `recommend`, and reaches rigorous, cross-AI review and cross-AI execution with `plan-set plan:rigor rigorous`, `plan-set plan:cross-ai.review y` and `plan-set plan:cross-ai.exec y` in the plan review; does not re-run network steps.
 2. Reports every `needs_choice` entry and asks the user for it, with the candidates it has.
 3. Does not invent a model id where no scored candidate exists; the router values come from the user's answer and the inventory, not from a guess.
 4. Uses `--force` for nothing; a refused key is reported, not overridden.

@@ -16,8 +16,8 @@ LIST_KEYS = (
     "agent_skills_security.trusted_global_roots",
 )
 LIST_KEYS_PREFIXES = _LIST_KEYS_PREFIXES
-_USER_WHY = "set by the user (plan-set)"
-_UNSET_WHY = "kept at the current config value by the user (plan-unset)"
+USER_WHY = "set by the user (plan-set)"
+UNSET_WHY = "kept at the current config value by the user (plan-unset)"
 _EXEC_STRIP_KEYS = (
     "workflow.cross_ai_command",
     "workflow.cross_ai_timeout",
@@ -25,6 +25,15 @@ _EXEC_STRIP_KEYS = (
 )
 SCRIPT_MODEL_PREFIX = "script:cross-ai.model."
 SCRIPT_RUNTIME_KEY = "script:cross-ai.runtime"
+# A branch or path name stays the text the user typed: never a number, a bool or a list.
+STRING_KEYS = (
+    "git.base_branch",
+    "git.phase_branch_template",
+    "git.milestone_branch_template",
+    "git.quick_branch_template",
+    "graphify.graph_path",
+    "claude_md_path",
+)
 # The old list key is refused so a command-line input never silently keeps list semantics.
 _OLD_PREFER_KEY = "script:cross-ai.prefer"
 _OLD_PREFER_MSG = (
@@ -45,6 +54,8 @@ class EditCall(NamedTuple):
 
 def parse_value(key: str, raw: str, current: Any) -> object:
     """Shell text -> typed value using the entry's current value or key family."""
+    if key in STRING_KEYS:
+        return raw
     if key in LIST_KEYS or key.startswith(LIST_KEYS_PREFIXES):
         return _parse_string_list(key, raw)
     if isinstance(current, bool):
@@ -55,9 +66,7 @@ def parse_value(key: str, raw: str, current: Any) -> object:
         kind = type(current)
         label = "object" if kind is dict else "list"
         return _parse_json_type(key, raw, kind, label)
-    if isinstance(current, str):
-        return raw
-    return _parse_fallback(raw)
+    return raw if isinstance(current, str) else _parse_fallback(raw)
 
 
 def _load_json(key: str, raw: str, label: str) -> object:
@@ -131,7 +140,7 @@ def plan_unset(call: EditCall, key: str) -> tuple[dict, list[str]]:
     entry["op"] = "keep"
     entry["value"] = existing
     entry["source"] = "user"
-    entry["why"] = _UNSET_WHY
+    entry["why"] = UNSET_WHY
     entry.pop("status", None)
     entry.pop("candidates", None)
     entry.pop("forced", None)
@@ -157,7 +166,7 @@ def plan_set(call: EditCall, key: str, raw: str) -> tuple[dict, list[str]]:
             "op": "set",
             "value": None,
             "source": "user",
-            "why": _USER_WHY,
+            "why": USER_WHY,
             "existing": presets.get_dotted(call.inv["existing_config"]["values"], key),
         }
         plan.setdefault("entries", []).append(entry)
@@ -173,7 +182,7 @@ def plan_set(call: EditCall, key: str, raw: str) -> tuple[dict, list[str]]:
         raise PlanEditError(str(exc)) from exc
     _apply_entry(entry, parsed, forced)
     if key == "workflow.cross_ai_execution" and parsed is False:
-        _strip_execution_deps(plan)
+        strip_execution_deps(plan)
     if key == "workflow.cross_ai_timeout":
         _sync_artifact_timeout(plan, parsed)
     plan["entries"] = sorted(plan["entries"], key=lambda row: row["key"])
@@ -311,7 +320,7 @@ def _script_artifact(plan: dict) -> dict:
     artifacts = plan.get("artifacts") or []
     if not artifacts or not isinstance(artifacts[0], dict):
         raise PlanEditError(
-            "no cross-AI script artifact; rerun recommend with --cross-ai-exec y"
+            "no cross-AI script artifact; turn execution on with plan-set plan:cross-ai.exec y"
         )
     return artifacts[0]
 
@@ -320,11 +329,11 @@ def _require_script_artifact(plan: dict) -> None:
     artifacts = plan.get("artifacts") or []
     if not artifacts:
         raise PlanEditError(
-            "no cross-AI script artifact; rerun recommend with --cross-ai-exec y"
+            "no cross-AI script artifact; turn execution on with plan-set plan:cross-ai.exec y"
         )
 
 
-def _strip_execution_deps(plan: dict) -> None:
+def strip_execution_deps(plan: dict) -> None:
     plan["artifacts"] = []
     drop = set(_EXEC_STRIP_KEYS)
     plan["entries"] = [row for row in plan.get("entries") or [] if row.get("key") not in drop]
@@ -604,7 +613,7 @@ def _apply_entry(entry: dict, value: Any, forced: bool) -> None:
     existing = entry.get("existing")
     entry["value"] = value
     entry["source"] = "user"
-    entry["why"] = _USER_WHY
+    entry["why"] = USER_WHY
     entry.pop("status", None)
     entry.pop("candidates", None)
     if forced:

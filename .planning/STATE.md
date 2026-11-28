@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Skill Refactor
-current_phase: 43
-current_phase_name: curated-config reads docs at the installed tag
+current_phase: 44
+current_phase_name: curated-config writes the agreed settings
 status: planning
-stopped_at: Phase 42 complete, ready to plan Phase 43
-last_updated: "2026-11-27T23:25:36.123Z"
-last_activity: 2026-11-27
-last_activity_desc: Phase 42 complete, transitioned to Phase 43
-state_head: 18b2f6af165ae0500d70fc5d4806c0cb6c918e4f
+stopped_at: Phase 43 complete, ready to plan Phase 44
+last_updated: "2026-11-28T23:29:40.665Z"
+last_activity: 2026-11-28
+last_activity_desc: Phase 43 complete, transitioned to Phase 44
+state_head: 567ac996d7e9a3b9da2dd6e73fe88a90132cf964
 progress:
   total_phases: 41
-  completed_phases: 24
-  total_plans: 329
-  completed_plans: 329
-  percent: 59
+  completed_phases: 25
+  total_plans: 340
+  completed_plans: 340
+  percent: 61
 ---
 
 # Project State
@@ -29,18 +29,18 @@ See: .planning/PROJECT.md (updated 2026-11-02)
 
 ## Current Position
 
-Phase: 43 — curated-config reads docs at the installed tag
+Phase: 44 — curated-config writes the agreed settings
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-11-27 — Phase 42 complete, transitioned to Phase 43
+Last activity: 2026-11-28 — Phase 43 complete, transitioned to Phase 44
 
-Progress: [██████░░░░] 59%
+Progress: [██████░░░░] 61%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 262
+- Total plans completed: 273
 - Average duration: ~36 min
 - Total execution time: ~1h 59min
 
@@ -85,6 +85,7 @@ Progress: [██████░░░░] 59%
 | 40 | 13 | - | - |
 | 41 | 14 | - | - |
 | 42 | 12 | - | - |
+| 43 | 11 | - | - |
 
 **Recent Trend:**
 
@@ -96,34 +97,7 @@ Progress: [██████░░░░] 59%
 
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
-| *Archived 2026-11-22 (phase 38 close), 2026-11-24 (phase 38.1), 2026-11-25 (phase 39) and 2026-11-26 (phases 39.1, 39.2): the per-plan rows are in STATE-ARCHIVE.md* | - | - | - |
-| Phase 40 P01 | 23min | 3 tasks | 8 files |
-| Phase 40 P02 | 24min | 3 tasks | 8 files |
-| Phase 40 P03 | 13min | 2 tasks | 6 files |
-| Phase 40 P04 | 18min | 3 tasks | 9 files |
-| Phase 40 P05 | 18min | 2 tasks | 6 files |
-| Phase 40 P06 | 22min | 2 tasks | 6 files |
-| Phase 40 P07 | 22min | 3 tasks | 10 files |
-| Phase 40 P08 | 17min | 3 tasks | 12 files |
-| Phase 40 P09 | 22min | 3 tasks | 7 files |
-| Phase 40 P10 | 11min | 3 tasks | 6 files |
-| Phase 40 P11 | 16min | 2 tasks | 4 files |
-| Phase 40 P12 | 105min | 2 tasks | 22 files |
-| Phase 40 P13 | 20min | 3 tasks | 1 files |
-| Phase 41 P01 | 20min | 3 tasks | 11 files |
-| Phase 41 P02 | 20min | 3 tasks | 17 files |
-| Phase 41 P03 | 8min | 2 tasks | 8 files |
-| Phase 41 P04 | 12min | 3 tasks | 13 files |
-| Phase 41 P05 | 20min | 2 tasks | 7 files |
-| Phase 41 P06 | 10min | 2 tasks | 3 files |
-| Phase 41 P07 | 14min | 2 tasks | 2 files |
-| Phase 41 P08 | 30min | 3 tasks | 18 files |
-| Phase 41 P09 | 12min | 3 tasks | 10 files |
-| Phase 41 P10 | 17min | 3 tasks | 8 files |
-| Phase 41 P11 | 10min | 3 tasks | 14 files |
-| Phase 41 P12 | 14min | 3 tasks | 6 files |
-| Phase 41 P13 | 70min | 2 tasks | 39 files |
-| Phase 41 P14 | 25min | 3 tasks | 2 files |
+| *Archived 2026-11-22 (phase 38 close), 2026-11-24 (phase 38.1), 2026-11-25 (phase 39), 2026-11-26 (phases 39.1, 39.2) and 2026-11-27 (phases 40, 41): the per-plan rows are in STATE-ARCHIVE.md* | - | - | - |
 | Phase 42 P01 | 6min | 1 tasks | 5 files |
 | Phase 42 P02 | 32min | 2 tasks | 10 files |
 | Phase 42 P03 | 21min | 2 tasks | 9 files |
@@ -136,6 +110,15 @@ Progress: [██████░░░░] 59%
 | Phase 42 P10 | 15min | 2 tasks | 15 files |
 | Phase 42 P11 | 30min | 2 tasks | 11 files |
 | Phase 42 P12 | 20min | 3 tasks | 2 files |
+| Phase 43 P01 | 15min | 2 tasks | 5 files |
+| Phase 43 P02 | 24min | 3 tasks | 4 files |
+| Phase 43 P03 | 25min | 3 tasks | 4 files |
+| Phase 43 P04 | 25min | 3 tasks | 5 files |
+| Phase 43 P05 | 20min | 3 tasks | 5 files |
+| Phase 43 P06 | 18min | 2 tasks | 5 files |
+| Phase 43 P07 | 28min | 2 tasks | 8 files |
+| Phase 43 P08 | 22min | 2 tasks | 7 files |
+| Phase 43 P09 | 40min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -285,8 +268,8 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 
 ## Session Continuity
 
-Last session: 2026-11-27T22:34:31.152Z
-Stopped at: Phase 42 complete, ready to plan Phase 43
+Last session: 2026-11-28T21:24:11.478Z
+Stopped at: Phase 43 complete, ready to plan Phase 44
 Resume file: None
 
 ## Operator Next Steps

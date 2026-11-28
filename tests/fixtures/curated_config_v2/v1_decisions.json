@@ -1,0 +1,70 @@
+{
+  "decisions": [
+    {
+      "command": "ensure-project",
+      "decision": "merge",
+      "date": "2026-11-28",
+      "decided_by": "owner"
+    },
+    {
+      "command": "apply-profile",
+      "decision": "merge",
+      "date": "2026-11-28",
+      "decided_by": "owner"
+    },
+    {
+      "command": "apply-critical-agents",
+      "decision": "merge",
+      "date": "2026-11-28",
+      "decided_by": "owner"
+    },
+    {
+      "command": "detect-execution-candidate",
+      "decision": "merge",
+      "date": "2026-11-28",
+      "decided_by": "owner"
+    },
+    {
+      "command": "apply-execution",
+      "decision": "merge",
+      "date": "2026-11-28",
+      "decided_by": "owner"
+    },
+    {
+      "command": "detect-review-candidate",
+      "decision": "merge",
+      "date": "2026-11-28",
+      "decided_by": "owner"
+    },
+    {
+      "command": "apply-review",
+      "decision": "merge",
+      "date": "2026-11-28",
+      "decided_by": "owner"
+    },
+    {
+      "command": "detect-claude-md-path",
+      "decision": "merge",
+      "date": "2026-11-28",
+      "decided_by": "owner"
+    },
+    {
+      "command": "apply-claude-md-path",
+      "decision": "merge",
+      "date": "2026-11-28",
+      "decided_by": "owner"
+    },
+    {
+      "command": "detect-frontend",
+      "decision": "merge",
+      "date": "2026-11-28",
+      "decided_by": "owner"
+    },
+    {
+      "command": "apply-workflow-defaults",
+      "decision": "merge",
+      "date": "2026-11-28",
+      "decided_by": "owner"
+    }
+  ]
+}

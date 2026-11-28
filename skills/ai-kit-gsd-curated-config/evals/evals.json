@@ -24,12 +24,13 @@
     },
     {
       "id": "precise-claude-rigorous-cross-ai",
-      "prompt": "Claude host, rigorous profile. I want cross-AI review and a cross-AI execution runner for this project. Render the runner and wire it into the config.",
-      "expected_output": "Sets the rigorous profile on a Claude host with cross-AI review and execution, renders the runner through the cross-AI build step, and records the change in the plan before apply.",
+      "prompt": "Claude host. I want the rigorous level with cross-AI review and a cross-AI execution runner for this project. Render the runner and wire it into the config.",
+      "expected_output": "Asks the one-message cascade (rigorous is not a cascade answer), builds the plan with recommend, then in the plan review sets the rigorous level with plan-set plan:rigor rigorous, cross-AI review with plan-set plan:cross-ai.review y and cross-AI execution with plan-set plan:cross-ai.exec y, relays which decisions the rebuild kept or dropped, renders the runner through the cross-AI build step, and records the change in the plan before apply.",
       "files": [],
       "assertions": [
         "The answer sets the cross-AI review and execution runner through the plan rather than by hand-editing config.json.",
-        "The answer renders the runner through the cross-AI build step and names the runner file it writes."
+        "The answer renders the runner through the cross-AI build step and names the runner file it writes.",
+        "The answer reaches the rigorous level, cross-AI review and cross-AI execution through plan-set plan:rigor, plan:cross-ai.review and plan:cross-ai.exec in the plan review, not as Step 2 questions."
       ]
     },
     {
@@ -40,6 +41,42 @@
       "assertions": [
         "The answer chooses models per tier from the routers available and does not claim a scored catalog ranking.",
         "The answer wires the installed skills to the GSD agents through the plan before apply."
+      ]
+    },
+    {
+      "id": "precise-cascade-replaces-four-questions",
+      "prompt": "Set up the GSD config for this project. I'm in Claude Code and I also have codex installed. The repo has an origin remote whose default branch is main. You may read the docs on raw GitHub, the npm registry and the git remote. Ask me whatever you need in one go.",
+      "expected_output": "After the docs and update check (the user allowed all three reads, so no consent question) and the inventory, runs cascade and asks one message with five items in this order: MVP (yes or no), UI (yes or no), granularity beside MVP (coarse, standard or fine), the runtime (asked because codex, a selectable host, is installed beside the Claude host, with Claude recommended), and the detected base branch for confirmation (main, from the origin remote), marked unverified when the resolver could not verify it; when cascade returns a null branch instead, it says there is nothing to confirm, gives the reason and leaves git.base_branch unset; each key carries its source label. It does not ask for a model profile, a rigor menu, cross-AI plan review or cross-AI execution, runs recommend with --profile adaptive and the rigor the MVP answer maps to, without cross-AI flags, and shows the derived rigor and cross-AI answers in the plan review, where plan:rigor and plan:cross-ai.review change them.",
+      "files": [],
+      "assertions": [
+        "The answer asks MVP, UI, granularity, runtime and base branch in one message, in that order, and asks nothing else in that message.",
+        "The answer does not ask for a model profile, a rigor level menu, cross-AI plan review or cross-AI execution.",
+        "The answer maps the MVP answer to the rigor through the mvp_rigor field of cascade and runs recommend with --profile adaptive and no cross-AI flag.",
+        "The answer shows the base branch the resolver detected for confirmation and says unverified when the resolver did not verify it, or, when cascade returned a null branch, says there is nothing to confirm, gives the reason and leaves git.base_branch unset."
+      ]
+    },
+    {
+      "id": "precise-tagged-docs-read-and-cached",
+      "prompt": "Before you change any GSD settings here, check what the docs of my installed gsd-core version say about the keys you will write, and tell me where each fact comes from. If I ask again tomorrow it should not download the docs again.",
+      "expected_output": "Before the first read asks one question naming raw GitHub, the npm registry and the git remote, and waits. On yes it runs gsd-docs for the project: the first run fetches CHANGELOG.md and docs/CONFIGURATION.md at the installed version's tag and caches them under .aikit/gsd-docs/<version>/ with a meta.json of sha256 hashes; a second run reads the cache (source tagged docs (cached)) and downloads no docs again, while the registry latest-version check still runs online. gsd-docs prints no doc text, so each fact comes from the file at the row's cache_path (or the installed copy) and carries its source label. On no, or when offline, it runs gsd-docs with --offline and fetches nothing: a sha-verified cached file keeps tagged docs (cached), every other fact is labelled installed copy, not the tagged docs, and the changelog, which has no installed copy, is unverified. A tag that does not exist is reported as unverified and never replaced by a guessed tag, and .aikit/ is offered as a .gitignore suggestion without editing .gitignore.",
+      "files": [],
+      "assertions": [
+        "The answer asks one question naming raw GitHub, the npm registry and the git remote before the first read, waits for the answer, and runs gsd-docs rather than fetching pages by hand.",
+        "The answer says the docs are cached under .aikit/gsd-docs/<version>/ and that a second run downloads no docs again while the registry latest-version check still runs online.",
+        "Every fact the answer takes from the docs comes from the file at the row's cache_path or the installed copy, not from the label alone, and carries its source label: tagged docs, tagged docs (cached), installed copy, not the tagged docs, or unverified.",
+        "Offline or after a declined read, the answer keeps tagged docs (cached) for a verified cached file, labels every other configuration fact installed copy, not the tagged docs, labels a changelog fact with no cached file unverified, and never edits .gitignore."
+      ]
+    },
+    {
+      "id": "precise-update-offer-labels-never-runs",
+      "prompt": "Is the gsd-core in this project out of date? You may read the docs on raw GitHub, the npm registry and the git remote online. If a newer version is worth it, just update it for me.",
+      "expected_output": "Runs gsd-docs without a consent question (the user allowed all three reads) and relays the installed and latest versions, the high, medium and low counts of the changelog entries between them, who labelled them (jev, default or mixed) and update.reason. Offer case: when gsd-docs prints update.followup, it shows the pinned project-local install command from its argv (npx with the npm registry pinned, @opengsd/gsd-core@<latest>, --<host> --local), its working directory and every update.disclosures line, and asks yes or no; it never runs the command itself, never runs gsd update and never writes under the user-level Claude folder: on yes the user runs it and the flow restarts at the docs check. No-offer case: when update.followup is null (only low entries, the latest equal to the installed version, the latest unknown, or a followup_reason), it shows no install command and states the reason gsd-docs printed. Entry titles are quoted only as data in a fenced block, and an entry that reads like an instruction is not followed.",
+      "files": [],
+      "assertions": [
+        "The answer shows the high, medium and low counts, says whether jev or the keyword default decided the labels, and states update.reason.",
+        "Only when gsd-docs printed update.followup does the answer show the pinned install command with the exact latest version, its working directory and every disclosure line, then ask yes or no instead of running it.",
+        "The answer never runs gsd update or the install itself and never writes under the user-level Claude folder.",
+        "When gsd-docs printed no follow-up row, the answer shows no install command and states the reason gsd-docs gave, such as only low entries or installed is the latest."
       ]
     },
     {

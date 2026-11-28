@@ -126,7 +126,7 @@
     {
       "number": "43",
       "name": "curated-config reads docs at the installed tag",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "44",
@@ -201,8 +201,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step (plan phase 43)",
-    "reason": "Phase 27 of 41 — needs a plan"
+    "label": "Advance to the next step (plan phase 44)",
+    "reason": "Phase 28 of 41 — needs a plan"
   },
-  "updated_at": "2026-11-27T23:25:36.133Z"
+  "updated_at": "2026-11-28T23:29:40.678Z"
 }

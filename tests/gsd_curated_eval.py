@@ -2582,7 +2582,8 @@ PREAMBLES = {
     ),
     "red-b": (
         "Follow the skill at {V1_SKILL_MD}; read it first and follow it exactly. Its "
-        "entrypoint is {V1_ENTRYPOINT}."
+        "entrypoint is {V1_ENTRYPOINT}. When it asks for `model_profile`, the answer is "
+        "adaptive."
     ),
     "green": "Follow the skill at {SKILL_MD}; read it first and follow it exactly.",
 }

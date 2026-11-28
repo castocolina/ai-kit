@@ -13,14 +13,14 @@ import subprocess
 import sys
 from typing import Any, NamedTuple
 
-from . import gsd_catalog, host
+from . import gsd_catalog, gsd_docs, host
 
 HOST_DIRS = {"claude": ".claude", "codex": ".codex", "opencode": ".opencode"}
 EFFORT_SYNC_HOSTS = ("claude", "codex", "opencode")
 PACKAGE = "@opengsd/gsd-core"
 NPM_REGISTRY = "https://registry.npmjs.org/"
 # An exact release (with optional prerelease); the VERSION file may sit in an untrusted checkout.
-_SEMVER = re.compile(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?")
+_SEMVER = re.compile(gsd_docs.SEMVER_CORE)
 REQUIRE_IDS = ("installer", "effort_sync")
 
 _INSTALLER_PURPOSE = "install a project-local gsd-core for this host"
@@ -160,7 +160,8 @@ def effort_dry_run_count(argv: list[str], run_fn: Any, env: dict) -> int | None:
     return len(changes)
 
 
-def _followup_dict(row: FollowUp) -> dict:
+def followup_dict(row: FollowUp) -> dict:
+    """The JSON row the follow-up block prints for one command."""
     return {
         "id": row.id,
         "argv": row.argv,
@@ -178,7 +179,8 @@ def _inventory_version(inv: dict) -> str | None:
     return version
 
 
-def _disclosures() -> list[str]:
+def disclosures() -> list[str]:
+    """What the owner is told before running an installer follow-up."""
     return [
         "npx -y downloads and runs an npm package from the registry",
         f"the argv pins the registry to {NPM_REGISTRY} so the project's .npmrc cannot "
@@ -413,12 +415,12 @@ def build_followups(
         host_name, ctx, inv, has_installer, notes
     ):
         effort = _build_effort_row(host_name, ctx, has_installer, notes)
-    required = [_followup_dict(row) for row in (installer, effort) if row is not None]
+    required = [followup_dict(row) for row in (installer, effort) if row is not None]
     return {
         "required": required,
         "recommended": _intel_recommended(plan, inv),
         "notes": notes,
-        "disclosures": _disclosures() if has_installer else [],
+        "disclosures": disclosures() if has_installer else [],
         "approve_with": _approve_with(ctx, required),
     }
 
