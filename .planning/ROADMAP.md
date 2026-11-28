@@ -132,7 +132,7 @@ creates (`new:`), and the docs it must update (`docs:`). They were found with `c
 - [x] **Phase 40: Resilient review sized by jev** - A failing lane no longer ends a review; jev sizes and classifies
 - [x] **Phase 41: Superpowers adapter refactor with spec-config handoff** - One resume path, one stop path, session-model fallback, complete executor briefs
 - [x] **Phase 42: Code review after execution and jev-picked executors** - Implementation is reviewed in a capped loop; jev picks the executor and lane transport (completed 2026-11-27)
-- [ ] **Phase 43: curated-config reads docs at the installed tag** - Version-pinned open-gsd docs and a grouped question cascade
+- [x] **Phase 43: curated-config reads docs at the installed tag** - Version-pinned open-gsd docs and a grouped question cascade (completed 2026-11-28)
 - [ ] **Phase 44: curated-config writes the agreed settings** - Profile, routing, models, effort, skills and graphify flags written through gsd-tools
 - [ ] **Phase 45: Project rules, one skill and AGENTS.md only** - `ai-kit-project-rules` replaces seven skills, adapts to the model and migrates Claude files into AGENTS.md for every host
 - [ ] **Phase 45.1: Project rules, generated top rules and never list (INSERTED)** - The generated block's top rules, owner-talk, run and test rules and the never list, with reasons
@@ -1183,7 +1183,39 @@ Plans:
   3. A recorded run of each v1 curated-config subcommand on a fixture project backs an owner decision to keep, merge or remove each one; no v1 code is removed before its run is recorded.
   4. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
 
-**Plans**: TBD
+**Plans**: 11/11 plans complete in 11 waves *(planned 2026-11-27; the plans run one after another because nearly every plan touches curated-config's `cli.py`, its SKILL.md or the new modules the next plan builds on; 43-09, the judge loop, 43-10, the owner's v1 decisions, and 43-11, the closing gate, are orchestrator actions)*
+**Wave 1**
+- [x] 43-01-PLAN.md
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 43-02-PLAN.md
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 43-03-PLAN.md
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 43-04-PLAN.md
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 43-05-PLAN.md
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 43-06-PLAN.md
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 43-07-PLAN.md
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 43-08-PLAN.md
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 43-09-PLAN.md
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [x] 43-10-PLAN.md
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [x] 43-11-PLAN.md
 
 ### Phase 44: curated-config writes the agreed settings
 
@@ -1448,7 +1480,7 @@ Plans:
 | 40. Resilient review sized by jev | 13/13 | Complete    | 2026-11-25 |
 | 41. Superpowers adapter refactor with spec-config handoff | 14/14 | Complete    | 2026-11-26 |
 | 42. Code review after execution and jev-picked executors | 12/12 | Complete    | 2026-11-27 |
-| 43. curated-config reads docs at the installed tag | 0/TBD | Not started | - |
+| 43. curated-config reads docs at the installed tag | 11/11 | Complete    | 2026-11-28 |
 | 44. curated-config writes the agreed settings | 0/TBD | Not started | - |
 | 45. Project rules, one skill and AGENTS.md only | 0/TBD | Not started | - |
 | 45.1. Project rules, generated top rules and never list | 0/TBD | Not started | - |
@@ -1680,6 +1712,146 @@ Plans:
 ### Phase 999.36: The consent-gated resume spike verifies resume labels per host (BACKLOG)
 
 **Goal:** [Captured for future planning] Run the consent-gated resume spike per installed host with the owner's chosen authentication (a scratch HOME has no host login, so the owner picks how each host authenticates), recording per host whether a session id can be obtained and a headless resume answers on it (version, date, result and a verified or unverified label), then flip only the verified runner session labels (template version bump and live re-render), so the lane transport chooser can offer a resumed session for those hosts. Claude and copilot carry no version in the runtimes snapshot and stay unverified until it records one. Skipped by the owner on 2026-11-27 in phase 42, which ships the chooser with every resume label unverified.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.37: Merge the v1 `ensure-project` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `ensure-project` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.38: Merge the v1 `apply-profile` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `apply-profile` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.39: Merge the v1 `apply-critical-agents` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `apply-critical-agents` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.40: Merge the v1 `detect-execution-candidate` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `detect-execution-candidate` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.41: Merge the v1 `apply-execution` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `apply-execution` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.42: Merge the v1 `detect-review-candidate` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `detect-review-candidate` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.43: Merge the v1 `apply-review` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `apply-review` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.44: Merge the v1 `detect-claude-md-path` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `detect-claude-md-path` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.45: Merge the v1 `apply-claude-md-path` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `apply-claude-md-path` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.46: Merge the v1 `detect-frontend` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `detect-frontend` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.47: Merge the v1 `apply-workflow-defaults` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `apply-workflow-defaults` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.48: curated-config's Step 0 consent question names every network read of the run (BACKLOG)
+
+**Goal:** [Captured for future planning] Step 0 of ai-kit-gsd-curated-config asks consent naming raw GitHub, the npm registry, the git remote and the jev label call, while Step 1's `inventory` (since phase 17) also refreshes the catalog from its catalog services (models.dev, huggingface) and checks the jev endpoint, disclosed only at Step 1. Decide whether the one consent question covers those reads too, or why it does not, so a consenting owner is never surprised by a later network read. Seen by the phase 43 eval graders (2026-11-28).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.49: curated-config says what to do when cross-AI review is on but no review lane is proposed (BACKLOG)
+
+**Goal:** [Captured for future planning] When the owner turns `plan:cross-ai.review` on and `recommend` proposes no review lane (for example an empty model catalog), SKILL.md Step 3 gives no rule: the phase 43 eval executor added one lane by hand through `plan-set` and told the owner rigorous wants two. State the behaviour (offer the installed candidates, name the gap, or refuse) and pin it. Seen by the phase 43 eval grader (2026-11-28).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.50: The update check's `decided_by` for an empty range matches its reference (BACKLOG)
+
+**Goal:** [Captured for future planning] `references/docs-and-cascade.md` says `decided_by` is `default` when jev labelled no entry, but `gsd-docs` prints `null` when the range holds no entries; align the reference and the code (one of them) with a test. Seen by the phase 43 verifier (2026-11-28, Info).
 **Requirements:** TBD
 **Plans:** 0 plans
 

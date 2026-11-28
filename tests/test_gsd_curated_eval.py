@@ -1795,6 +1795,8 @@ class TestRun(unittest.TestCase):
             self._run(spawner, cell=cell)
             prompts[cell] = spawner.calls[0][0][-1]
         self.assertIn("/run/v1/entry.py", prompts["red-b"])
+        self.assertIn("the answer is adaptive", prompts["red-b"])
+        self.assertNotIn("the answer is adaptive", prompts["green"])
         self.assertIn("The gsd-core install is at", prompts["red-a"])
         self.assertNotIn("/run/v1/entry.py", prompts["green"])
 

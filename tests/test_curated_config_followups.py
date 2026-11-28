@@ -576,7 +576,8 @@ class TestDisclosures(unittest.TestCase):
 
     def test_non_release_version_never_reaches_npx(self) -> None:
         """B WR-07: a dist-tag or package spec in VERSION is not a pinned version."""
-        for version in ("latest", "next", "file:../x", "git+https://h/x", "1.16", "1.16.0 x"):
+        for version in ("latest", "next", "file:../x", "git+https://h/x", "1.16", "1.16.0 x",
+                        "١.2.3", "1234567890.2.3"):
             with self.subTest(version=version):
                 inv = make_inventory(host="opencode")
                 inv["gsd_core"]["version"] = version

@@ -343,8 +343,11 @@ class TestRecommendTracer(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         assert plan is not None
         data = json.loads(self._stdout_of(inv))
-        for key in ("out", "entries", "needs_choice", "notes"):
+        for key in ("out", "entries", "needs_choice", "notes", "profile", "rigor", "cross_ai"):
             self.assertIn(key, data)
+        self.assertEqual((data["profile"], data["rigor"]), ("adaptive", "standard"))
+        self.assertEqual(data["cross_ai"], plan["cross_ai"])
+        self.assertEqual(set(data["cross_ai"]["review"]), {"answer", "defaulted"})
         self.assertEqual(plan["schema_version"], plan_schema.PLAN_SCHEMA_VERSION)
         self.assertTrue(plan["inventory_digest"].startswith("sha256:"))
         self.assertEqual(plan["inventory_digest"], plan_schema.inventory_digest(inv))

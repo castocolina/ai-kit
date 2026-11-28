@@ -1,5 +1,6 @@
 import base64
 import contextlib
+import functools
 import http.client
 import json
 import os
@@ -960,10 +961,13 @@ def run_in_own_group(argv, *, timeout, capture_output=False, check=False,
     group; `subprocess.run` would kill only the first link and leave the chain forking."""
     if capture_output:
         kwargs["stdout"] = kwargs["stderr"] = subprocess.PIPE
+    data = kwargs.pop("input", None)  # subprocess.run's input: fed through a stdin pipe
+    if data is not None:
+        kwargs["stdin"] = subprocess.PIPE
     with subprocess.Popen(argv, start_new_session=True, **kwargs) as proc:
         finished = False
         try:
-            stdout, stderr = proc.communicate(timeout=timeout)
+            stdout, stderr = proc.communicate(input=data, timeout=timeout)
             finished = True
         finally:
             if not finished:  # the leader is not reaped yet, so its group id is still ours
@@ -978,7 +982,10 @@ _real_run = subprocess.run  # captured at import, so a test's mock.patch never c
 
 
 def bounded_run(run_fn):
-    """The real `subprocess.run` becomes run_in_own_group; any other run_fn is a test seam."""
+    """The real `subprocess.run`, bare or inside a functools.partial, becomes run_in_own_group;
+    any other run_fn is a test seam."""
+    if isinstance(run_fn, functools.partial) and run_fn.func is _real_run:
+        return functools.partial(run_in_own_group, *run_fn.args, **run_fn.keywords)
     return run_in_own_group if run_fn is _real_run else run_fn
 
 

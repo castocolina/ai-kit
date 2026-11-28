@@ -15,6 +15,15 @@ the runner scans every PATH entry and accepts the first whose real path has base
 entry is the cwd, so with one a checkout can supply its own `agent -> .../cursor-agent`; avoid
 empty PATH entries when running the runner in an untrusted checkout.
 
+## Runner exits
+
+The runner's exits are not the curated-config CLI's. Read its stop from the `AIKIT-XAI` line's
+`status=`, never from the exit code alone: 1 covers `git_error`, `git_timeout`, `crash`,
+`no_change`, `empty_answer`, `contract_violation` and `partial`; 2 `usage`, `no_model`,
+`empty_stdin`; 69 a terminal stop; 75 quota, transient or `locked` (with `retry_after_s=` the
+hard tier, bare an owner stop, as `locked` always is); 124 `timeout` (the deadline or the idle
+watchdog); 127 `not_installed` (the runner's stop, not a missing shell command); 128+N `signal`.
+
 ## Template flags
 
 Three hook-control flags matter here (since template 3; the runner has others, such as `--no-preamble`

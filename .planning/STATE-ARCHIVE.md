@@ -512,6 +512,36 @@ Pruned entries from STATE.md. Recoverable but no longer loaded into agent contex
 | Phase 39.2 P09 | 40min | 2 tasks | 12 files |
 | Phase 39.2 P10 | 40min | 3 tasks | 1 files |
 
+## Per-plan metric rows (Archived 2026-11-27 (phases 40 and 41, STATE.md under 300 lines))
+
+| Phase 40 P01 | 23min | 3 tasks | 8 files |
+| Phase 40 P02 | 24min | 3 tasks | 8 files |
+| Phase 40 P03 | 13min | 2 tasks | 6 files |
+| Phase 40 P04 | 18min | 3 tasks | 9 files |
+| Phase 40 P05 | 18min | 2 tasks | 6 files |
+| Phase 40 P06 | 22min | 2 tasks | 6 files |
+| Phase 40 P07 | 22min | 3 tasks | 10 files |
+| Phase 40 P08 | 17min | 3 tasks | 12 files |
+| Phase 40 P09 | 22min | 3 tasks | 7 files |
+| Phase 40 P10 | 11min | 3 tasks | 6 files |
+| Phase 40 P11 | 16min | 2 tasks | 4 files |
+| Phase 40 P12 | 105min | 2 tasks | 22 files |
+| Phase 40 P13 | 20min | 3 tasks | 1 files |
+| Phase 41 P01 | 20min | 3 tasks | 11 files |
+| Phase 41 P02 | 20min | 3 tasks | 17 files |
+| Phase 41 P03 | 8min | 2 tasks | 8 files |
+| Phase 41 P04 | 12min | 3 tasks | 13 files |
+| Phase 41 P05 | 20min | 2 tasks | 7 files |
+| Phase 41 P06 | 10min | 2 tasks | 3 files |
+| Phase 41 P07 | 14min | 2 tasks | 2 files |
+| Phase 41 P08 | 30min | 3 tasks | 18 files |
+| Phase 41 P09 | 12min | 3 tasks | 10 files |
+| Phase 41 P10 | 17min | 3 tasks | 8 files |
+| Phase 41 P11 | 10min | 3 tasks | 14 files |
+| Phase 41 P12 | 14min | 3 tasks | 6 files |
+| Phase 41 P13 | 70min | 2 tasks | 39 files |
+| Phase 41 P14 | 25min | 3 tasks | 2 files |
+
 ## Blockers/Concerns (Archived 2026-11-22 (phase 38 close))
 
 

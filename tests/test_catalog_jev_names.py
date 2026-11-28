@@ -6,13 +6,46 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+from unittest import mock
 
 _REPO_ROOT = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.join(_REPO_ROOT, "skills", "ai-kit-spec-review"))
 
 from ai_kit_spec import jev_names  # noqa: I001
 from tests.test_ai_kit_commit_fold import OLD_CLIENT, write_fake_jev
+
+
+# A fake jev client that starts a child and hangs; the child writes `<entry>.alive` after 2 s unless
+# its process group is killed first. Every sleep is finite, so a red run leaks nothing for long.
+SPAWNING_JEV = """import subprocess
+import sys
+import time
+
+subprocess.Popen([sys.executable, sys.argv[0] + ".child.py", sys.argv[0] + ".alive"])
+time.sleep(30)
+"""
+LATE_CHILD = """import sys
+import time
+
+time.sleep(2)
+with open(sys.argv[1], "w", encoding="utf-8") as handle:
+    handle.write("alive")
+"""
+
+
+def write_spawning_jev(entry: pathlib.Path) -> None:
+    """Write the fake client at `entry` and its child script beside it."""
+    entry.parent.mkdir(parents=True, exist_ok=True)
+    entry.write_text(SPAWNING_JEV, encoding="utf-8")
+    pathlib.Path(str(entry) + ".child.py").write_text(LATE_CHILD, encoding="utf-8")
+
+
+def late_child_wrote(entry: pathlib.Path) -> bool:
+    """Wait past the child's delay, then report whether it outlived the timeout."""
+    time.sleep(4)
+    return pathlib.Path(str(entry) + ".alive").exists()
 
 
 class TestJevNames(unittest.TestCase):
@@ -173,6 +206,15 @@ class TestJevNames(unittest.TestCase):
         assert judge is not None
         self.assertEqual(judge([("placeholder-model-7", ["a", "b"])]),
                          [(None, 0.9, "none")])
+
+    def test_a_timed_out_call_leaves_no_child_behind(self):
+        entry = self.skills / "jev-fast-decision" / "scripts" / "jev_review.py"
+        write_spawning_jev(entry)
+        items = [jev_names.name_item(0, "placeholder-model-7", ["placeholder-model-71"])]
+        with mock.patch.object(jev_names, "_timeout", return_value=1):
+            answers = jev_names.ask_items(str(entry), items, self.env)
+        self.assertEqual(answers, {"n0": (None, None, "timeout")})
+        self.assertFalse(late_child_wrote(entry))
 
 
 if __name__ == "__main__":

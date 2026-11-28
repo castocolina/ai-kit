@@ -216,6 +216,76 @@ items the owner asks it to screen. Rule: mvp-mode inactive, the best design wins
 | —     | Own reasoning   | MVP answer maps to rigor; base branch from GSD's own resolver    | none           | Recorded in R3. Ledger. |
 | gate  | Seed Closer     | Approve the flagged SPEC (0.23), edges and prohibitions?         | none           | Approved and committed flagged (owner, 2026-11-23): 14 dismissals, 13 covered or backstop rows, six prohibitions |
 
+## Amendments (2026-11-27, after research)
+
+Live facts from `43-RESEARCH.md` fix the meaning of the requirements for planning; the requirements, the owner's decisions and
+the prohibitions stand.
+
+1. **Installed fallback files.** The installed gsd-core has `references/planning-config.md`; `settings.md` and
+   `settings-advanced.md` live in `workflows/`, not `references/`. The offline fallback set is `references/planning-config.md`
+   and `workflows/settings.md` (the only installed page documenting `workflow.ui_review` and `runtime`).
+2. **Tagged docs set.** The tagged `docs/` tree at `v1.22.0` has one page named for config keys, `docs/CONFIGURATION.md`; the
+   docs set is `CHANGELOG.md` plus `docs/CONFIGURATION.md`, seed data with its source.
+3. **Changelog at the latest tag (R2).** The changelog at the installed tag holds no newer entries, so R2 reads `CHANGELOG.md`
+   at the latest version's tag too, cached in that version's own folder (`.aikit/gsd-docs/<latest>/`); only the installed and
+   the latest are cached (the CONTEXT deferral stands).
+4. **Size cap.** The real changelog is about 1.1 MB, so the per-file cap is 4 MiB (4194304 bytes); a larger body is refused
+   and reported, never truncated into a partial read.
+5. **Network consent (R1).** SKILL.md Step 1 holds an offline/no-write rule, not a consent question. The consent state is
+   explicit: before the first read the skill asks one question naming the reads (raw GitHub, the npm registry, and the
+   target repository's git remote, which the base-branch check may query) and waits for the answer; a no, no answer, an
+   offline or no-write request runs the docs and cascade commands with `--offline`, which fetches nothing; a page already in the
+   sha-verified cache needs no network and keeps its label "tagged docs (cached)", every other claim is labelled "installed
+   copy, not the tagged docs" (or "unverified" when no installed copy exists, as for the changelog).
+6. **The update offer is printed, never run (R2, D-06).** The offer is a pre-inventory step (an install changes the gsd-core
+   that inventory and the cached docs describe): the docs command prints the offer as a follow-up row built from the
+   `followups` pieces (`FollowUp` row shape, `installer_argv` pinned to the resolved latest version, `block_fingerprint`),
+   and curated-config never runs it; the owner runs it or declines, and after an install the flow restarts at Step 1. The
+   existing `installer` follow-up (opencode and codex, pinned to the installed version) is unchanged.
+7. **Header edits (R3 acceptance 5).** `plan-set` today never changes the plan header (`rigor`, `profile`, `cross_ai`). New
+   pseudo-keys `plan:rigor`, `plan:profile`, `plan:cross-ai.review` and `plan:cross-ai.exec` rebuild the plan with `recommend.build_plan` from the
+   same inventory and the stored header answers with the one value changed, re-apply every earlier `plan-set` decision
+   through `plan-set`'s own checks whether or not the rebuilt plan holds its key, re-apply a `plan-unset` decision only when
+   the rebuilt plan holds the key, and name every kept, replaced (the header edit decides that entry) or dropped decision in a
+   warning; `recommend`'s summary
+   line gains the header (`profile`, `rigor`, and the cross-AI review and execution answers with `defaulted`) so the plan
+   review shows the derived defaults. The cascade passes `--profile adaptive` (the recommended profile) until Phase 44 owns
+   the profile default, and `plan:profile` keeps the profile reachable; it passes no `--cross-ai-*` flag (both answers
+   derived), and `plan:cross-ai.exec` keeps cross-AI execution reachable on hosts where it defaults off, so no feature is
+   removed (Phase 44 still owns the single cross-AI execution confirmation).
+8. **Runtime answer.** The runtime question is asked only when `installed_runtimes` holds a curated-config host
+   (`claude`, `codex`, `opencode`, `cursor`, `pi`) other than the inventory `host`; a detected runtime that is not such a host
+   is shown, never offered; an answer other than the detected host re-runs `inventory --host <answer>` (the existing flag) before `recommend`.
+9. **Base branch.** The verb is `gsd-tools git base-branch --cwd <project>` (one raw stdout line); its stderr warning
+   "defaulted to 'main' WITHOUT verifying" makes the value unverified. A branch the owner names instead becomes
+   `plan-set git.base_branch <name>`; a confirmed value writes nothing.
+10. **v1 records (R4).** The run script needs a host-free PATH (the two `detect-*-candidate` commands spawn
+    `detect-runtimes`, which probes host CLIs) and a scratch `HOME` and `GSD_HOME`, with the fixture project outside any git
+    repository. `apply-workflow-defaults` is v1-only. No test may read `.planning/`, so the human run record stays in the
+    phase folder and the machine-readable decision record the guard test reads is
+    `tests/fixtures/curated_config_v2/v1_decisions.json`; it does not exist until the owner decides, and the guard reads a
+    missing file as "no decision yet" (every v1 entry point must then still exist).
+11. **v1 path text.** `detect-claude-md-path` prints `{"path": null}`, not `null`; `references/v1-path.md` is corrected.
+
+## Amendments (2026-11-28, code review)
+
+12. **jev never lowers a keyword high (R2, D-05 details).** jev sees only an entry's cleaned title, so a confident jev answer
+    may raise an entry's label but never lowers a keyword-default `high` (security, data loss, breaking, a config key
+    curated-config writes); the entry then reads `default` as its decider. "Rules decide" in R2 holds: the offer rule still
+    reads the labels. (Orchestrator decision under D-05's "details own reasoning".)
+13. **Base branch names config-set would retype (R3).** A branch name the owner types that `config-set` would store as
+    another type (`3.10`, `1e3`, `2024`, `true`) is refused with exit 2 and the plan unchanged, never stored as a different
+    value; any other name is stored verbatim as a string. `config-set` has no string form (a quoted value keeps its quote
+    characters; its only flag is `--dry-run`), so the refusal stands.
+14. **An unread changelog is not "up to date" (R2).** When the latest changelog cannot be fetched, `update.reason` reads
+    `changelog not read (<cause>)` with the fetch's real cause; when release headings were present but not understood it
+    reads `changelog headings not understood`, and `update.unread_headings` counts them. Only a readable changelog with
+    no entries in range reads `no entries in range`. A release heading is a `## ` line starting with `[` or a version
+    (linked headings such as `## [1.3.1](url) - date` open their section); `[Unreleased]` and prose `## ` headings are
+    not releases.
+15. **Header edits take no `--force` (R3).** `plan-set plan:<key> ... --force` is refused with one line and exit 2; a
+    malformed `cross_ai` header in a hand-edited plan is a clean plan error (exit 2), never a traceback.
+
 ---
 
 *Phase: 43-curated-config-reads-docs-at-the-installed-tag*

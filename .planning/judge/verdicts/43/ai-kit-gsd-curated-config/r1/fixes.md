@@ -1,0 +1,13 @@
+# Loop 43 round 1 fixes: ai-kit-gsd-curated-config
+
+Decide row: `fix` (3 critical, important or high findings: referee-one 3, referee-three 0). Three or fewer after the round: fixed in the skill's own files with no further judge round, so the skill's digest is stale by design until its next loop; the round's validated score already met the bar (worst B 84.0, lowest 84.0, loop 39 base 81.6, no regression per the gate). The fix commit is the commit that adds this file (`fix(43-09): loop 43 round 1 judge findings in ai-kit-gsd-curated-config`).
+
+- referee-one D8-1 (high, `references/docs-and-cascade.md:18`): verified true (`tests/test_curated_config_gsd_docs_cli.py` `test_linked_docs_folder_is_refused` asserts `source` `tagged docs`, `status` `fetched`, `cache_path` null and `note` `cache refused`, while the reference only said to read the row's `cache_path`). The reference now says a row with `cache_path` null or unreadable has no tagged text to quote: relay its note, read the installed copy under the `installed copy, not the tagged docs` label, or mark the claim unverified; never infer the text from the status. File: skills/ai-kit-gsd-curated-config/references/docs-and-cascade.md.
+- referee-one D8-2 (high, `SKILL.md:416`): verified true (`followups.disclosures()` says a non-Claude `--local` install rewrites `~/.gsd/defaults.json`, and Step 6 runs an approved `installer` row, while NEVER forbade any write under the user-level config). The NEVER line keeps the rule for the update offer and `gsd update` and names the one exception: an approved Step 6 `installer` row; under a project-only or no-user-writes request, report it and stop. File: skills/ai-kit-gsd-curated-config/SKILL.md.
+- referee-one D8-3 (high, `SKILL.md:173`): verified true (pi's installed `docs/environment-variables.md`, at 1.3.0 and later, gives the session variables to commands of its `bash` and `powershell` tools; `inventory.py` reads `PI_PROVIDER` only). The pi session steer now names both agent shell tools, says `inventory` reads `PI_PROVIDER` alone, and says to run it through the pi agent's own bash tool. File: skills/ai-kit-gsd-curated-config/SKILL.md.
+
+Line budget: two paragraphs of Steps 3 and 4 and the Step 5 heading were rewrapped (no wording change) so SKILL.md stays at 461 lines.
+
+Pins: `tests/test_curated_config_flow_text.py` (the NEVER exception, the reference's null `cache_path` branch, the pi steer's `PI_PROVIDER` sentence); the existing pi wording pin in `tests/test_curated_config_recommend.py` still holds.
+
+SKILL.md before: 461 lines, 5059 body words; after: 461 lines, 5090 body words.

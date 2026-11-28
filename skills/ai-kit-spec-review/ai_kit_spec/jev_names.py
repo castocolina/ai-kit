@@ -8,6 +8,8 @@ import os
 import subprocess
 import sys
 
+from ai_kit_spec import detection
+
 # The client's entry point, relative to a skills root: the lookup's last step, per root.
 JEV_ENTRY_REL = os.path.join("jev-fast-decision", "scripts", "jev_review.py")
 # A lookup copy of jev_ladder.py's SKILLS_ROOTS (same values; a test compares the parsed tuples).
@@ -138,7 +140,9 @@ def _column_answer(item, row) -> tuple:
 
 
 def ask_items(entry: str, items: list, env, run=subprocess.run, strict=False) -> dict:
-    """Ask jev once per bounded batch; malformed, old and failed answers stay advisory."""
+    """Ask jev once per bounded batch; malformed, old and failed answers stay advisory. The real
+    run starts the client in its own process group and a timeout kills the whole group."""
+    run = detection.bounded_run(run)
     answers = {}
     for group in _batches(items):
         try:

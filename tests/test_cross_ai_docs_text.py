@@ -406,8 +406,12 @@ class SupervisionDocsText(unittest.TestCase):
     def test_curated_exit_sentence_names_the_new_statuses(self):
         text = CURATED_SKILL.read_text(encoding="utf-8").split("These are this CLI's exits.", 1)[1]
         paragraph = text.split("\n\n", 1)[0]
-        for value in ("`partial`", "`locked`", "idle watchdog"):
+        for value in ("`status=`", "references/runner.md#runner-exits"):
             self.assertIn(value, paragraph)
+        runner = RUNNER_MD.read_text(encoding="utf-8").split("## Runner exits", 1)[1]
+        section = " ".join(runner.split("\n## ", 1)[0].split())
+        for value in ("`partial`", "`locked`", "idle watchdog", "128+N `signal`"):
+            self.assertIn(value, section)
 
 
 class MarkedRegionInRunner(unittest.TestCase):

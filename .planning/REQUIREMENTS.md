@@ -755,9 +755,9 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 
 ### curated-config
 
-- [ ] **CUR-01**: curated-config reads open-gsd docs at the installed version's tag, cached per version under
+- [x] **CUR-01**: curated-config reads open-gsd docs at the installed version's tag, cached per version under
   `.aikit/`, and offers a local update only when the changelog makes it worth it, labeled by impact.
-- [ ] **CUR-02**: Questions come grouped in a cascade: MVP, UI, granularity beside MVP, runtime (Claude preferred,
+- [x] **CUR-02**: Questions come grouped in a cascade: MVP, UI, granularity beside MVP, runtime (Claude preferred,
   asking when another host is detected), base branch detected from the merge flow.
 - [ ] **CUR-03**: It sets the balanced profile, dynamic routing, tier models and per-agent models and effort
   classified with jev, writes everything through the project's `gsd-tools` with effort values validated, and never
@@ -777,7 +777,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 - [ ] **CUR-09**: curated-config sets the GSD keys that make the plan checker read a plan again after review amends
   it and before execution, citing the installed GSD docs; when GSD already does this by default, the phase records
   the doc citation and writes nothing. A fixture config shows the result.
-- [ ] **CUR-10**: The owner decides, per v1 curated-config subcommand, whether it is kept, merged into v2 or
+- [x] **CUR-10**: The owner decides, per v1 curated-config subcommand, whether it is kept, merged into v2 or
   removed. The evidence is a recorded run of each v1 subcommand on a fixture project; the decision is recorded in
   Phase 43, and no v1 code is removed before its run is recorded.
 
@@ -1187,8 +1187,8 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | WAKE-04 | Phase 51 | Pending |
 | WAKE-05 | Phase 51 | Pending |
 | WAKE-06 | Phase 50 | Pending |
-| CUR-01 | Phase 43 | Pending |
-| CUR-02 | Phase 43 | Pending |
+| CUR-01 | Phase 43 | Complete |
+| CUR-02 | Phase 43 | Complete |
 | CUR-03 | Phase 44 | Pending |
 | CUR-04 | Phase 44 | Pending |
 | CUR-05 | Phase 44 | Pending |
@@ -1196,7 +1196,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | CUR-07 | Phase 44 | Pending |
 | CUR-08 | Phase 44 | Pending |
 | CUR-09 | Phase 44 | Pending |
-| CUR-10 | Phase 43 | Pending |
+| CUR-10 | Phase 43 | Complete |
 | DIST-01 | Phase 52 | Pending |
 | DIST-02 | Phase 53 | Pending |
 | DIST-03 | Phase 52 | Pending |

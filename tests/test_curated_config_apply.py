@@ -2757,6 +2757,7 @@ class TestSkillDocCommands(unittest.TestCase):
         flow = skill.split("## Run the v2 flow", 1)[1].split("\n## ", 1)[0]
         labels = re.findall(r"^\d+\. \*\*([^*]+)\*\*", flow, re.MULTILINE)
         expected = (
+            "Docs and update check",
             "Inventory",
             "Ask the user",
             "Review the plan",
