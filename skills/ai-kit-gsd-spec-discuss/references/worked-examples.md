@@ -16,6 +16,9 @@ Phase 17, K08: "Which model pairs form the price-ceiling sample?"
 ## 2. A near-tie second opinion that still loses to the evidence
 
 Phase 18.1, T2: "Delete the Claude subprocess inventory?"
+- The run predates the advisor consultation, so this is the case without it. With it, the low
+  second opinion goes to decision-table row 4 as the jev-fast-decision SKILL.md says; the
+  Interview Log example in `log-formats.md` shows that row (`low 0.74 → advisor`, `**Advisor:**`).
 - jev answered `delete_all 0.75`; the second opinion `keep_for_review` came back low (0.74).
 - The answers are effectively split, and a low second opinion is no confident second opinion,
   so row 3 ends in own reasoning. Evidence decides: Phase 18 R2 fills `review.models.claude` on
@@ -27,13 +30,17 @@ Phase 18.1, T2: "Delete the Claude subprocess inventory?"
 ## 3. Both low → own reasoning, ledgered, flagged for the user
 
 Phase 24, C08: how a remote call is approved.
+- The run predates the advisor consultation. With it, the low first answer goes to decision-table
+  row 4 as the jev-fast-decision SKILL.md says: one jev cell `low 0.65 → advisor` for the item;
+  the reconcile step then works as below: the provisional answer would change the user-locked
+  decision, so it is flagged `needs confirmation` and ledgered.
 - jev answered `session_only 0.65` (low); the second opinion `user_level_persistent 0.60` (low).
 - The SPEC's "recorded once" approval is a user-locked decision; the jev-fast-decision skill
   says to confirm before the first call each session. Two documents disagree, so no answer
   settles it.
 - Decided provisionally (persistent per-user record, announced every run, revocable). Because
   the provisional answer would change that user-locked decision, it is flagged
-  `needs confirmation` — the only rule that flags — and ledgered; not a stop, because nothing
+  `needs confirmation` — the one flag the decision table uses — and ledgered; not a stop, because nothing
   else in the run depended on it. (An answer that agreed with the locked decision would not be
   flagged; decision-table row 1.)
 
@@ -58,5 +65,11 @@ Phase 19 (spec): `config-new-project` copies `~/.gsd/defaults.json`, including
 The ids and options are illustrative, not from a real run.
 
 - **Low answer, no second opinion needed.** Item X02: jev answered `option_b 0.62` with
-  `needs_fallback` true. Row 4 applies: reason against the evidence; the low answer is one
-  input, not the decision. Ledger it when it blocks nothing.
+  `needs_fallback` true. Row 4 applies: the item is a low item of its step, logged
+  `low 0.62 → advisor` after the advisor consultation, or `low 0.62` when your own reasoning decides
+  it against the evidence; the low answer is one input, not the decision. Ledger it when it blocks
+  nothing.
+
+## Evidence
+
+- Low-answer outcome amended 2026-11-23: a low jev answer after jev ran follows the jev-fast-decision SKILL.md rule.

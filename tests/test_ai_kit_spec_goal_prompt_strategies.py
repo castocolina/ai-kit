@@ -223,7 +223,28 @@ class TestBlocks(_RepoCase):
                 (paragraph,) = gp_sections.loop_block(PATH, primitive)
                 self.assertTrue(paragraph.startswith(
                     f"Continue the work described in {PATH} section Rails"))
-                self.assertIn("OS-timer wake of QUOTA A re-enters this session", paragraph)
+                if primitive:
+                    self.assertIn("OS-timer wake of QUOTA A (systemd user timer) re-enters "
+                                  "this session", paragraph)
+                else:
+                    self.assertNotIn("OS-timer", paragraph)
+                    self.assertIn("No wake primitive was seen on this host", paragraph)
+
+    def test_rendered_plain_block_promises_a_wake_only_with_a_timer_row(self):
+        write_plans(self.repo, [("a.md", "Plan A", None), ("b.md", "Plan B", None)])
+        for primitive, want, absent in (
+            ("systemd user timer", "The OS-timer wake of QUOTA A (systemd user timer) re-enters",
+             "No wake primitive was seen"),
+            (None, "No wake primitive was seen on this host: resume this session by hand.",
+             "OS-timer wake of QUOTA A"),
+        ):
+            with self.subTest(primitive=primitive):
+                detect = make_detect(plans_scope(self.repo),
+                                     [strategy("plain", recommended=True, primitive=primitive)])
+                text = self.read(gp_render.render(detect, plan_answers(["a.md", "b.md"]),
+                                                  self.ctx()))
+                self.assertIn(want, text)
+                self.assertNotIn(absent, text)  # render's own guards (caps) passed to get here
 
     def test_loop_and_plain_blocks_never_contain_a_double_dash(self):
         blocks = [

@@ -270,11 +270,25 @@ class TestTemplateAndSections(unittest.TestCase):
         self.assertEqual(
             decisions[0], "Verifiable questions: check and fix them directly; do not ask."
         )
+        self.assertEqual(
+            decisions[1],
+            "Gray areas: ask the jev-fast-decision skill; its SKILL.md says who decides "
+            "needs_fallback or item errors; with no answer you decide; verify advisory answers. "
+            "Prefer the best design over the easiest.",
+        )
         safety = gp_sections.safety_lines()
         self.assertEqual(len(safety), 3)
         self.assertIn("Never print secrets. Never push. Never stage everything blindly.", safety)
         cleanup = gp_sections.cleanup_lines()
         self.assertIn("Merge the working branch into the main checkout; never push.", cleanup)
+        defer = ("Where the project's rules reserve main for their own merge flow, leave main "
+                 "alone (no merge into it, no push of it) and report the branch to merge.")
+        pushed = gp_sections.cleanup_lines(push=True)
+        for lines in (cleanup, pushed):
+            # The merge line stays; the deferral follows it in both variants.
+            self.assertEqual(lines.index(defer), len(lines) - 2)
+            self.assertNotIn("--", defer)
+            self.assertLessEqual(len(defer), gp_sections.LINE_CAP)
 
     def test_cleanup_lines_bound_removal_to_this_runs_own_clean_worktrees(self):
         cleanup = gp_sections.cleanup_lines()
@@ -309,8 +323,8 @@ class TestTemplateAndSections(unittest.TestCase):
             usable,
         )
         self.assertIn(
-            "Report jev's advisory answer under that heading; needs_fallback or no answer means "
-            "you judge it yourself.",
+            "Report jev's advisory answer under that heading; with no answer you judge it "
+            "yourself, on needs_fallback or an item error follow its SKILL.md.",
             usable,
         )
 
@@ -455,6 +469,10 @@ class TestGuards(unittest.TestCase):
     def test_jev_without_advisory_flagged(self):
         problems = self._problems(insert_in_block(clean_document(), "- jev decides the gate."))
         self.assertTrue(any("without the word advisory" in problem for problem in problems))
+
+    def test_fixed_gray_area_rail_passes_the_guard(self):
+        doc = insert_in_block(clean_document(), "- " + gp_sections.decision_lines()[1])
+        self.assertEqual(self._problems(doc), [])
 
     def test_jev_with_advisory_passes(self):
         doc = insert_in_block(clean_document(), "- Advisory (not a gate): jev answers the item.")
@@ -604,7 +622,9 @@ class TestDoneLines(unittest.TestCase):
 
     def test_e2e_none_opens_with_the_create_first_task_and_mockups_add_the_review_line(self):
         lines = gp_sections.done_lines({"commands": [], "gates": [], "none": True}, [])
-        self.assertTrue(lines[0].startswith("No e2e suite exists. The first task"), lines[0])
+        self.assertTrue(lines[0].startswith("No e2e command was detected. The first task"),
+                        lines[0])
+        self.assertIn("checks for an existing suite", lines[0])
         review = gp_sections.done_lines(make_detect()["e2e"], ["shot.png"])
         self.assertIn(
             "Mockup fidelity: capture e2e screenshots or TUI text snapshots, print their paths, "

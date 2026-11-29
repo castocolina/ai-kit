@@ -1569,6 +1569,7 @@ def probe_report():
         questions.append("enabled")
     report["needs_answer"] = sorted(set(questions))
     report["settings"] = _settings(knob)
+    report["advisor_fallback"] = _CONFIG.advisor_fallback_setting(_cwd(), os.environ)
     if candidates:
         return report
     consent = _consent_result(choice, unavailable, [], {})

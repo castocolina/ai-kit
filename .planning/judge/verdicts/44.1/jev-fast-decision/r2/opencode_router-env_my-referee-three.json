@@ -1,0 +1,201 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=38s out=88788 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dd3cb8e1effeC7avo5cDY1RHR5 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"jev-fast-decision\",\"judge\":\"opencode:router-env/my-referee-three\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":18,\"D2\":13,\"D3\":12,\"D4\":13,\"D5\":14,\"D6\":13,\"D7\":14,\"D8\":12},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":109,\"max_total\":125,\"percent\":87.2,\"grade\":\"B\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":18,\"evidence\":\"Callers find `scripts/jev_review.py` through `## Installed-skill lookup` in `reference.md`: `ladder [--second-opinion]`, `detect`, `consent grant|revoke|show <backend>`.\",\"fix\":\"This section is for other skills' authors rather than the agent making a decision now. Move the caller lookup and the ladder heredoc into reference.md `## Installed-skill lookup`, keep a one-line pointer here, and record the move.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":30,\"evidence\":\"Screen calls (never wrap several items into one Laya call yourself): read `reference.md` `## Request shape` before a `choice`, `score` or receipt.\",\"fix\":\"Add one rule of thumb to SKILL.md for choosing between a screen call and `ladder`, for example: use a direct screen call for one-off advisory items with session-only consent, and `ladder` for caller scripts that need per-rung columns. With that rule, the procedure no longer depends on reading the reference first.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":45,\"evidence\":\"`## NEVER` has four items. The real gotchas live only in reference.md (`choice` leans toward the first option and is sent in sorted key order; an empty-evidence item scores `unsupported` at ~99%; and `noul` has no `confidence` field).\",\"fix\":\"Add a short `## Gotchas` section to SKILL.md that names these three traps, each with its reason, so the agent sees them before its first call. Keep the full text in reference.md `## Writing an item`.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":3,\"evidence\":\"Description never uses the word users actually type ('jev', 'ask jev', 'quick second opinion'), and it spends tokens on internal mechanics ('eligible low items (needs_fallback or an error) go once per step to the host advisor tool').\",\"fix\":\"Ask jev for a fast, cheap typed judgment instead of a full reasoning pass: a yes/no (noul), a pick among named options (choice), a rubric score, or screening evidence against a criterion. It runs on local Laya, or on remote TypeSafe only after the user consents. Use when the user says 'ask jev', wants a quick second opinion, wants a screen of a finding, CI failure or fix option, or a script needs advisory answers through the jev ladder. The answers are advisory, never a verdict or gate. Not for building TypeSafe into an app (typesafe-ai), not for editing code, and not for full code review.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":39,\"evidence\":\"- otherwise: `reference.md`'s status table.\",\"fix\":\"Name the exact section to read (`reference.md` `## Status and reason`) and the condition that triggers it (a status other than `ok`, `disabled` or `consent_required_for_remote`), the same way the other reads in this file are gated.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":13,\"evidence\":\"save: `<skill-dir>/scripts/jev_review.py config set <key> <value>`, while line 10 and line 21 use `python3 -B <skill-dir>/scripts/jev_review.py`\",\"fix\":\"Use the same exact invocation for this config write: `python3 -B <skill-dir>/scripts/jev_review.py config set <key> <value>`, run from the project root. That way the write does not depend on an executable bit or the shebang.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/evals/trigger-queries.json\",\"line\":null,\"evidence\":\"Most should-trigger queries name jev, Laya or TypeSafe explicitly ('Quick yes or no from jev', 'Ask TypeSafe to pick'). Few test the implicit case where the user wants a cheap judgment without naming the tool.\",\"fix\":\"Replace two or three explicit positives with implicit ones, such as 'don't burn a full think on this, just tell me quickly whether this log line means a timeout'. Add one near-miss negative that asks for a 'second opinion' from a cross-AI reviewer.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":36,\"evidence\":\"- Low items jev attempted, once per step, if jev answered some item, the latest `--probe` shows `advisor_fallback` on and the host advisor tool is in your tool list: after the last jev call, write them as a visible message in jev's order, low items only, then call that tool, weigh it, decide, record `advisor`; else own reasoning, say which.\",\"fix\":\"Split this sentence into a numbered checklist: (1) after the step's last jev call, collect the attempted low items; (2) if none, or jev answered nothing, or `advisor_fallback` is off, unknown or missing, or no advisor tool is listed, use your own reasoning and say which case applied; (3) otherwise post the low items in jev's order as a visible message; (4) call the advisor once; (5) decide and record `advisor`. That way each branch can be followed without reading reference.md.\"}]}"
+  }
+ ],
+ "digest": "2b798ca79fc4a642a6660d79b50daed662b79bdd77d76caccaa95f3b6756648d",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-three",
+ "loop": "44.1",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_host.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_goal_prompt_variants.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_catalog_jev_names.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_config_design_record.py",
+  "tests/test_config_dir_parity.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_flow_text.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_decision_probe.py",
+  "tests/test_executor_pick.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_config_parity.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_jev_fast_decision_guard.py",
+  "tests/test_jev_learn.py",
+  "tests/test_jev_review.py",
+  "tests/test_jev_skill_install_e2e.py",
+  "tests/test_jev_typesafe_models.py",
+  "tests/test_judge_loop.py",
+  "tests/test_lane_order.py",
+  "tests/test_precompact_core.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_skill_table.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_wizard_pty.py"
+ ],
+ "prompt_sha256": "b1a962410a29fb99a8ff808de5bda7cd464dcb2571f0b151862552b40540fdc5",
+ "round": 2,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "jev-fast-decision",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "Callers find `scripts/jev_review.py` through `## Installed-skill lookup` in `reference.md`: `ladder [--second-opinion]`, `detect`, `consent grant|revoke|show <backend>`.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "This section is for other skills' authors rather than the agent making a decision now. Move the caller lookup and the ladder heredoc into reference.md `## Installed-skill lookup`, keep a one-line pointer here, and record the move.",
+    "id": "D1-1",
+    "line": 18,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "Screen calls (never wrap several items into one Laya call yourself): read `reference.md` `## Request shape` before a `choice`, `score` or receipt.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Add one rule of thumb to SKILL.md for choosing between a screen call and `ladder`, for example: use a direct screen call for one-off advisory items with session-only consent, and `ladder` for caller scripts that need per-rung columns. With that rule, the procedure no longer depends on reading the reference first.",
+    "id": "D2-1",
+    "line": 30,
+    "severity": "low"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "`## NEVER` has four items. The real gotchas live only in reference.md (`choice` leans toward the first option and is sent in sorted key order; an empty-evidence item scores `unsupported` at ~99%; and `noul` has no `confidence` field).",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Add a short `## Gotchas` section to SKILL.md that names these three traps, each with its reason, so the agent sees them before its first call. Keep the full text in reference.md `## Writing an item`.",
+    "id": "D3-1",
+    "line": 45,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "Description never uses the word users actually type ('jev', 'ask jev', 'quick second opinion'), and it spends tokens on internal mechanics ('eligible low items (needs_fallback or an error) go once per step to the host advisor tool').",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Ask jev for a fast, cheap typed judgment instead of a full reasoning pass: a yes/no (noul), a pick among named options (choice), a rubric score, or screening evidence against a criterion. It runs on local Laya, or on remote TypeSafe only after the user consents. Use when the user says 'ask jev', wants a quick second opinion, wants a screen of a finding, CI failure or fix option, or a script needs advisory answers through the jev ladder. The answers are advisory, never a verdict or gate. Not for building TypeSafe into an app (typesafe-ai), not for editing code, and not for full code review.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "- otherwise: `reference.md`'s status table.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Name the exact section to read (`reference.md` `## Status and reason`) and the condition that triggers it (a status other than `ok`, `disabled` or `consent_required_for_remote`), the same way the other reads in this file are gated.",
+    "id": "D5-1",
+    "line": 39,
+    "severity": "low"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "save: `<skill-dir>/scripts/jev_review.py config set <key> <value>`, while line 10 and line 21 use `python3 -B <skill-dir>/scripts/jev_review.py`",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Use the same exact invocation for this config write: `python3 -B <skill-dir>/scripts/jev_review.py config set <key> <value>`, run from the project root. That way the write does not depend on an executable bit or the shebang.",
+    "id": "D6-1",
+    "line": 13,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "Most should-trigger queries name jev, Laya or TypeSafe explicitly ('Quick yes or no from jev', 'Ask TypeSafe to pick'). Few test the implicit case where the user wants a cheap judgment without naming the tool.",
+    "file": "skills/jev-fast-decision/evals/trigger-queries.json",
+    "fix": "Replace two or three explicit positives with implicit ones, such as 'don't burn a full think on this, just tell me quickly whether this log line means a timeout'. Add one near-miss negative that asks for a 'second opinion' from a cross-AI reviewer.",
+    "id": "D7-1",
+    "line": null,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "- Low items jev attempted, once per step, if jev answered some item, the latest `--probe` shows `advisor_fallback` on and the host advisor tool is in your tool list: after the last jev call, write them as a visible message in jev's order, low items only, then call that tool, weigh it, decide, record `advisor`; else own reasoning, say which.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Split this sentence into a numbered checklist: (1) after the step's last jev call, collect the attempted low items; (2) if none, or jev answered nothing, or `advisor_fallback` is off, unknown or missing, or no advisor tool is listed, use your own reasoning and say which case applied; (3) otherwise post the low items in jev's order as a visible message; (4) call the advisor once; (5) decide and record `advisor`. That way each branch can be followed without reading reference.md.",
+    "id": "D8-1",
+    "line": 36,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-three",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 87.2,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 18,
+   "D2": 13,
+   "D3": 12,
+   "D4": 13,
+   "D5": 14,
+   "D6": 13,
+   "D7": 14,
+   "D8": 12
+  },
+  "skill": "jev-fast-decision",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 109
+ }
+}

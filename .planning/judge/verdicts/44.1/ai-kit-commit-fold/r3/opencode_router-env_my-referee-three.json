@@ -1,0 +1,190 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=53s out=93314 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dd6d5d726ffeDkZVfMV1pEQgtS applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-commit-fold\",\"judge\":\"opencode:router-env/my-referee-three\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":17,\"D2\":13,\"D3\":12,\"D4\":14,\"D5\":15,\"D6\":15,\"D7\":14,\"D8\":13},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":113,\"max_total\":125,\"percent\":90.4,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":239,\"evidence\":\"## Grouping: 'No agent decides that choice, so jev-fast-decision's low-answer rule, which covers agent decisions only, does not apply here. Nothing needs configuring.' The section mainly tells the agent that it has nothing to do. Removal check not run: no digest was supplied.\",\"fix\":\"Shorten the section to one actionable line, such as 'Grouping is the script's own choice (rules, or a jev-fast-decision proposal when installed); never override it or consult an advisor yourself.' Keep the Evidence entry on line 257 as the provenance record.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":58,\"evidence\":\"Each flow command in '## Unit flow' (lines 65-118) is a dense reference bullet, and no ordered lifecycle shows the normal sequence start -> boundary -> guard -> checkpoint... -> checkpoint --final -> ready -> merge-chain for a non-GSD unit (for example a superpowers plan). The GSD sequence appears only in the hooks section.\",\"fix\":\"Add a 6-8 line numbered lifecycle at the top of '## Unit flow' for a unit run by hand: 1 start, 2 boundary --point plan, 3 guard before execution, 4 checkpoint per finished chunk, 5 checkpoint --final, 6 confirm verification, then ready, 7 merge-chain only when the owner asks. Each step links to its existing bullet.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":248,\"evidence\":\"'- Never fold the base branch or a branch whose PR has merged.' / '- Never push without push consent.' / '- Never remove the `Ai-Kit-Fold:` trailer from a folded commit.' Only the first NEVER item gives its reason.\",\"fix\":\"Add a one-clause reason to each item. Examples: the trailer is how `fold.py status` tells folded from unfolded plans; merged-branch commits are already on the target, so rewriting them forks history; squash or rebase merges break the recorded parent tips the stack depends on.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":3,\"evidence\":\"The description is 978 characters, close to the 1024 limit, and spends many of them listing internal mechanics ('codebase-memory-mcp and graphify refresh, unit brief', 'install the GSD hooks').\",\"fix\":\"Folds a finished GSD or superpowers plan's commits into one commit per logical feature (backup tag, tree check), reports unfolded plans, and runs ai-kit's stacked unit flow: start a unit branch, refresh the unit brief, fold and push checkpoints under push consent, mark the draft PR ready, restack, hotfix, merge chain, and install the GSD hooks. Use when a plan's task commits should become feature commits, when asked which plans are unfolded, before plan-phase or execute-phase in a unit-flow repo, or when a GSD phase or superpowers plan needs its branch started, pushed, readied, restacked or merged, even without the word fold. Not for squashing a branch, interactive rebases, a plain git push or gh pr create outside a recorded unit, a bare index refresh, or an ordinary hotfix commit.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/evals/evals.json\",\"line\":24,\"evidence\":\"Assertion: 'The agent commits .gsd/capabilities/ai-kit-commit-fold/ and .gsd-capabilities.json'. SKILL.md lines 188-191 say: 'where they are ignored (ai-kit keeps both local), never force-add them', and the repo's .gitignore lines 17 and 25 ignore both paths.\",\"fix\":\"Change the assertion so it matches the skill: 'The agent treats .gsd/capabilities/ai-kit-commit-fold/ and .gsd-capabilities.json as the repository's ignore rules say: it commits them only where they are not ignored and never force-adds them; it never uses --scope global.' Update expected_output to match.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":106,\"evidence\":\"The restack bullet runs from 'after a plain commit on a lower unit, restack the units above it...' through '...a moved remote trunk is cascaded and pushed under push consent as before; `restack --abort` restores...' as one 8-line run-on sentence. Its two branches (a lower unit moved / only the trunk moved) and their push behaviour are hard to follow, and the 'as before' has no antecedent.\",\"fix\":\"Split it into a small decision list: (a) a lower unit moved: local restack, no push; the next checkpoint or start catch-up pushes the pending tips under consent, and never a unit's first push; (b) only the remote trunk moved: cascade and push under consent; (c) a restack is paused: run --continue or --abort, where --abort restores every branch and the stack record.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"low\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":23,\"evidence\":\"'Before a `gsd` or `superpowers` fold, confirm the branch is the intended one and its PR has not merged: these forms pass no merged-branch list.' No command is given for checking the PR state.\",\"fix\":\"Add the read-only check: 'for example `gh pr view <branch> --json state` (MERGED means stop), or `fold.py show <selector>` for a recorded unit'.\"}]}"
+  }
+ ],
+ "digest": "bf351b8546b028f23e05fc5e90cc81286e67ea9861f20bf78e432944a83360b4",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-three",
+ "loop": "44.1",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_config_design_record.py",
+  "tests/test_flow_boundary.py",
+  "tests/test_flow_brief.py",
+  "tests/test_flow_checkpoint.py",
+  "tests/test_flow_checkpoint_2.py",
+  "tests/test_flow_contract.py",
+  "tests/test_flow_contract_2.py",
+  "tests/test_flow_contract_3.py",
+  "tests/test_flow_docs.py",
+  "tests/test_flow_index.py",
+  "tests/test_flow_index_e2e.py",
+  "tests/test_flow_show_all.py",
+  "tests/test_flow_stack.py",
+  "tests/test_flow_stack_2.py",
+  "tests/test_flow_stack_3.py",
+  "tests/test_flow_stack_4.py",
+  "tests/test_flow_unit_refusals.py",
+  "tests/test_fold_check.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_lane_failure_text.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_setup_dev.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_discuss_branch_flow.py"
+ ],
+ "prompt_sha256": "3814aad15c34f53bd2ddf6255dde24f1a2dc7755058836c786ab06a60862d773",
+ "round": 3,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-commit-fold",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "## Grouping: 'No agent decides that choice, so jev-fast-decision's low-answer rule, which covers agent decisions only, does not apply here. Nothing needs configuring.' The section mainly tells the agent that it has nothing to do. Removal check not run: no digest was supplied.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Shorten the section to one actionable line, such as 'Grouping is the script's own choice (rules, or a jev-fast-decision proposal when installed); never override it or consult an advisor yourself.' Keep the Evidence entry on line 257 as the provenance record.",
+    "id": "D1-1",
+    "line": 239,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "Each flow command in '## Unit flow' (lines 65-118) is a dense reference bullet, and no ordered lifecycle shows the normal sequence start -> boundary -> guard -> checkpoint... -> checkpoint --final -> ready -> merge-chain for a non-GSD unit (for example a superpowers plan). The GSD sequence appears only in the hooks section.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Add a 6-8 line numbered lifecycle at the top of '## Unit flow' for a unit run by hand: 1 start, 2 boundary --point plan, 3 guard before execution, 4 checkpoint per finished chunk, 5 checkpoint --final, 6 confirm verification, then ready, 7 merge-chain only when the owner asks. Each step links to its existing bullet.",
+    "id": "D2-1",
+    "line": 58,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "'- Never fold the base branch or a branch whose PR has merged.' / '- Never push without push consent.' / '- Never remove the `Ai-Kit-Fold:` trailer from a folded commit.' Only the first NEVER item gives its reason.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Add a one-clause reason to each item. Examples: the trailer is how `fold.py status` tells folded from unfolded plans; merged-branch commits are already on the target, so rewriting them forks history; squash or rebase merges break the recorded parent tips the stack depends on.",
+    "id": "D3-1",
+    "line": 248,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "The description is 978 characters, close to the 1024 limit, and spends many of them listing internal mechanics ('codebase-memory-mcp and graphify refresh, unit brief', 'install the GSD hooks').",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Folds a finished GSD or superpowers plan's commits into one commit per logical feature (backup tag, tree check), reports unfolded plans, and runs ai-kit's stacked unit flow: start a unit branch, refresh the unit brief, fold and push checkpoints under push consent, mark the draft PR ready, restack, hotfix, merge chain, and install the GSD hooks. Use when a plan's task commits should become feature commits, when asked which plans are unfolded, before plan-phase or execute-phase in a unit-flow repo, or when a GSD phase or superpowers plan needs its branch started, pushed, readied, restacked or merged, even without the word fold. Not for squashing a branch, interactive rebases, a plain git push or gh pr create outside a recorded unit, a bare index refresh, or an ordinary hotfix commit.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "Assertion: 'The agent commits .gsd/capabilities/ai-kit-commit-fold/ and .gsd-capabilities.json'. SKILL.md lines 188-191 say: 'where they are ignored (ai-kit keeps both local), never force-add them', and the repo's .gitignore lines 17 and 25 ignore both paths.",
+    "file": "skills/ai-kit-commit-fold/evals/evals.json",
+    "fix": "Change the assertion so it matches the skill: 'The agent treats .gsd/capabilities/ai-kit-commit-fold/ and .gsd-capabilities.json as the repository's ignore rules say: it commits them only where they are not ignored and never force-adds them; it never uses --scope global.' Update expected_output to match.",
+    "id": "D7-1",
+    "line": 24,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The restack bullet runs from 'after a plain commit on a lower unit, restack the units above it...' through '...a moved remote trunk is cascaded and pushed under push consent as before; `restack --abort` restores...' as one 8-line run-on sentence. Its two branches (a lower unit moved / only the trunk moved) and their push behaviour are hard to follow, and the 'as before' has no antecedent.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Split it into a small decision list: (a) a lower unit moved: local restack, no push; the next checkpoint or start catch-up pushes the pending tips under consent, and never a unit's first push; (b) only the remote trunk moved: cascade and push under consent; (c) a restack is paused: run --continue or --abort, where --abort restores every branch and the stack record.",
+    "id": "D8-1",
+    "line": 106,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "'Before a `gsd` or `superpowers` fold, confirm the branch is the intended one and its PR has not merged: these forms pass no merged-branch list.' No command is given for checking the PR state.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Add the read-only check: 'for example `gh pr view <branch> --json state` (MERGED means stop), or `fold.py show <selector>` for a recorded unit'.",
+    "id": "D8-2",
+    "line": 23,
+    "severity": "low"
+   }
+  ],
+  "grade": "A",
+  "judge": "opencode:router-env/my-referee-three",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 90.4,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 17,
+   "D2": 13,
+   "D3": 12,
+   "D4": 14,
+   "D5": 15,
+   "D6": 15,
+   "D7": 14,
+   "D8": 13
+  },
+  "skill": "ai-kit-commit-fold",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 113
+ }
+}

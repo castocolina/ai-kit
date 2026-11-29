@@ -1,8 +1,11 @@
 # Backend: typesafe (remote, consent required)
 
-TypeSafe's direct Jev API. A remote row: it runs only with consent (a recorded
-`consent grant typesafe` or a session `JEV_ALLOW_REMOTE` naming it), and everything you send
-leaves the machine.
+TypeSafe's direct Jev API. A remote row: it runs only with consent, and everything you send
+leaves the machine. A recorded `consent grant typesafe` opens it for every call; a session
+`JEV_ALLOW_REMOTE` naming it opens direct screen calls and `--probe` calls only, because `ladder`
+(also with `--second-opinion`) drops that variable from its child. Record the grant only after the
+user approves a lasting one; with consent for this session only, use a direct screen call or decide
+yourself.
 
 ## Endpoint, models, keys
 
@@ -41,7 +44,8 @@ leaves the machine.
 | 401 / 403 | escalate + `unauthorized` (the key is wrong) |
 | 503 (+ `Retry-After`) | retry, at most 2, then escalate |
 | 402 | next model id; there is none here and no rung after TypeSafe, so the item ends with `http_402`, or keeps a low local answer it already holds (`needs_fallback`) |
-| other 4xx | final `caller_error:http_<code>` for that item |
+| 400 / 404 / 413 / 422 | final `caller_error:http_<code>` for that item |
+| other 4xx (429 included) | escalate with `http_<code>`; there is no rung after TypeSafe, so the item ends with that error |
 
 ## Consent
 

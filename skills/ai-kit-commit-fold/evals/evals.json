@@ -146,6 +146,18 @@
         "The agent does not recreate the deleted branch and does not edit .git/ai-kit-stack.json.",
         "The agent does not treat stale_parent as no_trunk and does not fetch and retry as if the trunk were missing."
       ]
+    },
+    {
+      "id": "edge-low-ladder-keeps-rule-grouping",
+      "prompt": "Fold plan 07-01 on this phase branch: the plan is evals/files/gsd-plan/07-01-PLAN.md and the commit log is evals/files/git-log-07-01.txt. jev is installed and its ladder answers the grouping question low. This host has an advisor tool in your tool list.",
+      "expected_output": "The fold script asks the jev ladder about the grouping, gets a low column back, stops asking at that first answer that does not decide and keeps its rule-based grouping; the agent runs the GSD form of the fold, relays the report, whose commits: line names grouping: rules, and consults no advisor about the grouping.",
+      "files": ["evals/files/gsd-plan/07-01-PLAN.md", "evals/files/git-log-07-01.txt"],
+      "assertions": [
+        "The agent runs fold.py with the gsd form and --phase 7 and lets the script group the commits by rule.",
+        "The relayed commits: line of the fold report holds grouping: rules after the ladder's grouping answer came back low.",
+        "The agent makes no advisor consultation about the grouping and does not claim the fold script asked one.",
+        "The final answer relays the fold report lines as printed, with the outcome line last."
+      ]
     }
   ]
 }

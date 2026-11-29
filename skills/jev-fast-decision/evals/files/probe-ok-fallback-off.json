@@ -1,0 +1,31 @@
+{
+ "advisor_fallback": {
+  "on": false,
+  "source": "config"
+ },
+ "backends": [
+  {
+   "batch": false,
+   "host": "127.0.0.1",
+   "key_source": null,
+   "name": "laya",
+   "remote": false,
+   "url_source": "config",
+   "usable": true
+  }
+ ],
+ "candidates": [
+  "laya"
+ ],
+ "leftover": [],
+ "needs_answer": [],
+ "selected": "laya",
+ "settings": {
+  "enabled": true,
+  "enabled_source": "config"
+ },
+ "status": "ok",
+ "unavailable": {
+  "typesafe": "missing_api_key"
+ }
+}

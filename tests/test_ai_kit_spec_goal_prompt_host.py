@@ -17,6 +17,7 @@ REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "skills" / "ai-kit-spec-goal-prompt" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import gp_host
+import gp_render
 
 
 class FakeRun:
@@ -542,6 +543,22 @@ class TestReadiness(ReadinessBase):
         self.assertNotIn("fake-bin", serialized)
         self.assertNotIn(self.tmp.name, serialized)
         self.assertNotIn(self.repo, serialized)
+
+    def test_no_runner_probe_never_runs_the_runner_and_reads_unverified(self):
+        run = self.fake_run()
+        seam = seams(run, which=_which)
+        result = gp_host.cross_ai_readiness(seam, self.repo, native=False, spec_cli=self.spec,
+                                            probe_runner=False)
+        self.assertTrue(all("--print-argv" not in call for call in run.calls))
+        self.assertIsNone(result["cli_listed"])
+        self.assertEqual(result["label"], "usability unverified")
+        self.assertFalse(result["ready_for_cross_ai"])
+        self.assertIn("runner not probed; CLI listing unverified", result["problems"])
+        warnings = gp_render._readiness_warnings(result)
+        self.assertEqual(warnings,
+                         ["cross-AI readiness failed: runner not probed; CLI listing unverified"])
+        # Non-vacuity: the same setup with the probe allowed is ready.
+        self.assertTrue(self.readiness()[0]["ready_for_cross_ai"])
 
     def test_execution_flag_off_is_named(self):
         config = json.loads(json.dumps(READY_CONFIG))

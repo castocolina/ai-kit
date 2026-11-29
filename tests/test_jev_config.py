@@ -90,6 +90,8 @@ class TestConfigSet(unittest.TestCase):
             ("laya_url", "http://exa mple.com:8010", "invalid_value:laya_url"),
             ("laya_version", "0.4 beta", "invalid_value:laya_version"),
             ("enabled", "yes", "invalid_value:enabled"),
+            ("advisor_fallback", "yes", "invalid_value:advisor_fallback"),
+            ("advisor_fallback", "1", "invalid_value:advisor_fallback"),
             ("other", "x", "unknown_key"),
         ]
         for key, raw, reason in cases:
@@ -97,6 +99,33 @@ class TestConfigSet(unittest.TestCase):
                 result = jev_config.config_set(key, raw, self.env)
                 self.assertEqual(result, {"ok": False, "reason": reason})
         self.assertFalse(os.path.exists(self.user_file))
+
+    def test_set_advisor_fallback_round_trip(self):
+        result = jev_config.config_set("advisor_fallback", "FALSE", self.env)
+        self.assertEqual((result["ok"], result["value"]), (True, False))
+        self.assertIs(jev_config.jev_table(self.cwd, self.env)["advisor_fallback"], False)
+        self.assertEqual(
+            jev_config.advisor_fallback_setting(self.cwd, self.env),
+            {"on": False, "source": "config"},
+        )
+        result = jev_config.config_set("advisor_fallback", " true ", self.env)
+        self.assertIs(result["value"], True)
+
+    def test_set_enabled_names_an_integer_project_override(self):
+        # 1 == True in Python: project `enabled = 1` is refused (jev off) and beats saved true.
+        project = os.path.join(self.cwd, ".aikit", "config.toml")
+        os.makedirs(os.path.dirname(project))
+        with open(project, "w", encoding="utf-8") as handle:
+            handle.write("[jev]\nenabled = 1\n")
+        result = jev_config.config_set("enabled", "true", self.env, self.cwd)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result.get("overridden_by"), project)
+        self.assertIn("wins", result["notice"])
+        self.assertEqual(jev_config.knob(self.cwd, self.env)["problem"], "invalid_value:enabled")
+        with open(project, "w", encoding="utf-8") as handle:
+            handle.write("[jev]\nenabled = true\n")
+        result = jev_config.config_set("enabled", "true", self.env, self.cwd)
+        self.assertNotIn("overridden_by", result)
 
     def test_declined_laya_is_an_empty_string(self):
         self.assertTrue(jev_config.config_set("laya_url", "", self.env)["ok"])
@@ -150,6 +179,42 @@ class TestKnobAndUrl(unittest.TestCase):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(text)
+
+    def test_advisor_fallback_absent_true_false(self):
+        self.assertEqual(jev_config.advisor_fallback_setting(self.cwd, self.env),
+                         {"on": True, "source": "default"})
+        self._write(self.user_file, "[jev]\nadvisor_fallback = false\n")
+        self.assertEqual(jev_config.advisor_fallback_setting(self.cwd, self.env),
+                         {"on": False, "source": "config"})
+        self._write(self.user_file, "[jev]\nadvisor_fallback = true\n")
+        self.assertEqual(jev_config.advisor_fallback_setting(self.cwd, self.env),
+                         {"on": True, "source": "config"})
+
+    def test_advisor_fallback_project_over_user_per_key(self):
+        self._write(self.user_file, "[jev]\nadvisor_fallback = true\n")
+        self._write(self.project_file, "[jev]\nadvisor_fallback = false\n")
+        self.assertEqual(jev_config.advisor_fallback_setting(self.cwd, self.env),
+                         {"on": False, "source": "config"})
+        self._write(self.user_file, "[jev]\nadvisor_fallback = false\n")
+        self._write(self.project_file, "[jev]\nadvisor_fallback = true\n")
+        self.assertEqual(jev_config.advisor_fallback_setting(self.cwd, self.env),
+                         {"on": True, "source": "config"})
+        self._write(self.project_file, "[jev]\nenabled = true\n")
+        self.assertEqual(jev_config.advisor_fallback_setting(self.cwd, self.env),
+                         {"on": False, "source": "config"})
+
+    def test_advisor_fallback_bad_value_and_broken_file_fail_closed(self):
+        for text in ('[jev]\nadvisor_fallback = "false"\n', "[jev]\nadvisor_fallback = 0\n"):
+            with self.subTest(text=text):
+                self._write(self.user_file, text)
+                self.assertEqual(
+                    jev_config.advisor_fallback_setting(self.cwd, self.env),
+                    {"on": False, "source": "config", "problem": "invalid_value:advisor_fallback"},
+                )
+        self._write(self.user_file, "[jev\n")
+        result = jev_config.advisor_fallback_setting(self.cwd, self.env)
+        self.assertEqual((result["on"], result["source"]), (False, "config"))
+        self.assertTrue(result["problem"].startswith("config_error"))
 
     def test_knob_env_wins_both_ways(self):
         self._write(self.user_file, "[jev]\nenabled = true\n")
@@ -282,6 +347,91 @@ class TestClientSettings(_ClientCase):
             code = JR.main(argv)
         return code, json.loads(out.getvalue())
 
+    def test_config_set_advisor_fallback_refusal_and_help(self):
+        code, out = self.run_cli(["config", "set", "advisor_fallback", "maybe"])
+        self.assertEqual(
+            (code, out), (2, {"ok": False, "reason": "invalid_value:advisor_fallback"})
+        )
+        self.assertFalse((Path(os.environ["XDG_CONFIG_HOME"]) / "ai-kit" / "config.toml").exists())
+        help_out = io.StringIO()
+        with mock.patch.object(sys, "stdout", help_out), self.assertRaises(SystemExit):
+            JR.main(["config", "--help"])
+        self.assertIn("advisor_fallback", help_out.getvalue())
+
+    def test_config_set_advisor_fallback_names_a_project_override(self):
+        project = self.tmp / "proj" / ".aikit" / "config.toml"
+        project.parent.mkdir()
+        project.write_text("[jev]\nadvisor_fallback = true\n", encoding="utf-8")
+        code, out = self.run_cli(["config", "set", "advisor_fallback", "false"])
+        self.assertEqual((code, out["ok"]), (0, True))
+        self.assertEqual(out["overridden_by"], str(project))
+        self.assertIn("wins", out["notice"])
+
+    def test_config_set_advisor_fallback_names_an_invalid_project_override(self):
+        project = self.tmp / "proj" / ".aikit" / "config.toml"
+        project.parent.mkdir(exist_ok=True)
+        for raw, saved in (("1", "true"), ("0", "false")):
+            with self.subTest(raw=raw):
+                project.write_text(f"[jev]\nadvisor_fallback = {raw}\n", encoding="utf-8")
+                code, out = self.run_cli(["config", "set", "advisor_fallback", saved])
+                self.assertEqual((code, out["ok"]), (0, True))
+                self.assertEqual(out["overridden_by"], str(project))
+                self.assertIn("wins", out["notice"])
+                with JevStub() as stub:
+                    self.point_at(stub)
+                    os.environ["GSD_PATH_JEV"] = "1"
+                    _code, report = self.run_probe()
+                    self.assertEqual(
+                        report["advisor_fallback"],
+                        {"on": False, "source": "config",
+                         "problem": "invalid_value:advisor_fallback"},
+                    )
+                    self.assert_no_posts(stub)
+
+    def test_probe_advisor_fallback_on_a_consent_report(self):
+        code, _saved = self.run_cli(["config", "set", "laya_url", f"http://{REMOTE_HOST}:8010"])
+        self.assertEqual(code, 0)
+        _code, report = self.run_probe()
+        self.assertEqual(report["status"], "consent_required_for_remote")
+        self.assertEqual(report["advisor_fallback"], {"on": True, "source": "default"})
+        self.assertNotIn("advisor_fallback", report["needs_answer"])
+        code, _saved = self.run_cli(["config", "set", "advisor_fallback", "false"])
+        self.assertEqual(code, 0)
+        _code, report = self.run_probe()
+        self.assertEqual(report["status"], "consent_required_for_remote")
+        self.assertEqual(report["advisor_fallback"], {"on": False, "source": "config"})
+
+    def test_probe_advisor_fallback_on_every_enabled_report(self):
+        project_config = self.tmp / "proj" / ".aikit" / "config.toml"
+        project_config.parent.mkdir(parents=True)
+        project_config.write_text("[jev]\nenabled = false\n", encoding="utf-8")
+        _code, report = self.run_probe()
+        self.assertEqual(report["status"], "disabled")
+        self.assertNotIn("advisor_fallback", report)
+        project_config.unlink()
+        with JevStub(health=503) as down:
+            self.point_at(down)
+            _code, report = self.run_probe()
+            self.assertEqual(report["status"], "unavailable")
+            self.assertEqual(report["advisor_fallback"], {"on": True, "source": "default"})
+            self.assertIn("enabled", report["needs_answer"])
+            self.assertNotIn("advisor_fallback", report["needs_answer"])
+        self.write_user_config("[jev\n")
+        with JevStub() as stub:
+            self.point_at(stub)
+            os.environ["GSD_PATH_JEV"] = "1"
+            code, report = self.run_probe()
+            self.assertEqual((code, report["status"]), (0, "ok"))
+            field = report["advisor_fallback"]
+            self.assertEqual((field["on"], field["source"]), (False, "config"))
+            self.assertTrue(field["problem"].startswith("config_error"))
+            self.write_user_config("[jev]\nadvisor_fallback = 2\n")
+            _code, report = self.run_probe()
+            self.assertEqual(report["advisor_fallback"],
+                             {"on": False, "source": "config",
+                              "problem": "invalid_value:advisor_fallback"})
+            self.assert_no_posts(stub)
+
     def test_config_set_reports_a_project_override(self):
         """WR-103: the user value is saved, and the project file that wins is named."""
         _code, plain = self.run_cli(["config", "set", "enabled", "false"])
@@ -369,6 +519,20 @@ class TestClientSettings(_ClientCase):
             os.environ["GSD_PATH_JEV"] = "0"
             code, report = self.run_probe()
             self.assertEqual((code, report["status"]), (0, "disabled"))
+            self.assert_no_posts(stub)
+
+    def test_config_set_then_probe_reports_advisor_fallback(self):
+        """The switch end to end: absent is on, config set false is read back by the probe."""
+        os.environ.pop("GSD_PATH_JEV", None)
+        with JevStub() as stub:
+            self.point_at(stub)
+            code, report = self.run_probe()
+            self.assertEqual((code, report["status"]), (0, "ok"))
+            self.assertEqual(report["advisor_fallback"], {"on": True, "source": "default"})
+            code, saved = self.run_cli(["config", "set", "advisor_fallback", "false"])
+            self.assertEqual((code, saved["ok"], saved["value"]), (0, True, False))
+            _code, report = self.run_probe()
+            self.assertEqual(report["advisor_fallback"], {"on": False, "source": "config"})
             self.assert_no_posts(stub)
 
     def test_knob_absent_is_on_and_asked_once(self):

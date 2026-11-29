@@ -1,0 +1,39 @@
+{
+ "advisor_fallback": {
+  "on": true,
+  "source": "default"
+ },
+ "backends": [
+  {
+   "batch": false,
+   "host": "127.0.0.1",
+   "key_source": null,
+   "name": "laya",
+   "remote": false,
+   "url_source": "config",
+   "usable": true
+  },
+  {
+   "batch": true,
+   "consent": null,
+   "host": "api.typesafe.ai",
+   "key_source": "env",
+   "name": "typesafe",
+   "remote": true,
+   "usable": true
+  }
+ ],
+ "candidates": [
+  "laya",
+  "typesafe"
+ ],
+ "leftover": [],
+ "needs_answer": [],
+ "selected": "laya",
+ "settings": {
+  "enabled": true,
+  "enabled_source": "config"
+ },
+ "status": "ok",
+ "unavailable": {}
+}

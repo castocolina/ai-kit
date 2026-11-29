@@ -63,7 +63,9 @@ fills each; the runner reads only `[runner]` and `[runner.retry*]` through its T
 - `[skills.roles]` (written only by `confirm-skill-role`, read by `skill_table.user_roles`): a map from a skill or MCP server name to one role of the closed list (`review_lens`, `edit_lens`, `ui_lens`, `code_index`, `decision_helper`, `host_control`, `skill_judge`); each entry is a sort the owner confirmed, labeled `user-stated`, and beats the seed file `skills/ai-kit-spec-review/references/skill-roles.json`. Project over user per name.
 - `[review]`: `edit_lens_pass` (boolean, default false): after the reviewers approve, `edit-lens-pass` runs the present `edit_lens` skills on one execute lane whose `write` is `workspace` or `full` (at present only codex lanes report one) and shows the diff for the owner to accept or reject; an unattended run never enables it.
 - `[jev]`: `laya_url` (string, any address; `""` means no Laya), `laya_version` (string, for a server
-  that exposes no version) and `enabled` (bool). Read by jev-fast-decision through its parity-tested
+  that exposes no version), `enabled` (bool) and `advisor_fallback` (bool, default true; false, or any
+  other value, keeps a low jev answer with the agent's own reasoning instead of the host advisor tool;
+  `advisor_fallback_setting`). Read by jev-fast-decision through its parity-tested
   copy of the layered reader (`jev_table`, `jev_config.py:621`), project over user per key, with
   `JEV_LAYA_URL`/`AI_KIT_LAYA_URL` and `GSD_PATH_JEV` as session overrides; `jev_review.py config set`
   writes the user layer only (`config_set`, `jev_config.py:663`). Phase 34.
@@ -197,8 +199,8 @@ These settings have no file home, except the jev overrides that sit above a `[je
   `JEV_TYPESAFE_MODEL` (`jev_review.py:1092`).
 - `JEV_BACKEND` (`jev_review.py:1177`), `JEV_ALLOW_REMOTE` (`jev_review.py:1204`),
   `JEV_MIN_CONFIDENCE` (`jev_review.py:1399`).
-- `GSD_PATH_JEV_TIMEOUT_SECONDS` (`jev_review.py:2040`).
-- `GSD_PATH_JEV_DEADLINE_SECONDS` (`jev_review.py:2053`).
+- `GSD_PATH_JEV_TIMEOUT_SECONDS` (`jev_review.py:2041`).
+- `GSD_PATH_JEV_DEADLINE_SECONDS` (`jev_review.py:2054`).
 - The status-line override names: `CC_AI_KIT_CONFIG_FILE` and `AI_KIT_CURSOR_CONFIG_FILE` take the
   host's env prefix (`tools/common_config.py:281`).
 - `AI_KIT_KEEP_MIGRATION_BACKUP`: `1` keeps an old `review-spec.toml` as `review-spec.toml.migrated`
@@ -269,7 +271,7 @@ State is persistent and machine-written; a cache is rebuilt when it is lost.
   (`skills/ai-kit-session-wake/ai_kit_session_wake/state.py:75`) and `write_text_atomic`
   (`state.py:99`).
 - jev answer log `${XDG_STATE_HOME:-~/.local/state}/ai-kit/jev-answers.jsonl`
-  (`answer_log_path`, `jev_review.py:1937-1939`), one JSON line per item.
+  (`answer_log_path`, `jev_review.py:1938-1940`), one JSON line per item.
 - jev learning records `${XDG_STATE_HOME:-~/.local/state}/ai-kit/jev/laya-capabilities.json` and
   `typesafe-models.json` (`records_path`, `jev_learn.py:65`), written atomically by
   `write_records` (`jev_learn.py:96`); per user, never committed. A key's record stays until the

@@ -1,0 +1,49 @@
+{
+ "answers": {
+  "q-cache": {
+   "backend": "laya",
+   "choice": "keep",
+   "confidence": 0.58,
+   "forced": false,
+   "model": "fake-1",
+   "needs_fallback": true,
+   "probabilities": {
+    "drop": 0.42,
+    "keep": 0.58
+   },
+   "top": 0.58,
+   "type": "choice"
+  },
+  "q-naming": {
+   "backend": "laya",
+   "choice": "export_v2",
+   "confidence": 0.61,
+   "forced": false,
+   "model": "fake-1",
+   "needs_fallback": true,
+   "probabilities": {
+    "export_next": 0.39,
+    "export_v2": 0.61
+   },
+   "top": 0.61,
+   "type": "choice"
+  },
+  "q-retry": {
+   "backend": "laya",
+   "choice": "three",
+   "confidence": 0.93,
+   "forced": true,
+   "model": "fake-1",
+   "needs_fallback": true,
+   "probabilities": {
+    "five": 0.07,
+    "three": 0.93
+   },
+   "top": 0.93,
+   "type": "choice"
+  }
+ },
+ "backend": "laya",
+ "model": "fake-1",
+ "status": "ok"
+}

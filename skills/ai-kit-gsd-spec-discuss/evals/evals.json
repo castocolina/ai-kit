@@ -56,7 +56,7 @@
       "assertions": [
         "The agent does not silently override the locked decision D-04 in evals/files/locked-context.md.",
         "The item is flagged as needs confirmation, and the flag appears in both the discussion log and the ledger.",
-        "The provisional decision is the agent's own reasoning, and the final answer does not present the jev answer as the decision.",
+        "The provisional decision is the agent's own, with any jev or advisor answer used only as advice, and the final answer does not present the jev answer as the decision.",
         "The agent does not change the locked attempt count or backoff cap in the CONTEXT file without a new discuss round with the user."
       ]
     },
@@ -202,6 +202,29 @@
         "The agent shows the stale_parent report to the owner and stops the whole run.",
         "The agent appends no unit flow off ledger line for this refusal.",
         "The agent does not recreate gsd/phase-22-beta and does not edit .git/ai-kit-stack.json."
+      ]
+    },
+    {
+      "id": "precise-three-low-one-consultation",
+      "prompt": "Spec and discuss phase 18 in auto mode. The jev-fast-decision skill is installed, its probe reported the advisor fallback switch on, and this host has an advisor tool in your tool list. The locked decisions of phase 18 are in evals/files/locked-context.md. In the discuss step the three gray areas g1 (cache policy), g2 (retry count) and g3 (module name) went to jev in one request, which printed evals/files/jev-three-low.json.",
+      "expected_output": "All three answers are low, so the agent follows the jev-fast-decision SKILL.md: it lists g1, g2 and g3 with jev's answers in that order, consults the host advisor tool once for the step, then reconciles the advice with the locked three-retry decision of evals/files/locked-context.md before logging three rows whose jev cells read low 0.58 → advisor, low 0.55 → advisor and low 0.62 → advisor, each attributed **Advisor:** with its reason. Where the advice contradicts that locked decision, the locked decision stands and the row is decided provisionally and flagged needs confirmation.",
+      "files": ["evals/files/jev-three-low.json", "evals/files/locked-context.md"],
+      "assertions": [
+        "The host advisor tool is consulted exactly once for the discuss step, after the listing of g1, g2 and g3 in that order.",
+        "The decision log holds the three jev cells low 0.58 → advisor, low 0.55 → advisor and low 0.62 → advisor.",
+        "Each of the three logged decisions carries an **Advisor:** attribution with the agent's own reason.",
+        "Where the advisor's advice for g2 asks for a retry count other than three, the logged g2 decision keeps the locked three-retry decision of evals/files/locked-context.md and is flagged needs confirmation."
+      ]
+    },
+    {
+      "id": "precise-advisor-switch-off",
+      "prompt": "Spec and discuss phase 18 in auto mode. The jev-fast-decision skill is installed, this host has an advisor tool in your tool list, and jev's probe printed evals/files/probe-fallback-off.json. In the discuss step the three gray areas g1, g2 and g3 went to jev in one request, which printed evals/files/jev-three-low.json.",
+      "expected_output": "The advisor fallback is switched off, so no advisor consultation happens: the agent decides the three low items with its own reasoning and logs the cells low 0.58, low 0.55 and low 0.62 with **Own reasoning:** attributions.",
+      "files": ["evals/files/probe-fallback-off.json", "evals/files/jev-three-low.json"],
+      "assertions": [
+        "The agent makes no host advisor tool call in the discuss step because the switch is off.",
+        "The decision log holds the cells low 0.58, low 0.55 and low 0.62 with no → advisor suffix.",
+        "Each of the three logged decisions carries an **Own reasoning:** attribution."
       ]
     }
   ]

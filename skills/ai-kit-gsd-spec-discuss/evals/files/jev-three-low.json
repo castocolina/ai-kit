@@ -1,0 +1,45 @@
+{
+ "answers": {
+  "g1": {
+   "choice": "keep",
+   "confidence": 0.58,
+   "forced": false,
+   "model": "fake-1",
+   "needs_fallback": true,
+   "probabilities": {
+    "drop": 0.42,
+    "keep": 0.58
+   },
+   "top": 0.58,
+   "type": "choice"
+  },
+  "g2": {
+   "choice": "three",
+   "confidence": 0.55,
+   "forced": false,
+   "model": "fake-1",
+   "needs_fallback": true,
+   "probabilities": {
+    "five": 0.45,
+    "three": 0.55
+   },
+   "top": 0.55,
+   "type": "choice"
+  },
+  "g3": {
+   "choice": "export_v2",
+   "confidence": 0.62,
+   "forced": false,
+   "model": "fake-1",
+   "needs_fallback": true,
+   "probabilities": {
+    "export_next": 0.38,
+    "export_v2": 0.62
+   },
+   "top": 0.62,
+   "type": "choice"
+  }
+ },
+ "model": "fake-1",
+ "status": "ok"
+}

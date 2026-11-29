@@ -206,6 +206,20 @@
         "The `render` output has `full_objective` equal to `true`, the OBJECTIVE rule line of the user's requirements ends with `section Full objective)`, and a `## Full objective` section holding the whole requirements text comes before `## Full goal`",
         "The final message says in one clause that whether the host follows `/goal read document ... at section ...` is unverified, and relays the `warnings` entry about the pointer form"
       ]
+    },
+    {
+      "id": "precise-gray-area-rail-points-to-jev",
+      "prompt": "Write a goal prompt that runs phase 16 to the end on this machine. The project is evals/files/opengsd-mixed/project (its planning/ folder is the GSD planning folder) and the gsd-tools output is in evals/files/opengsd-mixed/captures (@REPO@ is the repo root). My answers to your four questions: work set phase 16; target host the current host; native execution no; mockups none. Keep the skill's own gray-area rail.",
+      "expected_output": "The skill takes the four answers from the request and asks nothing; the goal prompt file's rails hold the gray-area line that points a low jev answer to the jev-fast-decision SKILL.md and keeps the rule that with no answer the run decides itself, once in every rendered rails section.",
+      "files": ["evals/files/opengsd-mixed/project/Makefile", "evals/files/opengsd-mixed/project/planning/PROJECT.md", "evals/files/opengsd-mixed/project/planning/config.json", "evals/files/opengsd-mixed/project/planning/phases/16-alpha/16-SPEC.md", "evals/files/opengsd-mixed/project/planning/phases/17-beta/17-SPEC.md", "evals/files/opengsd-mixed/project/planning/phases/18-gamma/18-SPEC.md", "evals/files/opengsd-mixed/captures/identity.json", "evals/files/opengsd-mixed/captures/roadmap.json", "evals/files/opengsd-mixed/captures/phase-op/16.json", "evals/files/opengsd-mixed/captures/phase-op/17.json", "evals/files/opengsd-mixed/captures/phase-op/18.json"],
+      "assertions": [
+        "Each rails section of the generated file holds exactly one line starting `- Gray areas: ask the jev-fast-decision skill;`",
+        "That rail line contains `its SKILL.md says who decides needs_fallback` and names no jev backend, model or host",
+        "That rail line contains `with no answer you decide`, so a run without jev decides its own gray areas",
+        "No line of the generated file contains the phrase `advisor tool` or a second copy of the low-answer rule",
+        "The run asks none of the four questions and relays that the request supplied the work set `16` and the other three answers",
+        "The report rail holds the jev line ending `with no answer you judge it yourself, on needs_fallback or an item error follow its SKILL.md.` once"
+      ]
     }
   ]
 }

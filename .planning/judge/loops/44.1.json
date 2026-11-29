@@ -1,0 +1,109 @@
+{
+ "counts": {
+  "ai-kit-commit-fold": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 3,
+    "judged_at": null,
+    "percent": 86.4,
+    "source": "verdicts/39.2/ai-kit-commit-fold/r1/opencode_router-env_my-referee-one.json"
+   },
+   "reasons": [
+    "last verdict had a critical or high finding",
+    "last percent 86.4 is within 7.0 points of 80"
+   ]
+  },
+  "ai-kit-gsd-spec-discuss": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 3,
+    "judged_at": null,
+    "percent": 87.2,
+    "source": "verdicts/39.2/ai-kit-gsd-spec-discuss/r1/opencode_router-env_my-referee-one.json"
+   },
+   "reasons": [
+    "last verdict had a critical or high finding"
+   ]
+  },
+  "ai-kit-spec-goal-prompt": {
+   "count": 1,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "jev not asked (--no-jev)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 0,
+    "judged_at": "d2855bc",
+    "percent": 88.8,
+    "source": ".planning/phases/29-logical-commit-folding-and-the-shared-jev-ladder/29-JUDGE.md:99"
+   },
+   "reasons": [
+    "no deterministic trigger",
+    "jev not asked (--no-jev)"
+   ]
+  },
+  "jev-fast-decision": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 0,
+    "judged_at": "3410359",
+    "percent": 85.6,
+    "source": ".planning/phases/29-logical-commit-folding-and-the-shared-jev-ladder/29-JUDGE.md:96"
+   },
+   "reasons": [
+    "last percent 85.6 is within 7.0 points of 80"
+   ]
+  }
+ },
+ "loop": "44.1",
+ "pool": {
+  "judges": [
+   "opencode:router-env/my-referee-one",
+   "opencode:router-env/my-referee-three"
+  ],
+  "members": [
+   "opencode:router-env/my-referee-one",
+   "opencode:router-env/my-referee-three"
+  ],
+  "native": "native:opus-high",
+  "probes": [
+   {
+    "judge": "opencode:router-env/my-referee-one",
+    "reason": "",
+    "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=16s out=1105 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dd71b8b02ffexo7mNEJBNwDVNv applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+    "usable": true
+   },
+   {
+    "judge": "opencode:router-env/my-referee-three",
+    "reason": "",
+    "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=5s out=1103 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dd71b8b05ffeoFi5Nzev0wbDiM applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+    "usable": true
+   }
+  ],
+  "substitutes": []
+ }
+}

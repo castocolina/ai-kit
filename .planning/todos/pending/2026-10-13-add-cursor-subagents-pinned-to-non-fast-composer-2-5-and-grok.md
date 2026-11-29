@@ -68,3 +68,20 @@ Approach hints (see Verified above):
 5. **Look for a fast-default override.** Check whether Cursor's built-in subagents (explore and similar) can be overridden to a non-fast model by config, which would be cheaper than custom agents.
 
 - *Note 2026-11-23 (39.1):* the grok half of this todo is a model pin (`cursor-agents/grok-worker.md`, a Cursor subagent pinned to a grok model) and is kept; Phase 39.1 removed only the grok runtime. The rest of this todo stays pending for its own phase.
+
+## Audit status (2026-11-30)
+
+Read-only audit of this todo against phases 39 to 44.1 (orchestrator, 2026-11-30): PARTLY. It stays pending until every item holds. Per-item evidence:
+
+Verdict: PARTLY
+Items:
+1. Confirm the custom-subagent frontmatter schema -- HOLDS -- evidence: todo "Verified 2026-10-13" section (live, recorded); cursor-agents/composer-worker.md:1-5 uses name/description/model; phase/commit: 21-02 (009f1ff, with bundle-rule tests)
+2. Create composer-worker (composer-2.5) and grok-worker (grok-4.7-medium) -- HOLDS -- evidence: cursor-agents/composer-worker.md:4, cursor-agents/grok-worker.md:4; phase/commit: 21-02 (009f1ff)
+3. Live check that delegation runs the pinned model, not -fast, confirmed in the usage dashboard -- OPEN -- evidence: STATE.md:279 (Phase 21 human_needed, 21-INTERACTIVE-CURSOR.md steps 1-4); REQUIREMENTS.md:909-913 FEAT-02 unchecked (owner confirms one non-fast run)
+4a. Ownership decided: ai-kit ships them -- HOLDS -- evidence: README.md:81; cursor-agents/ in the repo (009f1ff)
+4b. setup.py links them into ~/.cursor/agents -- DROPPED -- evidence: README.md:81 (Cursor CLI reads only a project's .cursor/agents; "never link the directory; owner decision 2026-10-18")
+4c. Automated per-file linking into a project's .cursor/agents -- OPEN -- evidence: README.md:81 (manual `ln -s` until backlog 999.7); FEAT-02 REQUIREMENTS.md:909-913; ROADMAP.md:1510 Phase 54
+5. Coordinate with Phase 18 cross-ai.mjs -- HOLDS (note only) -- evidence: README.md:81 places them as in-session subagents, separate from the runner
+6. Fast-default override of Cursor's built-in explore subagent -- OPEN -- evidence: rg "exploreSubagentModel|subagentModels" outside .planning and tmp finds nothing; FEAT-02 "explore subagent model knob is checked and recorded"
+7. Grok half kept after the grok runtime removal -- HOLDS -- evidence: todo line 70; .planning/phases/39.1-remove-the-grok-runtime-inserted/39.1-CONTEXT.md:26, :93, :110; ROADMAP.md:1014 (39.1 SC3); phase/commit: 39.1 (39.1-10)
+Open items: automated per-file linking with selection, explore-knob check, owner's non-fast dashboard confirmation (all FEAT-02, Phase 54).
