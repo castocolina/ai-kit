@@ -759,22 +759,22 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
   `.aikit/`, and offers a local update only when the changelog makes it worth it, labeled by impact.
 - [x] **CUR-02**: Questions come grouped in a cascade: MVP, UI, granularity beside MVP, runtime (Claude preferred,
   asking when another host is detected), base branch detected from the merge flow.
-- [ ] **CUR-03**: It sets the balanced profile, dynamic routing, tier models and per-agent models and effort
+- [x] **CUR-03**: It sets the balanced profile, dynamic routing, tier models and per-agent models and effort
   classified with jev, writes everything through the project's `gsd-tools` with effort values validated, and never
   removes a setting it did not plan.
-- [ ] **CUR-04**: UI phases and review only for UI projects; cross-AI execution asks for confirmation; English
+- [x] **CUR-04**: UI phases and review only for UI projects; cross-AI execution asks for confirmation; English
   `response_language`; `claude_md_path` names AGENTS.md (a real file); branch per phase; intel on;
   `workflow.use_worktrees` stays on (GSD's default `true`) unless the owner turns it off, and the cases where GSD
   itself turns it off are stated from the installed GSD docs.
-- [ ] **CUR-05**: Skills are assigned to GSD agents by responsibility from the skills actually available, through the
+- [x] **CUR-05**: Skills are assigned to GSD agents by responsibility from the skills actually available, through the
   shared role-keyed table.
 - [x] **CUR-06**: curated-config no longer writes `review.effort.opencode = "high"`. *(amended 2026-11-13, 32.4 spec S5: live check: the checkout-local gsd-core 1.16.0 no longer passes the effort as `--variant` (which opencode 2.x rejects) but appends it to the model as `#<variant>`, warning when no model is set; so the fix removes the v1 `apply-review` command's fixed write, which sets no model, and keeps the v2 planner's catalog-derived effort row, which is set with `review.models.opencode` and labelled with its unverified effect)*
-- [ ] **CUR-07**: When graphify is installed, curated-config turns on GSD's `graphify.enabled` and
+- [x] **CUR-07**: When graphify is installed, curated-config turns on GSD's `graphify.enabled` and
   `graphify.auto_update` and says what they do; it never leaves the graph switched off silently.
-- [ ] **CUR-08**: After writing effort settings, curated-config runs `effort sync --apply` for the checkout and for
+- [x] **CUR-08**: After writing effort settings, curated-config runs `effort sync --apply` for the checkout and for
   the launch directory of a worktree session, and reports any agent file still carrying the old effort; a fixture
   with two agents directories proves it.
-- [ ] **CUR-09**: curated-config sets the GSD keys that make the plan checker read a plan again after review amends
+- [x] **CUR-09**: curated-config sets the GSD keys that make the plan checker read a plan again after review amends
   it and before execution, citing the installed GSD docs; when GSD already does this by default, the phase records
   the doc citation and writes nothing. A fixture config shows the result.
 - [x] **CUR-10**: The owner decides, per v1 curated-config subcommand, whether it is kept, merged into v2 or
@@ -951,7 +951,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 - [x] **LENS-02**: In the superpowers flow, the code review after execution loads `ponytail-review`, and
   `impeccable` when the diff touches UI, from the shared role-keyed table, on the same lanes as spec review; a
   missing lens is skipped with a note.
-- [ ] **LENS-03**: curated-config proposes the same lens wiring for a target project from the skills actually
+- [x] **LENS-03**: curated-config proposes the same lens wiring for a target project from the skills actually
   present (`impeccable` only for UI projects, plugin skills only on runtimes that can load them), and run on
   ai-kit itself it proposes no change to the wiring LENS-01 set.
 
@@ -1195,13 +1195,13 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | WAKE-06 | Phase 50 | Pending |
 | CUR-01 | Phase 43 | Complete |
 | CUR-02 | Phase 43 | Complete |
-| CUR-03 | Phase 44 | Pending |
-| CUR-04 | Phase 44 | Pending |
-| CUR-05 | Phase 44 | Pending |
+| CUR-03 | Phase 44 | Complete |
+| CUR-04 | Phase 44 | Complete |
+| CUR-05 | Phase 44 | Complete |
 | CUR-06 | Phase 32.4 | Complete |
-| CUR-07 | Phase 44 | Pending |
-| CUR-08 | Phase 44 | Pending |
-| CUR-09 | Phase 44 | Pending |
+| CUR-07 | Phase 44 | Complete |
+| CUR-08 | Phase 44 | Complete |
+| CUR-09 | Phase 44 | Complete |
 | CUR-10 | Phase 43 | Complete |
 | DIST-01 | Phase 52 | Pending |
 | DIST-02 | Phase 53 | Pending |
@@ -1238,7 +1238,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | DESIGN-02 | Phase 45.1 | Pending |
 | LENS-01 | Phase 30 | Complete |
 | LENS-02 | Phase 42 | Complete |
-| LENS-03 | Phase 44 | Pending |
+| LENS-03 | Phase 44 | Complete |
 | WIZ-01 | Phase 30.1 | Complete |
 | WIZ-02 | Phase 30.1 | Complete |
 | WIZ-03 | Phase 30.1 | Complete |

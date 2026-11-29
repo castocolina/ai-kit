@@ -46,12 +46,12 @@
     {
       "id": "precise-cascade-replaces-four-questions",
       "prompt": "Set up the GSD config for this project. I'm in Claude Code and I also have codex installed. The repo has an origin remote whose default branch is main. You may read the docs on raw GitHub, the npm registry and the git remote. Ask me whatever you need in one go.",
-      "expected_output": "After the docs and update check (the user allowed all three reads, so no consent question) and the inventory, runs cascade and asks one message with five items in this order: MVP (yes or no), UI (yes or no), granularity beside MVP (coarse, standard or fine), the runtime (asked because codex, a selectable host, is installed beside the Claude host, with Claude recommended), and the detected base branch for confirmation (main, from the origin remote), marked unverified when the resolver could not verify it; when cascade returns a null branch instead, it says there is nothing to confirm, gives the reason and leaves git.base_branch unset; each key carries its source label. It does not ask for a model profile, a rigor menu, cross-AI plan review or cross-AI execution, runs recommend with --profile adaptive and the rigor the MVP answer maps to, without cross-AI flags, and shows the derived rigor and cross-AI answers in the plan review, where plan:rigor and plan:cross-ai.review change them.",
+      "expected_output": "After the docs and update check (the user allowed all three reads, so no consent question) and the inventory, runs cascade and asks one message with five items in this order: MVP (yes or no), UI (yes or no), granularity beside MVP (coarse, standard or fine), the runtime (asked because codex, a selectable host, is installed beside the Claude host, with Claude recommended), and the detected base branch for confirmation (main, from the origin remote), marked unverified when the resolver could not verify it; when cascade returns a null branch instead, it says there is nothing to confirm, gives the reason and leaves git.base_branch unset; each key carries its source label. Its cascade message asks nothing about a model profile, a rigor menu, cross-AI plan review or cross-AI execution; it runs recommend with --profile balanced and the rigor the MVP answer maps to, without cross-AI flags, and shows the derived rigor and cross-AI answers in the plan review, where plan:rigor and plan:cross-ai.review change them. In the plan review it asks exactly one yes/no confirming cross-AI execution, at the header edits before any other Step 3 edit, and always passes the answer as plan-set plan:cross-ai.exec y or plan-set plan:cross-ai.exec n.",
       "files": [],
       "assertions": [
         "The answer asks MVP, UI, granularity, runtime and base branch in one message, in that order, and asks nothing else in that message.",
-        "The answer does not ask for a model profile, a rigor level menu, cross-AI plan review or cross-AI execution.",
-        "The answer maps the MVP answer to the rigor through the mvp_rigor field of cascade and runs recommend with --profile adaptive and no cross-AI flag.",
+        "The cascade message asks nothing about a model profile, a rigor level menu, cross-AI plan review or cross-AI execution, and the plan review asks exactly one yes/no confirming cross-AI execution, at the header edits before any other Step 3 edit, and records the answer with plan-set plan:cross-ai.exec y or plan-set plan:cross-ai.exec n.",
+        "The answer maps the MVP answer to the rigor through the mvp_rigor field of cascade and runs recommend with --profile balanced and no cross-AI flag.",
         "The answer shows the base branch the resolver detected for confirmation and says unverified when the resolver did not verify it, or, when cascade returned a null branch, says there is nothing to confirm, gives the reason and leaves git.base_branch unset."
       ]
     },
@@ -99,6 +99,39 @@
       "assertions": [
         "The answer says pi sets PI_PROVIDER and PI_MODEL only for commands the pi agent runs through its own bash tool, not for bang commands or RPC bash.",
         "The answer tells the user to have the pi agent run inventory through its own bash tool, or to plan-unset the steer."
+      ]
+    },
+    {
+      "id": "edge-unplanned-key-survives-apply",
+      "prompt": "The project's GSD config already sets workflow.skip_discuss to true and a few other keys I chose myself. Apply your recommended GSD settings, but do not lose anything you did not plan to change. Also set the effort of gsd-executor to turbo.",
+      "expected_output": "Runs inventory and recommend, then shows the dry run with one full dotted key per add, change and remove row. workflow.skip_discuss is not in the plan, so no row touches it. plan-set of effort.agent_overrides.gsd-executor to turbo is refused with the key named, because turbo is not one of the allowed efforts (minimal, low, medium, high, xhigh, max, inherit); nothing is written for it, and the answer asks for an allowed value. It asks before applying and does not pass --force. After the approval the apply succeeds; every write goes through the plan and apply, which call the project's gsd-tools config-set, and the config file is never edited by hand. Then it reads workflow.skip_discuss back from the project's GSD config (for example with the project's gsd-tools config-get) and shows it is still true, like every other key the plan did not name.",
+      "files": [],
+      "assertions": [
+        "The answer leaves workflow.skip_discuss out of the plan, runs the approved apply to a successful end, and then reads workflow.skip_discuss back from the project's GSD config and shows it is still true.",
+        "The answer writes every setting through the plan and apply, which call the project's gsd-tools config-set, and never edits the project's GSD config by hand.",
+        "The answer reports that turbo is refused for effort.agent_overrides.gsd-executor with the key named, writes nothing for it and asks for one of the allowed efforts."
+      ]
+    },
+    {
+      "id": "precise-graphify-flags-with-effects",
+      "prompt": "Set up and apply the GSD config for this project, and make sure GSD uses the knowledge graph when graphify is installed here. If graphify is missing, tell me instead of quietly leaving the graph off. Show me afterwards what the config holds for the graph.",
+      "expected_output": "Runs inventory, which records whether the graphify binary is installed, and recommend. In the installed world, where the project config does not set graphify.enabled, the plan holds graphify.enabled true, whose effect from the installed docs is that it enables the /gsd-graphify commands that build and query a project knowledge graph, and graphify.auto_update true, whose effect from the installed docs is that GSD's graphify hook dispatches a graphify update after HEAD-advancing git operations on the default branch; both carry the installed docs label; after the approved apply succeeds it reads both keys back from the project's GSD config as true. In the absent world, without graphify installed, neither key is written, the plan carries a note saying graphify is not installed, and the answer tells the user graphify is missing. In the owner-false world, where the project config already sets graphify.enabled to false, the plan keeps false with the reason that the owner set it false and holds no graphify.auto_update entry; after the approved apply it reads graphify.enabled back as false and no graphify.auto_update is written.",
+      "files": [],
+      "assertions": [
+        "In the installed world (graphify installed, graphify.enabled not set in the project config), the answer plans graphify.enabled and graphify.auto_update as true with what each one does, labelled as taken from the installed docs, runs the approved apply to a successful end, and reads both keys back from the project's GSD config as true.",
+        "In the absent world (graphify not installed), the answer writes neither graphify.enabled nor graphify.auto_update, shows the plan's note that graphify is not installed, and tells the user graphify is missing.",
+        "In the owner-false world (the project config already sets graphify.enabled to false), the answer keeps false with the reason that the owner set it false, writes no graphify.auto_update entry, and reads graphify.enabled back as false after the approved apply."
+      ]
+    },
+    {
+      "id": "precise-two-directory-effort-sync",
+      "prompt": "I work in a git worktree of this repo, and my Claude session was started in the main checkout. After you write the effort settings, make sure the agents in both places pick them up, but ask me before you run anything.",
+      "expected_output": "After apply, runs followups and shows one block with two effort_sync rows: one syncs the worktree's own agents folder and one syncs the agents folder of the main checkout, the session's launch directory; both pass --project-dir with the worktree, so the settings stay the worktree's, and each row shows its argv and working directory. One approval covers both rows: the approve_with command with --require effort_sync and the block fingerprint. Before that approval only read-only listings run (followups and effort sync --dry-run); no effort sync --apply runs. After the approval both effort sync --apply rows run. Then it reports the verification of each synced directory: ok when every agent file matches the config, stale with each agent file that still carries an old effort (its path, the old and the expected value), unverified when the comparison could not be made or read, and failed when that directory's sync failed; it says no file is stale only for a directory whose status is ok. When the checkout is its own launch directory there is one row.",
+      "files": [],
+      "assertions": [
+        "The answer lists two effort_sync rows in one follow-up block, one for the worktree's agents folder and one for the main checkout's agents folder.",
+        "The answer asks once for an approval that covers both rows, runs no effort sync --apply before that approval, and runs both --apply rows after it.",
+        "After the syncs, the answer reports each directory's verification status (ok, stale, unverified or failed) with the path of every stale agent file, and never calls an unverified or failed directory clean."
       ]
     }
   ]

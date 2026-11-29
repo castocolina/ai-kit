@@ -8,7 +8,11 @@ import sys
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
-from . import cross_ai, plan_io, presets, roles, skills
+from . import claude_md_detect, cross_ai, plan_io, presets, recommend, roles, skills
+
+TIER_MODELS_PREFIX = "dynamic_routing.tier_models."
+BAND_TIER = {band: tier for tier, band in roles.TIER_EFFORT_BAND.items()}
+SLOT_PREFIX = "model_profile_overrides."
 
 _LIST_KEYS_PREFIXES = ("agent_skills.",)
 LIST_KEYS = (
@@ -145,6 +149,8 @@ def plan_unset(call: EditCall, key: str) -> tuple[dict, list[str]]:
     entry.pop("candidates", None)
     entry.pop("forced", None)
     plan["entries"] = sorted(plan.get("entries") or [], key=lambda row: row["key"])
+    _refresh_tier_model(call, plan, key)
+    _refresh_routing_effects(call, plan, key)
     _skipped_skills_refusal(call, plan, key)
     return plan, []
 
@@ -186,6 +192,8 @@ def plan_set(call: EditCall, key: str, raw: str) -> tuple[dict, list[str]]:
     if key == "workflow.cross_ai_timeout":
         _sync_artifact_timeout(plan, parsed)
     plan["entries"] = sorted(plan["entries"], key=lambda row: row["key"])
+    _refresh_tier_model(call, plan, key)
+    _refresh_routing_effects(call, plan, key)
     _skipped_skills_refusal(call, plan, key)
     return plan, warnings
 
@@ -474,9 +482,69 @@ def _candidate_values(entry: dict) -> set[Any]:
     return out
 
 
+def _refresh_tier_model(call: EditCall, plan: dict, key: str) -> None:
+    """A slot edit re-plans the tier model recommend copied from that slot; any other row stays."""
+    prefix = f"{SLOT_PREFIX}{call.inv['host']}."
+    band = roles.TIER_EFFORT_BAND.get(key[len(prefix):]) if key.startswith(prefix) else None
+    if band is None:
+        return
+    tier_key = TIER_MODELS_PREFIX + band
+    row = _find_entry(plan, tier_key)
+    # A copy is known by its why: a plan-set or plan-unset of the tier key rewrites the why.
+    if row is not None and row.get("why") != f"same model as {key}":
+        return
+    planned = recommend.slot_tier_models(call.inv, plan["profile"], plan["rigor"],
+                                         plan["entries"]).get(tier_key)
+    accepted, _rejected = _valid_keys(call.inv)
+    if row is None and (planned is None or tier_key not in accepted):
+        return
+    rest = [entry for entry in plan["entries"] if entry["key"] != tier_key]
+    plan["entries"] = sorted(rest + ([planned] if planned is not None else []),
+                             key=lambda entry: entry["key"])
+
+
+def _refresh_routing_effects(call: EditCall, plan: dict, key: str) -> None:
+    """After a routing key or slot edit, recompute routing effects from the whole plan."""
+    if not key.startswith(("dynamic_routing.", SLOT_PREFIX)):
+        return
+    bands = recommend.tier_bands(call.inv["gsd_core"], call.inv["host"],
+                                 plan["profile"], plan["rigor"])
+    plan["entries"] = recommend.routing_effects(plan["entries"], bands, call.inv["host"])
+
+
+def _tier_model_pool(call: EditCall, key: str) -> set[str]:
+    """The slot's menu, host inventory candidates, and its own planned model."""
+    host = call.inv["host"]
+    tier = BAND_TIER.get(key[len(TIER_MODELS_PREFIX):])
+    slot = _find_entry(call.plan, f"model_profile_overrides.{host}.{tier}") if tier else None
+    pool = {v for v in _candidate_values(slot) if isinstance(v, str)} if slot else set()
+    if not pool:
+        pool = {c["model"] for c in call.inv.get("candidates") or []
+                if isinstance(c, dict) and c.get("is_host") and isinstance(c.get("model"), str)}
+    current = slot.get("value") if slot else None
+    model = current.get("model") if isinstance(current, dict) else current
+    if isinstance(model, str):
+        pool.add(model)
+    return pool
+
+
+def _tier_model_refusal(call: EditCall, key: str, value: Any) -> None:
+    """A tier model outside its slot's candidates needs --force; an empty pool too."""
+    if call.force:
+        return
+    pool = _tier_model_pool(call, key)
+    if value not in pool:
+        shown = ", ".join(repr(x) for x in sorted(pool)) or "none"
+        raise PlanEditError(f"{value!r} is not a candidate for {key} (candidates: {shown}); "
+                            "pass --force to pin it anyway")
+
+
 def _candidate_refusal(
     call: EditCall, key: str, entry: dict, value: Any, forced: bool,
 ) -> None:
+    if key.startswith(TIER_MODELS_PREFIX):
+        _tier_model_refusal(call, key, value)
+        return
     if entry.get("status") != "needs_choice" or not _candidate_values(entry):
         if key == "review.default_reviewers":
             _reviewers_refusal(call, value, forced)
@@ -526,9 +594,26 @@ def _fast_twin_warnings(inv: dict, value: Any) -> list[str]:
     return out
 
 
+def _value_refusal(call: EditCall, key: str, value: Any) -> None:
+    """Force-immune refusals for invalid effort, model IDs and project instruction files."""
+    problem = roles.effort_problem(key, value) or cross_ai.model_value_problem(key, value)
+    if problem:
+        raise PlanEditError(problem)
+    if key == "claude_md_path":
+        root = plan_io.project_dir_of(call.inv)
+        if root is None:
+            raise PlanEditError("claude_md_path: the inventory's config path has no .planning "
+                                "folder above it, so the project is unknown; rerun inventory "
+                                "with --project-dir")
+        problem = claude_md_detect.claude_md_problem(root, value)
+        if problem:
+            raise PlanEditError(problem)
+
+
 def _special_keys(
     call: EditCall, key: str, entry: dict, value: Any, warnings: list[str],
 ) -> tuple[Any, bool]:
+    _value_refusal(call, key, value)
     if key == plan_io.PI_SONNET_KEY:
         problem = plan_io.pi_sonnet_value_problem(call.inv, value)
         if problem:

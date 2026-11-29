@@ -38,7 +38,7 @@ from ai_kit_spec import cache as spec_cache
 from ai_kit_spec import gsd_tools, model_catalog, model_heuristics, runner_dispatch
 from ai_kit_spec.tooling_guidance import resolve_cross_ai_template_path
 
-from tests.test_curated_config_recommend import build, entry_map, make_inventory
+from tests.test_curated_config_recommend import build, entry_map, make_inventory, no_jev
 
 
 def make_gsd_install(install_root, version="1.16.0", *, include_config_schema=True):
@@ -1976,7 +1976,7 @@ class TestCompleteInventory(unittest.TestCase):
             out_path = os.path.join(tmp, "plan.json")
             with open(inv_path, "w", encoding="utf-8") as handle:
                 handle.write(plan_io.canonical_json(parsed))
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
+            with no_jev(), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
                 io.StringIO()
             ):
                 rec_code = cli.main(

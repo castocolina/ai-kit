@@ -133,7 +133,7 @@ creates (`new:`), and the docs it must update (`docs:`). They were found with `c
 - [x] **Phase 41: Superpowers adapter refactor with spec-config handoff** - One resume path, one stop path, session-model fallback, complete executor briefs
 - [x] **Phase 42: Code review after execution and jev-picked executors** - Implementation is reviewed in a capped loop; jev picks the executor and lane transport (completed 2026-11-27)
 - [x] **Phase 43: curated-config reads docs at the installed tag** - Version-pinned open-gsd docs and a grouped question cascade (completed 2026-11-28)
-- [ ] **Phase 44: curated-config writes the agreed settings** - Profile, routing, models, effort, skills and graphify flags written through gsd-tools
+- [x] **Phase 44: curated-config writes the agreed settings** - Profile, routing, models, effort, skills and graphify flags written through gsd-tools (completed 2026-11-29)
 - [ ] **Phase 44.1: jev falls back to the host advisor on low confidence (INSERTED)** - A low-confidence jev answer (Laya or TypeSafe) goes to the host's advisor tool before the agent decides; scripted callers keep their rule-based default *(inserted 2026-11-23, owner request)*
 - [ ] **Phase 45: Project rules, one skill and AGENTS.md only** - `ai-kit-project-rules` replaces seven skills, adapts to the model and migrates Claude files into AGENTS.md for every host
 - [ ] **Phase 45.1: Project rules, generated top rules and never list (INSERTED)** - The generated block's top rules, owner-talk, run and test rules and the never list, with reasons
@@ -1234,7 +1234,39 @@ Plans:
   7. It sets the GSD keys that make the plan checker re-read a plan amended by review before execution, citing the installed GSD docs, or records that GSD already does this and writes nothing.
   8. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
 
-**Plans**: TBD
+**Plans**: 11/11 plans complete in 11 waves *(planned 2026-11-28; the plans run one after another because nearly every plan touches curated-config's `recommend.py`, `apply.py`, its SKILL.md or the modules the next plan builds on; 44-10, the judge loop, and 44-11, the closing gate, are orchestrator actions)*
+**Wave 1**
+- [x] 44-01-PLAN.md
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 44-02-PLAN.md
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 44-03-PLAN.md
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 44-04-PLAN.md
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 44-05-PLAN.md
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 44-06-PLAN.md
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 44-07-PLAN.md
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 44-08-PLAN.md
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 44-09-PLAN.md
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [x] 44-10-PLAN.md
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [x] 44-11-PLAN.md
 
 ### Phase 44.1: jev falls back to the host advisor on low confidence (INSERTED)
 
@@ -1497,7 +1529,7 @@ Plans:
 | 41. Superpowers adapter refactor with spec-config handoff | 14/14 | Complete    | 2026-11-26 |
 | 42. Code review after execution and jev-picked executors | 12/12 | Complete    | 2026-11-27 |
 | 43. curated-config reads docs at the installed tag | 11/11 | Complete    | 2026-11-28 |
-| 44. curated-config writes the agreed settings | 0/TBD | Not started | - |
+| 44. curated-config writes the agreed settings | 11/11 | Complete    | 2026-11-29 |
 | 45. Project rules, one skill and AGENTS.md only | 0/TBD | Not started | - |
 | 45.1. Project rules, generated top rules and never list | 0/TBD | Not started | - |
 | 46. Project rules, area runbooks | 0/TBD | Not started | - |
@@ -1845,16 +1877,6 @@ Plans:
 
 - [ ] TBD (promote with /gsd-review-backlog when ready)
 
-### Phase 999.48: curated-config's Step 0 consent question names every network read of the run (BACKLOG)
-
-**Goal:** [Captured for future planning] Step 0 of ai-kit-gsd-curated-config asks consent naming raw GitHub, the npm registry, the git remote and the jev label call, while Step 1's `inventory` (since phase 17) also refreshes the catalog from its catalog services (models.dev, huggingface) and checks the jev endpoint, disclosed only at Step 1. Decide whether the one consent question covers those reads too, or why it does not, so a consenting owner is never surprised by a later network read. Seen by the phase 43 eval graders (2026-11-28).
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-
-- [ ] TBD (promote with /gsd-review-backlog when ready)
-
 ### Phase 999.49: curated-config says what to do when cross-AI review is on but no review lane is proposed (BACKLOG)
 
 **Goal:** [Captured for future planning] When the owner turns `plan:cross-ai.review` on and `recommend` proposes no review lane (for example an empty model catalog), SKILL.md Step 3 gives no rule: the phase 43 eval executor added one lane by hand through `plan-set` and told the owner rigorous wants two. State the behaviour (offer the installed candidates, name the gap, or refuse) and pin it. Seen by the phase 43 eval grader (2026-11-28).
@@ -1868,6 +1890,56 @@ Plans:
 ### Phase 999.50: The update check's `decided_by` for an empty range matches its reference (BACKLOG)
 
 **Goal:** [Captured for future planning] `references/docs-and-cascade.md` says `decided_by` is `default` when jev labelled no entry, but `gsd-docs` prints `null` when the range holds no entries; align the reference and the code (one of them) with a test. Seen by the phase 43 verifier (2026-11-28, Info).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.51: curated-config's classify offer names Step 0's consent condition (BACKLOG)
+
+**Goal:** [Captured for future planning] The `classify_offer` note text (`skill_wiring.CLASSIFY_TEXT`) and the `references/writes.md` sentence on it name `classify-skills` without saying it sends each unsorted skill's name and redacted description to jev only after Step 0's yes; SKILL.md Step 0 carries the rule. Make the note and the reference say the same, with a pin. Left open by the phase 44 judge loop (2026-11-29).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.52: Tests cannot reach the real jev client by accident (BACKLOG)
+
+**Goal:** [Captured for future planning] jev's lookup finds the checkout's own `skills/jev-fast-decision` first, so a future curated-config CLI test that forgets `no_jev` or `--offline` would start the real jev client against a live backend. Add a runner-baseline guard (an env or path stub the tripwire checks) with a non-vacuity test. Seen by the phase 44 code review (2026-11-29, lead 11).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.53: curated-config resolves the root config path in one place (BACKLOG)
+
+**Goal:** [Captured for future planning] `inventory.project_config_path` is the shared rule, but the root config path is still built by hand at `inventory.py` (two sites) and `followups.py`, and the "is this the root config" comparison is written in both apply and inventory. Route them through the shared helper; keep the two readers' different behaviour (allowed keys versus every key). Seen by the phase 44 fix chunk (2026-11-29).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.54: curated-config's rigorous cross-AI eval follows the Step 1 network rule (BACKLOG)
+
+**Goal:** [Captured for future planning] `skills/ai-kit-gsd-curated-config/evals/01-claude-rigorous-cross-ai.md` has the user decline the network reads and then expects `inventory` to run, which Step 1 now forbids after a decline. Reword the case (or its expectation) so it matches the skill, and re-judge the skill. Judge finding D7-2 (medium), loop 44 round 3 (2026-11-29).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.55: ai-kit-gsd-curated-config reaches grade A (BACKLOG)
+
+**Goal:** [Captured for future planning] Loop 44 closed at its three-round cap at grade B (84.0 to 86.4); SKILL.md sits at 484 of its 485-line cap. Take the open medium findings: a shorter body with detail in references, a runner-only route, the description's wording, near-miss trigger queries, eval fixtures, an offline path for a supplied inventory, and dated sources for vendor claims. Also decide the dry-run gap for a created config (apply's reconcile unsets a managed key such as `plan_review.source_grounding_authority`; Step 4 now offers `ensure-project` first). Loop 44 records, 2026-11-29.
 **Requirements:** TBD
 **Plans:** 0 plans
 
@@ -2138,6 +2210,18 @@ Plans:
 **Absorbed by:** DIST-03 (Phase 52); RMV-01 (Phase 31) already shrank the allowlist.
 
 ### Done
+
+#### Phase 999.48: curated-config's Step 0 consent question names every network read of the run (DONE 2026-11-29)
+
+**Goal:** [Captured for future planning] Step 0 of ai-kit-gsd-curated-config asks consent naming raw GitHub, the npm registry, the git remote and the jev label call, while Step 1's `inventory` (since phase 17) also refreshes the catalog from its catalog services (models.dev, huggingface) and checks the jev endpoint, disclosed only at Step 1. Decide whether the one consent question covers those reads too, or why it does not, so a consenting owner is never surprised by a later network read. Seen by the phase 43 eval graders (2026-11-28).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+**Delivered by:** Phase 44, loop 44 round 2 fix f8dce83 (2026-11-29): SKILL.md Step 0's consent question now names what Step 1's `inventory` reaches (the catalog services and the jev endpoint), and a no or no answer skips `inventory`; `references/docs-and-cascade.md` says the same, pinned in `tests/test_curated_config_flow_text.py`.
 
 #### Phase 999.1: Config Doctor reachable from the setup wizard (DONE 2026-11-06)
 

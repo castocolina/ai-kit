@@ -23,6 +23,7 @@ from . import (
     cross_ai,
     cross_ai_build,
     cross_ai_script,
+    effort_jev,
     frontend_detect,
     gsd_catalog,
     gsd_docs,
@@ -544,10 +545,11 @@ def _cmd_inventory(args, which_fn, run_fn, env_fn, connect_fn) -> int:
 
 
 def _cmd_recommend(args, which_fn, run_fn, env_fn) -> int:
-    """Pure recommend: load + validate the inventory, build the plan, write `--out`
-    atomically. Any load or write failure is a one-line stderr message and exit 2;
-    success prints the entry/needs_choice/note counts as JSON."""
-    del which_fn, run_fn, env_fn  # recommend performs no subprocess and no env read
+    """Recommend: load + validate the inventory, build the plan, ask jev for effort advice
+    (skipped with `--offline` or without jev), write `--out` atomically. Any load or write
+    failure is a one-line stderr message and exit 2; success prints the entry/needs_choice/note
+    counts as JSON."""
+    del which_fn  # recommend probes nothing; only the jev effort advice may spawn
     loaded, error = plan_io.load_inventory(args.inventory)
     if loaded is None:
         print(f"ai-kit-gsd-curated-config: {error}", file=sys.stderr)
@@ -577,6 +579,7 @@ def _cmd_recommend(args, which_fn, run_fn, env_fn) -> int:
             file=sys.stderr,
         )
         return 2
+    plan = effort_jev.advise_effort(plan, env_fn(), run_fn, offline=args.offline)
     try:
         plan_io.write_plan(args.out, plan)
     except OSError as exc:
@@ -677,7 +680,7 @@ def _header_inputs(args) -> plan_header.HeaderEdit | None:
     return plan_header.HeaderEdit(loaded[0], loaded[1], affinity_doc, encode)
 
 
-def _run_header_edit(args) -> int:
+def _run_header_edit(args, run_fn, env_fn) -> int:
     """Rebuild and write a header edit, reporting the decisions affected."""
     edit = _header_inputs(args)
     if edit is None:
@@ -691,6 +694,7 @@ def _run_header_edit(args) -> int:
         print(f"ai-kit-gsd-curated-config: cannot rebuild {args.plan} ({exc}); "
               "re-run inventory and recommend", file=sys.stderr)
         return 2
+    edited = effort_jev.advise_effort(edited, env_fn(), run_fn, offline=args.offline)
     code = _write_edited_plan(args, edited, warnings)
     if code is not None:
         return code
@@ -699,13 +703,13 @@ def _run_header_edit(args) -> int:
 
 
 def _cmd_plan_set(args, which_fn, run_fn, env_fn) -> int:
-    del which_fn, run_fn, env_fn
+    del which_fn
     if args.key.startswith(plan_header.HEADER_PREFIX):
         if args.force:
             print("ai-kit-gsd-curated-config: header edits take no --force; re-run each dropped "
                   "forced edit with plan-set <key> <value> --force", file=sys.stderr)
             return 2
-        return _run_header_edit(args)
+        return _run_header_edit(args, run_fn, env_fn)
     return _run_plan_edit(args, lambda call: plan_edit.plan_set(call, args.key, args.value))
 
 
@@ -748,6 +752,9 @@ def _approval_refused(args, config_path: str, block: dict) -> bool:
     marker = config_backup.read_marker(config_path)
     if marker is not None:
         reason = config_backup.recovery_text(marker, config_path)
+    elif not args.fingerprint and any(row["id"] == "effort_sync" for row in block["required"]):
+        reason = ("the effort sync needs --fingerprint from approve_with; list the follow-ups "
+                  "again and run approve_with unchanged")
     elif args.fingerprint and args.fingerprint != followups_mod.block_fingerprint(
         block["required"]
     ):
@@ -792,7 +799,7 @@ def _cmd_followups(args, which_fn, run_fn, env_fn) -> int:
     if _approval_refused(args, target.config_path, block):
         return 2
     code, results = followups_mod.run_followups(block, inputs.plan["host"], ctx)
-    print(json.dumps({"results": results}))
+    print(json.dumps(followups_mod.approve_output(results, ctx)))
     return code
 
 
@@ -1003,12 +1010,30 @@ def _register_read_parsers(sub) -> None:
 
 
 def _register_plan_edit_parsers(sub) -> None:
+    """Register the plan-writing subcommands: recommend, plan-set, plan-unset."""
+    p_recommend = sub.add_parser("recommend")
+    p_recommend.add_argument("--inventory", required=True)
+    p_recommend.add_argument(
+        "--profile", required=True, choices=VALID_MODEL_PROFILES, help="balanced recommended"
+    )
+    p_recommend.add_argument("--rigor", required=True, choices=presets.RIGORS)
+    p_recommend.add_argument("--cross-ai-review", choices=("y", "n"), default=None)
+    p_recommend.add_argument("--cross-ai-exec", choices=("y", "n"), default=None)
+    p_recommend.add_argument(
+        "--offline", action="store_true", help="no jev effort advice; the preset efforts stay"
+    )
+    p_recommend.add_argument(
+        "--out", required=True,
+        help="written atomically into an existing directory; refused inside the project's "
+        ".planning/ (the resolved config's dir when outside one) or onto an input/config file",
+    )
     p_plan_set = sub.add_parser("plan-set")
     p_plan_set.add_argument("key")
     p_plan_set.add_argument("value")
     p_plan_set.add_argument("--plan", required=True)
     p_plan_set.add_argument("--inventory", default=None)
     p_plan_set.add_argument("--force", action="store_true")
+    p_plan_set.add_argument("--offline", action="store_true")
 
     p_plan_unset = sub.add_parser("plan-unset")
     p_plan_unset.add_argument("key")
@@ -1065,21 +1090,6 @@ def _build_parser():
         "--refresh",
         action="store_true",
         help="force detect-runtimes and a full catalog fetch",
-    )
-
-    p_recommend = sub.add_parser("recommend")
-    p_recommend.add_argument("--inventory", required=True)
-    p_recommend.add_argument(
-        "--profile", required=True, choices=VALID_MODEL_PROFILES, help="adaptive recommended"
-    )
-    p_recommend.add_argument("--rigor", required=True, choices=presets.RIGORS)
-    p_recommend.add_argument("--cross-ai-review", choices=("y", "n"), default=None)
-    p_recommend.add_argument("--cross-ai-exec", choices=("y", "n"), default=None)
-    p_recommend.add_argument(
-        "--out",
-        required=True,
-        help="written atomically into an existing directory; refused inside the project's "
-        ".planning/ (the resolved config's dir when outside one) or onto an input/config file",
     )
 
     _register_plan_edit_parsers(sub)

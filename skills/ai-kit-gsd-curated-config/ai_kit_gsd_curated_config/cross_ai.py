@@ -43,6 +43,28 @@ def model_id_problem(label: str, value) -> str | None:
     return f"{label}: model id {value!r} must match {MODEL_ID_RE.pattern}"
 
 
+# Config key prefixes whose values are model ids (key names, not model names).
+ID_CHECKED_KEY_PREFIXES = (
+    "dynamic_routing.tier_models.",
+    "model_profile_overrides.",
+    "model_overrides.",
+)
+CODEX_SLOT_PREFIX = "model_profile_overrides.codex."
+
+
+def model_value_problem(key: str, value) -> str | None:
+    """Refuse wrong model value types or shapes on model keys without echoing the value."""
+    if not key.startswith(ID_CHECKED_KEY_PREFIXES):
+        return None
+    if isinstance(value, dict) and key.startswith(CODEX_SLOT_PREFIX):
+        value = value.get("model")
+    elif not isinstance(value, str):
+        return f"{key}: model value must be a model id string"
+    if model_id_problem(key, value) is None:
+        return None
+    return f"{key}: model id must match {MODEL_ID_RE.pattern}"
+
+
 # The runner's MODEL_ID_FLOOR (37 D-06) without anchors: one optional trailing [k=v,...]
 # bracket; pinned to the template by a test.
 RUNNER_MODEL_FLOOR_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/#@+-]*(?:\[[A-Za-z0-9._=,-]+\])?")

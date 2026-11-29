@@ -323,9 +323,12 @@ class TestNestedProject(_RealGsdTestCase):
         plan_path = os.path.join(self.scratch, "plan.json")
         code, _out = self._v2([
             "recommend", "--inventory", inv_path, "--profile", "adaptive",
-            "--rigor", "standard", "--out", plan_path,
+            "--rigor", "standard", "--offline", "--out", plan_path,
         ])
         self.assertEqual(code, 0)
+        with open(plan_path, encoding="utf-8") as handle:
+            plan = json.load(handle)
+        self.assertIn("effort decided by: default", [n["text"] for n in plan["notes"]])
         return inv, inv_path, plan_path
 
     def test_v1_ensure_project_makes_the_nested_folder_its_own_project(self):
@@ -506,10 +509,13 @@ class TestRealGsdInventory(_RealGsdTestCase):
                 code = cli.main(
                     [
                         "recommend", "--inventory", inv_path, "--profile", "adaptive",
-                        "--rigor", "standard", "--out", os.path.join(tmp, "plan.json"),
+                        "--rigor", "standard", "--offline", "--out", os.path.join(tmp, "plan.json"),
                     ]
                 )
             self.assertEqual(code, 0, f"{host_name}: {err.getvalue()}")
+            with open(os.path.join(tmp, "plan.json"), encoding="utf-8") as handle:
+                plan = json.load(handle)
+            self.assertIn("effort decided by: default", [n["text"] for n in plan["notes"]])
 
     def test_inventory_each_host_against_checkout_gsd_core(self):
         project = tempfile.mkdtemp()

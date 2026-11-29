@@ -131,7 +131,7 @@
     {
       "number": "44",
       "name": "curated-config writes the agreed settings",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "45",
@@ -201,8 +201,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step (plan phase 44)",
-    "reason": "Phase 28 of 41 — needs a plan"
+    "label": "Advance to the next step (plan phase 44.1)",
+    "reason": "Phase 29 of 42 — needs a plan"
   },
-  "updated_at": "2026-11-28T23:29:40.678Z"
+  "updated_at": "2026-11-29T14:30:57.460Z"
 }

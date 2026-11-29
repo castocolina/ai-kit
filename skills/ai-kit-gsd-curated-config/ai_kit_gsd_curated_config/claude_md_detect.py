@@ -12,6 +12,22 @@ import os
 _CANDIDATE_FILENAMES = ("AGENTS.md", "CLAUDE.local.md", "AGENTS.local.md", "CLAUDE.md")
 
 
+def claude_md_problem(project_dir: str, value, isfile_fn=os.path.isfile) -> str | None:
+    """None when value names a regular file inside project_dir; otherwise the refusal text."""
+    refusal = f"claude_md_path: {value} is not a file in the project"
+    if not isinstance(value, str) or not value:
+        return refusal
+    # GSD joins the value with Node's path.join, which keeps a trailing separator (ENOTDIR).
+    if (os.path.isabs(value) or value.endswith(("/", "\\"))
+            or ".." in value.replace("\\", "/").split("/")):
+        return refusal
+    target = os.path.normpath(os.path.join(project_dir, value))
+    root = os.path.realpath(project_dir)
+    if isfile_fn(target) and os.path.commonpath([root, os.path.realpath(target)]) == root:
+        return None
+    return refusal
+
+
 def detect_claude_md_path(project_dir, isfile_fn=os.path.isfile):
     """Checks `_CANDIDATE_FILENAMES` in priority order directly under `project_dir`. Returns the
     first hit as a `"./<name>"`-prefixed relative string -- matching ai-kit's own config.json's

@@ -17,6 +17,8 @@ from . import gsd_catalog, gsd_docs, host
 
 HOST_DIRS = {"claude": ".claude", "codex": ".codex", "opencode": ".opencode"}
 EFFORT_SYNC_HOSTS = ("claude", "codex", "opencode")
+# gsd-core's effort sync reads gsd-*.md agent files on claude and opencode and *.toml on codex.
+AGENT_FILE_EXT = {"claude": ".md", "codex": ".toml", "opencode": ".md"}
 PACKAGE = "@opengsd/gsd-core"
 NPM_REGISTRY = "https://registry.npmjs.org/"
 # An exact release (with optional prerelease); the VERSION file may sit in an untrusted checkout.
@@ -44,6 +46,13 @@ class FollowupCtx(NamedTuple):
     inv_path: str
     project_dir: str
     deps: host.InventoryDeps
+
+
+class SyncDirs(NamedTuple):
+    """The agent folder's root and the checkout holding effort settings."""
+
+    config_root: str
+    project_dir: str
 
 
 def installer_argv(version: str, host_name: str) -> list[str]:
@@ -113,7 +122,7 @@ def effort_sync_argv(
     node: str,
     tools: str,
     host_name: str,
-    project_dir: str,
+    dirs: SyncDirs,
     *,
     apply: bool,
 ) -> list[str]:
@@ -128,13 +137,13 @@ def effort_sync_argv(
         "--runtime",
         host_name,
         "--config-dir",
-        os.path.join(project_dir, host_dir),
+        os.path.join(dirs.config_root, host_dir),
         "--project-dir",
-        project_dir,
+        dirs.project_dir,
     ]
 
 
-def effort_dry_run_count(argv: list[str], run_fn: Any, env: dict) -> int | None:
+def _dry_run_body(argv: list[str], run_fn: Any, env: dict) -> dict | None:
     try:
         proc = run_fn(
             argv,
@@ -154,10 +163,85 @@ def effort_dry_run_count(argv: list[str], run_fn: Any, env: dict) -> int | None:
         return None
     if not isinstance(body, dict):
         return None
-    changes = body.get("changes")
-    if not isinstance(changes, list):
-        return None
-    return len(changes)
+    return body if isinstance(body.get("changes"), list) else None
+
+
+def _argv_value(argv: list[str], flag: str) -> str:
+    return argv[argv.index(flag) + 1] if flag in argv[:-1] else ""
+
+
+def _change_rows(body: dict, runtime: str) -> list[dict]:
+    """The changes as {path, agent, from, to}; the path is printed, never opened."""
+    agents_dir = body.get("agents_dir")
+    ext = AGENT_FILE_EXT.get(runtime, ".md")
+    rows: list[dict] = []
+    for change in body["changes"]:
+        if (not isinstance(change, dict) or not isinstance(change.get("agent"), str)
+                or not change["agent"]):
+            continue
+        # codex reports a stripped model pin as field "model": a model cleanup, not stale effort.
+        if change.get("field") == "model":
+            continue
+        path = (os.path.join(agents_dir, change["agent"] + ext)
+                if isinstance(agents_dir, str) and agents_dir else None)
+        rows.append({"path": path, "agent": change["agent"],
+                     "from": change.get("from"), "to": change.get("to")})
+    return rows
+
+
+def effort_dry_run_changes(argv: list[str], run_fn: Any, env: dict) -> list[dict] | None:
+    """The changes one `effort sync --dry-run` reports; None when the output cannot be read."""
+    body = _dry_run_body(argv, run_fn, env)
+    return None if body is None else _change_rows(body, _argv_value(argv, "--runtime"))
+
+
+def _raw_read_failed(dry: list[str], run_fn: Any, env: dict) -> bool:
+    # claude folds unreadable files into skipped; only the --raw token tells.
+    try:
+        proc = run_fn([*dry, "--raw"], capture_output=True, text=True,
+                      check=False, timeout=120, env=env)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return True
+    return proc.returncode != 0 or (proc.stdout or "").strip() not in ("ok", "changed")
+
+
+def verify_sync(result: dict, ctx: FollowupCtx) -> dict:
+    """One synced directory, checked by its own dry run: ok, stale, unverified or failed."""
+    env = ctx.deps.env_fn()
+    dry = ["--dry-run" if part == "--apply" else part for part in result["argv"]]
+    runtime = _argv_value(dry, "--runtime")
+    body = _dry_run_body(dry, ctx.deps.run_fn, env)
+    agents_dir = body.get("agents_dir") if body is not None else None
+    if not isinstance(agents_dir, str) or not agents_dir:
+        agents_dir = os.path.join(_argv_value(dry, "--config-dir"), "agents")
+    row = {"agents_dir": agents_dir, "status": "ok", "stale": [], "skipped": 0, "read_failures": []}
+    if body is not None:
+        row["stale"] = _change_rows(body, runtime)
+        row["skipped"] = body["skipped"] if isinstance(body.get("skipped"), int) else 0
+        row["read_failures"] = (list(body["read_failures"])
+                                if isinstance(body.get("read_failures"), list) else [])
+    if result["returncode"] != 0:
+        row["status"] = "failed"
+        return row
+    if body is None or "reason" in body or row["read_failures"] or runtime == "codex":
+        row["status"] = "unverified"
+        return row
+    if runtime == "claude" and _raw_read_failed(dry, ctx.deps.run_fn, env):
+        row["status"] = "unverified"
+        return row
+    if row["stale"]:
+        row["status"] = "stale"
+    return row
+
+
+def approve_output(results: list[dict], ctx: FollowupCtx) -> dict:
+    """Approve results, with per-directory verification and a flat stale list when sync ran."""
+    out: dict = {"results": results}
+    rows = [verify_sync(r, ctx) for r in results if r["id"] == "effort_sync"]
+    if rows:
+        out["verification"] = rows
+        out["stale_agents"] = [item for row in rows for item in row["stale"]]
+    return out
 
 
 def followup_dict(row: FollowUp) -> dict:
@@ -224,6 +308,73 @@ def _workstream_note(ws: str) -> str:
 
 def _config_dir_note() -> str:
     return "effort sync --config-dir value is inferred from the host layout (unverified)"
+
+
+def _home_dir_note(path: str) -> str:
+    return (f"effort sync not offered for {path}: it is the home folder, so its host dir "
+            "is the user-level config")
+
+
+def _user_dir_note(path: str) -> str:
+    return f"effort sync not offered for {path}: its host dir is a user-level config folder"
+
+
+def _escape_note(path: str, boundary: str) -> str:
+    return (f"effort sync not offered for {path}: the folder, its host dir or its agents folder "
+            f"resolves outside {boundary}")
+
+
+def _inside(path: str, root: str) -> bool:
+    return os.path.commonpath([os.path.realpath(path), os.path.realpath(root)]) == os.path.realpath(
+        root
+    )
+
+
+def _sync_candidates(ctx: FollowupCtx, gsd_tools) -> list[tuple[SyncDirs, str]]:
+    """List checkout and linked main-checkout targets with their boundaries."""
+    # An empty env gives the git toplevel, not the gsd-core install root.
+    root = ctx.project_dir if gsd_tools is None else gsd_tools.project_root(
+        {}, ctx.project_dir, ctx.deps.run_fn
+    )
+    pairs = [(SyncDirs(ctx.project_dir, ctx.project_dir), root)]
+    main = host.linked_main_checkout(ctx.project_dir, root, ctx.deps.run_fn)
+    if main is not None:
+        rel = os.path.relpath(os.path.realpath(ctx.project_dir), os.path.realpath(root))
+        pairs.append((SyncDirs(os.path.normpath(os.path.join(main, rel)), ctx.project_dir), main))
+    return pairs
+
+
+def _target_problem(
+    config_root: str, boundary: str, host_dir: str, user_dirs: set[str]
+) -> str | None:
+    """Why one sync target is refused, or None."""
+    if os.path.realpath(os.path.join(config_root, host_dir)) in user_dirs:
+        return _user_dir_note(config_root)
+    paths = (config_root, os.path.join(config_root, host_dir),
+             os.path.join(config_root, host_dir, "agents"))
+    if any(not _inside(path, boundary) for path in paths):
+        return _escape_note(config_root, boundary)
+    return None
+
+
+def _sync_dirs(ctx: FollowupCtx, host_name: str, notes: list[str]) -> list[SyncDirs]:
+    """Return safe checkout and main-checkout targets, excluding user-level folders."""
+    gsd_tools = gsd_catalog.load_ai_kit_spec_module("gsd_tools")
+    env = ctx.deps.env_fn()
+    home = env.get("HOME")
+    host_dir = HOST_DIRS[host_name]
+    user_dirs = set(host.user_config_dirs(env))
+    kept: list[SyncDirs] = []
+    for dirs, boundary in _sync_candidates(ctx, gsd_tools):
+        if home and os.path.realpath(dirs.config_root) == os.path.realpath(home):
+            notes.append(_home_dir_note(dirs.config_root))
+        else:
+            problem = _target_problem(dirs.config_root, boundary, host_dir, user_dirs)
+            if problem is not None:
+                notes.append(problem)
+            else:
+                kept.append(dirs)
+    return kept
 
 
 def _smoke_scope(host_name: str) -> str:
@@ -324,44 +475,41 @@ def _effort_blocked(
     return False
 
 
-def _effort_detail(
-    tools: str | None,
-    node: str | None,
-    host_name: str,
-    ctx: FollowupCtx,
-    has_installer: bool,
-) -> str:
-    if tools is None and has_installer:
+def _effort_detail(dry_argv: list[str] | None, ctx: FollowupCtx, has_installer: bool) -> str:
+    if dry_argv is None and has_installer:
         return "change count unavailable until the local install exists"
-    if tools is None or node is None:
+    if dry_argv is None:
         return "change count unavailable"
-    dry_argv = effort_sync_argv(node, tools, host_name, ctx.project_dir, apply=False)
-    count = effort_dry_run_count(dry_argv, ctx.deps.run_fn, ctx.deps.env_fn())
-    if count is None:
+    body = _dry_run_body(dry_argv, ctx.deps.run_fn, ctx.deps.env_fn())
+    if body is None:
         return "change count unavailable (dry-run failed)"
-    return f"effort sync --dry-run reports {count} change(s)"
+    if isinstance(body.get("reason"), str) and body["reason"]:
+        return f"effort sync --dry-run gives no change count: {body['reason']}"
+    return f"effort sync --dry-run reports {len(body['changes'])} change(s)"
 
 
-def _build_effort_row(
+def _build_effort_rows(
     host_name: str,
     ctx: FollowupCtx,
     has_installer: bool,
     notes: list[str],
-) -> FollowUp | None:
+) -> list[FollowUp]:
     node = gsd_catalog.resolve_node_binary(ctx.deps.which_fn)
     if node is None:
         notes.append("effort sync not offered: node was not found on PATH")
-        return None
+        return []
     tools = local_gsd_tools(ctx.project_dir, host_name, ctx.deps)
-    detail = _effort_detail(tools, node, host_name, ctx, has_installer)
     notes.append(_config_dir_note())
-    if tools is not None:
-        argv = effort_sync_argv(node, tools, host_name, ctx.project_dir, apply=True)
-    else:
-        argv = effort_sync_argv(
-            node, "<local-gsd-tools>", host_name, ctx.project_dir, apply=True
-        )
-    return FollowUp("effort_sync", argv, ctx.project_dir, _EFFORT_PURPOSE, "", detail)
+    rows: list[FollowUp] = []
+    for dirs in _sync_dirs(ctx, host_name, notes):
+        dry = effort_sync_argv(node, tools, host_name, dirs, apply=False) if tools else None
+        detail = _effort_detail(dry, ctx, has_installer)
+        if dirs.config_root != ctx.project_dir:
+            detail = (f"launch directory {dirs.config_root}: the same folder in the main checkout "
+                      f"of this linked worktree; {detail}")
+        argv = effort_sync_argv(node, tools or "<local-gsd-tools>", host_name, dirs, apply=True)
+        rows.append(FollowUp("effort_sync", argv, ctx.project_dir, _EFFORT_PURPOSE, "", detail))
+    return rows
 
 
 def block_fingerprint(required: list[dict]) -> str:
@@ -410,12 +558,12 @@ def build_followups(
     gitignore_note = _gitignore_prefix_note(host_name)
     if has_installer and gitignore_note is not None:
         notes.append(gitignore_note)
-    effort: FollowUp | None = None
+    effort: list[FollowUp] = []
     if "effort_sync" in candidates and not _effort_blocked(
         host_name, ctx, inv, has_installer, notes
     ):
-        effort = _build_effort_row(host_name, ctx, has_installer, notes)
-    required = [followup_dict(row) for row in (installer, effort) if row is not None]
+        effort = _build_effort_rows(host_name, ctx, has_installer, notes)
+    required = [followup_dict(row) for row in (installer, *effort) if row is not None]
     return {
         "required": required,
         "recommended": _intel_recommended(plan, inv),
@@ -474,7 +622,7 @@ def _resolve_effort_argv(
         return None, "no project-local gsd-core after the installer"
     resolved = FollowUp(
         row.id,
-        effort_sync_argv(node, tools, host_name, ctx.project_dir, apply=True),
+        [node, tools, *row.argv[2:]],
         row.cwd,
         row.purpose,
         row.alternative,

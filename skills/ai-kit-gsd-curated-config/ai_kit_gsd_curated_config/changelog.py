@@ -45,7 +45,7 @@ IMPACT_CRITERIA = {
     "low": "documentation, internal or cosmetic change",
 }
 # The shared stability floor, used when the review package is missing.
-_STABLE_TOP_FALLBACK = 0.80
+STABLE_TOP_FALLBACK = 0.80
 # Bound untrusted lines before pattern scans; the longest real entry is about 2400 characters.
 ENTRY_CHARS = 4000
 SUMMARY_CHARS = 300
@@ -157,7 +157,7 @@ def _item(index: int, context: str) -> dict:
             "context": context, "criteria": dict(IMPACT_CRITERIA)}
 
 
-def _budgeted(run, seconds: float, clock=time.monotonic):
+def budgeted(run, seconds: float, clock=time.monotonic):
     """Clamp each call to one total budget; calls after it expires time out without running."""
     deadline = clock() + seconds
 
@@ -184,11 +184,11 @@ def jev_label_entries(entries: list, env: dict, run=subprocess.run) -> dict:
     if not items:
         return {}
     floor = getattr(gsd_catalog.load_ai_kit_spec_module("lane_order"), "STABLE_TOP",
-                    _STABLE_TOP_FALLBACK)
+                    STABLE_TOP_FALLBACK)
     detection = gsd_catalog.load_ai_kit_spec_module("detection")
     if detection is not None:  # bound before the budget wraps it, so a timeout kills jev's group
         run = detection.bounded_run(run)
-    answers = jev.ask_items(entry_path, items, env, _budgeted(run, JEV_BUDGET_SECONDS), strict=True)
+    answers = jev.ask_items(entry_path, items, env, budgeted(run, JEV_BUDGET_SECONDS), strict=True)
     labels: dict[int, str] = {}
     for i in range(len(entries)):
         choice, top, reason = answers.get(f"c{i}", (None, None, "no answer"))

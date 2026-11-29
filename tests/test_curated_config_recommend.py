@@ -5,6 +5,7 @@ purity guarantee (REC-01). All fixtures live in temp dirs; no real HOME is touch
 """
 import ast
 import contextlib
+import copy
 import io
 import json
 import os
@@ -23,6 +24,9 @@ sys.path.insert(
     os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-gsd-curated-config"),
 )
 
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-review"))
+
+from ai_kit_gsd_curated_config import apply as apply_mod
 from ai_kit_gsd_curated_config import (
     cli,
     cross_ai,
@@ -33,6 +37,23 @@ from ai_kit_gsd_curated_config import (
     recommend,
     roles,
 )
+from ai_kit_spec import jev_names
+
+
+def no_jev():
+    return mock.patch.object(jev_names, "find_jev", return_value=None)
+
+
+_NO_JEV = no_jev()
+
+
+def setUpModule():
+    _NO_JEV.start()
+
+
+def tearDownModule():
+    _NO_JEV.stop()
+
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -314,7 +335,7 @@ def run_recommend(inv, *flags):
         with open(inv_path, "w", encoding="utf-8") as handle:
             handle.write(inv if isinstance(inv, str) else json.dumps(inv))
         buf_out, buf_err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
+        with no_jev(), contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
             code = cli.main(["recommend", "--inventory", inv_path, *flags, "--out", out_path])
         plan_bytes = None
         if os.path.exists(out_path):
@@ -365,7 +386,7 @@ class TestRecommendTracer(unittest.TestCase):
         self.assertEqual(
             entry_map(plan)["model_profile"],
             {"key": "model_profile", "op": "set", "value": "adaptive", "source": "preset",
-             "why": "profile adaptive (adaptive recommended)", "existing": None},
+             "why": "profile adaptive", "existing": None},
         )
         self.assertEqual(entry_map(plan)["granularity"]["value"], "standard")
         self.assertFalse(any(k.startswith("models.") for k in keys))
@@ -467,7 +488,7 @@ _EXPECTED_PRESETS = {
         "workflow.security_asvs_level": 1,
         "workflow.security_block_on": "critical",
         "workflow.ui_phase": frontend,
-        "workflow.ui_review": False,
+        "workflow.ui_review": frontend,
         "intel.enabled": False,
     },
     "standard": lambda frontend: {
@@ -489,6 +510,9 @@ _EXPECTED_PRESETS = {
         "workflow.ui_phase": frontend,
         "workflow.ui_review": frontend,
         "intel.enabled": True,
+        "dynamic_routing.enabled": True,
+        "dynamic_routing.escalate_on_failure": True,
+        "dynamic_routing.max_escalations": 1,
     },
     "rigorous": lambda frontend: {
         "granularity": "fine",
@@ -508,7 +532,7 @@ _EXPECTED_PRESETS = {
         "workflow.security_asvs_level": 2,
         "workflow.security_block_on": "medium",
         "workflow.ui_phase": frontend,
-        "workflow.ui_review": True,
+        "workflow.ui_review": frontend,
         "intel.enabled": True,
         "code_quality.fallow.enabled": True,
         "code_quality.fallow.profile": "standard",
@@ -2019,7 +2043,9 @@ FORBIDDEN_IMPORT_ROOTS = frozenset((
     "subprocess", "socket", "time", "datetime", "os", "urllib", "http", "shutil",
     "tempfile", "random", "pathlib", "glob", "io", "ai_kit_spec",
 ))
-ALLOWED_RELATIVE_IMPORTS = frozenset(("cross_ai", "presets", "roles", "plan_schema", "skills"))
+ALLOWED_RELATIVE_IMPORTS = frozenset((
+    "cross_ai", "presets", "roles", "plan_schema", "skills", "skill_wiring", "workflow_defaults",
+))
 
 
 def forbidden_imports(source):
@@ -2072,7 +2098,8 @@ class TestPurity(unittest.TestCase):
         self.assertIn("agent_skills.gsd-planner", {e["key"] for e in first["entries"]})
 
     def test_recommend_and_presets_import_nothing_forbidden(self):
-        for module in ("recommend", "presets", "roles", "plan_schema", "cross_ai", "skills"):
+        for module in ("recommend", "presets", "roles", "plan_schema", "cross_ai", "skills",
+                       "skill_wiring", "workflow_defaults"):
             with open(
                 os.path.join(
                     REPO_ROOT, "skills", "ai-kit-gsd-curated-config", "ai_kit_gsd_curated_config",
@@ -2098,6 +2125,7 @@ class TestCliRecommendIo(unittest.TestCase):
 
     def test_cli_recommend_touches_only_inventory_and_out(self):
         inv = make_inventory(host="codex", rejected=("dynamic_routing.enabled",))
+        inv["skill_seed"] = [{"name": "ponytail", "role": "edit_lens"}]
         with tempfile.TemporaryDirectory() as tmp:
             inv_path = os.path.join(tmp, "inventory.json")
             out_path = os.path.join(tmp, "plan.json")
@@ -2119,7 +2147,7 @@ class TestCliRecommendIo(unittest.TestCase):
                      contextlib.redirect_stdout(io.StringIO()):
                     code = cli.main([
                         "recommend", "--inventory", inv_path, "--profile", "adaptive",
-                        "--rigor", "rigorous", "--out", out_path,
+                        "--rigor", "rigorous", "--offline", "--out", out_path,
                     ])
             finally:
                 active[0] = False
@@ -2821,12 +2849,15 @@ class TestReconcileComposition(unittest.TestCase):
         self.assertEqual(em["models.planning"]["op"], "set")
         self.assertEqual(em["models.planning"]["existing"], "sonnet")
 
-    def test_dynamic_routing_standard_unset_rigorous_set(self):
+    def test_dynamic_routing_set_in_standard_and_rigorous_unset_in_mvp(self):
         base = {"exists": True, "values": {"dynamic_routing": {"enabled": True}}}
         std = entry_map(build(make_inventory(existing=base), rigor="standard"))
-        self.assertEqual(std["dynamic_routing.enabled"]["op"], "unset")
+        self.assertEqual(std["dynamic_routing.enabled"]["op"], "set")
+        self.assertIs(std["dynamic_routing.enabled"]["value"], True)
         rig = entry_map(build(make_inventory(existing=base), rigor="rigorous"))
         self.assertEqual(rig["dynamic_routing.enabled"]["op"], "set")
+        mvp = entry_map(build(make_inventory(existing=base), rigor="mvp"))
+        self.assertEqual(mvp["dynamic_routing.enabled"]["op"], "unset")
 
     def test_pi_stale_override_and_sonnet_needs_choice(self):
         inv = make_inventory(
@@ -2868,6 +2899,161 @@ class TestReconcileComposition(unittest.TestCase):
             inv_b, "--profile", "adaptive", "--rigor", "standard"
         )
         self.assertEqual(bytes_a, bytes_b)
+
+
+class TestRoutingTierModels(unittest.TestCase):
+    def test_standard_tier_models_equal_the_slot_models(self):
+        em = entry_map(build(make_inventory(host="codex", candidates=CODEX)))
+        tiers = [k for k in em if k.startswith("dynamic_routing.tier_models.")]
+        self.assertTrue(tiers)
+        checked = 0
+        for tier, band in roles.TIER_EFFORT_BAND.items():
+            slot = em.get(f"model_profile_overrides.codex.{tier}")
+            if (not slot or slot["op"] not in ("set", "keep")
+                    or slot.get("status") == "needs_choice"):
+                continue
+            value = slot["value"]
+            model = value["model"] if isinstance(value, dict) else value
+            row = em[f"dynamic_routing.tier_models.{band}"]
+            self.assertEqual(row["value"], model)
+            self.assertEqual(row["source"], "catalog-score" if slot["op"] == "set" else "native")
+            self.assertEqual(row["effect"], presets.DYNAMIC_ROUTING_STANDARD_EFFECT)
+            checked += 1
+        self.assertGreaterEqual(checked, 2)
+        self.assertEqual(checked, sum(k.startswith("model_profile_overrides.codex.") for k in em))
+        for key in recommend._ROUTING_FLAGS:
+            self.assertEqual(em[key]["effect"], presets.DYNAMIC_ROUTING_STANDARD_EFFECT)
+
+    def test_rejected_flag_or_partial_tiers_keep_the_unverified_effect(self):
+        inv = make_inventory(host="codex", candidates=CODEX)
+        entries = build(inv)["entries"]
+        bands = recommend.tier_bands(inv["gsd_core"], "codex", "adaptive", "standard")
+        self.assertTrue(bands)
+        def check(rows, expected, use_bands=bands):
+            for row in recommend.routing_effects(rows, use_bands, "codex"):
+                if row["key"] in recommend._ROUTING_FLAGS or row["key"].startswith(
+                    "dynamic_routing.tier_models."
+                ):
+                    self.assertEqual(row["effect"], expected)
+        check(copy.deepcopy(entries), presets.DYNAMIC_ROUTING_STANDARD_EFFECT)
+        for key, field, value in (("dynamic_routing.enabled", "op", "unset"),
+                                  ("dynamic_routing.escalate_on_failure", "value", False),
+                                  ("dynamic_routing.max_escalations", "value", 0)):
+            rows = copy.deepcopy(entries)
+            next(row for row in rows if row["key"] == key)[field] = value
+            check(rows, presets.DYNAMIC_ROUTING_PARTIAL_EFFECT)
+        rows = [e for e in copy.deepcopy(entries)
+                if e["key"] != "dynamic_routing.tier_models.heavy"]
+        check(rows, presets.DYNAMIC_ROUTING_PARTIAL_EFFECT)
+        rows = [e for e in copy.deepcopy(entries) if not e["key"].startswith(
+            "dynamic_routing.tier_models.")]
+        check(rows, presets.DYNAMIC_ROUTING_EFFECT)
+        check(copy.deepcopy(entries), presets.DYNAMIC_ROUTING_PARTIAL_EFFECT,
+              bands | {"extra-band"})
+
+    def test_claude_and_pi_get_no_tier_models(self):
+        for host in ("claude", "pi"):
+            with self.subTest(host=host):
+                inv = make_inventory(host=host)
+                em = entry_map(build(inv))
+                self.assertFalse(any(k.startswith("dynamic_routing.tier_models.") for k in em))
+                self.assertIs(em["dynamic_routing.enabled"]["value"], True)
+                self.assertEqual(em["dynamic_routing.enabled"]["effect"],
+                                 presets.DYNAMIC_ROUTING_EFFECT)
+                self.assertEqual(
+                    recommend.tier_bands(inv["gsd_core"], host, "adaptive", "standard"), set())
+
+    def test_mvp_writes_no_routing_and_rigorous_no_tier_models(self):
+        inv = make_inventory(host="codex", candidates=CODEX)
+        mvp = entry_map(build(inv, rigor="mvp"))
+        self.assertFalse(any(k.startswith("dynamic_routing.") for k in mvp))
+        rig = entry_map(build(inv, rigor="rigorous"))
+        self.assertFalse(any(k.startswith("dynamic_routing.tier_models.") for k in rig))
+        for key in recommend._ROUTING_FLAGS:
+            self.assertEqual(rig[key]["effect"], presets.DYNAMIC_ROUTING_EFFECT)
+
+    def test_needs_choice_slots_get_no_tier_model(self):
+        em = entry_map(build(make_inventory(host="opencode")))
+        self.assertFalse(any(k.startswith("dynamic_routing.tier_models.") for k in em))
+        for key in recommend._ROUTING_FLAGS:
+            self.assertEqual(em[key]["effect"], presets.DYNAMIC_ROUTING_EFFECT)
+
+    def test_existing_tier_models_are_kept_and_noted(self):
+        existing = {"exists": True, "values": {"dynamic_routing": {
+            "tier_models": {"light": "placeholder-model-1"}}}}
+        for host, rigor in (("codex", "rigorous"), ("claude", "standard")):
+            with self.subTest(host=host):
+                plan = build(make_inventory(host=host, candidates=CODEX, existing=existing),
+                             rigor=rigor)
+                em = entry_map(plan)
+                self.assertNotIn("dynamic_routing.tier_models.light", em)
+                for key in recommend._ROUTING_FLAGS:
+                    self.assertEqual(em[key]["effect"], presets.DYNAMIC_ROUTING_EFFECT)
+                notes = [n["text"] for n in plan["notes"] if n["kind"] == "tier_models_note"]
+                self.assertEqual(notes, ["routing uses the tier models already in the config "
+                                         "(dynamic_routing.tier_models.light)"])
+        plan = build(make_inventory(host="codex", candidates=CODEX, existing=existing), rigor="mvp")
+        self.assertFalse(any(n["kind"] == "tier_models_note" for n in plan["notes"]))
+
+    def test_reconcile_keeps_copied_tier_models(self):
+        live = {"dynamic_routing": {"enabled": True,
+                                    "tier_models": {"light": "placeholder-model-1"}}}
+        self.assertEqual(
+            apply_mod.reconcile_writes({"host": "codex", "entries": []}, live, "codex"),
+            [("dynamic_routing.enabled", None)])
+
+    def test_apply_note_names_kept_tier_models(self):
+        on = {"entries": [{"key": "dynamic_routing.enabled", "op": "set", "value": True}]}
+        live = {"dynamic_routing": {"tier_models": {"light": "placeholder-model-1",
+                                                   "heavy": "placeholder-model-2"}}}
+        self.assertEqual(recommend.tier_models_note(on["entries"], live),
+                         "routing uses the tier models already in the config "
+                         "(dynamic_routing.tier_models.heavy, dynamic_routing.tier_models.light)")
+        for band in ("light", "heavy"):
+            on["entries"].append({"key": f"dynamic_routing.tier_models.{band}", "op": "set"})
+        self.assertIsNone(recommend.tier_models_note(on["entries"], live))
+        on["entries"][0]["op"] = "unset"
+        self.assertIsNone(recommend.tier_models_note(on["entries"], live))
+        self.assertIsNone(recommend.tier_models_note(on["entries"], {}))
+
+    def test_balanced_profile_why(self):
+        row = entry_map(build(make_inventory(host="codex"), profile="balanced"))["model_profile"]
+        self.assertEqual((row["value"], row["why"]), ("balanced", "profile balanced (recommended)"))
+
+
+class TestPlanCheckCitation(unittest.TestCase):
+    def test_every_rigor_carries_the_citation_note(self):
+        for rigor in ("mvp", "standard", "rigorous"):
+            with self.subTest(rigor=rigor):
+                plan = build(make_inventory(), rigor=rigor, profile="balanced")
+                notes = [n for n in plan["notes"] if n["kind"] == "plan_check_citation"]
+                self.assertEqual(notes, [recommend.PLAN_CHECK_CITATION])
+                text = notes[0]["text"]
+                self.assertTrue(text.startswith("installed docs: "))
+                self.assertIn("workflows/plan-phase.md:346, :975, :1072, :1274", text)
+                self.assertIn("workflows/plan-review-convergence.md:610", text)
+
+    def test_no_workflow_config_gets_no_new_key(self):
+        inv = make_inventory()
+        for rigor in ("mvp", "standard", "rigorous"):
+            with self.subTest(rigor=rigor):
+                em = entry_map(build(inv, rigor=rigor, profile="balanced"))
+                self.assertEqual(em["workflow.plan_check"]["source"], "preset")
+                self.assertIs(em["workflow.plan_check"]["value"], True)
+                self.assertFalse(any(key.startswith("plan_review.") for key in em))
+                self.assertNotIn("workflow.plan_bounce", em)
+
+    def test_owner_false_plan_check_is_kept_and_shown(self):
+        self.assertIn("workflow.plan_check", recommend.OWNER_FALSE_KEPT)
+        inv = make_inventory(
+            existing={"exists": True, "values": {"workflow": {"plan_check": False}}}
+        )
+        plan = build(inv, rigor="standard", profile="balanced")
+        entry = entry_map(plan)["workflow.plan_check"]
+        self.assertEqual(entry["op"], "keep")
+        self.assertEqual(entry["why"], "kept: the owner set it false")
+        self.assertIs(entry["existing"], False)
+        self.assertIn(recommend.PLAN_CHECK_CITATION, plan["notes"])
 
 
 class TestPiSessionVariableWording(unittest.TestCase):
