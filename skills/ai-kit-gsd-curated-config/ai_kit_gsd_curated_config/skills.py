@@ -37,6 +37,7 @@ class _ResolveCtx(NamedTuple):
     seen_per_agent: dict[str, set[str]]
     notes: list[dict]
     unwired_noted: set[str]
+    blocked: frozenset = frozenset()
 
 
 def _family_shape_problem(family: Any, index: int, seen_ids: set[str]) -> str | None:
@@ -281,6 +282,8 @@ def _wire_agent(ctx: _ResolveCtx, fam_id: str, agent: str, skill_names: list) ->
     for skill_name in skill_names:
         if not isinstance(skill_name, str) or skill_name in bucket:
             continue
+        if skill_name in ctx.blocked:
+            continue
         if len(names) >= ctx.cap or not _can_wire(skill_name, ctx):
             continue
         bucket.add(skill_name)
@@ -306,8 +309,9 @@ def resolve(
     inv: dict,
     facts: dict[str, bool],
     rigor: str,
+    blocked: frozenset = frozenset(),
 ) -> tuple[dict[str, list[str]], list[dict]]:
-    """Map agents to deduped bare skill names in affinity file order, capped by rigor."""
+    """Map names in affinity order, capped by rigor; blocked names take no cap slot."""
     agents_known = inv.get("gsd_core", {}).get("agent_to_phase_type", {})
     if not isinstance(agents_known, dict):
         agents_known = {}
@@ -320,6 +324,7 @@ def resolve(
         seen_per_agent={},
         notes=[],
         unwired_noted=set(),
+        blocked=blocked,
     )
     families = affinity.get("families")
     if not isinstance(families, list):
@@ -400,8 +405,8 @@ def _family_skill_names(affinity: dict) -> set[str]:
     return names
 
 
-def proposals(affinity: dict, inv: dict) -> list[dict]:
-    """Capped notes for unknown installed skills (18 D-03): one per name, wireable only."""
+def proposals(affinity: dict, inv: dict, allowed: frozenset | None = None) -> list[dict]:
+    """Capped notes for wireable unknown skills; names outside allowed are never printed."""
     family = _family_skill_names(affinity)
     rows = inv.get("skills")
     if not isinstance(rows, list):
@@ -409,7 +414,8 @@ def proposals(affinity: dict, inv: dict) -> list[dict]:
     names = {row.get("name") for row in rows if isinstance(row, dict)}
     eligible: list[dict] = []
     for name in sorted(n for n in names if isinstance(n, str)):
-        if name in family or name.startswith("gsd-") or unwired_reason(name, inv) is not None:
+        if (name in family or name.startswith("gsd-") or unwired_reason(name, inv) is not None
+                or (allowed is not None and name not in allowed)):
             continue
         row = locate(name, inv)
         desc = row.get("description") if row else None

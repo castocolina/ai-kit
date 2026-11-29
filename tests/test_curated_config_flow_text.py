@@ -2,7 +2,9 @@
 the question cascade and the plan header edits."""
 
 import ast
+import itertools
 import pathlib
+import re
 import sys
 import unittest
 
@@ -11,7 +13,14 @@ SKILL_DIR = REPO / "skills" / "ai-kit-gsd-curated-config"
 sys.path.insert(0, str(REPO / "skills" / "ai-kit-spec-review"))
 sys.path.insert(0, str(SKILL_DIR))
 
-from ai_kit_gsd_curated_config import cascade, gsd_docs, plan_header
+from ai_kit_gsd_curated_config import (
+    cascade,
+    gsd_docs,
+    plan_header,
+    recommend,
+    roles,
+    workflow_defaults,
+)
 
 SKILL = SKILL_DIR / "SKILL.md"
 REFERENCE = SKILL_DIR / "references" / "docs-and-cascade.md"
@@ -21,6 +30,44 @@ STEP1 = "1. **Inventory**"
 STEP2 = "\n2. **Ask the user"
 STEP3 = "3. **Review the plan with the user**"
 STEP4 = "4. **Dry-run apply**"
+STEP6 = "6. **Follow-up approval.**"
+FAILURES = "**Failure states to report as such:**"
+WRITES = SKILL_DIR / "references" / "writes.md"
+NOTE_KINDS = ("worktrees_note", "branch_template_note", "claude_md_note", "graphify_note",
+              "plan_check_citation", "skill_role_note", "classify_offer", "lens_note",
+              "effort_jev_note")
+NEVER_LINES = ("Never write `workflow.use_worktrees` or `git.phase_branch_template`",
+               "Never run the effort sync without the Step 6 approval",
+               "Never turn an owner's `false` into `true` because the request asks for the feature")
+EXCEPTIONS = (
+    "On `claude` and `pi` it writes the routing flags and no tier models",
+    "Only on hosts with per-tier model slots (`codex`, `opencode`, `cursor`)",
+    "An owner-set `graphify.enabled = false` is kept and gets no `graphify.auto_update` entry",
+    "An owner-set `graphify.auto_update = false` gets no entry and a note",
+    "enables the `/gsd-graphify` commands", "run `graphify update .`",
+    "`ok`, `stale`, `unverified` or `failed`", "a codex row is always `unverified`",
+    "`skipped` also counts files already in sync",
+    "`--skip-verify` or an owner-set `false` turns the checker off",
+    "The preset still writes `workflow.plan_check: true`", "Execute adds no second check",
+    "always records the answer with `plan-set plan:cross-ai.exec y`",
+    "before any other Step 3 edit", "Nothing is ever removed from an `agent_skills.<agent>` list",
+    "or an item that is not a string is kept exactly as it is",
+    "a created config keeps every list it copied",
+    "config changed since the inventory; re-run inventory and recommend",
+    "stays wired and is offered for sorting too",
+    "or `impeccable` whatever its sorted role) only on a UI project",
+    "The runtime is the plan's `runtime` entry when the plan has one, "
+    "else the project config's `runtime`, else the host",
+    "Apply checks every newly added plugin skill again against the plan's final `runtime`",
+    "Existing `dynamic_routing.tier_models.*` values are never removed",
+    "no `--apply` runs before the approval", "it answered with a `reason`",
+    "printed anything but `ok` or `changed`", "a codex model-pin cleanup is not stale effort",
+    "a user-level host config folder", "unless the block also offers the installer row",
+    "is not the owner's word on that key", "never recommend the change",
+)
+STEP3_ORDER = ("ask one yes/no confirming cross-AI execution",
+               "Change the header before any other Step 3 edit with", "**MANDATORY:** read")
+REMOVALS_KEPT = ("never an `agent_skills.*` list or a `dynamic_routing.tier_models.*` value",)
 CASCADE = ("**MVP**", "**UI**", "**Granularity**", "**Runtime**", "**Base branch**")
 OLD_QUESTIONS = ("quality / balanced / budget / adaptive", "`mvp` (cheapest",
                  "cross-AI plan review: y / n / default", "cross-AI execution: y / n / default")
@@ -47,6 +94,37 @@ def between(text: str, start: str, end: str) -> str:
 
 def flat(text: str) -> str:
     return " ".join(text.split())
+
+
+def writes_required() -> tuple:
+    return (
+        *(f"`{kind}`" for kind in NOTE_KINDS),
+        *(f"`{label}`" for label in (workflow_defaults.LABEL_INSTALLED,
+                                     workflow_defaults.LABEL_SEED,
+                                     workflow_defaults.LABEL_UNVERIFIED)),
+        f"`{workflow_defaults.GSD_PHASE_BRANCH_TEMPLATE}`",
+        f"`{workflow_defaults.RESPONSE_LANGUAGE}`",
+        *(f"`{value}`" for value in roles.GSD_EFFORTS),
+        *(f"`{role}`" for role in roles.SKILL_ROLE_AGENTS),
+        *(f"`{agent}`" for agents in roles.SKILL_ROLE_AGENTS.values() for agent in agents),
+        *(f"`{host}`" for host in roles.PLUGIN_SKILL_HOSTS),
+        *(f"`{key}`" for key in recommend.OWNER_FALSE_KEPT),
+        flat(recommend.PLAN_CHECK_CITATION["text"]), "`stale_agents`",
+        'classify-skills --cwd "<target>"', "plan-set plan:cross-ai.exec",
+        "references/planning-config.md:42", ":449", "kept: the owner set it false",
+        "`origin/HEAD`", "`W025`",
+    )
+
+
+def missing_items(text: str, required: tuple) -> list[str]:
+    return [f"missing {item}" for item in required if item not in flat(text)]
+
+
+def in_order(text: str, items: tuple) -> bool:
+    text = flat(text)
+    return all(item in text for item in items) and all(
+        text.index(a) < text.index(b) for a, b in itertools.pairwise(items)
+    )
 
 
 def step2_bullets(step_text: str) -> str:
@@ -122,11 +200,80 @@ class TestDocsStep(unittest.TestCase):
         text = flat(between(self.skill, STEP0, STEP1))
         for phrase in ("ask one question naming the reads", "then end the turn and wait",
                        "adds `--offline` to both commands",
-                       "A request that declines, or explicitly allows all three, is not asked",
+                       "A request that declines, or explicitly allows all three reads "
+                       "and every jev use, is not asked",
                        "a partial yes still asks"):
             self.assertIn(phrase, text)
         self.assertLess(text.index("then end the turn and wait"),
                         text.index("gsd-docs --project-dir"))
+
+    def test_consent_names_the_effort_advice(self) -> None:
+        step0 = flat(between(self.skill, STEP0, STEP1))
+        consent = flat(between(self.ref, "## Network consent", "## What"))
+        for phrase in ("a one-sentence purpose of each GSD agent whose effort it advises",
+                       "adds `--offline` to `recommend` and to every `plan-set plan:<key>`"):
+            self.assertIn(phrase, step0)
+        for phrase in ("for its effort advice", "or the reads but not the effort advice",
+                       "with `--offline`, which asks jev nothing"):
+            self.assertIn(phrase, consent)
+
+    def test_consent_names_the_skill_sort_payload(self) -> None:
+        step0 = flat(between(self.skill, STEP0, STEP1))
+        roles_line = flat(between(self.skill, "- **Skill roles:**", "- **Limit:**"))
+        consent = flat(between(self.ref, "## Network consent", "## What"))
+        self.assertIn("each unsorted skill's name and redacted description, for a role proposal",
+                      step0)
+        for phrase in ("so run it only after Step 0's yes",
+                       "skip it and offer inventory's `unsorted` skills "
+                       "for the user to sort by hand"):
+            self.assertIn(phrase, roles_line)
+        self.assertLess(roles_line.index("so run it only after Step 0's yes"),
+                        roles_line.index("confirm-skill-role"))
+        for phrase in ("`classify-skills` sends jev each unsorted skill's name",
+                       "`classify-skills` has no `--offline`", "skips the command",
+                       "the skill-role proposals"):
+            self.assertIn(phrase, consent)
+
+    def test_consent_covers_the_inventory_reads(self) -> None:
+        step0 = flat(between(self.skill, STEP0, STEP1))
+        step1 = flat(between(self.skill, STEP1, STEP2))
+        consent = flat(between(self.ref, "## Network consent", "## What"))
+        for phrase in ("and what Step 1's `inventory` reaches", "and skips `inventory`"):
+            self.assertIn(phrase, step0)
+        self.assertIn("After Step 0's no or no answer, or on an offline or no-write request, "
+                      "do not run it", step1)
+        for phrase in ("Step 1's `inventory` has no `--offline`",
+                       "does not run until the user relaxes that limit",
+                       "gets one line saying the same before `inventory` runs"):
+            self.assertIn(phrase, consent)
+
+    def test_exec_question_and_new_config_removals(self) -> None:
+        step3 = flat(between(self.skill, STEP3, STEP4))
+        step4 = flat(between(self.skill, STEP4, "```"))
+        writes = flat(read(WRITES))
+        self.assertIn("and that a yes runs every exec target with full permissions", step3)
+        self.assertLess(step3.index("full permissions"),
+                        step3.index("plan-set plan:cross-ai.exec y"))
+        for phrase in ("and with execution on, Step 3's full-permissions line again",
+                       "no dry run confirms them, so offer to create the config first"):
+            self.assertIn(phrase, step4)
+        for phrase in ("runs with full permissions on every future GSD call",
+                       "keeps its current behaviour until the user merges the `.new`",
+                       "## Removals on a new config", "the report's `reconciled` keys",
+                       "as a removal the user did not approve",
+                       'ensure-project --project-dir "<target>"` runs only `config-new-project`',
+                       "its `remove` rows are now read from the created config, not predicted"):
+            self.assertIn(phrase, writes)
+        self.assertLess(writes.index("offer to create the config first"),
+                        writes.index("When the user declines"))
+
+    def test_reference_states_the_fetch_limits_as_coded(self) -> None:
+        reads = flat(between(self.ref, "## What `gsd-docs` reads", "\n## "))
+        for phrase in ("Every read starts from an https URL",
+                       "redirects are followed and not checked again",
+                       "applies to each socket operation, not to the whole read"):
+            self.assertIn(phrase, reads)
+        self.assertNotIn("Every read is https only", reads)
 
     def test_reference_states_consent_and_the_cache_truth(self) -> None:
         consent = between(self.ref, "## Network consent", "## What")
@@ -255,7 +402,7 @@ class TestCascadeStep(unittest.TestCase):
     def test_recommend_line_keeps_its_flags_and_drops_the_cross_ai_ones(self) -> None:
         line = next(line for line in self.step2.splitlines()
                     if line.startswith('python3 "$ENTRYPOINT" recommend '))
-        self.assertIn("--profile adaptive", line)
+        self.assertIn("--profile balanced", line)
         self.assertIn("--rigor <rigor>", line)
         self.assertNotIn("--cross-ai-", line)
 
@@ -266,6 +413,7 @@ class TestCascadeStep(unittest.TestCase):
                        "`not_selectable` shown, never offered", "`--host <host>`, then `cascade`",
                        "re-runs Steps 0 and 1 with `--host <host>`",
                        "unverified", "nothing to confirm and stays unset",
+                       "always confirm `base_branch.branch`, even when the request names a branch",
                        "only for a named branch", "only coarse / standard / fine",
                        "plan-set workflow.ui_phase", "plan-set workflow.ui_review",
                        "plan-set granularity", "plan-set git.base_branch"):
@@ -351,6 +499,100 @@ class TestCascadeStep(unittest.TestCase):
                     if line.startswith("| [`ai-kit-gsd-curated-config`]"))
         self.assertIn("docs and update check", line)
         self.assertIn("question cascade", line)
+
+
+class TestWritesReference(unittest.TestCase):
+    def test_reference_names_every_written_value(self) -> None:
+        self.assertEqual(missing_items(read(WRITES), writes_required()), [])
+
+    def test_missing_items_catches_a_dropped_value(self) -> None:
+        full = " ".join(writes_required())
+        self.assertEqual(missing_items(full, writes_required()), [])
+        self.assertEqual(missing_items(full.replace("`lens_note`", ""), writes_required()),
+                         ["missing `lens_note`"])
+
+    def test_note_kinds_exist_in_the_code(self) -> None:
+        for kind in NOTE_KINDS:
+            with self.subTest(kind=kind):
+                self.assertTrue(any(f'"{kind}"' in read(path) for path in CODE.glob("*.py")))
+
+    def test_owner_keep_reason_is_the_codes(self) -> None:
+        self.assertIn("kept: the owner set it false", read(CODE / "recommend.py"))
+
+    def test_reference_names_the_effort_sync_require_id(self) -> None:
+        from ai_kit_gsd_curated_config import followups
+
+        self.assertIn("effort_sync", followups.REQUIRE_IDS)
+        self.assertIn("--require effort_sync", flat(read(WRITES)))
+
+    def test_reference_states_each_exception(self) -> None:
+        self.assertEqual(missing_items(read(WRITES), EXCEPTIONS), [])
+
+    def test_each_exception_check_fails_without_it(self) -> None:
+        for item in EXCEPTIONS:
+            with self.subTest(item=item):
+                text = flat(read(WRITES)).replace(flat(item), "")
+                self.assertIn(f"missing {item}", missing_items(text, EXCEPTIONS))
+
+    def test_reference_names_the_installed_version(self) -> None:
+        self.assertIsNotNone(re.search(
+            r"read from the installed gsd-core `[0-9]+\.[0-9]+\.[0-9]+`; "
+            r"if the installed version differs",
+            flat(read(WRITES))))
+
+
+class TestWritesInSkill(unittest.TestCase):
+    def test_step3_reads_the_writes_reference_once(self) -> None:
+        phrase = "**MANDATORY:** read [`references/writes.md`](references/writes.md)"
+        self.assertEqual(read(SKILL).count(phrase), 1)
+        self.assertIn(phrase, flat(between(read(SKILL), STEP3, STEP4)))
+        self.assertTrue(WRITES.is_file())
+
+    def test_step3_asks_the_one_execution_question(self) -> None:
+        text = flat(between(read(SKILL), STEP3, STEP4))
+        self.assertIn("Before any other Step 3 edit, ask one yes/no confirming cross-AI execution",
+                      text)
+        self.assertIn("`plan-set plan:cross-ai.exec y` or `n` even when it equals the default",
+                      text)
+
+    def test_execution_question_comes_before_other_edits(self) -> None:
+        self.assertTrue(in_order(between(read(SKILL), STEP3, STEP4), STEP3_ORDER))
+
+    def test_order_check_catches_a_late_question(self) -> None:
+        self.assertFalse(in_order(
+            "Change the header before any other Step 3 edit with x "
+            "ask one yes/no confirming cross-AI execution **MANDATORY:** read", STEP3_ORDER))
+        self.assertTrue(in_order(" ".join(STEP3_ORDER), STEP3_ORDER))
+
+    def test_removals_keep_skill_lists_and_tier_models(self) -> None:
+        self.assertEqual(missing_items(between(read(SKILL), STEP3, STEP4), REMOVALS_KEPT), [])
+        self.assertNotIn("`review.effort.*`, `agent_skills.*`) and removes", flat(read(SKILL)))
+
+    def test_removals_check_fails_without_the_rule(self) -> None:
+        self.assertEqual(missing_items("removes the keys in them the plan does not carry",
+                                       REMOVALS_KEPT),
+                         [f"missing {REMOVALS_KEPT[0]}"])
+
+    def test_step6_names_both_rows_and_the_report(self) -> None:
+        text = flat(between(read(SKILL), STEP6, FAILURES))
+        for phrase in ("two `effort_sync` rows", "no `--apply` runs before the approval",
+                       "the one approval runs both", "`verification`", "`unverified` or `failed`",
+                       "`stale_agents`", "Only `ok` means the dry run compared the files"):
+            self.assertIn(phrase, text)
+
+    def test_never_section_names_the_new_rules(self) -> None:
+        self.assertEqual(missing_items(between(read(SKILL), "## NEVER", "## Common mistakes"),
+                                       NEVER_LINES), [])
+
+    def test_never_check_catches_a_dropped_rule(self) -> None:
+        self.assertEqual(missing_items(NEVER_LINES[0], NEVER_LINES),
+                         [f"missing {line}" for line in NEVER_LINES[1:]])
+
+    def test_readme_row_names_the_writes(self) -> None:
+        line = next(line for line in read(README).splitlines()
+                    if line.startswith("| [`ai-kit-gsd-curated-config`]"))
+        self.assertIn("two-directory effort sync", line)
+        self.assertIn("stale-agent report", line)
 
 
 if __name__ == "__main__":

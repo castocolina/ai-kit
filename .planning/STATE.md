@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Skill Refactor
-current_phase: 44
-current_phase_name: curated-config writes the agreed settings
+current_phase: "44.1"
+current_phase_name: jev falls back to the host advisor on low confidence
 status: planning
-stopped_at: Phase 43 complete, ready to plan Phase 44
-last_updated: "2026-11-28T23:29:40.665Z"
-last_activity: 2026-11-28
-last_activity_desc: Phase 43 complete, transitioned to Phase 44
-state_head: 567ac996d7e9a3b9da2dd6e73fe88a90132cf964
+stopped_at: Phase 44 complete, ready to plan Phase 44.1
+last_updated: "2026-11-29T14:30:57.447Z"
+last_activity: 2026-11-29
+last_activity_desc: Phase 44 complete, transitioned to Phase 44.1
+state_head: bc5531bff43e5d2c774b0f8b1ccf976022f124f0
 progress:
-  total_phases: 41
-  completed_phases: 25
-  total_plans: 340
-  completed_plans: 340
-  percent: 61
+  total_phases: 42
+  completed_phases: 26
+  total_plans: 351
+  completed_plans: 351
+  percent: 62
 ---
 
 # Project State
@@ -29,18 +29,18 @@ See: .planning/PROJECT.md (updated 2026-11-02)
 
 ## Current Position
 
-Phase: 44 — curated-config writes the agreed settings
+Phase: 44.1 — jev falls back to the host advisor on low confidence
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-11-28 — Phase 43 complete, transitioned to Phase 44
+Last activity: 2026-11-29 — Phase 44 complete, transitioned to Phase 44.1
 
-Progress: [██████░░░░] 61%
+Progress: [██████░░░░] 62%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 273
+- Total plans completed: 284
 - Average duration: ~36 min
 - Total execution time: ~1h 59min
 
@@ -86,6 +86,7 @@ Progress: [██████░░░░] 61%
 | 41 | 14 | - | - |
 | 42 | 12 | - | - |
 | 43 | 11 | - | - |
+| 44 | 11 | - | - |
 
 **Recent Trend:**
 
@@ -119,6 +120,16 @@ Progress: [██████░░░░] 61%
 | Phase 43 P07 | 28min | 2 tasks | 8 files |
 | Phase 43 P08 | 22min | 2 tasks | 7 files |
 | Phase 43 P09 | 40min | 2 tasks | 5 files |
+| Phase 44 P01 | 14min | 3 tasks | 7 files |
+| Phase 44 P02 | 23min | 3 tasks | 40 files |
+| Phase 44 P03 | 27min | 3 tasks | 32 files |
+| Phase 44 P04 | 16min | 2 tasks | 26 files |
+| Phase 44 P05 | 24min | 3 tasks | 26 files |
+| Phase 44 P06 | 18min | 3 tasks | 9 files |
+| Phase 44 P07 | 26min | 3 tasks | 5 files |
+| Phase 44 P08 | 20min | 3 tasks | 26 files |
+| Phase 44 P09 | 15min | 2 tasks | 1 files |
+| Phase 44 P10 | 30min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -246,6 +257,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
   milestone inputs (gates and flow first, removals before the baseline, rules before dist, hooks after
   playbooks, wake after the shared quota decision).
 - Phase 47.2 inserted after Phase 47.1: Goal-prompt learns rails from sessions: proposes learned rails from the current and previous session, deduplicated against AGENTS.md and the generated block (owner request 2026-11-16)
+- Phase 44.1 inserted after Phase 44: jev falls back to the host advisor on low confidence
 
 ## Deferred Verification
 
@@ -268,8 +280,8 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 
 ## Session Continuity
 
-Last session: 2026-11-28T21:24:11.478Z
-Stopped at: Phase 43 complete, ready to plan Phase 44
+Last session: 2026-11-29T09:15:23.196Z
+Stopped at: Phase 44 complete, ready to plan Phase 44.1
 Resume file: None
 
 ## Operator Next Steps

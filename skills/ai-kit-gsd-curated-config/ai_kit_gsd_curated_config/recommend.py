@@ -2,12 +2,12 @@
 cross-AI answers -> one canonical, sorted, explainable plan dict. No subprocess, no
 network, no clock, no environment, no filesystem: everything arrives through the
 inventory (and the affinity document the CLI loads). Imports only `typing` names,
-`.cross_ai`, `.presets`, `.roles`, `.skills` and `.plan_schema` (guarded by the tests' AST
-import check).
+`.cross_ai`, `.presets`, `.roles`, `.skills`, `.skill_wiring`, `.plan_schema` and
+`.workflow_defaults` (guarded by the tests' AST import check).
 """
 from typing import Any, NamedTuple
 
-from . import cross_ai, plan_schema, presets, roles, skills
+from . import cross_ai, plan_schema, presets, roles, skill_wiring, skills, workflow_defaults
 
 
 class RecommendOpts(NamedTuple):
@@ -119,13 +119,20 @@ def cross_ai_answers(ctx: PlanCtx) -> dict:
     }
 
 
+_UI_KEYS = ("workflow.ui_phase", "workflow.ui_review")
+
+
 def _preset_layer(ctx: PlanCtx, _prior_entries: list) -> tuple[list, list]:
     """Layer 1: every §5 preset key for the chosen rigor plus its conditional keys."""
     entries = []
     notes = []
     for key in sorted(ctx.preset):
         why = f"rigor {ctx.opts.rigor} preset (spec §5)"
+        if key in _UI_KEYS:
+            why = f"mirrors the project's UI detection (frontend {str(ctx.preset[key]).lower()})"
         extra: dict = {}
+        if key in workflow_defaults.PRESET_EFFECTS:
+            extra["effect"] = workflow_defaults.PRESET_EFFECTS[key]
         if key.startswith("dynamic_routing."):
             extra["effect"] = presets.DYNAMIC_ROUTING_EFFECT
         entries.append(make_entry(ctx, key, ctx.preset[key], "preset", why, **extra))
@@ -135,6 +142,19 @@ def _preset_layer(ctx: PlanCtx, _prior_entries: list) -> tuple[list, list]:
             "key": "workflow.live_dom_uat",
             "text": "enable workflow.live_dom_uat via plan-set if a browser MCP is available",
         })
+    return entries, notes
+
+
+def _defaults_layer(ctx: PlanCtx, _prior_entries: list) -> tuple[list, list]:
+    """Layer 1b: the agreed workflow defaults, each with its reason and source label."""
+    specs, notes = workflow_defaults.defaults_layer(
+        ctx.inv["project"], ctx.existing, ctx.inv["existing_config"].get("root_values") or {}
+    )
+    entries = [
+        make_entry(ctx, spec["key"], spec["value"], workflow_defaults.DEFAULTS_SOURCE,
+                   spec["why"], effect=spec["effect"])
+        for spec in specs
+    ]
     return entries, notes
 
 
@@ -148,7 +168,7 @@ def _tier_layer(ctx: PlanCtx, _prior_entries: list) -> tuple[list, list]:
             ctx.opts.profile,
             "preset",
             f"profile {ctx.opts.profile}"
-            + (" (adaptive recommended)" if ctx.opts.profile == "adaptive" else ""),
+            + (" (recommended)" if ctx.opts.profile == "balanced" else ""),
             **({"effect": presets.PI_EFFECT} if ctx.host == "pi" else {}),
         )
     ]
@@ -355,6 +375,35 @@ def _slot_layer(ctx: PlanCtx, _prior_entries: list) -> tuple[list, list]:
     return entries, []
 
 
+# On codex, opencode and cursor the runtime tier map answers the first spawn (bin/lib/
+# model-resolver.cjs step 3), so tier models act only on an escalation; on claude they outrank
+# the profile at the first spawn (step 4.75); on pi only pi.sonnet takes effect.
+_NO_TIER_MODEL_HOSTS = ("claude", "pi")
+_TIER_MODELS_PREFIX = "dynamic_routing.tier_models."
+_ROUTING_FLAGS = ("dynamic_routing.enabled", "dynamic_routing.escalate_on_failure",
+                  "dynamic_routing.max_escalations")
+
+
+def _routing_layer(ctx: PlanCtx, prior_entries: list) -> tuple[list, list]:
+    """Layer 2b': the standard rigor's tier models, copied with their slot's model and source."""
+    if ctx.opts.rigor != "standard" or ctx.host in _NO_TIER_MODEL_HOSTS:
+        return [], []
+    prefix = f"model_profile_overrides.{ctx.host}."
+    slots = {e["key"][len(prefix):]: e for e in prior_entries if e["key"].startswith(prefix)}
+    models = _slot_models(ctx, prior_entries)
+    entries = []
+    for tier, model in models.items():
+        slot = slots.get(tier)
+        if slot is None or slot.get("status") == "needs_choice" or not isinstance(model, str):
+            continue
+        entries.append(make_entry(
+            ctx, _TIER_MODELS_PREFIX + roles.TIER_EFFORT_BAND[tier], model,
+            slot.get("source"), f"same model as {slot['key']}",
+            effect=presets.DYNAMIC_ROUTING_PARTIAL_EFFECT,
+        ))
+    return entries, []
+
+
 def _slot_models(ctx: PlanCtx, prior: list) -> dict[str, str | None]:
     shifts = presets.PHASE_SHIFTS[ctx.opts.rigor]
     tiers = roles.used_tiers(ctx.inv["gsd_core"], ctx.opts.profile, shifts)
@@ -366,14 +415,23 @@ def _slot_models(ctx: PlanCtx, prior: list) -> dict[str, str | None]:
             out[tier] = tier
             continue
         entry = by_key.get(prefix + tier)
-        if entry is None or entry["op"] in ("keep", "unset"):
+        val = entry.get("value") if entry else None
+        # A kept slot runs its shown value: the gsd default, or a config value a plan-unset kept.
+        if entry is None or entry["op"] == "unset" or (entry["op"] == "keep" and val is None):
             out[tier] = _native_model(ctx, tier)
         elif entry.get("status") == "needs_choice":
             out[tier] = None
         else:
-            val = entry["value"]
             out[tier] = val["model"] if isinstance(val, dict) else val
     return out
+
+
+def slot_tier_models(inv: dict, profile: str, rigor: str, entries: list) -> dict[str, dict]:
+    """The tier-model rows `_routing_layer` plans from these slot entries, by key."""
+    ctx = PlanCtx(inv=inv, opts=RecommendOpts(profile, rigor), host=inv["host"],
+                  existing=inv["existing_config"]["values"], preset={})
+    rows, _notes = _routing_layer(ctx, entries)
+    return {row["key"]: row for row in rows}
 
 
 def _facts(ctx: PlanCtx, cands: list, model: str | None) -> tuple[str | None, bool | None]:
@@ -1026,6 +1084,8 @@ def _conflict_unsets(ctx: PlanCtx) -> list:
 def _leftover_unsets(ctx: PlanCtx, planned: set[str]) -> list:
     entries: list = []
     for key in sorted(presets.flatten_config(ctx.existing)):
+        if key.startswith(_TIER_MODELS_PREFIX):
+            continue  # an existing tier model is never unset
         if key in planned or not presets.is_managed(key, ctx.host):
             continue
         entries.append(make_entry(ctx, key, None, "preset", _LEFTOVER_WHY, op="unset"))
@@ -1052,6 +1112,19 @@ def _observed_runtime(ctx: PlanCtx) -> tuple[str | None, str]:
         label = path if isinstance(path, str) else "global defaults"
         return global_rt, label
     return None, ""
+
+
+def _skill_runtime(ctx: PlanCtx) -> str:
+    """Use the written runtime, project runtime, or host, never a user-default runtime."""
+    if ctx.host in presets.RUNTIME_MANAGED_HOSTS:
+        return ctx.host
+    configured = ctx.existing.get("runtime")
+    return configured if isinstance(configured, str) else ctx.host
+
+
+def _skill_gate(ctx: PlanCtx) -> skill_wiring.LensGate:
+    return skill_wiring.LensGate(_skill_runtime(ctx),
+                                 bool(ctx.inv["project"].get("frontend", False)))
 
 
 def _runtime_entries(ctx: PlanCtx) -> tuple[list, list]:
@@ -1118,14 +1191,58 @@ def _agent_skill_entries(
     return entries
 
 
+def _role_wiring(ctx: PlanCtx, resolved: dict) -> skill_wiring.MergeResult:
+    """Merge role proposals and affinity lists with current wiring, adding only."""
+    rows = skill_wiring.host_rows(ctx.inv)
+    current = presets.get_dotted(ctx.existing, "agent_skills")
+    current = current if isinstance(current, dict) else {}
+    seed = ctx.inv.get("skill_seed")
+    gate = _skill_gate(ctx)
+    pickable, notes = skill_wiring.eligible_names(rows, gate)
+    wiring = skill_wiring.WiringResult([], [], notes, [])
+    if isinstance(seed, list):
+        screened = ctx.inv.get("skill_classifiable")
+        base = skill_wiring.role_assignments(rows, current, skill_wiring.RoleInputs(
+            seed, ctx.host, frozenset(screened) if isinstance(screened, list) else frozenset(),
+            pickable,
+        ))
+        lens = skill_wiring.lens_proposal(rows, base, gate)
+        wiring = base._replace(adds=[add for add in base.adds
+                                     if add["role"] not in skill_wiring.LENS_ROLES] + lens.adds,
+                               notes=base.notes + lens.notes)
+    limits = skill_wiring.MergeLimits(
+        ctx.inv["gsd_core"]["agent_to_phase_type"],
+        presets.SKILL_CAPS.get(ctx.opts.rigor, presets.SKILL_CAPS["standard"]), pickable,
+    )
+    merged = skill_wiring.merge_wiring(resolved, wiring, current, rows, limits)
+    shown = skill_wiring.shown_names(rows, ctx.inv)
+    return merged._replace(notes=wiring.notes + merged.notes + skill_wiring.classify_note(wiring),
+                           shown=pickable if shown is None else shown & pickable)
+
+
 def _skills_layer(ctx: PlanCtx, prior_entries: list) -> tuple[list, list]:
     """Wire installed skills to agents from curated affinity (18 D-02, D-04, D-33)."""
     affinity = ctx.opts.affinity
     if affinity is None:
         return [], []
     facts = skills.skill_facts(ctx.inv, prior_entries, ctx.existing)
-    resolved, notes = skills.resolve(affinity, ctx.inv, facts, ctx.opts.rigor)
+    rows = skill_wiring.host_rows(ctx.inv)
+    blocked = frozenset(row["name"] for row in rows) - skill_wiring.eligible_names(
+        rows, _skill_gate(ctx))[0]
+    resolved, notes = skills.resolve(affinity, ctx.inv, facts, ctx.opts.rigor, blocked)
+    merged = _role_wiring(ctx, resolved)
+    resolved = merged.lists
+    notes.extend(merged.notes)
     entries = _agent_skill_entries(ctx, resolved, affinity, facts)
+    for entry in entries:
+        agent = entry["key"].split(".", 1)[1]
+        if agent in merged.whys:
+            entry["why"] = (merged.whys[agent] if entry["why"] == "skill affinity"
+                            else entry["why"] + "; " + merged.whys[agent])
+    entries.extend(make_entry(ctx, f"agent_skills.{agent}",
+                              presets.get_dotted(ctx.existing, f"agent_skills.{agent}"),
+                              "affinity", skill_wiring.KEEP_WHY, op="keep")
+                   for agent in merged.keeps)
     wired = skills.wired_skills(resolved, ctx.inv)
     candidates = skills.trusted_roots(wired, ctx.inv)
     if candidates:
@@ -1140,7 +1257,7 @@ def _skills_layer(ctx: PlanCtx, prior_entries: list) -> tuple[list, list]:
                 candidates=[skills.trusted_roots_candidate(candidates, ctx.inv)],
             )
         )
-    notes.extend(skills.proposals(affinity, ctx.inv))
+    notes.extend(skills.proposals(affinity, ctx.inv, merged.shown))
     if skills.jev_is_wired(resolved):
         notes.append({
             "kind": "jev_session_gate",
@@ -1166,8 +1283,10 @@ def _reconcile_layer(ctx: PlanCtx, prior_entries: list) -> tuple[list, list]:
 
 _LAYERS = (
     _preset_layer,
+    _defaults_layer,
     _tier_layer,
     _slot_layer,
+    _routing_layer,
     _specialist_layer,
     _cross_ai_layer,
     _skills_layer,
@@ -1221,6 +1340,97 @@ def _merge_layers(ctx: PlanCtx) -> tuple[list, list]:
     return all_entries, all_notes
 
 
+def tier_bands(gsd_core: dict, host: str, profile: str, rigor: str) -> set[str]:
+    """The tier-model bands routing needs for every tier the host uses; empty without slots."""
+    if host in _NO_TIER_MODEL_HOSTS:
+        return set()
+    return {roles.TIER_EFFORT_BAND[tier] for tier in
+            roles.used_tiers(gsd_core, profile, presets.PHASE_SHIFTS[rigor])}
+
+
+def routing_effects(entries: list, bands: set[str], host: str) -> list:
+    """The effect each routing flag and tier-model row earns, recomputed from the whole plan."""
+    planned = {e["key"]: e for e in entries if e.get("op") in ("set", "keep")}
+    enabled = (planned.get("dynamic_routing.enabled") or {}).get("value") is True
+    escalate = (planned.get("dynamic_routing.escalate_on_failure") or {}).get("value") is True
+    max_esc = (planned.get("dynamic_routing.max_escalations") or {}).get("value")
+    tier_set = {k[len(_TIER_MODELS_PREFIX):] for k, e in planned.items()
+                if k.startswith(_TIER_MODELS_PREFIX) and isinstance(e.get("value"), str)}
+    full = (enabled and escalate and isinstance(max_esc, int) and not isinstance(max_esc, bool)
+            and max_esc >= 1 and bool(bands) and bands <= tier_set)
+    tier_effect = (presets.DYNAMIC_ROUTING_STANDARD_EFFECT if full
+                   else presets.DYNAMIC_ROUTING_PARTIAL_EFFECT)
+    flag_effect = tier_effect if (full or tier_set) else presets.DYNAMIC_ROUTING_EFFECT
+    out = []
+    for entry in entries:
+        if entry["key"] in _ROUTING_FLAGS:
+            out.append({**entry, "effect": flag_effect})
+        elif entry["key"].startswith(_TIER_MODELS_PREFIX):
+            out.append({**entry, "effect": presets.TIER_MODEL_HOST_EFFECT.get(host, tier_effect)})
+        else:
+            out.append(entry)
+    return out
+
+
+TIER_MODELS_NOTE = "routing uses the tier models already in the config"
+
+
+def tier_models_note(entries: list, existing: dict) -> str | None:
+    """Name the tier models the config holds and the plan does not set while routing is on."""
+    planned = {e.get("key"): e for e in entries}
+    enabled = planned.get("dynamic_routing.enabled") or {}
+    if enabled.get("op") not in ("set", "keep") or enabled.get("value") is not True:
+        return None
+    kept = sorted(k for k in presets.flatten_config(existing)
+                  if k.startswith(_TIER_MODELS_PREFIX)
+                  and (planned.get(k) or {}).get("op") not in ("set", "keep"))
+    return f"{TIER_MODELS_NOTE} ({', '.join(kept)})" if kept else None
+
+
+def _tier_models_notes(ctx: PlanCtx, entries: list) -> list:
+    """The plan's tier_models_note, or none."""
+    text = tier_models_note(entries, ctx.existing)
+    return ([{"kind": "tier_models_note", "key": "dynamic_routing.tier_models", "text": text}]
+            if text else [])
+
+
+OWNER_FALSE_KEPT = ("workflow.plan_check", "graphify.enabled", "graphify.auto_update")
+OWNER_FALSE_WHY = "kept: the owner set it false"
+OWNER_FALSE_INHERITED = (
+    "{key} not written: the root config sets it false and this workstream inherits it"
+)
+
+
+def _owner_false_kept(entries: list, root_values: dict) -> tuple[list, list]:
+    """Keep owner false values and note false values inherited from the root config."""
+    kept: list = []
+    notes: list = []
+    for entry in entries:
+        if entry["key"] in OWNER_FALSE_KEPT and entry["op"] == "set" and entry["value"] is True:
+            if entry["existing"] is False:
+                kept.append({**entry, "op": "keep", "value": False, "why": OWNER_FALSE_WHY})
+                continue
+            if entry["existing"] is None and presets.get_dotted(root_values, entry["key"]) is False:
+                notes.append({"kind": "owner_kept_note", "key": entry["key"],
+                              "text": OWNER_FALSE_INHERITED.format(key=entry["key"])})
+                continue
+        kept.append(entry)
+    return kept, notes
+
+
+# gsd-core re-runs the plan checker after a review replan; cite it, write no key.
+PLAN_CHECK_CITATION = {
+    "kind": "plan_check_citation",
+    "key": "workflow.plan_check",
+    "text": (
+        f"{workflow_defaults.LABEL_INSTALLED}: gsd-core re-runs the plan checker after a "
+        "review replan by default (workflows/plan-phase.md:346, :975, :1072, :1274; "
+        "workflows/plan-review-convergence.md:610); workflow.plan_check is the only key; "
+        "nothing written for it"
+    ),
+}
+
+
 def build_plan(inventory: dict, opts: RecommendOpts) -> dict:
     """The pure entrypoint: returns the canonical plan dict for `inventory` under
     `opts` (same inputs, same dict, byte-identical `plan_schema.canonical_json`)."""
@@ -1234,6 +1444,14 @@ def build_plan(inventory: dict, opts: RecommendOpts) -> dict:
     )
     ctx = ctx._replace(answers=cross_ai_answers(ctx))
     entries, notes = _merge_layers(ctx)
+    notes.append(dict(PLAN_CHECK_CITATION))
+    bands = tier_bands(inventory["gsd_core"], ctx.host, opts.profile, opts.rigor)
+    entries = routing_effects(entries, bands, ctx.host)
+    notes = notes + _tier_models_notes(ctx, entries)
+    entries, kept_notes = _owner_false_kept(
+        entries, ctx.inv["existing_config"].get("root_values") or {}
+    )
+    notes = [*notes, *kept_notes]
     answers = ctx.answers
     exec_yes = answers["exec"]["answer"] == "y"
     targets = list(ctx.targets) if exec_yes else []

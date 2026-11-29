@@ -25,11 +25,22 @@ from ai_kit_gsd_curated_config import (
     plan_header,
     plan_io,
     plan_schema,
+    presets,
     recommend,
 )
 
 from tests.test_curated_config_golden import build_golden_inventory
-from tests.test_curated_config_recommend import cand, run_recommend
+from tests.test_curated_config_recommend import cand, no_jev, run_recommend
+
+_NO_JEV = no_jev()
+
+
+def setUpModule():
+    _NO_JEV.start()
+
+
+def tearDownModule():
+    _NO_JEV.stop()
 
 
 def _read_bytes(path: str) -> bytes:
@@ -43,7 +54,7 @@ def _run_plan_set(plan_path, inv_path, key, value, *, force=False):
         flags.append("--force")
     flags.extend(["--", key, value])
     out, err = io.StringIO(), io.StringIO()
-    with redirect_stdout(out), redirect_stderr(err):
+    with no_jev(), redirect_stdout(out), redirect_stderr(err):
         code = cli.main(flags)
     return code, out.getvalue(), err.getvalue()
 
@@ -56,8 +67,8 @@ def _run_plan_unset(plan_path, inv_path, key):
     return code, out.getvalue(), err.getvalue()
 
 
-def _write_pair(tmp, host="claude", rigor="standard"):
-    inv = build_golden_inventory(host)
+def _write_pair(tmp, host="claude", rigor="standard", project_config=None):
+    inv = build_golden_inventory(host, project_config)
     inv_path = os.path.join(tmp, "inventory.json")
     plan_path = os.path.join(tmp, "plan.json")
     with open(inv_path, "w", encoding="utf-8") as handle:
@@ -221,6 +232,247 @@ class TestPlanSetTracer(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("duplicate", err)
             self.assertEqual(_read_bytes(plan_path), raw)
+
+
+def _routing_rows(plan: dict) -> dict:
+    return {e["key"]: e.get("effect") for e in plan["entries"]
+            if e["key"].startswith("dynamic_routing.")}
+
+
+def _entry_of(plan: dict, key: str) -> dict | None:
+    return next((e for e in plan["entries"] if e["key"] == key), None)
+
+
+def _host_pool(inv: dict) -> list[str]:
+    return sorted(c["model"] for c in inv["candidates"]
+                  if c.get("is_host") and isinstance(c.get("model"), str))
+
+
+_SLOT = "model_profile_overrides.codex.haiku"
+_TIER = "dynamic_routing.tier_models.light"
+
+
+class TestTierModelCandidates(unittest.TestCase):
+    def test_host_candidate_accepted_off_pool_refused_forced_pinned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, inv, _plan = _write_pair(tmp, host="codex")
+            pool = sorted(c["model"] for c in inv["candidates"]
+                          if c.get("is_host") and isinstance(c.get("model"), str))
+            self.assertTrue(pool)
+            off = "placeholder-model-999"
+            self.assertNotIn(off, pool)
+            before = _read_bytes(plan_path)
+            key = "dynamic_routing.tier_models.light"
+            code, _, err = _run_plan_set(plan_path, inv_path, key, off)
+            self.assertEqual(code, 2)
+            self.assertIn("is not a candidate for " + key, err)
+            self.assertIn("pass --force to pin it anyway", err)
+            self.assertEqual(_read_bytes(plan_path), before)
+            code, _, err = _run_plan_set(plan_path, inv_path, key, off, force=True)
+            self.assertEqual(code, 0, err)
+            self.assertEqual(next(e["value"] for e in json.loads(_read_bytes(plan_path))["entries"]
+                                  if e["key"] == key), off)
+            key = "dynamic_routing.tier_models.heavy"
+            code, _, err = _run_plan_set(plan_path, inv_path, key, pool[0])
+            self.assertEqual(code, 0, err)
+            self.assertEqual(next(e["value"] for e in json.loads(_read_bytes(plan_path))["entries"]
+                                  if e["key"] == key), pool[0])
+
+    def test_malformed_tier_model_refused_even_forced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _, _ = _write_pair(tmp, host="codex")
+            before = _read_bytes(plan_path)
+            for force in (False, True):
+                code, _, err = _run_plan_set(plan_path, inv_path,
+                    "dynamic_routing.tier_models.light", "two words", force=force)
+                self.assertEqual(code, 2)
+                self.assertIn("dynamic_routing.tier_models.light: model id must match", err)
+                self.assertNotIn("two words", err)
+                self.assertEqual(_read_bytes(plan_path), before)
+
+    def test_empty_pool_needs_force(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv = build_golden_inventory("claude")
+            inv["candidates"] = [c for c in inv["candidates"] if not c.get("is_host")]
+            inv_path = os.path.join(tmp, "inventory.json")
+            plan_path = os.path.join(tmp, "plan.json")
+            with open(inv_path, "w", encoding="utf-8") as handle:
+                handle.write(plan_io.canonical_json(inv))
+            code, plan, raw, err = run_recommend(
+                inv, "--profile", "adaptive", "--rigor", "standard")
+            self.assertEqual(code, 0, err)
+            self.assertIsNotNone(plan)
+            assert raw is not None
+            with open(plan_path, "wb") as handle:
+                handle.write(raw)
+            key = "dynamic_routing.tier_models.light"
+            code, _, err = _run_plan_set(plan_path, inv_path, key, "placeholder-model-1")
+            self.assertEqual(code, 2, err)
+            self.assertIn("(candidates: none)", err)
+            code, _, err = _run_plan_set(
+                plan_path, inv_path, key, "placeholder-model-1", force=True)
+            self.assertEqual(code, 0, err)
+
+    def test_routing_edit_refreshes_the_effects(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _, plan = _write_pair(tmp, host="codex")
+            original = _routing_rows(plan)
+            self.assertTrue(any(k.startswith("dynamic_routing.tier_models.") for k in original))
+            for value in ("false", "true"):
+                code, _, err = _run_plan_set(plan_path, inv_path, "dynamic_routing.enabled", value)
+                self.assertEqual(code, 0, err)
+                rows = _routing_rows(json.loads(_read_bytes(plan_path)))
+                if value == "false":
+                    self.assertTrue(all(v == presets.DYNAMIC_ROUTING_PARTIAL_EFFECT
+                                        for v in rows.values()))
+                else:
+                    self.assertEqual(rows, original)
+            code, _, err = _run_plan_unset(plan_path, inv_path, "dynamic_routing.enabled")
+            self.assertEqual(code, 0, err)
+            self.assertTrue(all(v == presets.DYNAMIC_ROUTING_PARTIAL_EFFECT for v in
+                                _routing_rows(json.loads(_read_bytes(plan_path))).values()))
+
+
+    def test_slot_edit_moves_the_copied_tier_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, inv, plan = _write_pair(tmp, host="codex")
+            slot, tier = _entry_of(plan, _SLOT), _entry_of(plan, _TIER)
+            assert slot is not None and tier is not None
+            native = slot["value"]["model"]
+            self.assertEqual(tier["value"], native)
+            for new in [m for m in _host_pool(inv) if m != native][:2]:
+                code, _, err = _run_plan_set(
+                    plan_path, inv_path, _SLOT,
+                    json.dumps({"model": new, "reasoning_effort": "medium"}))
+                self.assertEqual(code, 0, err)
+                row = _entry_of(json.loads(_read_bytes(plan_path)), _TIER)
+                assert row is not None
+                self.assertEqual(row["value"], new)
+                self.assertEqual(row["why"], f"same model as {_SLOT}")
+                self.assertEqual(row["source"], "user")
+            code, _, err = _run_plan_unset(plan_path, inv_path, _SLOT)
+            self.assertEqual(code, 0, err)
+            after = json.loads(_read_bytes(plan_path))
+            row = _entry_of(after, _TIER)
+            assert row is not None
+            self.assertEqual(row["value"], native)
+            self.assertEqual(_routing_rows(after), _routing_rows(plan))
+            kept = _entry_of(after, _SLOT)
+            assert kept is not None
+            self.assertEqual(row["source"], kept["source"])
+
+    def test_unset_slot_tier_model_follows_the_kept_override(self):
+        held_inv = build_golden_inventory("codex")
+        native = held_inv["gsd_core"]["runtime_profile_map"]["codex"]["haiku"]["model"]
+        held = next(m for m in _host_pool(held_inv) if m != native)
+        config = {"model_profile_overrides": {"codex": {"haiku": {
+            "model": held, "reasoning_effort": "medium"}}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _inv, plan = _write_pair(tmp, host="codex", project_config=config)
+            slot, tier = _entry_of(plan, _SLOT), _entry_of(plan, _TIER)
+            assert slot is not None and tier is not None
+            self.assertEqual(slot["op"], "unset")
+            self.assertEqual(tier["value"], native)
+            code, _, err = _run_plan_unset(plan_path, inv_path, _SLOT)
+            self.assertEqual(code, 0, err)
+            after = json.loads(_read_bytes(plan_path))
+            kept = _entry_of(after, _SLOT)
+            assert kept is not None
+            self.assertEqual(kept["op"], "keep")
+            row = _entry_of(after, _TIER)
+            assert row is not None
+            self.assertEqual(row["value"], held)
+
+    def test_owner_pinned_tier_model_survives_slot_edits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, inv, plan = _write_pair(tmp, host="codex")
+            slot = _entry_of(plan, _SLOT)
+            assert slot is not None
+            pin, new = [m for m in _host_pool(inv) if m != slot["value"]["model"]][:2]
+            code, _, err = _run_plan_set(plan_path, inv_path, _TIER, pin)
+            self.assertEqual(code, 0, err)
+            pinned = _routing_rows(json.loads(_read_bytes(plan_path)))
+            code, _, err = _run_plan_set(plan_path, inv_path, _SLOT,
+                                         json.dumps({"model": new, "reasoning_effort": "medium"}))
+            self.assertEqual(code, 0, err)
+            code, _, err = _run_plan_unset(plan_path, inv_path, _SLOT)
+            self.assertEqual(code, 0, err)
+            after = json.loads(_read_bytes(plan_path))
+            row = _entry_of(after, _TIER)
+            assert row is not None
+            self.assertEqual((row["value"], row["source"]), (pin, "user"))
+            self.assertEqual(_routing_rows(after), pinned)
+
+    def test_owner_tier_model_choice_survives_slot_edits(self):
+        def fields(row):
+            assert row is not None
+            return tuple(row.get(name) for name in ("op", "value", "source", "why"))
+        for edit in ("set-same", "unset"):
+            with self.subTest(edit=edit), tempfile.TemporaryDirectory() as tmp:
+                inv_path, plan_path, inv, plan = _write_pair(tmp, host="codex")
+                slot, tier = _entry_of(plan, _SLOT), _entry_of(plan, _TIER)
+                assert slot is not None and tier is not None
+                if edit == "unset":
+                    code, _, err = _run_plan_unset(plan_path, inv_path, _TIER)
+                else:
+                    code, _, err = _run_plan_set(plan_path, inv_path, _TIER, tier["value"])
+                self.assertEqual(code, 0, err)
+                chosen = fields(_entry_of(json.loads(_read_bytes(plan_path)), _TIER))
+                self.assertEqual(chosen[2], "user")
+                new = next(m for m in _host_pool(inv) if m != slot["value"]["model"])
+                code, _, err = _run_plan_set(
+                    plan_path, inv_path, _SLOT,
+                    json.dumps({"model": new, "reasoning_effort": "medium"}))
+                self.assertEqual(code, 0, err)
+                after = json.loads(_read_bytes(plan_path))
+                self.assertEqual(fields(_entry_of(after, _TIER)), chosen)
+
+    def test_slot_edit_adds_no_tier_model_outside_standard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, inv, plan = _write_pair(tmp, host="codex", rigor="rigorous")
+            self.assertFalse(any(k.startswith(plan_edit.TIER_MODELS_PREFIX)
+                                 for k in _routing_rows(plan)))
+            slot = _entry_of(plan, _SLOT)
+            current = (slot["value"]["model"]
+                       if slot and isinstance(slot.get("value"), dict) else None)
+            new = next(m for m in _host_pool(inv) if m != current)
+            code, _, err = _run_plan_set(plan_path, inv_path, _SLOT,
+                                         json.dumps({"model": new, "reasoning_effort": "medium"}))
+            self.assertEqual(code, 0, err)
+            after = json.loads(_read_bytes(plan_path))
+            self.assertFalse(any(k.startswith(plan_edit.TIER_MODELS_PREFIX)
+                                 for k in _routing_rows(after)))
+
+    def test_unset_slot_without_gsd_default_drops_the_tier_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _inv, plan = _write_pair(tmp, host="cursor")
+            self.assertIsNotNone(_entry_of(plan, _TIER))
+            code, _, err = _run_plan_unset(
+                plan_path, inv_path, "model_profile_overrides.cursor.haiku"
+            )
+            self.assertEqual(code, 0, err)
+            after = json.loads(_read_bytes(plan_path))
+            self.assertIsNone(_entry_of(after, _TIER))
+            self.assertTrue(all(v == presets.DYNAMIC_ROUTING_PARTIAL_EFFECT
+                                for v in _routing_rows(after).values()))
+
+    def test_hand_added_tier_model_names_its_host_effect(self):
+        expected = {"claude": "so it picks the first-spawn model of every agent in its tier",
+                    "pi": "so a tier model does not change pi's model"}
+        for host_name, text in expected.items():
+            with self.subTest(host=host_name), tempfile.TemporaryDirectory() as tmp:
+                inv_path, plan_path, inv, plan = _write_pair(tmp, host=host_name)
+                self.assertFalse(any(k.startswith(plan_edit.TIER_MODELS_PREFIX)
+                                     for k in _routing_rows(plan)))
+                pool = sorted(c["model"] for c in inv["candidates"]
+                              if c.get("is_host") and isinstance(c.get("model"), str))
+                key = "dynamic_routing.tier_models.light"
+                value = pool[0] if pool else "placeholder-model-1"
+                code, _, err = _run_plan_set(plan_path, inv_path, key, value, force=not pool)
+                self.assertEqual(code, 0, err)
+                effect = _routing_rows(json.loads(_read_bytes(plan_path)))[key]
+                self.assertTrue(effect.startswith("unverified"), effect)
+                self.assertIn(text, effect)
 
 
 class TestPlanSetRefusals(unittest.TestCase):
@@ -400,6 +652,45 @@ class TestPlanSetRefusals(unittest.TestCase):
             }
             <= set(cross_ai.COMMAND_KEYS)
         )
+
+    def test_effort_outside_the_gsd_set_refused_even_forced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _inv, _plan = _write_pair(tmp)
+            before = _read_bytes(plan_path)
+            key = "effort.agent_overrides.gsd-executor"
+            for force in (False, True):
+                with self.subTest(force=force):
+                    code, _out, err = _run_plan_set(plan_path, inv_path, key, "BOGUS", force=force)
+                    self.assertEqual(code, 2, err)
+                    self.assertIn(f"{key}: effort must be one of", err)
+                    self.assertNotIn("BOGUS", err)
+                    self.assertEqual(_read_bytes(plan_path), before)
+
+    def test_effort_inherit_accepted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _inv, _plan = _write_pair(tmp)
+            key = "effort.agent_overrides.gsd-executor"
+            code, _out, err = _run_plan_set(plan_path, inv_path, key, "inherit")
+            self.assertEqual(code, 0, err)
+            plan, _ = plan_io.load_plan(plan_path)
+            assert plan is not None
+            entry = next(e for e in plan["entries"] if e["key"] == key)
+            self.assertEqual(entry["value"], "inherit")
+
+    def test_bad_model_id_refused_even_forced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path, plan_path, _inv, _plan = _write_pair(tmp)
+            before = _read_bytes(plan_path)
+            key = "model_overrides.gsd-executor"
+            for force in (False, True):
+                with self.subTest(force=force):
+                    code, _out, err = _run_plan_set(
+                        plan_path, inv_path, key, "two words", force=force
+                    )
+                    self.assertEqual(code, 2, err)
+                    self.assertIn(f"{key}: model id must match", err)
+                    self.assertNotIn("two words", err)
+                    self.assertEqual(_read_bytes(plan_path), before)
 
     def test_unsafe_model_id_refused_even_forced(self):
         """U-4: a model id reaches CLI argv, so --force never admits an option-like id."""

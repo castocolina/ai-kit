@@ -7,9 +7,11 @@ import json
 import os
 import shlex
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 import unittest
 from typing import cast
@@ -21,6 +23,7 @@ sys.path.insert(
 )
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-review"))
 
+from ai_kit_gsd_curated_config import apply as apply_mod
 from ai_kit_gsd_curated_config import cli as curated_cli
 from ai_kit_gsd_curated_config import (
     gsd_catalog,
@@ -29,6 +32,7 @@ from ai_kit_gsd_curated_config import (
     plan_io,
     recommend,
     skill_scan,
+    skill_wiring,
     skills,
 )
 from ai_kit_spec import cli as spec_cli
@@ -237,6 +241,8 @@ class TestSkillInventoryEndToEnd(unittest.TestCase):
         self.assertEqual(code, 0)
         assert parsed is not None
         self.assertNotIn("skill_roles", parsed)
+        self.assertNotIn("skill_seed", parsed)
+        self.assertNotIn("skill_classifiable", parsed)
         self.assertIn(inventory._SKILL_TABLE_MISSING_WARN, parsed["warnings"])
         self.assertEqual(parsed["ponytail_visibility"]["claude"], ["ponytail"])
         self.assertIsNone(plan_io._validate_inventory(parsed))
@@ -1457,6 +1463,14 @@ class TestTrustedRoots(unittest.TestCase):
 
 
 class TestProposals(unittest.TestCase):
+    def test_proposals_skip_names_outside_allowed(self):
+        inv = _inv(skills=[_skill_row("chart", "global", description="Draws charts")])
+        affinity = _shipped_affinity()
+        self.assertEqual(skills.proposals(affinity, inv, frozenset()), [])
+        shown = skills.proposals(affinity, inv, frozenset({"chart"}))
+        self.assertEqual(shown[0]["key"], "chart")
+        self.assertEqual(skills.proposals(affinity, inv), shown)
+
     def test_unknown_skill_with_description(self):
         inv = _inv(skills=[_skill_row("chart", "global", description="Draws charts")])
         notes = skills.proposals(_shipped_affinity(), inv)
@@ -1787,6 +1801,594 @@ class TestSkillSortCommands(unittest.TestCase):
                 self.assertEqual(error.getvalue(),
                                  f"ai-kit-gsd-curated-config: {gsd_catalog.SIBLING_MISSING}\n")
         self.assertFalse(os.path.exists(self.path))
+
+
+class TestRoleWiringTracer(unittest.TestCase):
+    def test_role_table_lens_reaches_the_dry_run(self):
+        from tests.test_curated_config_apply import (
+            _decide_all_choices,
+            _run_apply,
+            _setup_scratch_project,
+            _tables_fake,
+            scratch_inventory,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            project, env, config_path = _setup_scratch_project(tmp)
+            fake = _tables_fake(config_path, env["HOME"])
+            inv_path = os.path.join(tmp, "inventory.json")
+            inv = scratch_inventory(project, env, fake, inv_path, host_name="claude")
+            self.assertEqual(inv["skill_seed"], [
+                {"name": row["name"], "role": row["role"]}
+                for row in skill_table.load_seed() if row["kind"] == "skill"
+            ])
+            self.assertIsInstance(inv.get("skill_classifiable"), list)
+            code, plan, raw, err = run_recommend(
+                inv, "--profile", "balanced", "--rigor", "standard"
+            )
+            self.assertEqual(code, 0, err)
+            entry = entry_map(plan)["agent_skills.gsd-plan-checker"]
+            self.assertEqual(entry["value"], ["ponytail"])
+            self.assertIn("role edit_lens: ponytail", entry["why"])
+            reviewer = entry_map(plan)["agent_skills.gsd-code-reviewer"]["value"]
+            self.assertEqual(reviewer[0], "ponytail-review")
+            self.assertEqual(reviewer.count("ponytail-review"), 1)
+            plan_path = os.path.join(tmp, "plan.json")
+            assert raw is not None
+            with open(plan_path, "wb") as handle:
+                handle.write(raw)
+            _decide_all_choices(plan_path, inv_path)
+            code, report, _out, err = _run_apply(
+                plan_path, inv_path, project, env, fake, dry_run=True
+            )
+            self.assertEqual(code, 0, err)
+            self.assertIsNotNone(report)
+            assert report is not None
+            rows = {row["key"]: row for row in report["diff"]}
+            self.assertEqual(rows["agent_skills.gsd-plan-checker"]["to"],
+                             ["global:ponytail:ponytail"])
+
+
+ROLE_SEED = [
+    {"name": "ponytail-review", "role": "review_lens"},
+    {"name": "ponytail-audit", "role": "review_lens"},
+    {"name": "ponytail", "role": "edit_lens"},
+    {"name": "impeccable", "role": "ui_lens"},
+    {"name": "graphify", "role": "code_index"},
+]
+
+
+def _wrow(name, role, root_kind="global", ref=None) -> dict:
+    return {"name": name, "role": role, "root_kind": root_kind, "ref": ref or f"global:{name}"}
+
+
+REVIEW_PLUGIN = _wrow("ponytail-review", "review_lens", "plugin", "global:ponytail:ponytail-review")
+AUDIT_PLUGIN = _wrow("ponytail-audit", "review_lens", "plugin", "global:ponytail:ponytail-audit")
+EDIT_PLUGIN = _wrow("ponytail", "edit_lens", "plugin", "global:ponytail:ponytail")
+
+
+def _assign(rows, agent_skills=None, host="claude", classifiable=()):
+    return skill_wiring.role_assignments(
+        rows, agent_skills or {}, skill_wiring.RoleInputs(ROLE_SEED, host, frozenset(classifiable))
+    )
+
+
+class TestRoleAssignments(unittest.TestCase):
+    def test_present_tabled_skill_goes_to_its_role_agent(self):
+        self.assertEqual(_assign([REVIEW_PLUGIN]).adds, [{
+            "agent": "gsd-code-reviewer", "skill": "ponytail-review", "role": "review_lens",
+            "ref": "global:ponytail:ponytail-review", "root_kind": "plugin",
+        }])
+
+    def test_absent_skill_is_never_proposed(self):
+        result = _assign([REVIEW_PLUGIN])
+        self.assertFalse(any(row["role"] == "ui_lens" for row in result.adds))
+        self.assertNotIn("impeccable", json.dumps(result))
+
+    def test_unsorted_skill_goes_to_classify_only(self):
+        result = _assign([_wrow("lens-x", "unsorted")], classifiable=("lens-x",))
+        self.assertEqual(result.classify, ["lens-x"])
+        self.assertEqual(result.adds, [])
+        self.assertEqual(result.kept, [])
+        note = skill_wiring.classify_note(result)
+        self.assertEqual(note, [{"kind": "classify_offer", "key": "classify-skills",
+                                 "text": skill_wiring.CLASSIFY_TEXT.format(names="lens-x")}])
+        self.assertIn('classify-skills --cwd "<target>"', note[0]["text"])
+
+    def test_unscreened_unsorted_skill_gets_a_count_note(self):
+        result = _assign([_wrow("local-x", "unsorted", "project", "skills/local-x")])
+        self.assertEqual(result.classify, [])
+        self.assertEqual(result.notes, [{"kind": "skill_role_note", "key": "skills",
+                                         "text": skill_wiring.UNSCREENED_TEXT.format(count=1)}])
+        self.assertNotIn("local-x", json.dumps(result.notes))
+
+    def test_role_without_agent_gets_a_note(self):
+        result = _assign([_wrow("graphify", "code_index")])
+        self.assertEqual(result.adds, [])
+        self.assertEqual(result.classify, [])
+        self.assertEqual(result.notes, [{"kind": "skill_role_note", "key": "graphify",
+            "text": "graphify: role code_index maps to no GSD agent; not assigned"}])
+
+    def test_host_without_skills_gets_a_note(self):
+        self.assertEqual(_assign([], host="codex"), skill_wiring.WiringResult(
+            [], [], [{"kind": "skill_role_note", "key": "skills",
+                      "text": "no host skills found on codex: no role assignment"}], []))
+
+    def test_held_skill_is_kept_not_proposed(self):
+        result = _assign([REVIEW_PLUGIN, AUDIT_PLUGIN], {
+            "gsd-code-reviewer": ["global:ponytail:ponytail-audit", "docs/lens-notes"]})
+        self.assertFalse(any(row["agent"] == "gsd-code-reviewer" for row in result.adds))
+        self.assertEqual(result.kept, [{
+            "agent": "gsd-code-reviewer", "skill": "ponytail-audit", "role": "review_lens",
+            "ref": "global:ponytail:ponytail-audit", "root_kind": "plugin",
+        }])
+
+    def test_string_current_value_is_one_item(self):
+        ref = "global:ponytail:ponytail-audit"
+        kept = [{"agent": "gsd-code-reviewer", "skill": "ponytail-audit", "role": "review_lens",
+                 "ref": ref, "root_kind": "plugin"}]
+        for value in (ref, [ref, False]):
+            result = _assign([REVIEW_PLUGIN, AUDIT_PLUGIN], {"gsd-code-reviewer": value})
+            self.assertFalse(any(row["agent"] == "gsd-code-reviewer" for row in result.adds))
+            self.assertEqual(result.kept, kept)
+        self.assertEqual(skill_wiring.skill_items("global:x"), ["global:x"])
+        self.assertEqual(skill_wiring.skill_items(["a", "b"]), ["a", "b"])
+        self.assertEqual(skill_wiring.skill_items([ref, False]), [ref, None])
+        self.assertIsNone(skill_wiring.skill_items(True))
+
+    def test_held_but_missing_skill_still_blocks_a_proposal(self):
+        result = _assign([REVIEW_PLUGIN], {"gsd-code-reviewer": ["global:ponytail-audit"]})
+        self.assertFalse(any(row["agent"] == "gsd-code-reviewer" for row in result.adds))
+        self.assertFalse(any(row["agent"] == "gsd-code-reviewer" for row in result.kept))
+
+    def test_seed_order_decides_the_pick(self):
+        result = _assign([AUDIT_PLUGIN, REVIEW_PLUGIN])
+        row = next(row for row in result.adds if row["agent"] == "gsd-code-reviewer")
+        self.assertEqual(row["skill"], "ponytail-review")
+
+    def test_user_sorted_skill_follows_the_seed_rows(self):
+        result = _assign([_wrow("my-lens", "review_lens")])
+        row = next(row for row in result.adds if row["agent"] == "gsd-code-reviewer")
+        self.assertEqual(row["skill"], "my-lens")
+
+    def test_gsd_skills_are_never_offered(self):
+        result = _assign([_wrow("gsd-plan-phase", "unsorted")], classifiable=("gsd-plan-phase",))
+        self.assertEqual(result.classify, [])
+        self.assertEqual(result.notes, [])
+
+    def test_classify_offer_caps_the_list(self):
+        names = [f"lens-{i:02d}" for i in range(12)]
+        result = _assign([_wrow(name, "unsorted") for name in names], classifiable=names)
+        text = skill_wiring.classify_note(result)[0]["text"]
+        self.assertIn("and 2 more", text)
+        self.assertIn("lens-09", text)
+        self.assertNotIn("lens-10", text)
+
+    def test_role_of_reads_the_agents_scan_rows(self):
+        inv = {"host": "codex", "skill_roles": {"codex": {"skills": []},
+            "agents": {"skills": [{"name": "my-lens", "role": "review_lens"}]}},
+            "skill_seed": ROLE_SEED}
+        self.assertEqual(skill_wiring.role_of("my-lens", inv), "review_lens")
+        self.assertEqual(skill_wiring.role_of("ponytail", inv), "edit_lens")
+        self.assertEqual(skill_wiring.role_of("other", inv), "unsorted")
+
+
+KNOWN = {"gsd-code-reviewer": "verification", "gsd-plan-checker": "verification",
+         "gsd-ui-auditor": "verification", "gsd-verifier": "verification",
+         "gsd-executor": "execution"}
+LIMITS = skill_wiring.MergeLimits(KNOWN, 3)
+
+
+def _add(agent, row) -> dict:
+    return {"agent": agent, "skill": row["name"], "role": row["role"], "ref": row["ref"],
+            "root_kind": row["root_kind"]}
+
+
+def _wiring(adds=(), kept=()):
+    return skill_wiring.WiringResult(list(adds), list(kept), [], [])
+
+
+class TestMergeWiring(unittest.TestCase):
+    def test_role_add_leads_and_current_items_follow(self):
+        result = skill_wiring.merge_wiring(
+            {"gsd-code-reviewer": ["ponytail-audit"]},
+            _wiring([_add("gsd-code-reviewer", REVIEW_PLUGIN)]),
+            {"gsd-code-reviewer": ["global:chart"]},
+            [REVIEW_PLUGIN, AUDIT_PLUGIN, _wrow("chart", "unsorted")], LIMITS)
+        self.assertEqual(result, skill_wiring.MergeResult(
+            {"gsd-code-reviewer": ["ponytail-review", "chart", "ponytail-audit"]}, [], [],
+            {"gsd-code-reviewer": "role review_lens: ponytail-review"}))
+
+    def test_cap_limits_only_family_adds(self):
+        ui = _wrow("impeccable", "ui_lens")
+        result = skill_wiring.merge_wiring(
+            {"gsd-ui-auditor": ["ponytail-review", "ponytail-audit"]},
+            _wiring([_add("gsd-ui-auditor", ui)]),
+            {"gsd-ui-auditor": ["global:ponytail:ponytail-audit"]},
+            [ui, REVIEW_PLUGIN, AUDIT_PLUGIN], skill_wiring.MergeLimits(KNOWN, 2))
+        self.assertEqual(result.lists, {"gsd-ui-auditor": ["impeccable", "ponytail-audit"]})
+        self.assertEqual(result.keeps, [])
+
+    def test_current_list_over_the_cap_is_never_trimmed(self):
+        result = skill_wiring.merge_wiring(
+            {}, _wiring([_add("gsd-plan-checker", EDIT_PLUGIN)]),
+            {"gsd-plan-checker": ["global:naming-analyzer", "global:reducing-entropy"]},
+            [EDIT_PLUGIN, _wrow("naming-analyzer", "review_lens"),
+             _wrow("reducing-entropy", "review_lens")], skill_wiring.MergeLimits(KNOWN, 2))
+        self.assertEqual(result.lists, {"gsd-plan-checker": [
+            "ponytail", "naming-analyzer", "reducing-entropy"]})
+
+    def test_uncarried_item_makes_a_keep(self):
+        result = skill_wiring.merge_wiring(
+            {"gsd-plan-checker": ["naming-analyzer"]},
+            _wiring([_add("gsd-plan-checker", EDIT_PLUGIN)]),
+            {"gsd-plan-checker": ["docs/lens-notes", "global:naming-analyzer"]},
+            [EDIT_PLUGIN, _wrow("naming-analyzer", "review_lens")], LIMITS)
+        self.assertEqual(result.lists, {})
+        self.assertEqual(result.keeps, ["gsd-plan-checker"])
+        self.assertEqual(result.notes, [{"kind": "skill_role_note",
+            "key": "agent_skills.gsd-plan-checker",
+            "text": "gsd-plan-checker: ponytail not added: agent_skills.gsd-plan-checker holds "
+                    "an item a plan entry cannot carry, so the list is kept as configured"}])
+        self.assertNotIn("docs/lens-notes", json.dumps(result.notes))
+
+    def test_untouched_current_lists_are_kept(self):
+        result = skill_wiring.merge_wiring({}, _wiring(), {
+            "gsd-verifier": ["global:naming-analyzer"], "gsd-executor": "skills/local",
+            "gsd-code-fixer": True}, [_wrow("naming-analyzer", "review_lens")], LIMITS)
+        self.assertEqual(result.lists, {})
+        self.assertEqual(result.keeps, ["gsd-executor", "gsd-verifier"])
+        self.assertEqual(result.notes, [])
+
+    def test_mixed_list_is_kept_as_configured(self):
+        agent = "gsd-code-reviewer"
+        result = skill_wiring.merge_wiring({agent: ["ponytail-review"]},
+            _wiring([_add(agent, REVIEW_PLUGIN)]),
+            {agent: ["global:ponytail:ponytail-audit", False]},
+            [REVIEW_PLUGIN, AUDIT_PLUGIN], LIMITS)
+        self.assertEqual(result.lists, {})
+        self.assertEqual(result.keeps, [agent])
+        self.assertEqual(result.notes, [{"kind": "skill_role_note", "key": f"agent_skills.{agent}",
+            "text": skill_wiring.UNCARRIED_TEXT.format(agent=agent, names="ponytail-review")}])
+
+    def test_unknown_agent_gets_no_role_add(self):
+        agent = "gsd-ui-checker"
+        ui = _wrow("impeccable", "ui_lens")
+        result = skill_wiring.merge_wiring({}, _wiring([_add(agent, ui)]), {}, [ui], LIMITS)
+        self.assertEqual(result.lists, {})
+        self.assertEqual(result.keeps, [])
+        self.assertEqual(result.notes, [{"kind": "skill_role_note", "key": f"agent_skills.{agent}",
+            "text": "gsd-ui-checker: not a gsd-core agent on this host; impeccable not proposed"}])
+
+    def test_affinity_only_list_is_unchanged(self):
+        result = skill_wiring.merge_wiring({"gsd-executor": ["a", "b"]}, _wiring(), {}, [], LIMITS)
+        self.assertEqual(result.lists, {"gsd-executor": ["a", "b"]})
+        self.assertEqual(result.keeps, [])
+        self.assertEqual(result.whys, {})
+
+
+class TestRoleWiringInPlan(unittest.TestCase):
+    def test_no_seed_adds_no_role_row(self):
+        inv = _inv(host="claude", skills=[_skill_row("ponytail", "plugin", plugin="ponytail")])
+        plan = _plan_with_affinity(inv)
+        self.assertFalse(any(n["kind"] in ("skill_role_note", "classify_offer")
+                             for n in plan["notes"]))
+        self.assertNotIn("agent_skills.gsd-plan-checker", entry_map(plan))
+
+    def test_seed_adds_the_plan_checker_lens(self):
+        inv = _inv(host="claude", skills=[_skill_row("ponytail", "plugin", plugin="ponytail")])
+        inv["skill_seed"] = ROLE_SEED
+        entry = entry_map(_plan_with_affinity(inv))["agent_skills.gsd-plan-checker"]
+        self.assertEqual(entry["value"], ["ponytail"])
+        self.assertEqual(entry["why"], "role edit_lens: ponytail")
+
+    def test_custom_brief_and_lens_are_kept(self):
+        live = {"agent_skills": {"gsd-code-reviewer": ["global:ponytail:ponytail-audit",
+                                                       "docs/lens-brief"]}}
+        inv = _inv(host="claude", existing={"exists": True, "values": live}, skills=[
+            _skill_row("ponytail-review", "plugin", plugin="ponytail"),
+            _skill_row("ponytail-audit", "plugin", plugin="ponytail")])
+        inv["skill_seed"] = ROLE_SEED
+        plan = _plan_with_affinity(inv)
+        entry = entry_map(plan)["agent_skills.gsd-code-reviewer"]
+        self.assertEqual(entry["op"], "keep")
+        self.assertEqual(entry["value"], live["agent_skills"]["gsd-code-reviewer"])
+        self.assertEqual(entry["why"], skill_wiring.KEEP_WHY)
+        row = {r["key"]: r for r in apply_mod.diff_entries(plan, live, inv)}[entry["key"]]
+        self.assertEqual(row, {"key": entry["key"], "kind": "keep",
+                               "from": entry["value"], "to": entry["value"]})
+
+    def test_capped_mvp_auditor_keeps_its_lens(self):
+        live = {"agent_skills": {"gsd-ui-auditor": ["global:ponytail:ponytail-audit"]}}
+        inv = _inv(host="claude",
+            project={"frontend": True, "intel_index_present": False, "db": False},
+            existing={"exists": True, "values": live}, skills=[_skill_row("impeccable", "global"),
+            _skill_row("ponytail-review", "plugin", plugin="ponytail"),
+            _skill_row("ponytail-audit", "plugin", plugin="ponytail")])
+        inv["skill_seed"] = ROLE_SEED
+        rows = {r["key"]: r for r in
+                apply_mod.diff_entries(_plan_with_affinity(inv, "mvp"), live, inv)}
+        self.assertEqual(rows["agent_skills.gsd-ui-auditor"]["to"],
+                         ["global:impeccable", "global:ponytail:ponytail-audit"])
+
+    def test_refused_carry_is_a_keep_not_an_unset(self):
+        live = {"agent_skills": {"gsd-verifier": ["docs/brief"]}}
+        inv = _inv(host="claude", existing={"exists": True, "values": live},
+                   skills=[_skill_row("ponytail", "plugin", plugin="ponytail")])
+        inv["skill_seed"] = ROLE_SEED
+        plan = _plan_with_affinity(inv)
+        self.assertEqual(entry_map(plan)["agent_skills.gsd-verifier"]["op"], "keep")
+        rows = {r["key"]: r for r in apply_mod.diff_entries(plan, live, inv)}
+        row = rows["agent_skills.gsd-verifier"]
+        self.assertEqual((row["kind"], row["to"]), ("keep", ["docs/brief"]))
+
+    def test_mixed_list_is_a_keep_entry(self):
+        live = {"agent_skills": {"gsd-code-reviewer": ["global:ponytail:ponytail-audit", False]}}
+        inv = _inv(host="claude", existing={"exists": True, "values": live}, skills=[
+            _skill_row("ponytail-review", "plugin", plugin="ponytail"),
+            _skill_row("ponytail-audit", "plugin", plugin="ponytail")])
+        inv["skill_seed"] = ROLE_SEED
+        plan = _plan_with_affinity(inv)
+        entry = entry_map(plan)["agent_skills.gsd-code-reviewer"]
+        self.assertEqual(entry["op"], "keep")
+        self.assertEqual(entry["value"], live["agent_skills"]["gsd-code-reviewer"])
+        row = {r["key"]: r for r in apply_mod.diff_entries(plan, live, inv)}[entry["key"]]
+        self.assertEqual(row, {"key": entry["key"], "kind": "keep",
+                               "from": entry["value"], "to": entry["value"]})
+
+    def test_screened_out_names_reach_no_note(self):
+        rows = [_skill_row("api-key-helper", "global", description="Helper"),
+                _skill_row("chart", "global", description="Draws charts")]
+        bare = _inv(host="claude", skills=rows)
+        self.assertIn("api-key-helper", json.dumps(_plan_with_affinity(bare)["notes"]))
+        inv = _inv(host="claude", skills=rows)
+        inv["skill_seed"] = ROLE_SEED
+        inv["skill_classifiable"] = ["chart"]
+        notes = _plan_with_affinity(inv)["notes"]
+        self.assertNotIn("api-key-helper", json.dumps(notes))
+        self.assertIn("chart", json.dumps(notes))
+        self.assertIn({"kind": "skill_role_note", "key": "skills",
+                       "text": skill_wiring.UNSCREENED_TEXT.format(count=1)}, notes)
+
+    def test_family_wired_unsorted_skill_is_offered(self):
+        inv = _inv(host="claude",
+            project={"frontend": True, "intel_index_present": False, "db": False},
+                   skills=[_skill_row("react-dev", "global"),
+                           _skill_row("ponytail", "plugin", plugin="ponytail")])
+        inv["skill_seed"] = ROLE_SEED
+        inv["skill_classifiable"] = ["react-dev"]
+        plan = _plan_with_affinity(inv)
+        self.assertTrue(any(n["kind"] == "classify_offer" and "react-dev" in n["text"]
+                            for n in plan["notes"]))
+        self.assertIn("react-dev", entry_map(plan)["agent_skills.gsd-ui-researcher"]["value"])
+
+    def test_build_plan_stays_pure_with_role_wiring(self):
+        inv = _inv(host="claude", skills=[_skill_row("ponytail", "plugin", plugin="ponytail")])
+        inv["skill_seed"] = ROLE_SEED
+        opts = recommend.RecommendOpts("balanced", "standard", affinity=_shipped_affinity())
+        raiser = mock.MagicMock(side_effect=AssertionError("purity violation"))
+        with mock.patch.object(subprocess, "run", raiser), \
+             mock.patch.object(subprocess, "Popen", raiser), \
+             mock.patch.object(socket, "socket", raiser), \
+             mock.patch.object(time, "time", raiser), \
+             mock.patch.object(time, "monotonic", raiser), \
+             mock.patch("builtins.open", raiser):
+            first = recommend.build_plan(inv, opts)
+            second = recommend.build_plan(inv, opts)
+        self.assertEqual(plan_io.canonical_json(first), plan_io.canonical_json(second))
+
+
+LENS_FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures",
+                            "curated_config_v2", "lens_wiring_ai_kit.json")
+
+
+def _table_seed() -> list[dict]:
+    return [{"name": row["name"], "role": row["role"]} for row in skill_table.load_seed()
+            if row["kind"] == "skill"]
+
+
+def _ai_kit_fixture_diff() -> tuple[dict, dict, dict]:
+    """Return the fixture, agent skill diffs and the plan built over it."""
+    with open(LENS_FIXTURE, encoding="utf-8") as handle:
+        data = json.load(handle)
+    live = {"agent_skills": data["agent_skills"]}
+    rows = [_skill_row(row["name"], row["root_kind"],
+                       plugin=row["ref"].split(":")[1] if row["root_kind"] == "plugin" else None)
+            for row in data["rows"]]
+    inv = _inv(host=data["host"], project={"frontend": data["frontend"],
+               "intel_index_present": False, "db": False},
+               existing={"exists": True, "values": live}, skills=rows,
+               extra_accepted=tuple(f"agent_skills.{agent}" for agent in data["agent_skills"]))
+    inv["skill_seed"] = _table_seed()
+    inv["skill_classifiable"] = []
+    plan = _plan_with_affinity(inv)
+    diff = {row["key"]: row for row in apply_mod.diff_entries(plan, live, inv)
+            if row["key"].startswith("agent_skills.")}
+    return data, diff, plan
+
+
+class TestLensProposalTracer(unittest.TestCase):
+    def test_ai_kit_wiring_adds_no_role_item(self):
+        data, diff, plan = _ai_kit_fixture_diff()
+        brief = data["agent_skills"]["gsd-executor"][1]
+        for agent, items in data["agent_skills"].items():
+            with self.subTest(agent=agent):
+                row = diff[f"agent_skills.{agent}"]
+                self.assertEqual(row["to"][:len(items)], items)
+                if brief in items:
+                    self.assertEqual(row, {"key": f"agent_skills.{agent}", "kind": "keep",
+                                           "from": items, "to": items})
+                else:
+                    allowed = {name for family in _shipped_affinity()["families"]
+                               if agent in family["agents"] for name in family["skills"]}
+                    self.assertEqual([skill_wiring.ref_name(ref) for ref in row["to"][len(items):]
+                                      if skill_wiring.ref_name(ref) not in allowed], [])
+        for entry in plan["entries"]:
+            if entry["key"].startswith("agent_skills."):
+                for part in entry["why"].split("; "):
+                    if part.startswith("role "):
+                        self.assertTrue(part.endswith("(kept)"))
+
+    def test_ai_kit_lens_proposal_is_empty(self):
+        with open(LENS_FIXTURE, encoding="utf-8") as handle:
+            data = json.load(handle)
+        proposal = _lens(data["rows"], data["agent_skills"], _table_seed(),
+                         skill_wiring.LensGate(data["host"], data["frontend"]))
+        self.assertEqual(proposal.adds, [])
+        self.assertEqual(sorted(row["agent"] for row in proposal.kept),
+                         ["gsd-code-reviewer", "gsd-ui-auditor", "gsd-ui-checker",
+                          "gsd-ui-researcher"])
+        self.assertEqual(proposal.notes, [{"kind": "lens_note", "key": "impeccable",
+                         "text": skill_wiring.NO_UI_TEXT.format(name="impeccable")}] + [
+            {"kind": "lens_note", "key": f"agent_skills.{agent}",
+             "text": skill_wiring.KEPT_UI_TEXT.format(name="impeccable", agent=agent)}
+            for agent in ("gsd-ui-researcher", "gsd-ui-checker", "gsd-ui-auditor")])
+
+    def test_fixture_tracks_the_role_table(self):
+        with open(LENS_FIXTURE, encoding="utf-8") as handle:
+            rows = json.load(handle)["rows"]
+        seed = {row["name"]: row["role"] for row in _table_seed()}
+        fixture = {row["name"]: row["role"] for row in rows}
+        for name, role in seed.items():
+            if role in ("review_lens", "edit_lens", "ui_lens"):
+                self.assertEqual(fixture.get(name), role)
+        for name, role in fixture.items():
+            if name in seed:
+                self.assertEqual(role, seed[name])
+
+    def test_ui_project_proposes_impeccable(self):
+        rows = [_wrow("impeccable", "ui_lens")]
+        proposal = _lens(rows, {}, _table_seed(),
+                         skill_wiring.LensGate("claude", True))
+        self.assertEqual([row["agent"] for row in proposal.adds],
+                         ["gsd-ui-researcher", "gsd-ui-checker", "gsd-ui-auditor"])
+        proposal = _lens(rows, {}, _table_seed(),
+                         skill_wiring.LensGate("claude", False))
+        self.assertEqual(proposal.adds, [])
+        self.assertEqual(proposal.notes, [{"kind": "lens_note", "key": "impeccable",
+                         "text": skill_wiring.NO_UI_TEXT.format(name="impeccable")}])
+
+
+def _lens(rows, agent_skills, seed, gate):
+    """The lens proposal over a fresh role assignment, built the way recommend builds it."""
+    pickable, _notes = skill_wiring.eligible_names(rows, gate)
+    base = skill_wiring.role_assignments(rows, agent_skills, skill_wiring.RoleInputs(
+        seed, gate.runtime, frozenset(), pickable))
+    return skill_wiring.lens_proposal(rows, base, gate)
+
+
+class TestLensGates(unittest.TestCase):
+    def test_plugin_skill_on_a_runtime_without_plugins_is_not_proposed(self):
+        proposal = _lens(
+            [REVIEW_PLUGIN], {}, ROLE_SEED, skill_wiring.LensGate("codex", False))
+        self.assertEqual(proposal.adds, [])
+        self.assertEqual(proposal.notes, [{"kind": "lens_note", "key": "ponytail-review",
+            "text": "ponytail-review: a plugin skill; not proposed: "
+                    "plugin skills load on claude only (unverified on codex)"}])
+        proposal = _lens(
+            [REVIEW_PLUGIN], {}, ROLE_SEED, skill_wiring.LensGate("claude", False))
+        self.assertIn(_add("gsd-code-reviewer", REVIEW_PLUGIN), proposal.adds)
+
+    def test_blocked_plugin_falls_back_to_a_loadable_lens(self):
+        proposal = _lens(
+            [REVIEW_PLUGIN, _wrow("naming-analyzer", "review_lens")], {}, ROLE_SEED,
+            skill_wiring.LensGate("codex", False))
+        self.assertEqual(proposal.adds, [{"agent": "gsd-code-reviewer", "skill": "naming-analyzer",
+            "role": "review_lens", "ref": "global:naming-analyzer", "root_kind": "global"}])
+
+    def test_impeccable_needs_ui_whatever_its_role(self):
+        rows = [_wrow("impeccable", "review_lens")]
+        proposal = _lens(rows, {}, ROLE_SEED,
+                         skill_wiring.LensGate("claude", False))
+        self.assertEqual(proposal.adds, [])
+        self.assertEqual(proposal.notes, [{"kind": "lens_note", "key": "impeccable",
+            "text": skill_wiring.NO_UI_TEXT.format(name="impeccable")}])
+        proposal = _lens(rows, {}, ROLE_SEED,
+                         skill_wiring.LensGate("claude", True))
+        self.assertIn(_add("gsd-code-reviewer", rows[0]), proposal.adds)
+
+    def test_the_proposal_is_the_review_and_ui_slice(self):
+        proposal = _lens(
+            [REVIEW_PLUGIN, EDIT_PLUGIN, _wrow("impeccable", "ui_lens")], {}, ROLE_SEED,
+            skill_wiring.LensGate("claude", True))
+        self.assertEqual({row["role"] for row in proposal.adds}, {"review_lens", "ui_lens"})
+
+    def test_plan_skips_plugin_adds_when_the_config_runtime_differs(self):
+        live = {"runtime": "codex"}
+        inv = _inv(host="claude", existing={"exists": True, "values": live}, skills=[
+            _skill_row("ponytail", "plugin", plugin="ponytail"),
+            _skill_row("ponytail-review", "plugin", plugin="ponytail")])
+        inv["skill_seed"] = ROLE_SEED
+        plan = _plan_with_affinity(inv)
+        for entry in plan["entries"]:
+            if entry["key"].startswith("agent_skills.") and entry["op"] == "set":
+                self.assertTrue(entry["value"])
+                self.assertNotIn("ponytail", entry["value"])
+                self.assertNotIn("ponytail-review", entry["value"])
+        self.assertIn({"kind": "lens_note", "key": "ponytail",
+            "text": "ponytail: a plugin skill; not proposed: "
+                    "plugin skills load on claude only (unverified on codex)"}, plan["notes"])
+
+    def test_plan_proposes_impeccable_only_for_ui(self):
+        for frontend in (True, False):
+            with self.subTest(frontend=frontend):
+                inv = _inv(host="claude", project={"frontend": frontend,
+                    "intel_index_present": False, "db": False},
+                    skills=[_skill_row("impeccable", "global", description="UI design lens")])
+                inv["skill_seed"] = ROLE_SEED
+                plan = _plan_with_affinity(inv)
+                if frontend:
+                    self.assertEqual(entry_map(plan)["agent_skills.gsd-ui-researcher"]["value"][0],
+                                     "impeccable")
+                else:
+                    for entry in plan["entries"]:
+                        if entry["key"].startswith("agent_skills."):
+                            self.assertNotIn("impeccable", entry["value"])
+                    self.assertIn({"kind": "lens_note", "key": "impeccable",
+                        "text": skill_wiring.NO_UI_TEXT.format(name="impeccable")}, plan["notes"])
+                    self.assertFalse(any(note["kind"] == "skill_proposal"
+                                         and note["key"] == "impeccable" for note in plan["notes"]))
+
+    def test_blocked_family_prefix_keeps_a_later_eligible_skill(self):
+        inv = _inv(host="claude", project={"frontend": True, "intel_index_present": False,
+            "db": False}, existing={"exists": True, "values": {"runtime": "codex"}}, skills=[
+            _skill_row("ponytail-review", "plugin", plugin="ponytail"),
+            _skill_row("ponytail-audit", "plugin", plugin="ponytail"),
+            _skill_row("react-dev", "global")])
+        inv["skill_seed"] = ROLE_SEED
+        entries = entry_map(_plan_with_affinity(inv, rigor="mvp"))
+        value = entries["agent_skills.gsd-ui-auditor"]["value"]
+        self.assertIn("react-dev", value)
+        self.assertNotIn("ponytail-review", value)
+        self.assertNotIn("ponytail-audit", value)
+
+    def test_user_default_runtime_does_not_gate(self):
+        inv = _inv(host="claude", skills=[_skill_row("ponytail", "plugin", plugin="ponytail")])
+        inv["global_defaults"] = {**(inv.get("global_defaults") or {}),
+                                  "values": {"runtime": "codex"}}
+        inv["skill_seed"] = ROLE_SEED
+        plan = _plan_with_affinity(inv)
+        self.assertEqual(entry_map(plan)["agent_skills.gsd-plan-checker"]["value"], ["ponytail"])
+        self.assertFalse(any(note["kind"] == "lens_note" for note in plan["notes"]))
+
+    def test_kept_ui_lens_on_a_non_ui_project_is_never_removed(self):
+        live = {"agent_skills": {"gsd-ui-auditor": ["global:impeccable"]}}
+        inv = _inv(host="claude", project={"frontend": False, "intel_index_present": False,
+            "db": False}, existing={"exists": True, "values": live}, skills=[
+            _skill_row("impeccable", "global"),
+            _skill_row("ponytail-review", "plugin", plugin="ponytail"),
+            _skill_row("ponytail-audit", "plugin", plugin="ponytail")])
+        inv["skill_seed"] = ROLE_SEED
+        plan = _plan_with_affinity(inv)
+        self.assertIn({"kind": "lens_note", "key": "agent_skills.gsd-ui-auditor",
+            "text": skill_wiring.KEPT_UI_TEXT.format(name="impeccable", agent="gsd-ui-auditor")},
+            plan["notes"])
+        row = next(row for row in apply_mod.diff_entries(plan, live, inv)
+                   if row["key"] == "agent_skills.gsd-ui-auditor")
+        self.assertEqual(row["to"][0], "global:impeccable")
+        self.assertEqual(row["to"].count("global:impeccable"), 1)
+        self.assertTrue(all(item in ("global:ponytail:ponytail-review",
+                                     "global:ponytail:ponytail-audit") for item in row["to"][1:]))
 
 
 if __name__ == "__main__":

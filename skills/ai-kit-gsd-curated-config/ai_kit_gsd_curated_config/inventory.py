@@ -42,6 +42,10 @@ PROJECT_CONFIG_KEYS = (
     "claude_md_path",
     "manager",
     "agent_skills_security",
+    "git",
+    "graphify",
+    "phase_branch_template",
+    "response_language",
 )
 
 GLOBAL_CONFIG_KEYS = ("model_policy", "runtime", "resolve_model_ids")
@@ -93,6 +97,17 @@ def project_config_path(project_dir: str, resolved: str | None) -> str:
     return own
 
 
+def _root_values(project_dir: str, path: str) -> dict | None:
+    """Return allowlisted root config values for a workstream, otherwise None."""
+    root = os.path.join(project_dir, ".planning", "config.json")
+    if os.path.abspath(path) == os.path.abspath(root):
+        return None
+    raw, _warn = plan_io.read_json_object(root)
+    if not isinstance(raw, dict):
+        return None
+    return _filter_allowlist(raw, PROJECT_CONFIG_KEYS)
+
+
 def _existing_config(project_dir, tools_path, node_bin, deps):
     gsd = gsd_catalog.load_ai_kit_spec_module("gsd_tools")
     path = os.path.join(project_dir, ".planning", "config.json")
@@ -105,15 +120,16 @@ def _existing_config(project_dir, tools_path, node_bin, deps):
     raw, hoisted = _hoist_legacy_depth(raw or {})
     values = _filter_allowlist(raw, PROJECT_CONFIG_KEYS)
     section = {"path": path, "exists": exists, "values": values}
+    root_values = _root_values(project_dir, path)
+    if root_values is not None:
+        section["root_values"] = root_values
     if hoisted:
         section["legacy_depth"] = raw["depth"]
     return section, warn
 
 
 def _global_defaults(env: dict):
-    home = env.get("HOME") or os.path.expanduser("~")
-    base = env["GSD_HOME"] if env.get("GSD_HOME") else home
-    path = os.path.join(base, ".gsd", "defaults.json")
+    path = os.path.join(host.gsd_home_dir(env), "defaults.json")
     raw, warn = plan_io.read_json_object(path)
     exists = os.path.isfile(path)
     values = _filter_allowlist(raw, GLOBAL_CONFIG_KEYS) if raw else {}
@@ -377,6 +393,28 @@ _SKILL_TABLE_MISSING_WARN = (
 _SKILL_ROLES_NOTE_WARN = "skill_roles: {note}"
 
 
+def _seed_order(table) -> list[dict]:
+    """The skill rows of the shared role table in row order, or [] if unreadable."""
+    try:
+        seed = table.load_seed()
+    except (OSError, ValueError):
+        return []
+    return [{"name": row["name"], "role": row["role"]} for row in seed
+            if row.get("kind") == "skill" and isinstance(row.get("name"), str)
+            and row.get("role") in table.ROLES]
+
+
+def _classifiable(scan: dict) -> list[str] | None:
+    """Unsorted names the shared classifier offers, or None if unavailable."""
+    classify = gsd_catalog.load_ai_kit_spec_module("skill_classify")
+    if classify is None:
+        return None
+    try:
+        return sorted({item[0] for item in classify.unsorted_skills(scan)})
+    except (KeyError, TypeError):
+        return None
+
+
 def _skill_roles(project_dir, env, parts) -> None:
     """Load the shared table once; surface missing modules and scan notes as warnings."""
     table = gsd_catalog.load_ai_kit_spec_module("skill_table")
@@ -385,6 +423,10 @@ def _skill_roles(project_dir, env, parts) -> None:
         parts["config_warnings"] = [*parts["config_warnings"], _SKILL_TABLE_MISSING_WARN]
         return
     parts["skill_roles"] = table.scan(env, project_dir)
+    parts["skill_seed"] = _seed_order(table)
+    classifiable = _classifiable(parts["skill_roles"])
+    if classifiable is not None:
+        parts["skill_classifiable"] = classifiable
     for note in next(iter(parts["skill_roles"].values()), {}).get("notes", []):
         parts["config_warnings"] = [
             *parts["config_warnings"], _SKILL_ROLES_NOTE_WARN.format(note=note)
@@ -416,6 +458,7 @@ def _assemble_inventory(project_dir, host_name, host_source, core: host.GsdCore,
     facts = project_facts.project_facts(
         project_dir, configured if isinstance(configured, str) else None
     )
+    facts["graphify_installed"] = parts.get("graphify_installed") is True
     conflicts, info = classify_conflicts(
         host_name, existing, parts["global_defaults"], facts, project_dir
     )
@@ -462,6 +505,9 @@ def _assemble_inventory(project_dir, host_name, host_source, core: host.GsdCore,
         "home": home,
         **({"pi_session": parts["pi_session"]} if "pi_session" in parts else {}),
         **({"skill_roles": parts["skill_roles"]} if "skill_roles" in parts else {}),
+        **({"skill_seed": parts["skill_seed"]} if "skill_seed" in parts else {}),
+        **({"skill_classifiable": parts["skill_classifiable"]}
+           if "skill_classifiable" in parts else {}),
     }
 
 
@@ -509,5 +555,7 @@ def build_inventory(project_dir, opts: InventoryOpts, deps: host.InventoryDeps):
     parts["system_one_backend"] = skill_scan.system_one_backend(
         deps.env_fn(), deps.connect_fn
     )
+    # Fixed at inventory time: recommend and apply never look the binary up.
+    parts["graphify_installed"] = deps.which_fn("graphify") is not None
     _skill_roles(project_dir, deps.env_fn(), parts)
     return _assemble_inventory(project_dir, host_name, host_source, core, parts), None

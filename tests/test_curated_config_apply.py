@@ -30,9 +30,11 @@ from ai_kit_gsd_curated_config import (
     config_backup,
     cross_ai,
     cross_ai_script,
+    gsd_catalog,
     plan_io,
     plan_schema,
     presets,
+    roles,
 )
 from ai_kit_spec.detection import HOST_SIGNAL_ENV_VARS
 
@@ -1086,20 +1088,15 @@ class TestApplyRefusals(unittest.TestCase):
             project, env, inv_path, plan_path, _cfg, _inv, fake = _decided_plan(tmp)
             plan, _ = plan_io.load_plan(plan_path)
             assert plan is not None
-            plan["entries"].append(
-                {
-                    "key": "claude_md_path",
-                    "op": "set",
-                    "value": "true",
-                    "source": "user",
-                }
-            )
+            row = next(e for e in plan["entries"] if e["key"] == "response_language")
+            row.update({"op": "set", "value": "true", "source": "user"})
             with open(plan_path, "w", encoding="utf-8") as handle:
                 handle.write(plan_io.canonical_json(plan))
             fake.argv_log.clear()
             code, _, _, err = _run_apply(plan_path, inv_path, project, env, fake)
             self.assertEqual(code, 2)
-            self.assertIn("claude_md_path", err)
+            self.assertIn("response_language", err)
+            self.assertIn("would be re-typed by config-set", err)
 
     def test_destination_project_mismatch(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -1693,6 +1690,145 @@ def _config_set_keys(log: list[list[str]]) -> list[str]:
         if len(row) >= 5 and row[2] == "query" and row[3] == "config-set":
             keys.append(row[4])
     return keys
+
+
+WRITE_VERBS = frozenset({"config-set", "config-new-project"})
+READ_VERBS = frozenset({"-e skill-check", "-e agent-catalog", "-e gsd-tables", "config-path",
+                        "agent-skills", "effort --dry-run", "git rev-parse"})
+_E_PROGRAMS = {plan_io._GSD_SKILL_SCRIPT: "skill-check",
+               gsd_catalog._AGENT_CATALOG_QUERY_SCRIPT: "agent-catalog",
+               gsd_catalog._GSD_TABLES_QUERY_SCRIPT: "gsd-tables"}
+
+
+def _gsd_verbs(log: list[list[str]]) -> list[str]:
+    labels = []
+    for row in log:
+        if row[0] == "git" and len(row) > 3:
+            labels.append("git " + row[3])
+        elif row[0] == "node" and len(row) >= 3 and row[1] == "-e":
+            labels.append("-e " + _E_PROGRAMS.get(row[2], "unknown"))
+        elif row[0] == "node" and len(row) >= 3:
+            verb = row[3] if row[2] == "query" and len(row) > 3 else row[2]
+            labels.append(("effort --dry-run" if "--dry-run" in row else "effort --apply")
+                          if verb == "effort" else verb)
+        else:
+            labels.append("other " + row[0])
+    return labels
+
+
+class TestEffortValidation(unittest.TestCase):
+    def test_allowed_set_and_refusal_text(self):
+        self.assertEqual(roles.GSD_EFFORTS,
+                         ("minimal", "low", "medium", "high", "xhigh", "max", "inherit"))
+        key = "effort.agent_overrides.gsd-executor"
+        self.assertIsNone(roles.effort_problem(key, "high"))
+        problem = roles.effort_problem(key, "BOGUS")
+        self.assertEqual(problem, f"{key}: effort must be one of minimal, low, medium, high, "
+                                  "xhigh, max, inherit")
+        assert problem is not None
+        self.assertNotIn("BOGUS", problem)
+        self.assertIsNotNone(roles.effort_problem("effort.routing_tier_defaults.light", 3))
+        self.assertIsNone(roles.effort_problem("workflow.research", "BOGUS"))
+
+    def test_clamp_note_names_the_rendered_level(self):
+        key = "effort.routing_tier_defaults.light"
+        for host in ("claude", "codex"):
+            self.assertEqual(roles.effort_clamp_note(key, "minimal", host),
+                             f"{key}: gsd-core renders minimal as low on {host}")
+        for host in ("opencode", "pi"):
+            self.assertIsNone(roles.effort_clamp_note(key, "minimal", host))
+        self.assertIsNone(roles.effort_clamp_note(key, "low", "claude"))
+        self.assertIsNone(roles.effort_clamp_note("workflow.research", "minimal", "claude"))
+
+    def test_invalid_effort_refuses_apply_and_dry_run_before_any_write(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, env, config_path = _setup_scratch_project(tmp)
+            fake = _tables_fake(config_path, env["HOME"])
+            inv_path = os.path.join(tmp, "inventory.json")
+            inv = scratch_inventory(project, env, fake, inv_path, host_name="codex")
+            plan_path = os.path.join(tmp, "plan.json")
+            for bad in ("BOGUS", "{x}"):
+                with self.subTest(bad=bad):
+                    plan = _minimal_plan("codex", inv, [
+                        {"key": "workflow.research", "op": "set", "value": True,
+                         "source": "preset"},
+                        {"key": "effort.agent_overrides.gsd-executor", "op": "set",
+                         "value": bad, "source": "user"},
+                    ])
+                    plan_io.write_plan(plan_path, plan)
+                    before = _tree_snapshot(project)
+                    with mock.patch.object(apply_mod, "_open_marker",
+                                           side_effect=AssertionError("marker opened")):
+                        for dry_run in (False, True):
+                            rec = _RecordingRun(fake)
+                            code, _, _, err = _run_apply(plan_path, inv_path, project, env, rec,
+                                                        dry_run=dry_run)
+                            self.assertEqual(code, 2)
+                            self.assertIn(
+                                "effort.agent_overrides.gsd-executor: effort must be one of", err)
+                            self.assertNotIn(bad, err)
+                            self.assertEqual(_config_set_keys(rec.argv_log), [])
+                    self.assertEqual(_tree_snapshot(project), before)
+
+    def test_bad_model_value_refuses_apply_without_echo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, env, config_path = _setup_scratch_project(tmp)
+            fake = _tables_fake(config_path, env["HOME"])
+            inv_path = os.path.join(tmp, "inventory.json")
+            inv = scratch_inventory(project, env, fake, inv_path, host_name="codex")
+            plan_path = os.path.join(tmp, "plan.json")
+            cases = [
+                ("model_overrides.gsd-executor", "-rf bad", "-rf bad", "model id must match"),
+                ("dynamic_routing.tier_models.light", "two words", "two words",
+                 "model id must match"),
+                ("model_profile_overrides.codex.opus", {"model": "-x", "reasoning_effort": "high"},
+                 "-x", "model id must match"),
+                ("dynamic_routing.tier_models.light", {"model": "placeholder-model-1"},
+                 "placeholder-model-1", "model value must be a model id string"),
+            ]
+            for key, value, secret, message in cases:
+                with self.subTest(key=key, value=value):
+                    plan_io.write_plan(plan_path, _minimal_plan("codex", inv, [
+                        {"key": key, "op": "set", "value": value, "source": "user"},
+                    ]))
+                    for dry_run in (False, True):
+                        rec = _RecordingRun(fake)
+                        code, _, _, err = _run_apply(plan_path, inv_path, project, env, rec,
+                                                    dry_run=dry_run)
+                        self.assertEqual(code, 2)
+                        self.assertIn(f"{key}: {message}", err)
+                        self.assertNotIn(secret, err)
+                        self.assertEqual(_config_set_keys(rec.argv_log), [])
+        slot = "model_profile_overrides.codex.opus"
+        self.assertIsNone(cross_ai.model_value_problem(
+            slot, {"model": "placeholder-model-1", "reasoning_effort": "high"}))
+        self.assertIsNone(cross_ai.model_value_problem(slot, "placeholder-model-1"))
+        for key in ("dynamic_routing.tier_models.heavy", "model_overrides.gsd-executor",
+                    "model_profile_overrides.opencode.opus"):
+            with self.subTest(key=key):
+                for value in ({"model": "placeholder-model-1"}, 7):
+                    self.assertEqual(cross_ai.model_value_problem(key, value),
+                                     f"{key}: model value must be a model id string")
+        self.assertIsNone(cross_ai.model_value_problem("workflow.research", "-x"))
+
+    def test_dry_run_lists_clamp_notes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, env, config_path = _setup_scratch_project(tmp)
+            fake = _tables_fake(config_path, env["HOME"])
+            inv_path = os.path.join(tmp, "inventory.json")
+            inv = scratch_inventory(project, env, fake, inv_path, host_name="claude")
+            plan_path = os.path.join(tmp, "plan.json")
+            plan_io.write_plan(plan_path, _minimal_plan("claude", inv, [
+                {"key": "effort.routing_tier_defaults.light", "op": "set", "value": "minimal",
+                 "source": "preset"},
+                {"key": "effort.routing_tier_defaults.heavy", "op": "set", "value": "xhigh",
+                 "source": "preset"},
+            ]))
+            code, parsed, _, _ = _run_apply(plan_path, inv_path, project, env, _RecordingRun(fake))
+            self.assertEqual(code, 0)
+            assert parsed is not None
+            self.assertEqual(parsed["effort_notes"], [
+                "effort.routing_tier_defaults.light: gsd-core renders minimal as low on claude"])
 
 
 def _setup_reapply_change(
@@ -2595,12 +2731,9 @@ def _apply_write_path_findings(tree: ast.AST) -> list[str]:
     findings: list[str] = []
 
     def mode_has_write(node: ast.Call) -> bool:
-        if len(node.args) < 2:
-            return False
-        mode = node.args[1]
-        if isinstance(mode, ast.Constant) and isinstance(mode.value, str):
-            return any(ch in mode.value for ch in "wax")
-        return False
+        modes = list(node.args[1:2]) + [kw.value for kw in node.keywords if kw.arg == "mode"]
+        return any(isinstance(mode, ast.Constant) and isinstance(mode.value, str)
+                   and any(ch in mode.value for ch in "wax") for mode in modes)
 
     class Visitor(ast.NodeVisitor):
         def __init__(self):
@@ -2629,6 +2762,8 @@ def _apply_write_path_findings(tree: ast.AST) -> list[str]:
                     f"restore_backup outside _rollback at line {node.lineno}"
                 )
             if isinstance(func, ast.Attribute):
+                if func.attr in ("write_text", "write_bytes"):
+                    findings.append(f"{func.attr} at line {node.lineno}")
                 base = func.value
                 if isinstance(base, ast.Name):
                     if base.id == "os" and func.attr in ("replace", "rename"):
@@ -2876,7 +3011,82 @@ class TestSkillDocCommands(unittest.TestCase):
 
 
 
+class TestPlanCheckNeighboursSurvive(unittest.TestCase):
+    """Seam spy: the plan checker keys an owner set, or a plan does not carry, are never sent
+    to config-set; `_RecordingRun` applies each config-set to the scratch file itself."""
+
+    def test_unplanned_neighbours_survive_an_apply(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path = os.path.join(tmp, "inventory.json")
+            plan_path = os.path.join(tmp, "plan.json")
+            project, env, config_path = _setup_scratch_project(tmp)
+            workflow = {"plan_bounce": True, "plan_review_convergence": True}
+            with open(config_path, "w", encoding="utf-8") as handle:
+                json.dump({"model_profile": "quality", "workflow": workflow}, handle)
+            fake = _tables_fake(config_path, env["HOME"])
+            inv = scratch_inventory(project, env, fake, inv_path, host_name="codex")
+            plan = _minimal_plan("codex", inv, [{"key": "model_profile", "op": "set",
+                "value": "balanced", "existing": "quality", "source": "preset"}])
+            plan_io.write_plan(plan_path, plan)
+            rec = _RecordingRun(fake, config_path=config_path)
+            code, _report = _write_apply(plan_path, inv_path, project, env, rec)
+            self.assertEqual(code, 0)
+            self.assertEqual(_config_set_keys(rec.argv_log), ["model_profile"])
+            with open(config_path, encoding="utf-8") as handle:
+                config = json.load(handle)
+            self.assertEqual(config["workflow"], workflow)
+            self.assertEqual(config["model_profile"], "balanced")
+
+    def test_owner_false_plan_check_survives_an_apply(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inv_path = os.path.join(tmp, "inventory.json")
+            plan_path = os.path.join(tmp, "plan.json")
+            project, env, config_path = _setup_scratch_project(tmp)
+            with open(config_path, "w", encoding="utf-8") as handle:
+                json.dump({"model_profile": "balanced", "workflow": {"plan_check": False}}, handle)
+            fake = _tables_fake(config_path, env["HOME"])
+            inv = scratch_inventory(project, env, fake, inv_path, host_name="codex")
+            self.assertIs(inv["existing_config"]["values"]["workflow"]["plan_check"], False)
+            code, _plan, raw, err = run_recommend(
+                inv, "--profile", "balanced", "--rigor", "standard"
+            )
+            self.assertEqual(code, 0, err)
+            assert raw is not None
+            with open(plan_path, "wb") as handle:
+                handle.write(raw)
+            _decide_all_choices(plan_path, inv_path)
+            plan, _err = plan_io.load_plan(plan_path)
+            assert plan is not None
+            entry = next(e for e in plan["entries"] if e["key"] == "workflow.plan_check")
+            self.assertEqual(entry["op"], "keep")
+            rec = _RecordingRun(fake, config_path=config_path)
+            code, _report = _write_apply(plan_path, inv_path, project, env, rec)
+            self.assertEqual(code, 0)
+            self.assertNotIn("workflow.plan_check", _config_set_keys(rec.argv_log))
+            with open(config_path, encoding="utf-8") as handle:
+                self.assertIs(json.load(handle)["workflow"]["plan_check"], False)
+
+
 class TestWritePathDiscipline(unittest.TestCase):
+    _NO_WRITE_MODULES = ("effort_jev.py", "plan_edit.py", "presets.py", "recommend.py", "roles.py",
+                         "skill_wiring.py", "workflow_defaults.py")
+
+    def test_findings_catch_write_text_and_mode_keyword(self) -> None:
+        for src in ("p.write_text('x')", "p.write_bytes(b'x')", "open(p, mode='w')"):
+            with self.subTest(src=src):
+                self.assertTrue(_apply_write_path_findings(ast.parse(src)))
+        self.assertEqual(_apply_write_path_findings(ast.parse("open(p, mode='r')")), [])
+
+    def test_phase_modules_have_no_direct_write(self) -> None:
+        root = os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-gsd-curated-config",
+                            "ai_kit_gsd_curated_config")
+        for name in self._NO_WRITE_MODULES:
+            path = os.path.join(root, name)
+            if not os.path.isfile(path):
+                continue
+            with self.subTest(module=name), open(path, encoding="utf-8") as handle:
+                self.assertEqual(_apply_write_path_findings(ast.parse(handle.read())), [])
+
     def test_apply_has_no_direct_write(self) -> None:
         repo = os.path.join(os.path.dirname(__file__), "..")
         path = os.path.join(
@@ -2936,6 +3146,387 @@ class TestRoundFiveReferenceChecks(unittest.TestCase):
         keep, note = plan_io._kept_names(["jev", "ponytail"], ["jev"], {"skills": []})
         self.assertEqual(keep, ["ponytail"])
         self.assertEqual(note, "")
+
+class TestWriteOrderAndSpy(unittest.TestCase):
+    SPY_ENTRIES = [
+        {"key": "workflow.research", "op": "set", "value": True, "source": "preset"},
+        {"key": "model_profile_overrides.codex.opus", "op": "set",
+         "value": {"model": "placeholder-model-1", "reasoning_effort": "high"}, "source": "user"},
+        {"key": "model_profile", "op": "set", "value": "quality", "source": "preset"},
+        {"key": "graphify.auto_update", "op": "set", "value": True, "source": "default"},
+        {"key": "graphify.enabled", "op": "set", "value": True, "source": "default"},
+        {"key": "effort.routing_tier_defaults.heavy", "op": "set", "value": "max",
+         "source": "preset"},
+        {"key": "effort.agent_overrides.gsd-executor", "op": "set", "value": "high",
+         "source": "preset"},
+    ]
+
+    def _scratch(self, tmp, config):
+        project, env, config_path = _setup_scratch_project(tmp)
+        with open(config_path, "w", encoding="utf-8") as handle:
+            json.dump(config, handle)
+        fake = _tables_fake(config_path, env["HOME"])
+        inv_path = os.path.join(tmp, "inventory.json")
+        inv = scratch_inventory(project, env, fake, inv_path, host_name="codex")
+        return project, env, config_path, inv_path, inv, fake
+
+    def _plan(self, tmp, inv, entries):
+        path = os.path.join(tmp, "plan.json")
+        plan_io.write_plan(path, _minimal_plan("codex", inv, entries))
+        return path
+
+    def test_write_order_ranks(self):
+        order = apply_mod.write_order
+        self.assertLess(order("graphify.enabled", "set"), order("graphify.auto_update", "set"))
+        self.assertLess(order("graphify.auto_update", "unset"), order("graphify.enabled", "set"))
+        self.assertLess(order("model_profile", "set"),
+                        order("model_profile_overrides.claude.heavy", "set"))
+        keys = ["graphify.auto_update", "model_profile_overrides.claude.heavy",
+                "graphify.enabled", "model_profile"]
+        self.assertEqual(sorted(keys, key=lambda k: order(k, "set")),
+                         ["graphify.enabled", "graphify.auto_update", "model_profile",
+                          "model_profile_overrides.claude.heavy"])
+
+    def test_apply_sends_only_config_set_writes_and_keeps_unplanned_keys(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, env, config, inv_path, inv, fake = self._scratch(
+                tmp, {"model_profile": "balanced", "workflow": {"skip_discuss": True}})
+            plan = self._plan(tmp, inv, self.SPY_ENTRIES)
+            rec = _RecordingRun(fake, config_path=config)
+            code, _, _, err = _run_apply(plan, inv_path, project, env, rec, dry_run=False)
+            self.assertEqual(code, 0, err)
+            self.assertEqual(_config_set_keys(rec.argv_log), [
+                "effort.agent_overrides.gsd-executor", "effort.routing_tier_defaults.heavy",
+                "graphify.enabled", "graphify.auto_update", "model_profile",
+                "model_profile_overrides.codex.opus", "workflow.research"])
+            verbs = _gsd_verbs(rec.argv_log)
+            self.assertEqual(sorted(set(verbs) - WRITE_VERBS - READ_VERBS), [], rec.argv_log)
+            self.assertNotIn("config-new-project", verbs)
+            with open(config, encoding="utf-8") as handle:
+                self.assertTrue(json.load(handle)["workflow"]["skip_discuss"])
+
+    def test_created_config_adds_only_config_new_project(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, env, config, inv_path, inv, fake = self._scratch(
+                tmp, {"model_profile": "balanced"})
+            os.remove(config)
+            rec = _RecordingRun(fake)
+            code, _, _, err = _run_apply(self._plan(tmp, inv, self.SPY_ENTRIES), inv_path,
+                                         project, env, rec, dry_run=False)
+            self.assertEqual(code, 0, err)
+            verbs = _gsd_verbs(rec.argv_log)
+            self.assertIn("config-new-project", verbs)
+            self.assertEqual(sorted(set(verbs) - WRITE_VERBS - READ_VERBS), [], rec.argv_log)
+
+    def test_legacy_user_defaults_refuse_a_config_creation(self):
+        for var in ("HOME", "GSD_HOME"):
+            with self.subTest(var=var), tempfile.TemporaryDirectory() as tmp:
+                project, env, config = _setup_scratch_project(tmp)
+                if var == "HOME":
+                    env.pop("GSD_HOME", None)
+                base = env[var]
+                path = os.path.join(base, ".gsd", "defaults.json")
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump({"depth": "quick"}, handle)
+                with open(path, "rb") as handle:
+                    before = handle.read()
+                mtime = os.stat(path).st_mtime_ns
+                fake = _tables_fake(config, env["HOME"])
+                inv_path = os.path.join(tmp, "inventory.json")
+                inv = scratch_inventory(project, env, fake, inv_path, host_name="codex")
+                os.remove(config)
+                plan = self._plan(tmp, inv, self.SPY_ENTRIES)
+                for dry in (True, False):
+                    rec = _RecordingRun(fake)
+                    code, _, _, err = _run_apply(plan, inv_path, project, env, rec, dry_run=dry)
+                    self.assertEqual(code, 2, err)
+                    self.assertIn("holds the legacy depth key without granularity", err)
+                    self.assertIn(path, err)
+                    self.assertFalse(set(_gsd_verbs(rec.argv_log)) & WRITE_VERBS)
+                    self.assertFalse(os.path.isfile(config))
+                    with open(path, "rb") as handle:
+                        self.assertEqual(handle.read(), before)
+                    self.assertEqual(os.stat(path).st_mtime_ns, mtime)
+                with open(path, "w", encoding="utf-8") as handle:
+                    json.dump({"depth": "quick", "granularity": "coarse"}, handle)
+                rec = _RecordingRun(fake)
+                code, _, _, err = _run_apply(plan, inv_path, project, env, rec, dry_run=False)
+                self.assertEqual(code, 0, err)
+                self.assertIn("config-new-project", _gsd_verbs(rec.argv_log))
+
+    def test_config_in_a_user_level_folder_is_refused(self):
+        for target in ("inside", "outside"):
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as tmp:
+                project, env, config = _setup_scratch_project(tmp)
+                planning = os.path.join(project, ".planning")
+                store = (os.path.join(env["HOME"], ".gsd", "store") if target == "inside"
+                         else os.path.join(tmp, "store"))
+                os.makedirs(os.path.dirname(store), exist_ok=True)
+                shutil.move(planning, store)
+                os.symlink(store, planning)
+                fake = _tables_fake(config, env["HOME"])
+                inv_path = os.path.join(tmp, "inventory.json")
+                inv = scratch_inventory(project, env, fake, inv_path, host_name="codex")
+                plan = self._plan(tmp, inv, [self.SPY_ENTRIES[0]])
+                before = _tree_snapshot(store)
+                for dry in ((True, False) if target == "inside" else (False,)):
+                    rec = _RecordingRun(fake, config_path=config)
+                    code, _, _, err = _run_apply(plan, inv_path, project, env, rec, dry_run=dry)
+                    if target == "inside":
+                        self.assertEqual(code, 2, err)
+                        self.assertIn("resolves into the user-level folder ~/.gsd", err)
+                        self.assertNotIn(os.path.realpath(config), err)
+                        self.assertEqual(_config_set_keys(rec.argv_log), [])
+                        self.assertEqual(_tree_snapshot(store), before)
+                    else:
+                        self.assertEqual(code, 0, err)
+                        self.assertEqual(_config_set_keys(rec.argv_log), ["workflow.research"])
+                home = env["HOME"]
+                problem = apply_mod._user_root_problem(
+                    os.path.join(home, ".config", "opencode", "x.json"), {"HOME": home})
+                self.assertIsNotNone(problem)
+                assert problem is not None
+                self.assertIn("~/.config/opencode", problem)
+                self.assertIsNone(apply_mod._user_root_problem(
+                    os.path.join(home, "work", "config.json"), {"HOME": home}))
+
+    def test_relocated_user_folders_are_refused(self):
+        refusal = ("apply refused: the project config resolves into the user-level folder {}; "
+                   "curated-config writes only a project config")
+        with tempfile.TemporaryDirectory() as tmp:
+            home = os.path.join(tmp, "home")
+            reloc = os.path.join(tmp, "reloc")
+            moved = {name: os.path.join(reloc, name.lower()) for name in (
+                "CLAUDE_CONFIG_DIR", "CODEX_HOME", "OPENCODE_CONFIG_DIR", "CURSOR_CONFIG_DIR",
+                "PI_CODING_AGENT_DIR")}
+            for name, folder in moved.items():
+                with self.subTest(variable=name):
+                    self.assertEqual(apply_mod._user_root_problem(
+                        os.path.join(folder, "proj", ".planning", "config.json"),
+                        {"HOME": home, name: folder}), refusal.format("<host config home>"))
+            xdg = os.path.join(reloc, "xdg")
+            self.assertEqual(apply_mod._user_root_problem(
+                os.path.join(xdg, "opencode", "proj", "config.json"),
+                {"HOME": home, "XDG_CONFIG_HOME": xdg}), refusal.format("<host config home>"))
+            gsd_home = os.path.join(reloc, "gsd-home")
+            self.assertEqual(apply_mod._user_root_problem(
+                os.path.join(gsd_home, ".gsd", "proj", "config.json"),
+                {"HOME": home, "GSD_HOME": gsd_home}), refusal.format("$GSD_HOME/.gsd"))
+            self.assertEqual(apply_mod._user_root_problem(
+                os.path.join(home, ".claude", "proj", "config.json"),
+                {"HOME": home, "CLAUDE_CONFIG_DIR": moved["CLAUDE_CONFIG_DIR"]}),
+                refusal.format("~/.claude"))
+            self.assertIsNone(apply_mod._user_root_problem(
+                os.path.join(tmp, "work", "config.json"), {"HOME": home, **moved}))
+
+    def test_home_valued_variable_refuses_no_project_under_home(self):
+        refusal = ("apply refused: the project config resolves into the user-level folder "
+                   "~/.codex; curated-config writes only a project config")
+        with tempfile.TemporaryDirectory() as tmp:
+            home = os.path.join(tmp, "home")
+            project = os.path.join(home, "work", "proj", ".planning", "config.json")
+            codex = os.path.join(home, ".codex", "proj", ".planning", "config.json")
+            for name, value in (("CODEX_HOME", home), ("CLAUDE_CONFIG_DIR", home),
+                                ("XDG_CONFIG_HOME", home), ("CODEX_HOME", tmp),
+                                ("CODEX_HOME", os.sep)):
+                with self.subTest(variable=name, value=value):
+                    env = {"HOME": home, name: value}
+                    self.assertIsNone(apply_mod._user_root_problem(project, env))
+                    self.assertEqual(apply_mod._user_root_problem(codex, env), refusal)
+
+    def test_empty_plan_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, env, config, inv_path, inv, fake = self._scratch(
+                tmp, {"model_profile": "balanced"})
+            plan = self._plan(tmp, inv, [])
+            loaded, _ = plan_io.load_plan(plan)
+            assert loaded is not None
+            self.assertIn(loaded.get("artifacts"), (None, []))
+            before = _tree_snapshot(project)
+            rec = _RecordingRun(fake, config_path=config)
+            with (mock.patch.object(apply_mod, "_open_marker",
+                                    side_effect=AssertionError("marker opened")),
+                  mock.patch.object(apply_mod.config_backup, "create_backup",
+                                    side_effect=AssertionError("backup taken"))):
+                code, parsed, _, err = _run_apply(plan, inv_path, project, env, rec, dry_run=False)
+            self.assertEqual(code, 0, err)
+            assert parsed is not None
+            self.assertTrue(parsed["applied"])
+            self.assertEqual(parsed["writes"], [])
+            self.assertIsNone(parsed["backup"]["path"])
+            self.assertEqual(_config_set_keys(rec.argv_log), [])
+            self.assertNotIn("config-new-project", _gsd_verbs(rec.argv_log))
+            self.assertEqual(_tree_snapshot(project), before)
+            self.assertIsNone(config_backup.read_marker(config))
+            self.assertFalse(apply_mod.inputs_has_work({"entries": [], "artifacts": []}))
+            self.assertTrue(apply_mod.inputs_has_work({"entries": [{"key": "x"}]}))
+
+    def test_same_plan_twice_writes_nothing_the_second_time(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, env, config, inv_path, inv, fake = self._scratch(
+                tmp, {"model_profile": "balanced"})
+            plan = self._plan(tmp, inv, self.SPY_ENTRIES)
+            for attempt in range(2):
+                rec = _RecordingRun(fake, config_path=config)
+                code, _, _, err = _run_apply(plan, inv_path, project, env, rec, dry_run=False)
+                self.assertEqual(code, 0, err)
+                with open(config, "rb") as handle:
+                    current = handle.read()
+                if attempt == 0:
+                    before = current
+                else:
+                    self.assertEqual(_config_set_keys(rec.argv_log), [])
+                    self.assertEqual(current, before)
+
+    def test_writes_follow_write_order_not_plan_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, env, config, inv_path, inv, fake = self._scratch(
+                tmp, {"model_profile": "balanced"})
+            plan = self._plan(tmp, inv, self.SPY_ENTRIES[:5])
+            rec = _RecordingRun(fake, config_path=config)
+            code, _, _, err = _run_apply(plan, inv_path, project, env, rec, dry_run=False)
+            self.assertEqual(code, 0, err)
+            keys = [entry["key"] for entry in self.SPY_ENTRIES[:5]]
+            self.assertEqual(_config_set_keys(rec.argv_log),
+                             sorted(keys, key=lambda k: apply_mod.write_order(k, "set")))
+            self.assertEqual(_config_set_keys(rec.argv_log), [
+                "graphify.enabled", "graphify.auto_update", "model_profile",
+                "model_profile_overrides.codex.opus", "workflow.research"])
+
+
+def _claude_role_plan(tmp: str) -> tuple[str, dict, str, str, str, FakeRun]:
+    """A decided claude plan whose plan checker sets the edit lens."""
+    project, env, config_path = _setup_scratch_project(tmp)
+    fake = _tables_fake(config_path, env["HOME"])
+    inv_path = os.path.join(tmp, "inventory.json")
+    inv = scratch_inventory(project, env, fake, inv_path, host_name="claude")
+    code, _plan, raw, err = run_recommend(inv, "--profile", "balanced", "--rigor", "standard")
+    if code != 0 or raw is None:
+        raise AssertionError(err)
+    plan_path = os.path.join(tmp, "plan.json")
+    with open(plan_path, "wb") as handle:
+        handle.write(raw)
+    _decide_all_choices(plan_path, inv_path)
+    return project, env, inv_path, plan_path, config_path, fake
+
+
+def _with_runtime(plan_path: str, runtime: str) -> None:
+    plan, _err = plan_io.load_plan(plan_path)
+    assert plan is not None
+    plan["entries"] = [entry for entry in plan["entries"] if entry["key"] != "runtime"]
+    plan["entries"].append({"key": "runtime", "op": "set", "value": runtime, "source": "user"})
+    with open(plan_path, "w", encoding="utf-8") as handle:
+        handle.write(plan_io.canonical_json(plan))
+
+
+class TestSkillsWriteBoundary(unittest.TestCase):
+    def test_plugin_add_refused_when_the_plan_runtime_cannot_load_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, env, inv_path, plan_path, config, fake = _claude_role_plan(tmp)
+            _with_runtime(plan_path, "codex")
+            for dry_run in (True, False):
+                with self.subTest(dry_run=dry_run):
+                    rec = _RecordingRun(fake, config_path=config)
+                    code, _report, _out, err = _run_apply(
+                        plan_path, inv_path, project, env, rec, dry_run=dry_run)
+                    self.assertEqual(code, 2)
+                    self.assertIn("agent_skills.gsd-plan-checker: gsd-core would skip ponytail "
+                                  "(plugin skills load on claude only (unverified on codex))", err)
+                    self.assertEqual(_config_set_keys(rec.argv_log), [])
+
+    def test_plugin_runtime_check_passes_on_claude(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _project, _env, inv_path, plan_path, _config, _fake = _claude_role_plan(tmp)
+            with open(inv_path, encoding="utf-8") as handle:
+                inv = json.load(handle)
+            for runtime in (None, "claude"):
+                if runtime is not None:
+                    _with_runtime(plan_path, runtime)
+                plan, _err = plan_io.load_plan(plan_path)
+                assert plan is not None
+                self.assertIsNone(plan_io.plugin_runtime_problem(plan, inv))
+
+    def test_recorded_plugin_reference_is_never_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _project, _env, inv_path, _plan_path, _config, _fake = _claude_role_plan(tmp)
+            with open(inv_path, encoding="utf-8") as handle:
+                inv = json.load(handle)
+            plan = {"host": "codex", "entries": [{"key": "agent_skills.gsd-plan-checker",
+                    "op": "set", "value": ["ponytail"]}]}
+            inv["existing_config"]["values"]["agent_skills"] = {
+                "gsd-plan-checker": ["global:ponytail:ponytail"]}
+            self.assertIsNone(plan_io.plugin_runtime_problem(plan, inv))
+            inv["existing_config"]["values"]["agent_skills"] = {}
+            self.assertIn("ponytail", plan_io.plugin_runtime_problem(plan, inv) or "")
+
+    def test_list_changed_after_inventory_refuses_dry_run_and_apply(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, env, inv_path, plan_path, config, fake = _claude_role_plan(tmp)
+            _mutate_config_file(config, "agent_skills.gsd-plan-checker", ["docs/owner-brief"])
+            for dry_run in (True, False):
+                with self.subTest(dry_run=dry_run):
+                    rec = _RecordingRun(fake, config_path=config)
+                    code, _report, _out, err = _run_apply(
+                        plan_path, inv_path, project, env, rec, dry_run=dry_run)
+                    self.assertEqual(code, 2)
+                    self.assertIn("agent_skills.gsd-plan-checker: config changed since the "
+                                  "inventory; re-run inventory and recommend", err)
+                    self.assertEqual(_config_set_keys(rec.argv_log), [])
+                    with open(config, encoding="utf-8") as handle:
+                        self.assertEqual(json.load(handle)["agent_skills"]["gsd-plan-checker"],
+                                         ["docs/owner-brief"])
+                    self.assertFalse(any("bak-" in n or n.endswith(".ai-kit-apply-marker")
+                        for n in os.listdir(os.path.join(project, ".planning"))))
+
+    def test_unchanged_list_is_written(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, env, inv_path, plan_path, config, fake = _claude_role_plan(tmp)
+            rec = _RecordingRun(fake, config_path=config)
+            code, _report, _out, err = _run_apply(
+                plan_path, inv_path, project, env, rec, dry_run=False)
+            self.assertEqual(code, 0, err)
+            self.assertIn("agent_skills.gsd-plan-checker", _config_set_keys(rec.argv_log))
+
+    def test_created_config_keeps_copied_lists(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, env, inv_path, plan_path, config, fake = _claude_role_plan(tmp)
+            plan, _err = plan_io.load_plan(plan_path)
+            assert plan is not None
+            keys = {entry["key"] for entry in plan["entries"]}
+            self.assertIn("agent_skills.gsd-plan-checker", keys)
+            self.assertNotIn("agent_skills.gsd-roadmapper", keys)
+            os.remove(config)
+            copied = {"gsd-plan-checker": ["global:ponytail:ponytail-audit"],
+                      "gsd-roadmapper": ["docs/brief"]}
+            rec = _RecordingRun(fake, config_path=config)
+
+            def run(cmd, **kw):
+                row = [str(p) for p in cmd]
+                if len(row) >= 3 and row[0] == "node" and row[2] == "config-new-project":
+                    with open(config, "w", encoding="utf-8") as handle:
+                        json.dump({"agent_skills": copied}, handle)
+                return rec(cmd, **kw)
+
+            code, report, _out, err = _run_apply(
+                plan_path, inv_path, project, env, run, dry_run=False)
+            self.assertEqual(code, 0, err)
+            assert report is not None
+            self.assertIs(report["created_config"], True)
+            self.assertNotIn("agent_skills.gsd-plan-checker", _config_set_keys(rec.argv_log))
+            self.assertFalse(any(key.startswith("agent_skills.") for key in report["reconciled"]))
+            with open(config, encoding="utf-8") as handle:
+                actual = json.load(handle)["agent_skills"]
+            for agent, value in copied.items():
+                self.assertEqual(actual[agent], value)
+            self.assertIn("agent_skills.gsd-plan-checker: " + apply_mod.SKILLS_CHANGED_WHY,
+                          report["owner_kept"])
+
+    def test_reconcile_never_unsets_agent_skills(self):
+        self.assertEqual(apply_mod.reconcile_writes({"entries": []},
+            {"agent_skills": {"gsd-executor": ["global:x"]}, "resolve_model_ids": "omit"},
+            "claude"), [("resolve_model_ids", None)])
+
 
 if __name__ == "__main__":
     unittest.main()

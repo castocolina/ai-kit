@@ -12,6 +12,42 @@
   },
   "entries": [
     {
+      "effect": "ai-kit seed: names the project's AGENTS.md as the file GSD writes its Claude profile output to (bin/lib/profile-output.cjs:961 reads claude_md_path); GSD's own default is ./.claude/CLAUDE.md (bin/shared/config-defaults.manifest.json:16); other runtimes pick their own instruction file",
+      "existing": null,
+      "key": "claude_md_path",
+      "op": "set",
+      "source": "default",
+      "value": "./AGENTS.md",
+      "why": "agreed default: GSD's Claude profile output goes to the project's AGENTS.md"
+    },
+    {
+      "effect": "unverified: this plan sets no dynamic_routing.tier_models, so routing picks no model unless the config already holds tier models; the profile and phase shifts stay in force (references/model-profiles.md)",
+      "existing": null,
+      "key": "dynamic_routing.enabled",
+      "op": "set",
+      "source": "preset",
+      "value": true,
+      "why": "rigor standard preset (spec §5)"
+    },
+    {
+      "effect": "unverified: this plan sets no dynamic_routing.tier_models, so routing picks no model unless the config already holds tier models; the profile and phase shifts stay in force (references/model-profiles.md)",
+      "existing": null,
+      "key": "dynamic_routing.escalate_on_failure",
+      "op": "set",
+      "source": "preset",
+      "value": true,
+      "why": "rigor standard preset (spec §5)"
+    },
+    {
+      "effect": "unverified: this plan sets no dynamic_routing.tier_models, so routing picks no model unless the config already holds tier models; the profile and phase shifts stay in force (references/model-profiles.md)",
+      "existing": null,
+      "key": "dynamic_routing.max_escalations",
+      "op": "set",
+      "source": "preset",
+      "value": 1,
+      "why": "rigor standard preset (spec §5)"
+    },
+    {
       "existing": null,
       "key": "effort.agent_overrides.gsd-code-fixer",
       "op": "set",
@@ -52,6 +88,15 @@
       "why": "rigor standard preset (spec §5)"
     },
     {
+      "effect": "installed docs: phase creates one branch per phase named by git.phase_branch_template, GSD's default gsd/phase-{phase}-{slug} (references/planning-config.md:34, :39, :435)",
+      "existing": null,
+      "key": "git.branching_strategy",
+      "op": "set",
+      "source": "default",
+      "value": "phase",
+      "why": "agreed default: one branch per phase"
+    },
+    {
       "existing": null,
       "key": "granularity",
       "op": "set",
@@ -60,6 +105,7 @@
       "why": "rigor standard preset (spec §5)"
     },
     {
+      "effect": "installed docs: intel.enabled enables queryable codebase intelligence (the gsd-map-codebase --query command) (workflows/settings.md:57)",
       "existing": null,
       "key": "intel.enabled",
       "op": "set",
@@ -74,7 +120,7 @@
       "op": "set",
       "source": "preset",
       "value": "adaptive",
-      "why": "profile adaptive (adaptive recommended)"
+      "why": "profile adaptive"
     },
     {
       "candidates": [
@@ -91,6 +137,15 @@
       "status": "needs_choice",
       "value": null,
       "why": "opt-in session steer: plan-set one bare model id the session provider anthropic serves (PI_PROVIDER), or plan-unset it to keep pi's own selection"
+    },
+    {
+      "effect": "installed docs: response_language sets the language of user-facing prompts; English is written \"English\" (references/planning-config.md:271 and references/planning-config.md:497)",
+      "existing": null,
+      "key": "response_language",
+      "op": "set",
+      "source": "default",
+      "value": "English",
+      "why": "agreed default: user-facing prompts in English"
     },
     {
       "existing": null,
@@ -173,20 +228,22 @@
       "why": "rigor standard preset (spec §5)"
     },
     {
+      "effect": "installed docs: workflow.ui_phase generates UI-SPEC.md for frontend phases (references/planning-config.md:295)",
       "existing": null,
       "key": "workflow.ui_phase",
       "op": "set",
       "source": "preset",
       "value": true,
-      "why": "rigor standard preset (spec §5)"
+      "why": "mirrors the project's UI detection (frontend true)"
     },
     {
+      "effect": "installed docs: workflow.ui_review runs the visual quality audit (the gsd-ui-review command) in autonomous mode (workflows/settings.md:55)",
       "existing": null,
       "key": "workflow.ui_review",
       "op": "set",
       "source": "preset",
       "value": true,
-      "why": "rigor standard preset (spec §5)"
+      "why": "mirrors the project's UI detection (frontend true)"
     },
     {
       "existing": null,
@@ -201,9 +258,34 @@
   "inventory_digest": "<digest>",
   "notes": [
     {
+      "key": "effort.agent_overrides",
+      "kind": "effort_jev_note",
+      "text": "effort decided by: default"
+    },
+    {
+      "key": "graphify.enabled",
+      "kind": "graphify_note",
+      "text": "graphify not installed: graphify.enabled and graphify.auto_update not written"
+    },
+    {
       "key": null,
       "kind": "pi",
       "text": "pi: only model_profile_overrides.pi.sonnet changes the model, for every request of the project's pi session; no per-agent model_overrides; pi.opus and pi.haiku are inert (the gsd-core hook reads pi.sonnet only)"
+    },
+    {
+      "key": "workflow.plan_check",
+      "kind": "plan_check_citation",
+      "text": "installed docs: gsd-core re-runs the plan checker after a review replan by default (workflows/plan-phase.md:346, :975, :1072, :1274; workflows/plan-review-convergence.md:610); workflow.plan_check is the only key; nothing written for it"
+    },
+    {
+      "key": "skills",
+      "kind": "skill_role_note",
+      "text": "no host skills found on pi: no role assignment"
+    },
+    {
+      "key": "workflow.use_worktrees",
+      "kind": "worktrees_note",
+      "text": "workflow.use_worktrees not written: GSD's default is true and an owner false is kept. GSD itself runs without worktrees in two cases (installed docs, references/planning-config.md:42, :449): a branch ahead of origin/HEAD degrades to sequential execution with a one-line Worktree base mismatch warning, and worktree.baseRef \"head\" in .claude/settings.local.json restores parallel execution; on a runtime whose dispatch.isolation is none, an explicit true refuses execution (fails closed, warning W025)."
     }
   ],
   "profile": "adaptive",

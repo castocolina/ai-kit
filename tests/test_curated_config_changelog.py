@@ -480,7 +480,7 @@ class TestJevBudget(unittest.TestCase):
             calls.append(kwargs)
             return subprocess.CompletedProcess(argv, 0, "", "")
 
-        call = changelog._budgeted(rec, 10, clock=lambda: now[0])
+        call = changelog.budgeted(rec, 10, clock=lambda: now[0])
         call(["x"], timeout=400)
         self.assertEqual(calls[0]["timeout"], 10)
         now[0] = 111.0
