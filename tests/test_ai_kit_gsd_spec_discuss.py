@@ -21,7 +21,8 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from tests.test_jev_fast_decision import closed_port_url
+from tests.test_jev_fast_decision import DECIDER_NAMES as DECIDERS
+from tests.test_jev_fast_decision import closed_port_url, parse_deciders
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "skills" / "ai-kit-gsd-spec-discuss" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -128,6 +129,14 @@ class TestPhaseRange(_TmpHome):
         empty = self._cli('{"phases":[]}')
         self.assertEqual(empty.returncode, 0, empty.stderr)
         self.assertEqual(json.loads(empty.stdout)["proposed"], [])
+        # GSD's real failure payload (captured from `query roadmap analyze` with no ROADMAP.md)
+        # carries `phases: []` beside `error`; it must not read as an empty range.
+        failure = (Path(__file__).resolve().parent / "fixtures" / "spec_discuss"
+                   / "roadmap_analyze_missing.json").read_text(encoding="utf-8")
+        out = self._cli(failure)
+        self.assertEqual(out.returncode, 2, out.stderr)
+        self.assertIn("ROADMAP.md not found", json.loads(out.stderr)["error"])
+        self.assertEqual(out.stdout, "")
         roadmap = json.dumps(self.roadmap)
         for args in (("--from", "18", "--to", "16"), ("--from", "abc",),
                      ("--list", "16,nope")):
@@ -296,6 +305,25 @@ class TestEdgeFloor(unittest.TestCase):
         self.assertEqual(got["unmarked_extra"], [("ordering", "R2")])
         self.assertEqual(got["unclassified_not_unresolved"], [("unclassified", "R2")])
 
+    def test_compare_refuses_classified_rows_left_open(self):
+        # A classified row passes only as covered, backstop or dismissed, with a Resolution.
+        text = (Path(__file__).resolve().parent / "fixtures" / "spec_discuss"
+                / "edge_classified_rows-SPEC.md").read_text(encoding="utf-8")
+        rows = edge_floor.table_rows(text)
+        floor = {"items": [{"category": r["category"], "requirement_id": r["requirement"]}
+                           for r in rows]}
+        got = edge_floor.compare(floor, rows)
+        self.assertFalse(got["ok"])
+        # `not covered` with a Resolution is still open: the whole status must be an allowed state.
+        self.assertEqual(got["classified_not_resolved"],
+                         [("adjacency", "R2"), ("boundary", "R1"), ("concurrency", "R2")])
+        self.assertEqual(got["unclassified_not_unresolved"], [])
+        # Non-vacuity: with those two rows resolved the same table passes.
+        fixed = [dict(r, status="✅ covered", resolution="pinned")
+                 if (r["category"], r["requirement"]) in got["classified_not_resolved"] else r
+                 for r in rows]
+        self.assertTrue(edge_floor.compare(floor, fixed)["ok"])
+
     def test_no_extracted_requirements_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -384,8 +412,8 @@ class TestSkillContract(unittest.TestCase):
         skill = " ".join(self.read("SKILL.md").split())
         for needle in ("query agent-skills gsd-assumptions-analyzer --json "
                        "2>\"<tmp>-analyzer.err\"",
-                       "pass the parent of `phase_dir` to `phase_range.py --phases-root`",
-                       "commit the `state_path` file",
+                       "passed as `--phases-root <root>` to every `phase_range.py` call",
+                       "the `state_path` file is the one to commit",
                        "it does not parse `--ws` itself",
                        "gsd-advisor-researcher", "USER-PROFILE.md",
                        "after step 7, which decides the agents that run",
@@ -434,6 +462,13 @@ class TestSkillContract(unittest.TestCase):
         for cell in ("Non-blocking, high", "Non-blocking, low", "Blocking, high",
                      "Blocking, low"):
             self.assertIn(cell, table)
+        flat = " ".join(table.split())
+        blocking_low = flat.split("## Blocking × confidence", 1)[1].split("**Blocking, low**", 1)[1]
+        blocking_low = blocking_low.split("**User-owned precondition**", 1)[0]
+        self.assertIn("An advisor-informed decision counts as resolved under the same test as "
+                      "your own reasoning: you are highly confident in it and it conflicts with "
+                      "no locked decision (a conflict is the `needs confirmation` case of row 1); "
+                      "otherwise this stop applies unchanged.", blocking_low)
 
     def test_orchestrator_does_not_copy_client_limits(self):
         # The key inventory, size caps and worked-example lessons live with the client and the
@@ -520,15 +555,45 @@ class TestSkillContract(unittest.TestCase):
         self.assertIn("decision-table row 1, same rule", skill)
         self.assertIn("**The item would change or contradict a user-locked decision**", table)
 
-    def test_jev_fallback_routes_to_own_reasoning(self):
-        # A low, errored or missing jev answer goes to own reasoning (decision-table row 4).
+    def test_low_answer_points_to_jev_and_no_answer_to_own_reasoning(self):
+        # A low or item-error jev answer follows jev's rule (decision-table row 4);
+        # no answer is own reasoning.
         # A forced answer has its own line under row 4 (TestPhase324Contract pins it).
         table = " ".join(self.read("references/decision-table.md").split())
-        self.assertIn("(`needs_fallback`, an error or no answer) → own reasoning against the "
-                      "evidence", table)
+        self.assertIn("(`needs_fallback` or an item error) → the jev-fast-decision SKILL.md "
+                      "says who decides the step's low items", table)
+        self.assertIn("No answer at all (the call failed) → own reasoning against the evidence",
+                      table)
+        self.assertIn("reconcile it as the order above the list says, and neither jev nor "
+                      "the advisor is a gate", table)
+        self.assertIn('"low" means the jev-fast-decision SKILL.md counts the item as low', table)
+        self.assertIn("a low second opinion, or an item error, goes to row 4 with the step's "
+                      "other low items", table)
+        self.assertIn("says who decides the step's low items and which item errors count as low "
+                      "(one that does not keeps that SKILL.md's repair path)", table)
+        self.assertNotIn("invalid_input", table)
+        self.assertNotIn("an error or no answer) → own reasoning", table)
+        for needle in ("One order comes before the first matching row.",
+                       "First follow the jev-fast-decision SKILL.md",
+                       "Then reconcile the advisor's answer, when there is one, with row 1 "
+                       "and the verified evidence before you record it",
+                       "decide the item provisionally, flag it `needs confirmation` and ledger it",
+                       "it never overrides either without that flag",
+                       "A blocking item that stays unresolved still stops as "
+                       "**Blocking, low** says"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, table)
+        self.assertLess(table.index("First follow the jev-fast-decision SKILL.md"),
+                        table.index("Then reconcile the advisor's answer"))
         skill = " ".join(self.read("SKILL.md").split())
         self.assertIn("advisory evidence for the row that decides", skill)
-        self.assertIn("`needs_fallback`, an error or no answer → **own reasoning**", skill)
+        self.assertIn("jev not installed, switched off or no answer → **own reasoning** "
+                      "against the SPEC", skill)
+        self.assertIn("`needs_fallback` or an item error → the jev-fast-decision SKILL.md "
+                      "says who decides the step's low items", skill)
+        self.assertNotIn("an error or no answer → **own reasoning**", skill)
+        self.assertIn('"own reasoning … ledger" or "advisor … ledger"', skill)
+        self.assertIn('"own reasoning … ledger" and "advisor … ledger" marks', skill)
         logs = " ".join(self.read("references/log-formats.md").split())
         for cell in ("`choice 0.NN`", "`low 0.NN`", "`not installed`", "`error: <code>`"):
             self.assertIn(cell, logs)
@@ -536,6 +601,17 @@ class TestSkillContract(unittest.TestCase):
         section6 = self.read("references/worked-examples.md").split("## 6.", 1)[1]
         self.assertIn("illustrative", section6)
         self.assertIn("Row 4 applies", section6)
+        self.assertIn("low 0.62 → advisor", _flat(section6))
+        examples = self.read("references/worked-examples.md")
+        example2 = _flat(examples.split("## 2.", 1)[1].split("## 3.", 1)[0])
+        self.assertIn("The run predates the advisor consultation, so this is the case without it.",
+                      example2)
+        self.assertIn("low 0.74 → advisor", example2)
+        example3 = _flat(examples.split("## 3.", 1)[1].split("## 4.", 1)[0])
+        self.assertIn("one jev cell `low 0.65 → advisor` for the item", example3)
+        self.assertEqual(example3.count("→ advisor"), 1)
+        self.assertIn("so it is flagged `needs confirmation` and ledgered", example3)
+        self.assertNotIn("the only rule that flags", example3)
 
     def test_worked_example_two_owns_the_low_second_opinion(self):
         # Item 3: a 0.74 (fb) TypeSafe second opinion is no high remote answer — own
@@ -556,7 +632,8 @@ class TestSkillContract(unittest.TestCase):
         self.assertNotIn("one client call per phase", skill)
         self.assertNotIn("init phase-op", skill)
         self.assertIn("init.phase-op", skill)
-        self.assertIn("--roadmap <tmp>.json --from N --to M` (or `--list a,b`)", skill)
+        self.assertIn("--roadmap <tmp>.json --phases-root <root> --from N --to M` (or "
+                      "`--list a,b`)", skill)
         self.assertIn("Get the roadmap first, for every case", skill)
         self.assertIn("CLAUDE_ENV_FILE", skill)
         self.assertIn("Print the resolved command", skill)
@@ -1232,10 +1309,13 @@ class TestNoLadderHere(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertEqual(json.loads(out.stdout)["proposed"], [])
 
-    def test_skill_asks_jev_as_a_black_box_and_routes_fallbacks_to_own_reasoning(self):
+    def test_skill_asks_jev_as_a_black_box_and_points_low_answers_to_it(self):
         skill = " ".join((self.ROOT / "SKILL.md").read_text(encoding="utf-8").split())
         self.assertIn("ask the `jev-fast-decision` skill and follow its SKILL.md", skill)
-        self.assertIn("`needs_fallback`, an error or no answer → **own reasoning**", skill)
+        self.assertIn("jev not installed, switched off or no answer → your own reasoning decides; "
+                      "`needs_fallback` or an item error → the jev-fast-decision SKILL.md "
+                      "says who decides (§3)", skill)
+        self.assertIsNone(re.search(r"advisor tool", skill, re.IGNORECASE))
 
     def test_skill_names_no_backend_or_client_internal(self):
         skill = (self.ROOT / "SKILL.md").read_text(encoding="utf-8")
@@ -1255,6 +1335,149 @@ class TestNoLadderHere(unittest.TestCase):
         self.assertIsNone(re.search(pattern, "`no_consent`", re.IGNORECASE))
         self.assertIsNotNone(re.search(pattern, "ask for remote consent", re.IGNORECASE))
         self.assertIsNotNone(re.search(pattern, "x_consent", re.IGNORECASE))
+
+
+# ─── the closed decider list (jev's reference and the log formats) ───
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+JEV_REFERENCE = REPO_ROOT / "skills" / "jev-fast-decision" / "reference.md"
+LOG_FORMATS = REPO_ROOT / "skills" / "ai-kit-gsd-spec-discuss" / "references" / "log-formats.md"
+# Used with .search: a documented cell may hold a first answer before `; second opinion`;
+# item-error codes carry colons and digits (`caller_error:http_422`).
+ADVISOR_CELL = re.compile(r"(?:^|\s)(?:low 0\.\d\d|forced|error: [a-z0-9_:]+) → advisor$")
+CONFIDENT_CELL = re.compile(r"^(?!low )[a-z_]+ 0\.\d\d$")
+_FIRST_CODE = re.compile(r"`([^`]+)`")
+_SEPARATOR_CELL = re.compile(r"^:?-+:?$")
+
+
+def log_format_deciders(text):
+    """Decider names from the bullets under the `## Deciders` line."""
+    lines = text.splitlines()
+    start = lines.index("## Deciders")
+    names = []
+    for line in lines[start + 1:]:
+        if line.startswith("#"):
+            break
+        if line.startswith("- "):
+            match = _FIRST_CODE.search(line) if line.startswith("- `") else None
+            names.append(match.group(1) if match is not None else line.strip())
+    return names
+
+
+def decider_problems(found, expected=DECIDERS):
+    """Sorted missing, extra or duplicate names against the closed list."""
+    return sorted(
+        [f"missing: {name}" for name in expected if name not in found]
+        + [f"extra: {name}" for name in found if name not in expected]
+        + [f"duplicate: {name}" for name in set(found) if found.count(name) > 1]
+    )
+
+
+def jev_cells(text):
+    """The jev-column cells of every pipe table whose header has a `jev` or `jev (...)` column."""
+    cells_out = []
+    column = None
+    in_table = False
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            in_table = False
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if not in_table:
+            in_table = True
+            column = next((index for index, cell in enumerate(cells)
+                           if cell == "jev" or cell.startswith("jev (")), None)
+            continue
+        if all(_SEPARATOR_CELL.match(cell) for cell in cells):
+            continue
+        if column is not None and column < len(cells):
+            cells_out.append(cells[column])
+    return cells_out
+
+
+LOG_FIXTURE_MIXED = (
+    "| Item | jev | Outcome |\n"
+    "|---|---|---|\n"
+    "| A1 cache | keep 0.91 | keep the cache (D-<n>) |\n"
+    "| A2 path | low 0.48 → advisor | **Advisor:** a temp dir per run (D-<n>) |\n"
+    "| A3 retry | error: caller_error:http_422 → advisor | **Advisor:** two retries (D-<n>) |\n"
+)
+LOG_FIXTURE_NO_LOW = (
+    "| Item | jev | Outcome |\n"
+    "|---|---|---|\n"
+    "| C1 name | rename 0.88 | rename (D-<n>) |\n"
+    "| C2 scope | none | **Own reasoning:** out of scope (D-<n>) |\n"
+)
+
+
+class TestDeciderList(unittest.TestCase):
+    """SPEC R5: matching closed decider lists and a pinned advisor cell."""
+
+    def test_jev_reference_table_holds_the_closed_list(self):
+        found = [name for name, _cell in parse_deciders(JEV_REFERENCE.read_text(encoding="utf-8"))]
+        self.assertEqual(decider_problems(found), [])
+        self.assertEqual(len(found), 4)
+
+    def test_log_formats_list_holds_the_closed_list_and_points_to_jev(self):
+        logs = LOG_FORMATS.read_text(encoding="utf-8")
+        self.assertEqual(decider_problems(log_format_deciders(logs)), [])
+        section = logs.split("\n## Deciders\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("jev-fast-decision", section)
+        self.assertIn("`### Deciders`", section)
+        self.assertIsNone(re.search(r"advisor tool", logs, re.IGNORECASE))
+
+    def test_both_lists_agree(self):
+        jev_names = {name for name, _cell in
+                     parse_deciders(JEV_REFERENCE.read_text(encoding="utf-8"))}
+        log_names = set(log_format_deciders(LOG_FORMATS.read_text(encoding="utf-8")))
+        self.assertEqual(jev_names, log_names)
+        self.assertEqual(jev_names, set(DECIDERS))
+
+    def test_planted_fifth_name_and_removal_fail(self):
+        self.assertEqual(decider_problems([*DECIDERS, "owner"]), ["extra: owner"])
+        self.assertEqual(decider_problems(list(DECIDERS[:3])), ["missing: default"])
+        table = ("\n### Deciders\n\n| Decider | Log cell |\n| --- | --- |\n"
+                 + "".join(f"| `{name}` | x |\n" for name in (*DECIDERS, "owner")))
+        self.assertEqual(decider_problems([name for name, _cell in parse_deciders(table)]),
+                         ["extra: owner"])
+        bullets = "## Deciders\n\n" + "".join(f"- `{name}` — x\n" for name in DECIDERS[:3])
+        self.assertEqual(decider_problems(log_format_deciders(bullets)), ["missing: default"])
+        owner = ("## Deciders\n\n" + "".join(f"- `{name}` — x\n" for name in DECIDERS)
+                 + "- owner — x\n")
+        self.assertEqual(decider_problems(log_format_deciders(owner)), ["extra: - owner — x"])
+
+    def test_advisor_cell_is_pinned(self):
+        logs = _flat(LOG_FORMATS.read_text(encoding="utf-8"))
+        for needle in ("`low 0.NN → advisor`", "`forced → advisor`", "`error: <code> → advisor`",
+                       "`**Advisor:** <why>`", "`**Advisor** (jev low 0.NN): <why>. Ledger.`",
+                       "`choice 0.NN`", "`low 0.NN`", "`not installed`", "`error: <code>`"):
+            self.assertIn(needle, logs)
+
+    def test_advisor_cell_and_confident_cell_stay_distinct(self):
+        cells = jev_cells(LOG_FIXTURE_MIXED)
+        self.assertEqual(cells, ["keep 0.91", "low 0.48 → advisor",
+                                 "error: caller_error:http_422 → advisor"])
+        self.assertEqual([c for c in cells if ADVISOR_CELL.search(c)],
+                         ["low 0.48 → advisor", "error: caller_error:http_422 → advisor"])
+        self.assertEqual([c for c in cells if CONFIDENT_CELL.match(c)], ["keep 0.91"])
+        self.assertIsNone(CONFIDENT_CELL.match("low 0.48"))
+
+    def test_step_without_a_low_item_writes_no_advisor_cell(self):
+        cells = jev_cells(LOG_FIXTURE_NO_LOW)
+        self.assertEqual(cells, ["rename 0.88", "none"])
+        self.assertFalse(any("advisor" in c for c in cells))
+        documented = [c for c in jev_cells(LOG_FORMATS.read_text(encoding="utf-8"))
+                      if "advisor" in c]
+        self.assertEqual(len(documented), 2)
+        for cell in documented:
+            self.assertIsNotNone(ADVISOR_CELL.search(cell))
+
+    def test_advisor_cell_separator_is_u2192(self):
+        logs = LOG_FORMATS.read_text(encoding="utf-8")
+        reference = JEV_REFERENCE.read_text(encoding="utf-8")
+        for text in (logs, reference):
+            self.assertIn("low 0.NN → advisor", text)
+            self.assertNotIn("low 0.NN -> advisor", text)
 
 
 if __name__ == "__main__":

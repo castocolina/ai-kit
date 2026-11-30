@@ -48,3 +48,16 @@ transcript file whose active part can be split into chunks.
 ## Promoted
 
 Promoted to Phase 21.2 on 2026-10-18 (ROADMAP and REQUIREMENTS updated). Owner-approved order: 21.1 -> 21.2 -> 21.3, all before Phases 22 and 23.
+
+## Audit status (2026-11-30)
+
+Read-only audit of this todo against phases 39 to 44.1 (orchestrator, 2026-11-30): PARTLY. It stays pending until every item holds. Per-item evidence:
+
+Verdict: PARTLY
+Items:
+1. PreCompact hook classifies transcript chunks via the decision system and writes a pre-summary -- HOLDS -- evidence: tools/hooks/precompact_core.py:1047 (write `{session}-{slug}-compact.md`), :633 (elapsed_ms block); tools/hooks/claude_precompact.py:2-7, :95-105; phase/commit: 21.2 (79d80f4)
+2. Delivery as a temp `{session-id}-{name}-compact.md` file injected by SessionStart(compact) -- HOLDS -- evidence: claude_precompact.py:43, :66, :105; precompact_core.py:836, :993 (sweep); phase/commit: 21.2
+3a. Spike S1-S2 (Laya latency, Claude Code live check) -- HOLDS -- evidence: .planning/milestones/v1.3-phases/21.2-precompact-pre-summary-hook-via-the-decision-system/21.2-SPIKE.md:15 (S1), :82 (S2, run 2026-10-23); STATE.md:277 (three live defects fixed in 9bcfb04/ea455dc)
+3b. Spike S3-S5 (pi, opencode, Claude manual variant) and the R9 measurements -- OPEN -- evidence: 21.2-SPIKE.md:136, :168, :194; 21.2-MEASUREMENTS.md:62-70 ("not run ... owner"); 21.2-VERIFICATION.md:4 status human_needed; STATE.md:277
+4. Installable and removable as its own setup knob -- HOLDS -- evidence: tools/setup.py:1942, :1979-1995 (precompact rows for claude, pi, opencode); phase/commit: 21.2
+Open items: live delivery checks S3-S5 and the R9 measurements (every precompact row stays `unmeasured`, default off); these are the "Phase 21.2 PreCompact delivery" live check of FEAT-04 (REQUIREMENTS.md:918-923, ROADMAP.md:1515, Phase 54).

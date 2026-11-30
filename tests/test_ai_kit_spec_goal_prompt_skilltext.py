@@ -13,6 +13,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.test_skill_text_history import main_flow
+
 REPO = Path(__file__).resolve().parent.parent
 SKILL = REPO / "skills" / "ai-kit-spec-goal-prompt"
 SCRIPTS = SKILL / "scripts"
@@ -248,7 +250,15 @@ class TestSkillText(unittest.TestCase):
 
     def test_skill_md_main_flow_pins_no_version_or_observation_date(self):
         skill = SKILL_MD.read_text(encoding="utf-8")
-        self.assertIsNone(re.search(r"\d+\.\d+\.\d+|20\d\d-\d\d-\d\d", skill))
+        # The trailing `## Evidence` may carry a date; `## Evidence and limits` stays in the flow.
+        flow = "\n".join(main_flow(skill.splitlines()))
+        self.assertIsNone(re.search(r"\d+\.\d+\.\d+|20\d\d-\d\d-\d\d", flow))
+        planted = skill.replace(
+            "## When something is missing", "## When something is missing 2026-01-02"
+        )
+        self.assertIsNotNone(
+            re.search(r"\d+\.\d+\.\d+|20\d\d-\d\d-\d\d", "\n".join(main_flow(planted.splitlines())))
+        )
         section = "\n".join(_section(skill, "Evidence and limits"))
         self.assertIn("references/evidence.md", section)
         self.assertIn("Load", section)

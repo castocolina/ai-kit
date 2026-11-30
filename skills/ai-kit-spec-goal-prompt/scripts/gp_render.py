@@ -432,7 +432,7 @@ def _one_block(strategy: Mapping[str, Any], heading: str, view: BlockView) -> Bl
     elif kind == "loop":
         lines = loop_block(view.path, strategy.get("primitive"))
     elif kind == "plain":
-        lines = plain_block(view.path)
+        lines = plain_block(view.path, strategy.get("primitive"))
     else:
         raise GuardError(f"unknown strategy: {kind}")
     lines[-1] += _unverified_note(strategy)

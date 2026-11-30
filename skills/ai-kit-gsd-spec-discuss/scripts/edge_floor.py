@@ -6,8 +6,9 @@ stdlib only; fails closed (exit 2) when node or the engine is missing.
     edge_floor.py floor <NN-SPEC.md> [--engine PATH]   # engine JSON on stdout
     edge_floor.py check <NN-SPEC.md> [--engine PATH]   # exit 1 when the table drifts
 
-The table may add rows over the floor only when the Resolution cell carries "(added ...)", and an
-`unclassified` row must stay "⚠ UNRESOLVED".
+The table may add rows over the floor only when the Resolution cell carries "(added ...)", an
+`unclassified` row must stay "⚠ UNRESOLVED", and every other row must be covered, backstop or
+dismissed, with a non-empty Resolution.
 """
 
 from __future__ import annotations
@@ -25,6 +26,13 @@ from typing import Any
 
 ENGINE_REL = os.path.join("bin", "lib", "edge-probe.cjs")
 _REQ_RE = re.compile(r"^(\d+)\. \*\*(.+?)\*\*(.*?)(?=^\d+\. \*\*|\Z)", re.S | re.M)
+# gsd-core's spec-phase resolves a row as covered or backstop, or dismisses it with a reason.
+_RESOLVED = frozenset({"covered", "backstop", "dismissed"})
+
+
+def _resolved(status: str) -> bool:
+    """The whole status, its emoji prefix dropped, is one allowed state (`not covered` is not)."""
+    return re.sub(r"^[^A-Za-z]+", "", status).strip().lower() in _RESOLVED
 
 
 def section(text: str, heading: str) -> str:
@@ -178,9 +186,16 @@ def compare(floor: dict[str, Any], rows: list[dict[str, str]]) -> dict[str, Any]
                       if "(added" not in have[key]["resolution"])
     unclassified = sorted(key for key, row in have.items()
                           if key[0] == "unclassified" and "UNRESOLVED" not in row["status"])
-    return {"ok": not (missing or unmarked or unclassified), "floor_rows": len(want),
-            "table_rows": len(rows), "missing": missing, "unmarked_extra": unmarked,
-            "unclassified_not_unresolved": unclassified}
+    # A classified row counts only when covered, backstopped or dismissed, and its Resolution
+    # says how (or why).
+    unresolved = sorted(key for key, row in have.items()
+                        if key[0] != "unclassified"
+                        and (not _resolved(row["status"])
+                             or not row["resolution"].strip()))
+    return {"ok": not (missing or unmarked or unclassified or unresolved),
+            "floor_rows": len(want), "table_rows": len(rows), "missing": missing,
+            "unmarked_extra": unmarked, "unclassified_not_unresolved": unclassified,
+            "classified_not_resolved": unresolved}
 
 
 def main(argv: list[str] | None = None, env: Mapping[str, str] | None = None) -> int:

@@ -67,3 +67,21 @@ since the installed rubric no longer has a 120-point maximum.
 Dependency: backlog item 999.17 (lite or strong executor choice through jev-fast-decision) changes the same skills (`ai-kit-spec-execute`, `-gsd`, `-superpowers`, `ai-kit-spec-review`) and is built on the resume paths this refactor leaves.
 
 Principle 'a SKILL.md carries behaviour, not history': see `2026-11-02-tooling-defects-and-skill-writing-principle-found-at-the-v1.md`.
+
+## Audit status (2026-11-30)
+
+Read-only audit of this todo against phases 39 to 44.1 (orchestrator, 2026-11-30): PARTLY. It stays pending until every item holds. Per-item evidence:
+
+Verdict: PARTLY (SJ-1 earlier, SJ-2 in Phase 41, SJ-3 open for Phase 45)
+Items:
+1. SJ-1: refactor or remove ai-kit-spec-execute-gsd -- HOLDS (removed) -- evidence: `skills/ai-kit-spec-execute-gsd` does not
+   exist at HEAD (ls: no such file); phase 31 (d1f0f9f, RMV-01, per the todo's own line 40). DELIVERED-EARLIER.
+2. SJ-2: ai-kit-spec-execute-superpowers keeps one pinned-resume and one owner-stop path, re-judged on the percent rubric --
+   HOLDS -- evidence: skills/ai-kit-spec-execute-superpowers/references/state-management.md:53 (`## Pinned resume`),
+   references/resolution-stops.md:11 (`## Owner stop`), :94 (stops point to the one resume path); judge loop 41 r2 worst grade
+   B (88.0, lowest 84.0) vs base 87.2, bar met (41-13-SUMMARY.md:45, 41-VERIFICATION.md:44); phase 41 (7af5a8a).
+3. SJ-3: refactor ai-kit-project-rules-agents so a re-judge passes -- OPEN -- evidence: assigned to Phase 45 (todo line 38;
+   ROADMAP.md:1306-1309 "one ai-kit-project-rules skill replaces the seven rules skills"), beyond 44.1.
+4. Proposal: percent-based pass rule instead of `score >= 96/120` -- HOLDS -- evidence: AGENTS.md:67 ("grade of B or better
+   on the skill's own percent bands"); 0297213 (2026-11-02), before phase 39.
+Open items: SJ-3 (Phase 45).

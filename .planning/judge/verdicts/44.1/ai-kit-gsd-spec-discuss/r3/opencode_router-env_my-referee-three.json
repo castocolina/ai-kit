@@ -1,0 +1,194 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=51s out=108708 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dd67055d5ffeLL7eI2nWOZ42kE applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-gsd-spec-discuss\",\"judge\":\"opencode:router-env/my-referee-three\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":17,\"D2\":13,\"D3\":13,\"D4\":14,\"D5\":12,\"D6\":13,\"D7\":14,\"D8\":11},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":107,\"max_total\":125,\"percent\":85.6,\"grade\":\"B\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":174,\"evidence\":\"\\\"**Live-verify before you write a claim**: installed versions, real config keys, real CLI output in a scratch dir. A SPEC sentence from memory is a defect.\\\"\",\"fix\":\"Make this advice specific to the skill: name the SPEC claims that most often go stale in GSD runs (gsd-core config keys, workflow flags, the agents init.phase-op reports). If the line stays generic, cut it to one clause and keep the scratch-dir rule.\"},{\"id\":\"D1-2\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":null,\"evidence\":\"Removal check not run: the prompt has no previous-version digest.\",\"fix\":\"Run `python3 scripts/audit/audit.py judge-prompt --kind skill --artifact skills/ai-kit-gsd-spec-discuss/SKILL.md --judge <slug> --digest-dir <tmp>` and pass the digest to the next judge round.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":82,\"evidence\":\"\\\"**Branch checks, right after the range is known and before the first `fold.py start`**\\\" is a single 28-line paragraph. It holds about a dozen conditional branches: workstream scope, deferred, exit 1/2, the mkdir slug recipe and project_code.\",\"fix\":\"Keep the Process pattern, but replace the paragraph with a numbered checklist in SKILL.md: where-am-I, run branch_preflight, then exit 0, exit 1, exit 2 and deferred, one line each. Move the slug transliteration recipe and the workstream-refusal detail into references/branches.md under a 'deferred phase' heading. Gate that read on 'read when branch_preflight prints deferred or the run is workstream-scoped'.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":382,\"evidence\":\"The NEVER list is strong, but GSD facts that defy assumptions are scattered through the body instead of collected: 'Bare `config-get` exits \\\"Key not found\\\" when the key is unset' (line 116), the false-positive 'SPEC newer' reason (line 72), and 'spec-phase.md does not parse --ws itself' (line 52).\",\"fix\":\"Add a short `## Gotchas` section before NEVER that collects these facts, one line each, citing the step that uses them: config-get with no default exits 'Key not found'; a dated amendment makes a SPEC look newer than its CONTEXT; spec-phase.md ignores --ws, so append --ws= to its gsd-tools calls; a reused SPEC skips the workflow commit.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":3,\"evidence\":\"\\\"...with logged decisions, a deferred ledger, cross-phase amendments and a best-over-easy design rule. Two run modes, picked once: auto or interactive.\\\" These are internal mechanics, not user intent, and the near-miss neighbours goal-prompt and single-question discuss are not excluded.\",\"fix\":\"Chains GSD /gsd-spec-phase then /gsd-discuss-phase over a range of phases, writing NN-SPEC.md, then NN-CONTEXT.md and NN-DISCUSSION-LOG.md, one phase at a time on stacked unit branches. Use when asked to spec and discuss several GSD phases unattended or in one run (\\\"spec/discuss phases 17-24\\\", \\\"run spec-phase and discuss-phase for every undiscussed phase\\\", \\\"--analyze --all --batch --assumptions\\\"), to write SPEC and CONTEXT for the next undiscussed phases, or to settle GSD gray areas with jev advisory answers, even without naming the workflows. Runs in auto or interactive mode and works without jev-fast-decision installed. Not for plan-phase, execute-phase, answering a single discuss question, or writing a goal prompt alone (ai-kit-spec-goal-prompt).\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":246,\"evidence\":\"The end-of-range order (lines 246-268) and the one-switch-per-owner-unit recipe (lines 348-363) put fold refusal handling and restack detail inline in a 428-line body. references/branches.md already exists for exactly this.\",\"fix\":\"Keep the seven-step end-of-range order in SKILL.md as a short checklist. Move the refusal sub-cases into references/branches.md: bad_checkpoint on a lower unit, untracked goal file checks, re-render suffixes, and push-publication behaviour after a lower-unit commit. Gate the read with 'read before step (1) of the end-of-range order'.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":117,\"evidence\":\"Step 7 is a single long line that mixes the recommendation derivation, the question format and a prohibition. The fragile parts (never flip config keys) are buried mid-sentence, at the same weight as the soft parts.\",\"fix\":\"Split step 7 into three bullets: (a) derive the recommendation, auto when mode=yolo or mvp-mode is active; (b) ask once, with the recommended option first; (c) put 'Never flip config keys to pick a path' on its own line, pointing to the NEVER list.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/evals/evals.json\",\"line\":null,\"evidence\":\"There are 18 output evals with verifiable assertions, but none covers the fail-closed script paths SKILL.md names: phase_range exit 2 on a roadmap `error` payload (line 76), an empty selection (line 78), and edge_floor exit 2 (line 184).\",\"fix\":\"Add one edge eval with an evals/files/roadmap-error.json fixture (an `error` key plus `phases: []`). Assert that the agent stops with GSD's message and runs no per-phase query or fold start.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":244,\"evidence\":\"\\\"Claude Code nests (a subagent may spawn subagents, three layers by default); opencode's default nesting depth is one and pi has no built-in subagents\\\": vendor defaults with no source URL or date checked.\",\"fix\":\"Cite each vendor default with its official documentation URL and the date it was checked, or tell the agent to check its own subagent tool at run time and decide nested vs inline from that. Facts not verified online.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":101,\"evidence\":\"\\\"A `deferred <N>` line ... When the run reaches phase N in §1, after that go-ahead, in this order: create only the directory ... then the where-am-I step again, the script again for phase N, `start`, `guard` and the branch check of §1, then the first write.\\\" The same deferred and bad_checkpoint handling is repeated with variations at lines 159-162, 255-257 and 357-359. An agent has to reconcile four versions.\",\"fix\":\"Define the 'create only the phase directory, then re-run checks' procedure once, as a named step in references/branches.md, with the slug rule and the re-run sequence. Have lines 101, 159, 255 and 357 refer to that named step instead of restating it.\"}]}"
+  }
+ ],
+ "digest": "4755bd07c9d45c9c2331c44e5724e69c85b6be31dafac84c973e7974e8faa89a",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-three",
+ "loop": "44.1",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_spec_goal_prompt_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_gsd_tools.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_flow_docs.py",
+  "tests/test_gate_scope.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "bd2ee99456823936a9d72ec0d95f855e5ca8f18b0714f09a677a4e6fdb1855f5",
+ "round": 3,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-gsd-spec-discuss",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "\"**Live-verify before you write a claim**: installed versions, real config keys, real CLI output in a scratch dir. A SPEC sentence from memory is a defect.\"",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Make this advice specific to the skill: name the SPEC claims that most often go stale in GSD runs (gsd-core config keys, workflow flags, the agents init.phase-op reports). If the line stays generic, cut it to one clause and keep the scratch-dir rule.",
+    "id": "D1-1",
+    "line": 174,
+    "severity": "low"
+   },
+   {
+    "dimension": "D1",
+    "evidence": "Removal check not run: the prompt has no previous-version digest.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Run `python3 scripts/audit/audit.py judge-prompt --kind skill --artifact skills/ai-kit-gsd-spec-discuss/SKILL.md --judge <slug> --digest-dir <tmp>` and pass the digest to the next judge round.",
+    "id": "D1-2",
+    "line": null,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "\"**Branch checks, right after the range is known and before the first `fold.py start`**\" is a single 28-line paragraph. It holds about a dozen conditional branches: workstream scope, deferred, exit 1/2, the mkdir slug recipe and project_code.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Keep the Process pattern, but replace the paragraph with a numbered checklist in SKILL.md: where-am-I, run branch_preflight, then exit 0, exit 1, exit 2 and deferred, one line each. Move the slug transliteration recipe and the workstream-refusal detail into references/branches.md under a 'deferred phase' heading. Gate that read on 'read when branch_preflight prints deferred or the run is workstream-scoped'.",
+    "id": "D2-1",
+    "line": 82,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "The NEVER list is strong, but GSD facts that defy assumptions are scattered through the body instead of collected: 'Bare `config-get` exits \"Key not found\" when the key is unset' (line 116), the false-positive 'SPEC newer' reason (line 72), and 'spec-phase.md does not parse --ws itself' (line 52).",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Add a short `## Gotchas` section before NEVER that collects these facts, one line each, citing the step that uses them: config-get with no default exits 'Key not found'; a dated amendment makes a SPEC look newer than its CONTEXT; spec-phase.md ignores --ws, so append --ws= to its gsd-tools calls; a reused SPEC skips the workflow commit.",
+    "id": "D3-1",
+    "line": 382,
+    "severity": "low"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "\"...with logged decisions, a deferred ledger, cross-phase amendments and a best-over-easy design rule. Two run modes, picked once: auto or interactive.\" These are internal mechanics, not user intent, and the near-miss neighbours goal-prompt and single-question discuss are not excluded.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Chains GSD /gsd-spec-phase then /gsd-discuss-phase over a range of phases, writing NN-SPEC.md, then NN-CONTEXT.md and NN-DISCUSSION-LOG.md, one phase at a time on stacked unit branches. Use when asked to spec and discuss several GSD phases unattended or in one run (\"spec/discuss phases 17-24\", \"run spec-phase and discuss-phase for every undiscussed phase\", \"--analyze --all --batch --assumptions\"), to write SPEC and CONTEXT for the next undiscussed phases, or to settle GSD gray areas with jev advisory answers, even without naming the workflows. Runs in auto or interactive mode and works without jev-fast-decision installed. Not for plan-phase, execute-phase, answering a single discuss question, or writing a goal prompt alone (ai-kit-spec-goal-prompt).",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "The end-of-range order (lines 246-268) and the one-switch-per-owner-unit recipe (lines 348-363) put fold refusal handling and restack detail inline in a 428-line body. references/branches.md already exists for exactly this.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Keep the seven-step end-of-range order in SKILL.md as a short checklist. Move the refusal sub-cases into references/branches.md: bad_checkpoint on a lower unit, untracked goal file checks, re-render suffixes, and push-publication behaviour after a lower-unit commit. Gate the read with 'read before step (1) of the end-of-range order'.",
+    "id": "D5-1",
+    "line": 246,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "Step 7 is a single long line that mixes the recommendation derivation, the question format and a prohibition. The fragile parts (never flip config keys) are buried mid-sentence, at the same weight as the soft parts.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Split step 7 into three bullets: (a) derive the recommendation, auto when mode=yolo or mvp-mode is active; (b) ask once, with the recommended option first; (c) put 'Never flip config keys to pick a path' on its own line, pointing to the NEVER list.",
+    "id": "D6-1",
+    "line": 117,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "There are 18 output evals with verifiable assertions, but none covers the fail-closed script paths SKILL.md names: phase_range exit 2 on a roadmap `error` payload (line 76), an empty selection (line 78), and edge_floor exit 2 (line 184).",
+    "file": "skills/ai-kit-gsd-spec-discuss/evals/evals.json",
+    "fix": "Add one edge eval with an evals/files/roadmap-error.json fixture (an `error` key plus `phases: []`). Assert that the agent stops with GSD's message and runs no per-phase query or fold start.",
+    "id": "D7-1",
+    "line": null,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "\"Claude Code nests (a subagent may spawn subagents, three layers by default); opencode's default nesting depth is one and pi has no built-in subagents\": vendor defaults with no source URL or date checked.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Cite each vendor default with its official documentation URL and the date it was checked, or tell the agent to check its own subagent tool at run time and decide nested vs inline from that. Facts not verified online.",
+    "id": "D8-1",
+    "line": 244,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "\"A `deferred <N>` line ... When the run reaches phase N in §1, after that go-ahead, in this order: create only the directory ... then the where-am-I step again, the script again for phase N, `start`, `guard` and the branch check of §1, then the first write.\" The same deferred and bad_checkpoint handling is repeated with variations at lines 159-162, 255-257 and 357-359. An agent has to reconcile four versions.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Define the 'create only the phase directory, then re-run checks' procedure once, as a named step in references/branches.md, with the slug rule and the re-run sequence. Have lines 101, 159, 255 and 357 refer to that named step instead of restating it.",
+    "id": "D8-2",
+    "line": 101,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-three",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 85.6,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 17,
+   "D2": 13,
+   "D3": 13,
+   "D4": 14,
+   "D5": 12,
+   "D6": 13,
+   "D7": 14,
+   "D8": 11
+  },
+  "skill": "ai-kit-gsd-spec-discuss",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 107
+ }
+}

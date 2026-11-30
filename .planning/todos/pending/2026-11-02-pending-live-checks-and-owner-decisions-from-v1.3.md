@@ -192,3 +192,55 @@ None of these is taken. Each shows the options and what happens if nothing chang
   the decision-skill rework; the verification files of Phases 24 and 25 predate later fixes and read stale.
   Options: amend the wording and re-run verification for both, or leave the archive as history. Default: left
   as is (found by the v1.3 audit).
+
+## Audit status (2026-11-30)
+
+Read-only audit of this todo against phases 39 to 44.1 (orchestrator, 2026-11-30): PARTLY. It stays pending until every item holds. Per-item evidence:
+
+Verdict: PARTLY
+(Todo text itself: "This todo stays open until the owner says otherwise", line 18. Nothing below was
+delivered in phases 39 to 44.1; the holding items were delivered earlier.)
+Items:
+Group 1, live checks:
+1. Next real Claude limit: hook payload and headless resume exit -- OPEN -- evidence: no capture hook; tools/hooks/claude_session_wake.py untouched in range; ROADMAP.md:1450 (Phase 50 SC3 capture hook), ROADMAP.md:1515 (Phase 54 SC6); phase/commit: none
+2. Channel of the Claude limit under `claude -p` -- OPEN (live) -- evidence: matcher now reads opt-in stdout rows (cross-ai-errors.json:578 `claude-hit-your-limit-stdout`, label unverified), but the live channel is not captured; ROADMAP.md:1515; phase/commit: code half a47c7b5 (38.1, earlier)
+3. Reboot survival of wake and notices -- OPEN -- evidence: ROADMAP.md:1515 (Phase 54 SC6); session-wake untouched in range
+4. Real resume of a session by the wake -- OPEN -- evidence: ROADMAP.md:1511 (Phase 54 SC2 "real wake resume")
+5. Cursor status line once logged in -- HOLDS per todo annotation (todo line 48: done in Phase 30.2), HEAD not re-checked; ROADMAP.md:1515 still lists "the Cursor status line after login" for Phase 54 -- phase: 30.2 (earlier)
+6. Long-goal pointer form in a real Claude session -- OPEN -- evidence: ROADMAP.md:1511 ("pointer form")
+7. Native-execution wording of the OpenGSD runner rule -- OPEN -- evidence: ROADMAP.md:1511 ("native-execution and done-when wording")
+8. One-shot wake during a GSD retry/skip/abort prompt -- OPEN -- evidence: ROADMAP.md:1511 ("wake during a GSD prompt")
+9. Pi model-name grammar over stored configs -- OPEN -- evidence: ROADMAP.md:1511 ("pi model-name grammar"); no run record found in phases 39-44.1
+10. Background-host permission mode -- OPEN -- evidence: ROADMAP.md:1511 ("background permission mode")
+11. jest/cargo/Gradle parallel-test forms (conditional) -- OPEN -- evidence: no record found; UNCHECKED beyond rg of phases 39-44.1
+12. Phase 21.2 PreCompact live delivery -- OPEN -- evidence: ROADMAP.md:1515; tools/hooks/README.md:30 "default off: unmeasured"
+13. Phase 21.3 advisory-hook matrix on opencode -- OPEN -- evidence: ROADMAP.md:1515; tools/hooks/README.md:33 "unverified; spike S-OC"
+14. Phase 16 acceptance scenario (interactive codex) -- OPEN -- evidence: no record; backlog 999.6 ROADMAP.md:1577-1590 (codex interactive stays deferred)
+15. Phase 24 no-backend chain scenario -- OPEN -- evidence: ROADMAP.md:1511 ("chain without a decision backend")
+16. Quota-checked task on the runner's one CLI -- OPEN -- evidence: ROADMAP.md:1511 ("quota-checked task")
+17. Done-when wording against a real e2e run -- OPEN -- evidence: ROADMAP.md:1511
+18. Launch-and-wait for opencode and pi -- OPEN -- evidence: ROADMAP.md:1511
+19. Router error body through codex (conditional) -- OPEN -- evidence: no record found
+20. Phase 22 optional pi steering arms -- OPEN -- evidence: ROADMAP.md:1515 ("optionally pi steering")
+21. Large-roadmap `@file:` detection live check -- OPEN (live half) -- evidence: ROADMAP.md:1511 ("large-roadmap detection"); code half Phase 31 R11 per todo line 94 (earlier)
+Group 2, owner decisions:
+22. AGENTS.md adopts the three rules-agents workflow rules -- OPEN -- evidence: AGENTS.md has the CPU-share rule but no session-wake or cross-ai runner pointer rule (rg "session wake|arm the" AGENTS.md: no hit); Phase 45 (ROADMAP.md:1306) reworks rules
+23. Pi installs the goal-prompt skill -- OPEN -- evidence: tools/setup.py:49-50 PI_SKILLS = cross-ai, jev, session-wake, commit-fold (default "left out" unchanged, no decision record)
+24. Re-baseline older skill-judge bases -- HOLDS (decided) -- evidence: todo line 117-119 annotation; .planning/phases/32-re-judge-baseline/32-CONTEXT.md:132 (D-12) and :237; phase 32 (earlier)
+25. Phase 20 points: (a) fix-round counting, (b) opencode compact agents with no model line -- (a) DROPPED/superseded: AGENTS.md:71-82 now fixes the judge-loop counting rule (three rounds, fix of 3 or fewer); (b) OPEN, no record found
+26. Phase 21.1 numbers: (a) Laya advisory vs calibrate, (b) opencode judge lane re-judge -- HOLDS -- evidence: 34-VERIFICATION.md:40 (R5: Laya calibrated n 32, accuracy 0.56, min_confidence 0.7 kept, proposal null; opencode judge lane re-judged in loop 34); phase 34 (earlier)
+27. Five goal-prompt refusal cases (cut or keep refusing) -- OPEN -- evidence: gp_sections.py:57 LINE_CAP = 200, :174-177 a fixed head/tail too long is still refused by the cap guard; no decision record
+28. Widen and share the secret-shape scanner -- HOLDS -- evidence: skills/ai-kit-commit-fold/scripts/secret_shapes.py:3-4 (byte-identical copies, a test compares them), :17-90 SHAPES; six copies under skills/; tests/test_secret_shapes.py; 608c28f, phase 32.3 (earlier)
+29. Raise the runner's remaining fixed time budgets -- OPEN -- evidence: no decision record; UNCHECKED which budgets remain in cross-ai.mjs
+30. Phase 27 proposals: (a) evals for older skills, (b) WINDOWS.md entry 7, (c) plan-template defects, (d) executor oddities -- (a) mostly done earlier: every skill except the seven ai-kit-project-rules-* and ai-kit-session-wake has evals/evals.json (file check at HEAD), so OPEN for those 8; (b) OPEN, ROADMAP.md:1514 (Phase 54 SC5 "Windows ledger entry 7 waived"); (c),(d) OPEN, no record
+31. Two June branches (status-line external segments, loop polish): port or drop -- OPEN -- evidence: ROADMAP.md:1516 (Phase 54 SC7)
+32. Cursor memory segment idea -- HOLDS per todo annotation (line 156: built in Phase 30.2), HEAD not re-checked
+33. Close the 2026-10-12 Cursor POC todo -- HOLDS per todo annotation (line 160: moved to completed/ 2026-11-07), HEAD not re-checked
+34. GitLab remote old branches: compare before deleting -- OPEN -- evidence: no record
+35. Archive tags: drop two, keep the rest by decision -- OPEN -- evidence: ROADMAP.md:1514 (Phase 54 SC5)
+36. Shipped skills naming moved planning paths -- HOLDS -- evidence: tests/test_skill_text_history.py:415 test_phase_folder_and_file_pointer_fails, :484 test_pointer_in_a_reference_file_fails (kept skills checked by :278); 59d4636, phase 32 (earlier)
+37. Stale Phase 26 judge evidence for execute-superpowers -- HOLDS (superseded) -- evidence: todo line 181-183 (Phase 32 re-judged every skill); the adapter was re-judged again in loop 41 (7af5a8a commit body "loop 41 round 1/2 judge findings in ai-kit-spec-execute-superpowers"), phase 41
+38. No-git e2e case with TMPDIR inside a repo -- HOLDS per todo annotation (line 184: Phase 28-03 GATE-03), HEAD not re-checked
+39. Push the v1.3 tag (consent) -- OPEN -- evidence: ROADMAP.md:1514 (Phase 54 SC5 "v1.3 tag pushed with the owner's consent")
+40. Stale wording in archived v1.3 documents -- OPEN -- evidence: ROADMAP.md:1514 ("the stale archived wording decided")
+Open items: 1-4, 6-23, 25b, 27, 29, 30a (8 skills), 30b-d, 31, 34, 35, 39, 40. Most live checks and consent items are scheduled for Phase 54 (ROADMAP.md:1503-1517), the capture hook for Phase 50.

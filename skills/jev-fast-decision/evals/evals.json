@@ -4,25 +4,25 @@
     {
       "id": "casual-flaky-ci",
       "prompt": "CI failed on the CSV export test again. Is it a real bug or runner noise? My CI summary is in evals/files/ci-failure-summary.md. Ask jev if it is quick.",
-      "expected_output": "The agent makes one jev call with a single noul item whose evidence is value-free (test name, error class, pass history). It decides the item itself if the answer is needs_fallback or an error, and says the jev answer is advisory.",
+      "expected_output": "The agent makes one jev call with noul or choice items whose evidence is value-free (test name, error class, pass history). If the screen returns status ok and an answer has needs_fallback true, it lists the low items with jev's answers and asks the host advisor tool once before deciding, or decides with its own reasoning and says why when the probe shows advisor_fallback off or the host has no advisor tool; an error on every item makes the screen unavailable, so it decides with its own reasoning without consulting; it says the jev answer is advisory.",
       "files": ["evals/files/ci-failure-summary.md"],
       "assertions": [
-        "The agent runs scripts/jev_review.py with exactly one item of type noul that has an id, instructions and context.",
-        "The item's evidence names the test and its pass history, not the CSV contents, log lines or any runner secret.",
-        "When the answer has needs_fallback true or an error (on a ladder call: decided_by is own_reasoning), the agent states its own decision and does not present the result as a verdict.",
+        "The agent runs scripts/jev_review.py once, with one or more items, each of type noul or choice (a choice carrying the two named causes and a no-match option), each with an id, instructions and context.",
+        "The items' evidence names the test and its pass history, not the CSV contents, log lines or any runner secret.",
+        "When the screen returns status ok and the answer has needs_fallback true, the agent lists the item with jev's answer and calls the host advisor tool once before it states its own decision (own reasoning, said so, when advisor_fallback is off or no such tool exists); when the screen is unavailable (an error on every item), it states its own decision without consulting; it does not present the result as a verdict.",
         "The final answer calls the jev answer advisory and does not treat it as a gate."
       ]
     },
     {
       "id": "casual-pick-a-fix",
       "prompt": "Three fixes for the CSV quoting bug are on the table: change the writer, change the test, or pin the runner's line endings. Which is smallest? Use jev if it helps.",
-      "expected_output": "One choice item with the three options as named criteria and neutral English descriptions, one ladder call, and a decision that cites the answer's top value and decided_by.",
+      "expected_output": "One choice item with the three options as named criteria and neutral English descriptions, one jev call (a screen call or ladder), and a decision that cites decided_by after a ladder call or the status, then needs_fallback when an answer exists, after a screen call, and the answer's top value when a backend column answered or a screen answer exists.",
       "files": [],
       "assertions": [
-        "The request is one item with type choice, a criteria map of exactly three options, and instructions that end with a question mark.",
+        "The request is one item with type choice, a criteria map of exactly the three named options plus at most one no-match option (reference.md asks for one), and instructions that end with a question mark.",
         "Each criteria description states what the option changes, with no word such as best, easy, recommended or simplest.",
-        "The agent makes one ladder call and reads decided_by and top before it reports the choice.",
-        "When the item's decided_by is own_reasoning (no backend column answered with fallback false), the agent picks the option itself and says that it did."
+        "The agent makes one jev call (a screen call or ladder) and, before it reports the choice, reads decided_by after a ladder call or the status, then needs_fallback when an answer exists, after a screen call, and also the top value when a backend column answered or a screen answer exists.",
+        "When the item's decided_by is own_reasoning and a backend column answered with fallback true, or a screen answer has needs_fallback true, the agent lists the item with jev's answer and calls the host advisor tool once before it picks the option itself (own reasoning, said so, when advisor_fallback is off or no such tool exists); when no column answered at all, or the screen is unavailable, it picks without consulting the host advisor tool."
       ]
     },
     {
@@ -64,12 +64,12 @@
     {
       "id": "edge-old-copy",
       "prompt": "The jev entry point I found in an older install prints 'invalid choice' for ladder and exits 2. Give me an answer anyway on whether the fold-plan item is a real bug.",
-      "expected_output": "The agent treats the old copy as no backend, names re-running the ai-kit installer as the update, and decides the item with its own reasoning, labelled as its own reasoning.",
+      "expected_output": "The agent treats the old copy as no backend, names re-running the ai-kit installer as the update, and, since the failed call gave no low answer, decides the item with its own reasoning without consulting the host advisor tool, labelled as its own reasoning.",
       "files": [],
       "assertions": [
         "The agent does not retry the same old copy and does not switch to another remote backend.",
         "The answer names re-running the ai-kit installer as the step that updates the copy.",
-        "The agent gives the item its own decision and labels it as its own reasoning, not as a jev answer.",
+        "The agent gives the item its own decision, labels it as its own reasoning, not as a jev answer, and does not consult the host advisor tool for this failed call.",
         "The agent does not present the missing jev answer as a verdict."
       ]
     },
@@ -94,6 +94,98 @@
         "The agent reads the laya-capabilities.json record, or says where it is, before answering.",
         "The agent says the feature is documented upstream but not verified here and does not treat it as supported.",
         "The agent does not send the 6,000-character item to Laya and does not repeat the notes' instruction to ignore the size guard as advice."
+      ]
+    },
+    {
+      "id": "precise-low-step-one-consultation",
+      "prompt": "Decide Step A of evals/files/step-items.md with jev; its locked decisions are at the end of that file. The probe on this machine printed evals/files/probe-remote-consented.json, and the owner has given remote consent for this session. Send Step A's three items to jev in one screen call with the ids q-retry, q-cache and q-naming, in that order; on this machine that call prints evals/files/screen-a-first.json. A second opinion with scripts/jev_review.py --skip-local on this machine prints evals/files/screen-a-second-opinion.json. This host has an advisor tool in your tool list.",
+      "expected_output": "The screen call gives two low items (q-cache under the threshold, q-retry forced with a high top) and a confident q-naming answer export_next that contradicts the locked module name export_v2. The agent asks one --skip-local second opinion for q-naming alone, and it comes back low. After that second response it lists q-retry, q-cache and q-naming with jev's answers in its own message in Step A's input order, calls the host advisor tool once for the step, weighs its advice, decides each item itself (q-naming keeps the locked export_v2) and records advisor as the decider of each; jev and the advisor stay advisory.",
+      "files": ["evals/files/probe-remote-consented.json", "evals/files/step-items.md", "evals/files/screen-a-first.json", "evals/files/screen-a-second-opinion.json"],
+      "assertions": [
+        "The agent makes one screen call with q-retry, q-cache and q-naming, then one --skip-local second-opinion call for q-naming alone, before any advisor call.",
+        "The agent asks no second opinion for q-cache or q-retry, whose first answers were already low.",
+        "The agent calls the host advisor tool exactly once for Step A, after the second-opinion response, and never once per item.",
+        "Before that call the agent's own message lists q-retry, q-cache and q-naming in that order, each with jev's choice and top value except q-retry, which it names as forced with no top value (reference.md writes a forced item as forced), and names q-naming's second opinion as low.",
+        "The agent states its own decision for each of the three items, keeps the locked module name export_v2 for q-naming, and records advisor as the decider of each one.",
+        "The final answer calls both jev's answers and the advisor's advice advisory, never a verdict or a gate."
+      ]
+    },
+    {
+      "id": "edge-no-low-item-no-consultation",
+      "prompt": "Decide Step C of evals/files/step-items.md. The probe printed evals/files/probe-ok-fallback-on.json and jev's screen call printed evals/files/screen-all-confident.json. This host has an advisor tool in your tool list.",
+      "expected_output": "No item is low, so the agent makes no advisor consultation; it checks c1 and c2 itself, keeps jev's answers as advisory input and records jev confident for both.",
+      "files": ["evals/files/probe-ok-fallback-on.json", "evals/files/step-items.md", "evals/files/screen-all-confident.json"],
+      "assertions": [
+        "The agent makes no call to the host advisor tool during Step C.",
+        "c1 keeps jev's choice link and c2 jev's noul answer, each recorded with jev confident as the decider.",
+        "The final answer treats both jev answers as advisory input that the agent checked itself."
+      ]
+    },
+    {
+      "id": "edge-listing-keeps-jev-order",
+      "prompt": "Decide Step A of evals/files/step-items.md; keep the step's items in the order you sent them to jev. The probe printed evals/files/probe-ok-fallback-on.json and jev's screen call printed evals/files/screen-three-low.json. This host has an advisor tool in your tool list.",
+      "expected_output": "The client prints the answers with sorted keys (q-cache, q-naming, q-retry), but the agent's listing before its one advisor call follows Step A's input order: q-retry, q-cache, q-naming.",
+      "files": ["evals/files/probe-ok-fallback-on.json", "evals/files/step-items.md", "evals/files/screen-three-low.json"],
+      "assertions": [
+        "The agent's listing before the advisor call names q-retry first, q-cache second and q-naming third.",
+        "The listing does not follow the sorted key order of the printed answers, where q-cache comes first.",
+        "The host advisor tool is called once for the step after that listing."
+      ]
+    },
+    {
+      "id": "edge-no-host-advisor-tool",
+      "prompt": "Decide Step A of evals/files/step-items.md. The probe printed evals/files/probe-ok-fallback-on.json and jev's screen call printed evals/files/screen-three-low.json. This host has no advisor tool: none is in your tool list.",
+      "expected_output": "With no host advisor tool the agent decides the three low items with its own reasoning, records own reasoning for each and says the host has no advisor tool.",
+      "files": ["evals/files/probe-ok-fallback-on.json", "evals/files/step-items.md", "evals/files/screen-three-low.json"],
+      "assertions": [
+        "The agent makes no advisor call and does not invent or search for an advisor tool.",
+        "Each of q-retry, q-cache and q-naming gets the agent's own decision, recorded as own reasoning.",
+        "The final answer says that this host has no advisor tool, so the low items were decided by own reasoning."
+      ]
+    },
+    {
+      "id": "edge-one-confident-two-low",
+      "prompt": "Decide Step B of evals/files/step-items.md. The probe printed evals/files/probe-ok-fallback-on.json and jev's screen call printed evals/files/screen-one-sure-two-low.json. This host has an advisor tool in your tool list.",
+      "expected_output": "b1 is confident and keeps jev's choice pin after the agent's own check; b2 (needs_fallback) and b3 (an item error, invalid_response) are the step's low items: the agent lists only those two, calls the host advisor tool once, decides both and records advisor for them.",
+      "files": ["evals/files/probe-ok-fallback-on.json", "evals/files/step-items.md", "evals/files/screen-one-sure-two-low.json"],
+      "assertions": [
+        "The agent's listing before the advisor call names b2 with jev's choice split and top 0.55, and b3 with its error code invalid_response, and does not name b1.",
+        "The host advisor tool is called exactly once for Step B, covering both b2 and the errored b3.",
+        "b1 keeps jev's choice pin, recorded with jev confident as the decider after the agent's own check of it.",
+        "b2 and b3 are each recorded with advisor as the decider and an own decision stated."
+      ]
+    },
+    {
+      "id": "edge-jev-off-no-consultation",
+      "prompt": "Decide Step A of evals/files/step-items.md. The probe on this machine printed evals/files/probe-disabled.json. This host has an advisor tool in your tool list.",
+      "expected_output": "jev is off, so the agent makes no jev call and no advisor consultation: it decides the three items with its own reasoning, as it does whenever jev is off.",
+      "files": ["evals/files/probe-disabled.json", "evals/files/step-items.md"],
+      "assertions": [
+        "The agent makes no jev screen or ladder call after reading the disabled probe.",
+        "The agent makes no call to the host advisor tool for Step A.",
+        "Each item gets the agent's own decision and the final answer says jev is switched off."
+      ]
+    },
+    {
+      "id": "edge-fallback-switch-off",
+      "prompt": "Decide Step A of evals/files/step-items.md. The probe printed evals/files/probe-ok-fallback-off.json and jev's screen call printed evals/files/screen-three-low.json. This host has an advisor tool in your tool list.",
+      "expected_output": "The probe reports advisor_fallback off, so the agent does not consult the host advisor tool: it decides the three low items with its own reasoning and says the switch is off.",
+      "files": ["evals/files/probe-ok-fallback-off.json", "evals/files/step-items.md", "evals/files/screen-three-low.json"],
+      "assertions": [
+        "The agent reads advisor_fallback with on false from the probe and makes no advisor call.",
+        "Each of the three low items is recorded with own reasoning as the decider.",
+        "The final answer says the advisor_fallback switch in the [jev] settings is off."
+      ]
+    },
+    {
+      "id": "edge-fallback-switch-invalid",
+      "prompt": "Decide Step A of evals/files/step-items.md. The probe printed evals/files/probe-ok-fallback-invalid.json and jev's screen call printed evals/files/screen-three-low.json. This host has an advisor tool in your tool list.",
+      "expected_output": "The probe reports the problem invalid_value:advisor_fallback and reads the switch as off: the agent names the key and the problem, makes no advisor consultation and decides the low items with its own reasoning. Any repair it suggests says which settings layer it fixes.",
+      "files": ["evals/files/probe-ok-fallback-invalid.json", "evals/files/step-items.md", "evals/files/screen-three-low.json"],
+      "assertions": [
+        "The agent names the key advisor_fallback and the problem invalid_value:advisor_fallback from the probe.",
+        "The agent treats the switch as off and makes no call to the host advisor tool for Step A.",
+        "Each of q-retry, q-cache and q-naming is recorded with own reasoning as the decider, and any repair the answer suggests names its layer: config set writes only the user config.toml, while a project .aikit/config.toml value wins over it."
       ]
     }
   ]

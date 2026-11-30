@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Skill Refactor
-current_phase: "44.1"
-current_phase_name: jev falls back to the host advisor on low confidence
+current_phase: 45
+current_phase_name: Project rules, one skill and AGENTS.md only
 status: planning
-stopped_at: Phase 44 complete, ready to plan Phase 44.1
-last_updated: "2026-11-29T14:30:57.447Z"
-last_activity: 2026-11-29
-last_activity_desc: Phase 44 complete, transitioned to Phase 44.1
-state_head: bc5531bff43e5d2c774b0f8b1ccf976022f124f0
+stopped_at: Phase 44.1 complete, ready to plan Phase 45
+last_updated: "2026-11-30T14:09:45.271Z"
+last_activity: 2026-11-30
+last_activity_desc: Phase 44.1 complete, transitioned to Phase 45
+state_head: 025cc42d3811e52238eb49bce1e575df74847b8a
 progress:
   total_phases: 42
   completed_phases: 26
-  total_plans: 351
-  completed_plans: 351
+  total_plans: 358
+  completed_plans: 358
   percent: 62
 ---
 
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-11-02)
 
 ## Current Position
 
-Phase: 44.1 — jev falls back to the host advisor on low confidence
+Phase: 45 — Project rules, one skill and AGENTS.md only
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-11-29 — Phase 44 complete, transitioned to Phase 44.1
+Last activity: 2026-11-30 — Phase 44.1 complete, transitioned to Phase 45
 
 Progress: [██████░░░░] 62%
 
@@ -40,7 +40,7 @@ Progress: [██████░░░░] 62%
 
 **Velocity:**
 
-- Total plans completed: 284
+- Total plans completed: 291
 - Average duration: ~36 min
 - Total execution time: ~1h 59min
 
@@ -87,6 +87,7 @@ Progress: [██████░░░░] 62%
 | 42 | 12 | - | - |
 | 43 | 11 | - | - |
 | 44 | 11 | - | - |
+| 44.1 | 7 | - | - |
 
 **Recent Trend:**
 
@@ -130,6 +131,12 @@ Progress: [██████░░░░] 62%
 | Phase 44 P08 | 20min | 3 tasks | 26 files |
 | Phase 44 P09 | 15min | 2 tasks | 1 files |
 | Phase 44 P10 | 30min | 2 tasks | 5 files |
+| Phase 44.1 P01 | 14min | 3 tasks | 7 files |
+| Phase 44.1 P02 | 17min | 3 tasks | 5 files |
+| Phase 44.1 P03 | 12min | 3 tasks | 5 files |
+| Phase 44.1 P04 | 12min | 3 tasks | 9 files |
+| Phase 44.1 P05 | 17min | 3 tasks | 18 files |
+| Phase 44.1 P06 | 105min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -280,8 +287,8 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 
 ## Session Continuity
 
-Last session: 2026-11-29T09:15:23.196Z
-Stopped at: Phase 44 complete, ready to plan Phase 44.1
+Last session: 2026-11-30T11:40:08.001Z
+Stopped at: Phase 44.1 complete, ready to plan Phase 45
 Resume file: None
 
 ## Operator Next Steps

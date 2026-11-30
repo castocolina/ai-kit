@@ -53,7 +53,7 @@ QUOTA
 
 DECISIONS
 - Verifiable questions: check and fix them directly; do not ask.
-- Gray areas: ask the jev-fast-decision skill and follow its SKILL.md. Advisory only: on needs_fallback or no answer you decide; verify before acting. Prefer the best design over the easiest.
+- Gray areas: ask the jev-fast-decision skill; its SKILL.md says who decides needs_fallback or item errors; with no answer you decide; verify advisory answers. Prefer the best design over the easiest.
 - Ask the owner only for a locked-decision ambiguity, a package or security gate, or a call only human eyes can make; otherwise verify, decide and report.
 - Never end a turn with a waiting message while independent work remains; put a blocking item in the ledger and continue.
 - Never remove existing features.
@@ -78,6 +78,7 @@ CLEANUP
 - Before any merge or removal, the porcelain form of git status must be empty in that worktree and in the main checkout.
 - Never force a merge, removal or branch delete. On a conflict or a dirty tree, stop and report.
 - Merge the working branch into the main checkout; never push.
+- Where the project's rules reserve main for their own merge flow, leave main alone (no merge into it, no push of it) and report the branch to merge.
 - Archive the unmerged work of each worktree this run created as a tag, then remove that worktree and its branch; remove this worktree last.
 
 STOP IF
@@ -136,7 +137,7 @@ QUOTA
 
 DECISIONS
 - Verifiable questions: check and fix them directly; do not ask.
-- Gray areas: ask the jev-fast-decision skill and follow its SKILL.md. Advisory only: on needs_fallback or no answer you decide; verify before acting. Prefer the best design over the easiest.
+- Gray areas: ask the jev-fast-decision skill; its SKILL.md says who decides needs_fallback or item errors; with no answer you decide; verify advisory answers. Prefer the best design over the easiest.
 - Ask the owner only for a locked-decision ambiguity, a package or security gate, or a call only human eyes can make; otherwise verify, decide and report.
 - Never end a turn with a waiting message while independent work remains; put a blocking item in the ledger and continue.
 - Never remove existing features.
@@ -161,6 +162,7 @@ CLEANUP
 - Before any merge or removal, the porcelain form of git status must be empty in that worktree and in the main checkout.
 - Never force a merge, removal or branch delete. On a conflict or a dirty tree, stop and report.
 - Merge the working branch into the main checkout; never push.
+- Where the project's rules reserve main for their own merge flow, leave main alone (no merge into it, no push of it) and report the branch to merge.
 - Archive the unmerged work of each worktree this run created as a tag, then remove that worktree and its branch; remove this worktree last.
 
 STOP IF

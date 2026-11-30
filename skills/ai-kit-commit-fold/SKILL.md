@@ -20,6 +20,11 @@ The engine is `scripts/fold.py` in this skill's folder. It has three forms:
 - `fold.py superpowers --plan FILE [--base SHA]` folds a finished superpowers plan branch.
 - `fold.py fold <checkpoint.json|->` folds one checkpoint that another spec system supplies.
 
+Before a `gsd` or `superpowers` fold, confirm the branch is the intended one and its PR has not
+merged: these forms pass no merged-branch list. For `superpowers`, pass `--base` whenever the branch
+holds work from before the plan; without it the range starts at the base branch's merge base. If the
+range is unclear, stop and ask. A recorded unit folds through `fold.py checkpoint` instead.
+
 Add `--repo DIR` for another repository. Where the host has a subagent, dispatch the fold to it
 with this instruction: "run `python3 <skill>/scripts/fold.py <form> --repo <repo> --mode subagent`
 and reply with its output only", then relay its report verbatim. On a host without subagents, run
@@ -60,18 +65,31 @@ JSON (`--unit FILE|-`) or by selector: `--phase N` for GSD, `--plan FILE` for su
 - `fold.py start <selector>`: create the unit's branch on the stack top, or reuse it. Run it before
   the unit's first commit. Re-running it on a recorded unit (a re-discuss) reuses an open, finished
   or ready unit, recreating a deleted branch at its recorded tip. A merged unit, or a finished or
-  ready one whose branch cannot be reused, is reported with exit 0 and nothing changes; an open one
+  ready one whose branch cannot be reused, is reported with exit 0 and is not checked out or
+  recreated, though the sync and push catch-up that run first may have moved other units (to only
+  look, use `fold.py show`); check the branch and the report before writing. An open one
   still refuses `wrong_parent` or `branch_missing`. Before it syncs, a new unit is refused
   `stale_parent` or `unrecorded_head` (table below); its sync also restacks the units above a lower
   unit that moved.
 - `fold.py guard <selector>`: read-only. It refuses `wrong_parent` when the unit's recorded parent
-  tip is not the merge base of its branch and its parent.
+  tip is not an ancestor of its branch. It never compares the parent branch's current tip, and it
+  passes when the unit branch is missing, so also check that `git branch --show-current` names the
+  unit's branch; stop on any refusal.
 - `fold.py checkpoint <selector> [--checkpoint FILE|-] [--base REV] [--final]`: fold the
-  checkpoint's commits, push the branch, and open the draft PR at the first push. `--final` marks the
-  unit finished. `--base` is valid only with `--plan`. An unrecorded unit is started first when HEAD
+  checkpoint's commits and push the branch. At the first push it opens the draft PR only when the
+  primary remote is on GitHub and `gh` is installed and signed in; otherwise the push still happens
+  and the report says `no PR opened: <reason>`. Read `pr:` in `fold.py show` before saying a PR is
+  open or ready. With none on a GitHub remote, stop before `ready` and tell the owner: signing in
+  does not retry it, since an unchanged checkpoint stops at `nothing to push` before the PR step,
+  and `ready` would mark the unit with `no PR to mark ready`.
+  `--final` marks the unit finished. `--base` is valid only with `--plan`. With `--unit` or
+  `--unit-id` the checkpoint file is required (give a file, not `-`, when `--unit -` reads stdin);
+  check it parses before the call, since the sync may push pending units first. An unrecorded unit is started first when HEAD
   is on its branch; elsewhere it refuses `not_started`.
 - `fold.py ready <selector>`: mark the draft PR ready for review. It refuses `signal_order` before
-  the unit is finished and `not_verified` until verification has passed.
+  the unit is finished or while a lower unit is not ready. Only with `--phase` does it read GSD's
+  verification and refuse `not_verified` until it has passed; with any other selector, confirm
+  verification passed yourself before running it.
 - `fold.py show <selector>`: read-only. Prints the unit's `state:` and `pr:`.
 - `fold.py show --all`: read-only. One line per recorded unit in stack order,
   `unit <id> branch <branch> parent <parent> state <state> exists <yes|no> tip <sha12|none>`, or
@@ -126,7 +144,10 @@ check the unit's local tip, remote tip and PR state read-only (`fold.py show --a
 The flow pushes branches and opens PRs only with push consent, which is granted once per repository.
 
 1. Before the first push, ask the owner once. Name what is pushed (the unit branches, to the remote,
-   with their PRs) and the revoke command, `fold.py consent revoke`.
+   with their PRs) and the revoke command, `fold.py consent revoke`. A unit with `mvp: true` and no
+   unmerged unit below differs: its checkpoint fast-forwards the unit's target branch and pushes it,
+   and no PR is expected. Name that target too; if the owner approved unit-branch
+   pushes only, ask again before that checkpoint.
 2. Never grant push consent yourself. Run `fold.py consent grant` only after the owner says yes.
    `--add-exclude` also adds `.aikit/` to `.git/info/exclude`; use it only when the owner asks. A boundary (and so `start`) already adds it and reports the `note:`.
 3. Without push consent the flow still folds locally and lists each skipped push as
@@ -166,8 +187,10 @@ Install the fold into a GSD project with the project's own gsd-tools:
    The path must start with `./`, `../` or `/`: gsd-tools reads a bare relative path as a registry name
    and refuses it. It asks for approval, because the capability loads a command module into the GSD CLI.
    Ask the owner.
-2. After a yes, run the same command with `--yes`, then commit `.gsd/capabilities/ai-kit-commit-fold/`
-   and `.gsd-capabilities.json`. A fresh clone repeats `--yes`. Never use `--scope global`.
+2. After a yes, run the same command with `--yes`. Treat `.gsd/capabilities/ai-kit-commit-fold/` and
+   `.gsd-capabilities.json` as the repository's ignore rules say: where they are ignored (ai-kit
+   keeps both local), never force-add them, and each fresh clone repeats `--yes` after the owner
+   approves. Never use `--scope global`.
 3. Hand the unit brief to GSD's agents: for each of gsd-phase-researcher, gsd-planner and gsd-executor,
    read `node .claude/gsd-core/bin/gsd-tools.cjs config-get agent_skills.<agent>` without `--raw` (raw
    prints a one-entry list as a bare string; a missing key fails or prints nothing, so count it as `[]`),
@@ -196,7 +219,8 @@ GSD dispatches no flow command at three points, so run these yourself, as number
 
 1. Before plan-phase: `gsd-tools ai-kit-fold boundary-plan --phase N` (run `gsd-tools ai-kit-fold start --phase N`
    first when discuss was skipped).
-2. Before execute-phase: `gsd-tools ai-kit-fold guard --phase N`. On `wrong_parent`, stop. When the run
+2. Before execute-phase: `gsd-tools ai-kit-fold guard --phase N`, then `git branch --show-current` must
+   name the unit's recorded branch. On any refusal or a different branch, stop. When the run
    delegates plans to a cross-AI executor, also run `gsd-tools ai-kit-fold boundary-wave --phase N` first:
    GSD delegates before any wave hook runs.
 3. After the verifier reports `passed`: `gsd-tools ai-kit-fold ready --phase N`.
@@ -215,9 +239,11 @@ only off a unit branch, in a repository without the unit flow.
 
 ## Grouping
 
-Features are grouped by rule. When the `jev-fast-decision` skill is installed, the grouping choice
-can be proposed through its entry point. A `needs_fallback` answer or no answer means the rule-based
-grouping decides. Nothing needs configuring.
+Features are grouped by rule. When the `jev-fast-decision` skill is installed, the fold script can
+ask it for a grouping proposal through its entry point.
+A `needs_fallback` answer or no answer means the script keeps its rule-based grouping.
+No agent decides that choice, so jev-fast-decision's low-answer rule, which covers agent decisions
+only, does not apply here. Nothing needs configuring.
 
 ## NEVER
 
@@ -228,3 +254,7 @@ grouping decides. Nothing needs configuring.
 - Never merge a PR outside the owner-started merge chain, and never squash or rebase-merge.
 - Never set gates yourself unless the owner asks, and never install the capability at global scope.
 - Never remove the `Ai-Kit-Fold:` trailer from a folded commit.
+
+## Evidence
+
+- Low-answer outcome amended 2026-11-23: the fold script keeps its rule-based grouping; jev-fast-decision's low-answer rule covers agent decisions only.

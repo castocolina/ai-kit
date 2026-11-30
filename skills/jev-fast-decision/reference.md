@@ -46,10 +46,12 @@ JSON
 
 - Ask an observable judgment and let the agent decide: ask whether the log shows a timeout, not whether to retry.
 - Never ask about arithmetic, counting, dates or durations, and never with a double negative.
-- Re-ask a close `choice` with the options reordered and compare the answers: choice leans toward the first option.
+- Choice leans toward the first option, and the client sends `choice` options in sorted key order, so a re-ask with the options reordered in the map sends the same order and tests nothing. To check a close `choice`, rename the option keys so their sorted order changes, keep the old-to-new key mapping, and compare the mapped answers; or verify the close result yourself.
 - Give a `choice` a no-match option (for example `none of these`).
+- Describe each `choice` option by what it is or changes; an option description never restates the judged attribute or a ranking word (best, easy, simplest, smallest, recommended).
 - Run a cheap `noul` screen before an expensive step.
 - An item with nothing to judge gets a confident-looking, meaningless answer: put the material in the item.
+- The `context` names the subject being judged (for example the test or file name), with no values, contents or secrets.
 - Size guards, in characters of the sent state (its JSON text): a TypeSafe batch holds every item in one state, and past 8,000 characters every answer of that one request comes back forced with `needs_fallback`. The 8,000-character figure is ai-kit's own guard, not a TypeSafe limit (TypeSafe documents 64k tokens per request). A Laya item past 2,000 characters is forced the same way; that 2,000-character guard is ai-kit's own too. Keep each item short and summary-only, or send fewer items per request.
 
 ## Response shape
@@ -66,6 +68,7 @@ Every answer also carries `model` (what answered it), `backend`, `top` (the winn
 
 ## Interpreting answers
 
+- Your reply to the user calls jev's answer advisory, never a verdict or gate.
 - `confidence` is **not calibrated**; a threshold must be set per question and per risk.
 - `top`, not `confidence`, decides `needs_fallback`. On `noul` the signal is `p` itself or |2p−1|; near 0.5 means genuinely split, not "medium".
 - `unsupported` at high confidence on non-empty evidence is the grounding check working — look harder, don't auto-dismiss.
@@ -85,7 +88,7 @@ Every answer also carries `model` (what answered it), `backend`, `top` (the winn
 
 ## Receipts
 
-Keep results in durable artifacts as advisory evidence, never in a verdict field: `reviewed_head`, `request_sha256`, `model`, per-item answers, `usage`. `request_sha256` is the sha256 over the concatenation of the exact request bodies sent, in send order; each answer's own `request_sha256` names the body it came from. Reuse a recorded receipt instead of re-calling when the exact request and revision are unchanged. Each answer's `model`, its trail entry's `model` and its answer-log line's `model` are the versioned id the server answered with (for example `jev-1.14.0`), never the requested alias (`jev-latest`).
+Keep results in durable artifacts as advisory evidence, never in a verdict field: `reviewed_head`, `request_sha256`, `model`, per-item answers, `usage`. `request_sha256` is the sha256 over the concatenation of the exact request bodies sent, in send order; each answer's own `request_sha256` names the body it came from. Reuse a recorded receipt instead of re-calling when the exact request and revision are unchanged. Each answer's `model`, its trail entry's `model` and its answer-log line's `model` are the versioned id the server answered with (for example `jev-1.14.0`), never the requested alias (`jev-latest`). Beside those fields the agent writes one more per item, `decided_by_agent`, holding one word from `### Deciders` under `## Low answers and the host advisor tool`, for example the line `c1: decided_by_agent: advisor (low 0.55 → advisor)`. It records who decided, not a jev answer: reusing a receipt reuses jev's answers only. The client's JSON and the answer log do not change.
 
 ## Answer log
 
@@ -93,21 +96,22 @@ Keep results in durable artifacts as advisory evidence, never in a verdict field
 
 ## Consent record
 
-`${XDG_CONFIG_HOME:-~/.config}/ai-kit/jev-consent.json` — `consent grant|revoke|show <backend>` writes and reads it, keyed by backend with `host` and `granted` (ISO date); a grant is bound to the row's current host, so an endpoint move needs a new grant. The session gate is `JEV_ALLOW_REMOTE`: `1` names every remote, a comma list names those rows, anything else opens nothing. A remote row runs when the gate names it or its record matches its current host. A grant's announcement says the questions go to that host and retention terms are unverified.
+`${XDG_CONFIG_HOME:-~/.config}/ai-kit/jev-consent.json` — `consent grant|revoke|show <backend>` writes and reads it, keyed by backend with `host` and `granted` (ISO date); a grant is bound to the row's current host, so an endpoint move needs a new grant. The session gate is `JEV_ALLOW_REMOTE`: `1` names every remote, a comma list names those rows, anything else opens nothing. A remote row runs when the gate names it or its record matches its current host. The gate opens direct screen calls and `--probe` calls only: `ladder` (also with `--second-opinion`) drops `JEV_ALLOW_REMOTE` from its child, so a remote rung there needs the recorded grant. Record one only after the user approves a lasting grant (SKILL.md asks session or lasting); with consent for this session only, use a direct screen call or decide yourself. An off-loopback Laya ignores `JEV_ALLOW_REMOTE` and runs only on a recorded grant, so with session-only consent decide yourself there. A grant's announcement says the questions go to that host and retention terms are unverified.
 
 A record key or a `JEV_ALLOW_REMOTE` name that the client table no longer has (a removed backend) opens nothing. `--probe` and `consent show` list it under `leftover` with its source (`consent_record` or `JEV_ALLOW_REMOTE`), never a value; `consent revoke <name>` deletes such a record key, and a `JEV_ALLOW_REMOTE` entry goes when you edit that variable.
 
 ## Settings
 
-ai-kit's `config.toml` `[jev]` table holds three keys, read per key from the project's `./.aikit/config.toml` over the user's `${XDG_CONFIG_HOME:-~/.config}/ai-kit/config.toml` (through the client's own copy of the layered reader, `scripts/jev_config.py`):
+ai-kit's `config.toml` `[jev]` table holds four keys, read per key from the project's `./.aikit/config.toml` over the user's `${XDG_CONFIG_HOME:-~/.config}/ai-kit/config.toml` (through the client's own copy of the layered reader, `scripts/jev_config.py`):
 
 | Key | Type | Meaning | Session override |
 | --- | --- | --- | --- |
 | `laya_url` | string | Laya's address, any host and port; `""` means no Laya, so the ladder starts at TypeSafe | `JEV_LAYA_URL`, then `AI_KIT_LAYA_URL` |
 | `laya_version` | string | the Laya release, for a server that does not expose one | none |
 | `enabled` | bool | jev on or off for every skill; off, every caller behaves as if jev were not installed | `GSD_PATH_JEV`: `1` on, any other non-empty value off |
+| `advisor_fallback` | bool | whether a low jev answer goes once per step to the host advisor tool; `false` keeps the agent's own reasoning for low items, and any value other than `true` or `false` reads as `false` (`--probe` names it in `problem` as `invalid_value:advisor_fallback`) | none |
 
-Order per key: the session override, then the project file, then the user file, then the default (`http://127.0.0.1:8010` for `laya_url`; on for `enabled`). The legacy `JEV_API_URL` counts only when it is loopback, after the files. `config set` saves the user file only; when a session variable (`GSD_PATH_JEV`, `JEV_LAYA_URL`, `AI_KIT_LAYA_URL`), a project `./.aikit/config.toml` that overrides the key, or an unreadable project file shadows the saved key it still saves and adds `overridden_by` (`env:NAME` or that path) and a `notice`, so tell the user what wins.
+Order per key: the session override, then the project file, then the user file, then the default (`http://127.0.0.1:8010` for `laya_url`; on for `enabled` and `advisor_fallback`). The legacy `JEV_API_URL` counts only when it is loopback, after the files. `config set` saves the user file only; when a session variable (`GSD_PATH_JEV`, `JEV_LAYA_URL`, `AI_KIT_LAYA_URL`), a project `./.aikit/config.toml` that overrides the key, or an unreadable project file shadows the saved key it still saves and adds `overridden_by` (`env:NAME` or that path) and a `notice`, so tell the user what wins.
 
 First run: `--probe` lists `needs_answer`. `laya_url` appears when no override or file names a Laya and nothing answers at the default; `enabled` appears when no layer sets it (jev stays on meanwhile and `settings.enabled_source` says `default`). Ask the user once through your host's question tool, then save the answer:
 
@@ -115,9 +119,11 @@ First run: `--probe` lists `needs_answer`. `laya_url` appears when no override o
 - `config set enabled true` or `config set enabled false`;
 - `config set laya_version <version>` when the server exposes none and the user knows it.
 
-`config set` writes only the user file, atomically, keeping every other byte (comments included), and prints `{"ok": true, "key", "value", "file"}`. It exits 2 with `invalid_value:<key>` for a value it refuses (a URL with a user name or password, a scheme other than http or https, a version with spaces) and with `config_unwritable` for a file it cannot parse. To set a value for one project only, edit that project file's `[jev]` table by hand.
+`advisor_fallback` is not a first-run question (`needs_answer` never lists it): it stays on until the user says otherwise; save that answer with `config set advisor_fallback false`, and `config set advisor_fallback true` turns it back on. Every `--probe` report except `disabled` (also a `consent_required_for_remote` or `unavailable` one) prints the effective value as its top-level `advisor_fallback` object (`on`, `source` `default` or `config`, and `problem` when the value is refused or the file cannot be read); `ladder` prints no settings.
 
-A Laya host off loopback counts as remote: nothing is sent to it until `consent grant laya` records that host (its probe row says `consent_required_for_remote`). `JEV_ALLOW_REMOTE` never opens it, because a project file can move that address; a grant binds to the host, so a new host needs a new grant. With `LAYA_API_KEY` set, such a host must use https: over plain http the row reports `insecure_url` and nothing is sent. A broken `config.toml` turns jev off with `settings.problem` naming the file until it is fixed or `GSD_PATH_JEV=1` overrides it for the session. Hooks (PreCompact and the SessionStart decision probe) resolve `enabled` themselves from the project and user files and pass only an off switch to their client, whose `XDG_CONFIG_HOME` points at a folder that never exists, so no consent record or `laya_url` reaches it; they use a loopback Laya only and never fetch notes.
+`config set` writes only the user file, atomically, keeping every other byte (comments included), and prints `{"ok": true, "key", "value", "file"}`. It exits 2 with `invalid_value:<key>` for a value it refuses (a URL with a user name or password, a scheme other than http or https, a version with spaces, an `enabled` or `advisor_fallback` value other than `true` or `false`) and with `config_unwritable` for a file it cannot parse. To set a value for one project only, edit that project file's `[jev]` table by hand.
+
+A Laya host off loopback counts as remote: nothing is sent to it until `consent grant laya` records that host (its probe row says `consent_required_for_remote`). `JEV_ALLOW_REMOTE` never opens it, because a project file can move that address; a grant binds to the host, so a new host needs a new grant. With `LAYA_API_KEY` set, such a host must use https: over plain http the row reports `insecure_url` and nothing is sent. A broken `config.toml` turns jev off with `settings.problem` naming the file until it is fixed or `GSD_PATH_JEV=1` overrides it for the session. Hooks (PreCompact and the SessionStart decision probe) resolve `enabled` themselves (never `advisor_fallback`) from the project and user files and pass only an off switch to their client, whose `XDG_CONFIG_HOME` points at a folder that never exists, so no consent record or `laya_url` reaches it; they use a loopback Laya only and never fetch notes.
 
 ## Records and learning
 
@@ -162,7 +168,7 @@ Run it on the Laya at the configured address, on the version the owner runs ther
 | `GSD_PATH_JEV` | session override of `[jev] enabled`: `1` turns jev on, any other non-empty value off; unset or empty leaves the files' choice (`## Settings`) |
 | `GSD_PATH_JEV_TIMEOUT_SECONDS` | per-request socket timeout (required, positive) |
 | `GSD_PATH_JEV_DEADLINE_SECONDS` | optional bound on the whole run, probes included |
-| `JEV_BACKEND` | `auto` (default) or one row name; explicit never falls back |
+| `JEV_BACKEND` | `auto` (default) or one row name; explicit never falls back; without consent, auto uses a loopback Laya only |
 | `JEV_ALLOW_REMOTE` | the session consent gate (see above) |
 | `JEV_MIN_CONFIDENCE` | overrides every row's `min_confidence` for the call |
 | `JEV_LAYA_URL` / `AI_KIT_LAYA_URL` | session override of `[jev] laya_url`: any address; a host off loopback needs consent like a remote row; Laya traffic never uses `http_proxy`/`https_proxy` |
@@ -228,13 +234,56 @@ Every cell is `verified-live`, `documented`, `unsupported` or `unverified`, with
 
 In each root the entry point is `jev-fast-decision/scripts/jev_review.py`; the first that exists wins. `AI_KIT_JEV_CLIENT` or `--client` overrides the lookup for jev's own ladder.
 
+For a caller that an agent runs, the advisor fallback for low items depends on the agent reading `advisor_fallback` from this skill's `--probe` of the session (`ladder` prints no settings): run `--probe` once before the first `ladder` call (`## Low answers and the host advisor tool`).
+
+## Ladder input
+
+`ladder` takes typed items only, with a stricter contract than a screen call; read this before writing one. Each item holds exactly `id`, `type` (`choice`, `noul` or `score`), `instructions`, `context` and `criteria` (required for `choice` and `score`, optional `true`/`false` texts for `noul`); no other key. `instructions` and `context` must both be non-empty (an empty `context` is rejected as `empty_context`, unlike a screen call's optional `context`), and each text field holds at most 1,500 characters and no fence or secret-shaped text. An `id` must not start with `#` (reserved for rejected items). The screen call's shorthand items (a `criterion` with `evidence`) are not accepted. A rejected item comes back with `error: invalid_input` and a `reason`, and the others still run.
+
 ## Ladder output
 
-`ladder` prints one JSON object. `items` is keyed by item id in input order (`order` lists the ids). Each item carries one column per backend the client's table names: `{choice, top, fallback, forced, model}` when that rung answered, `{error}` when it failed, or null when it was not called. `decided_by` is the last confident rung, or `own_reasoning`. The object also carries `backends`, `consent_used`, `remote_available` and `advisory: true`. An empty item list returns an empty result.
+`ladder` reads `{"items": [...]}` on stdin (`## Ladder input`) and prints one JSON object. `items` is keyed by item id in input order (`order` lists the ids). Each item carries one column per backend the client's table names: `{choice, top, fallback, forced, model}` when that rung answered, `{error}` when it failed, or null when it was not called. `decided_by` is the last confident rung, or `own_reasoning` (who decides then: `## Low answers and the host advisor tool`). The object also carries `backends`, `consent_used` (backends that answered), `remote_available` and `advisory: true`. An empty item list returns an empty result.
 
 ## Second opinion
 
 `ladder --second-opinion` skips the local rungs: every valid item goes to the remote rung only. Use it once, when a confident local answer contradicts verified evidence or a locked decision. The remote rung needs the same consent as any remote call.
+
+## Low answers and the host advisor tool
+
+This section is the full rule behind the low-item lines of `## Read the result` in SKILL.md. jev's answers are advice, and so is the host advisor tool's.
+
+**What counts as low.** Only a call that answered at least one item can have low items: a screen call with `status: ok`, or a `ladder` result in which some column holds a `choice`. In such a call an item is low only when jev attempted it: a screen item whose answer has `needs_fallback: true` (a forced answer included); a screen item under `errors` that has an entry in the result's `trail` (a rung was tried for it); or a `ladder` item whose `decided_by` is `own_reasoning` and at least one of whose backend columns holds an answer or an `error` (not all columns null). An item with no attempt recorded is not low, even beside an answered sibling: a screen item under `errors` with no `trail` entry (such as a `deadline` item whose request never started) or a `ladder` item whose backend columns are all null. The `trail` tells an attempted rung from no attempt; it does not prove that the backend received the request. A row jev rejected before any backend was asked is not low either: a `ladder` row whose `error` is `invalid_input` (its `reason` names the problem, such as `duplicate_id`) keeps the status table's repair path (fix that item, retry explicitly). Decide every item that is not low yourself and consult nothing for it. A call that answered nothing is jev down, not low: `disabled`, `unavailable` (a screen whose every item is under `errors` included), a non-zero exit, a `ladder` result with `client_status` or with no column holding a `choice`, or an old copy without `ladder`. Then decide yourself, as the status table says, and consult nothing.
+
+**Check first: when it is skipped.** Before any listing or call, check both conditions. Consult only when the latest `--probe` of this session reported `advisor_fallback` with `on: true`, and only when the host advisor tool is in your tool list; every report except `disabled` carries that field, and with the key absent it shows `on: true` with `source: default`. After a consent grant or a first-run answer, run `--probe` again before the first consultation; `ladder` prints no settings. Use your own reasoning instead, and say which case applied, when that report shows `on: false` (the `[jev] advisor_fallback` key is `false`, holds a value other than `true` or `false`, named in `problem` as `invalid_value:advisor_fallback`, or the config file cannot be read), when it has no `advisor_fallback` field or an unknown value (an older copy of this skill: the switch is unknown), or when your tool list has no host advisor tool (then the key changes nothing).
+
+**Once per step.**
+
+1. Finish the step's jev calls first, second opinions included: a low second opinion is one more low item of the same step, and jev is not asked again for a better answer.
+2. No low item in the step, or a skip case above applies: consult nothing (own reasoning, say which).
+3. Otherwise write the step's low items as a visible message sent before the call, in the order of jev's input, each with jev's answer (`low 0.NN`, `forced` or `error: <code>`). The listing is message text in the conversation: not hidden reasoning, not the final reply. List only the low items and name no confident item there; every confident item keeps jev's answer. For the consultation, list only the items and the summaries already in the conversation; fetch or paste no new code, diff, config value or secret.
+4. Call the host advisor tool once for the whole list. It takes no arguments and reads the conversation, so your visible listing is what it judges; a listing written after the call reaches it too late.
+5. Weigh its answer, decide each item yourself and record the decider `advisor` (`### Deciders`).
+
+**Advice, never a gate.** The advisor's answer is advice, as jev's is: neither is a gate, and the decision stays yours. Where it conflicts with a locked decision or verified evidence, the locked decision or the evidence stands: decide the item provisionally and flag it "needs confirmation", never a silent override; an advisor answer never overrides either without that flag. jev still receives summaries only, as before: nothing more goes to jev because the host advisor tool exists.
+
+**What the host advisor tool is.**
+
+- The host advisor tool is a host tool, not a jev backend: jev never calls it, no script calls it, and nothing in this skill probes for it.
+- The agent knows it is available because the tool is in its own tool list; no code detects it.
+- It sees the whole conversation: the host forwards the full transcript, tool results included, to a separate model, independent of jev's consent, so the summaries-only rule for jev does not describe it and a summaries-only listing cannot shield what the transcript already holds. Skip it and use your own reasoning (say so) when sharing the transcript with another model is not permitted or sensitive material is already in it.
+- Claude Code is the only host where a host advisor tool has been seen; other hosts are unverified.
+- ai-kit's own tool-substitution hook is a different feature; this rule never uses it.
+
+### Deciders
+
+A log cell or a receipt's `decided_by_agent` field names who decided each item with one of these four words. The client's own `decided_by` stays the client's (the last confident rung or `own_reasoning`): it cannot know that the host advisor tool was asked.
+
+| Decider | Log cell |
+| --- | --- |
+| `jev confident` | `choice 0.NN` |
+| `advisor` | `low 0.NN → advisor`, also `forced → advisor` and `error: <code> → advisor` |
+| `own reasoning` | `**Own reasoning:**` |
+| `default` | no agent log cell: a script's rule-based default (scripted receipts print `decided_by: default`) |
 
 ## Red Flags (full text)
 

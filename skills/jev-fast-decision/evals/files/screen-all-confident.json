@@ -1,0 +1,30 @@
+{
+ "answers": {
+  "c1": {
+   "backend": "laya",
+   "choice": "link",
+   "confidence": 0.88,
+   "forced": false,
+   "model": "fake-1",
+   "needs_fallback": false,
+   "probabilities": {
+    "link": 0.88,
+    "skip": 0.12
+   },
+   "top": 0.88,
+   "type": "choice"
+  },
+  "c2": {
+   "backend": "laya",
+   "forced": false,
+   "model": "fake-1",
+   "needs_fallback": false,
+   "noul": 0.9,
+   "top": 0.9,
+   "type": "noul"
+  }
+ },
+ "backend": "laya",
+ "model": "fake-1",
+ "status": "ok"
+}

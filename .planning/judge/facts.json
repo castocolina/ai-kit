@@ -2,7 +2,7 @@
  "schema": 1,
  "skills": {
   "ai-kit-commit-fold": {
-   "evals": 13,
+   "evals": 14,
    "modules": [
     "tests/test_ai_kit_caller_text.py",
     "tests/test_ai_kit_commit_fold.py",
@@ -34,6 +34,7 @@
     "tests/test_flow_unit_refusals.py",
     "tests/test_fold_check.py",
     "tests/test_jev_config.py",
+    "tests/test_jev_fast_decision.py",
     "tests/test_lane_failure_text.py",
     "tests/test_secret_shapes_copy_install.py",
     "tests/test_setup.py",
@@ -105,6 +106,7 @@
     "tests/test_curated_config_v1_records.py",
     "tests/test_gate_scope.py",
     "tests/test_gsd_curated_eval.py",
+    "tests/test_jev_fast_decision.py",
     "tests/test_pi_live_tools.py",
     "tests/test_quota_policy_text.py",
     "tests/test_runner_flags.py",
@@ -116,7 +118,7 @@
    "queries": 16
   },
   "ai-kit-gsd-spec-discuss": {
-   "evals": 16,
+   "evals": 18,
    "modules": [
     "tests/test_ai_kit_caller_text.py",
     "tests/test_ai_kit_gsd_spec_discuss.py",
@@ -216,6 +218,7 @@
     "tests/test_flow_docs.py",
     "tests/test_fold_check.py",
     "tests/test_host_config_audit.py",
+    "tests/test_jev_fast_decision.py",
     "tests/test_lane_failure_text.py",
     "tests/test_lane_settings.py",
     "tests/test_lane_transport.py",
@@ -232,7 +235,7 @@
    "queries": 22
   },
   "ai-kit-spec-goal-prompt": {
-   "evals": 10,
+   "evals": 11,
    "modules": [
     "tests/test_ai_kit_caller_text.py",
     "tests/test_ai_kit_commit_fold.py",
@@ -280,6 +283,7 @@
     "tests/test_flow_unit_refusals.py",
     "tests/test_gsd_curated_eval.py",
     "tests/test_jev_config.py",
+    "tests/test_jev_fast_decision.py",
     "tests/test_quota_policy_text.py",
     "tests/test_run_unittest_parallel.py",
     "tests/test_runtime_list_drift.py",
@@ -421,6 +425,7 @@
     "tests/test_herdr_pane_sweep_e2e.py",
     "tests/test_host_config_audit.py",
     "tests/test_jev_config_parity.py",
+    "tests/test_jev_fast_decision.py",
     "tests/test_jev_review.py",
     "tests/test_lane_data_use.py",
     "tests/test_lane_effort.py",
@@ -528,7 +533,7 @@
    "queries": 20
   },
   "jev-fast-decision": {
-   "evals": 8,
+   "evals": 16,
    "modules": [
     "tests/test_ai_kit_caller_text.py",
     "tests/test_ai_kit_commit_fold.py",

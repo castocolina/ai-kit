@@ -893,12 +893,15 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 - [x] **JEV-13**: A guard test keeps Zen and any other removed backend out of jev-fast-decision and fails on a
   step that hands Laya's or the official skill's install or upgrade to tools-installer or another repository.
   *(added 2026-11-14, owner decision)*
-- [ ] **JEV-14**: When jev-fast-decision answers an item with low confidence (Laya or TypeSafe: `needs_fallback`, a forced
+- [x] **JEV-14**: When jev-fast-decision answers an item with low confidence (Laya or TypeSafe: `needs_fallback`, a forced
   answer, an error or no answer), the agent that asked consults its host's advisor tool before it decides, where the host has
   one, and falls back to its own reasoning only when the host has none; the skill states the rule once and callers chain it;
   scripts that run without an agent keep their rule-based default; the decision log names who decided from one closed list.
   *(added 2026-11-23, owner request, Phase 44.1: "when Laya or jev have low confidence, use the advisor model instead"; the
   advisor is the host's own tool, not a new jev backend, and it sees the whole conversation)*
+  *(amended 2026-11-29, 44.1 planning: "an error" is an item error of a call that returned; no answer at all (jev absent, off or
+  every backend down) keeps today's path, and the agent also uses its own reasoning when the `[jev] advisor_fallback` switch is
+  false (44.1-SPEC requirements 2 and 4, owner 2026-11-23))*
 
 ### Features and live checks
 
@@ -1227,7 +1230,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | JEV-11 | Phase 34 | Complete |
 | JEV-12 | Phase 34 | Complete |
 | JEV-13 | Phase 34 | Complete |
-| JEV-14 | Phase 44.1 | Pending |
+| JEV-14 | Phase 44.1 | Complete |
 | FEAT-01 | Phase 30.1 | Complete |
 | FEAT-02 | Phase 54 | Pending |
 | FEAT-03 | Phase 54 | Pending |

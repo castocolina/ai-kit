@@ -134,7 +134,7 @@ creates (`new:`), and the docs it must update (`docs:`). They were found with `c
 - [x] **Phase 42: Code review after execution and jev-picked executors** - Implementation is reviewed in a capped loop; jev picks the executor and lane transport (completed 2026-11-27)
 - [x] **Phase 43: curated-config reads docs at the installed tag** - Version-pinned open-gsd docs and a grouped question cascade (completed 2026-11-28)
 - [x] **Phase 44: curated-config writes the agreed settings** - Profile, routing, models, effort, skills and graphify flags written through gsd-tools (completed 2026-11-29)
-- [ ] **Phase 44.1: jev falls back to the host advisor on low confidence (INSERTED)** - A low-confidence jev answer (Laya or TypeSafe) goes to the host's advisor tool before the agent decides; scripted callers keep their rule-based default *(inserted 2026-11-23, owner request)*
+- [x] **Phase 44.1: jev falls back to the host advisor on low confidence (INSERTED)** - A low-confidence jev answer (Laya or TypeSafe) goes to the host's advisor tool before the agent decides; scripted callers keep their rule-based default *(inserted 2026-11-23, owner request)* (completed 2026-11-30)
 - [ ] **Phase 45: Project rules, one skill and AGENTS.md only** - `ai-kit-project-rules` replaces seven skills, adapts to the model and migrates Claude files into AGENTS.md for every host
 - [ ] **Phase 45.1: Project rules, generated top rules and never list (INSERTED)** - The generated block's top rules, owner-talk, run and test rules and the never list, with reasons
 - [ ] **Phase 46: Project rules, area runbooks** - Makefile, CI, README and per-stack runbooks that write working config
@@ -1271,17 +1271,37 @@ Plans:
 ### Phase 44.1: jev falls back to the host advisor on low confidence (INSERTED)
 
 **Goal**: When jev-fast-decision answers an item with low confidence (from Laya or TypeSafe), the agent that asked consults its host's advisor tool, where the host has one, before it decides, instead of deciding alone. *(inserted 2026-11-23, owner request: "when Laya or jev have low confidence, use the advisor model instead"; no SPEC yet)*
-**Depends on**: Phase 44 *(numbered after the stack top as the unit flow requires; it amends the "no jev or low confidence" wording of Phases 29, 34 and 40 to 44 and the jev skill text, so it needs its own SPEC)*
+**Depends on**: Phase 44 *(numbered after the stack top as the unit flow requires; it amends the "no jev or low confidence" wording of the jev skill text and the agent-run callers, so it needs its own SPEC)* *(amended 2026-11-23, 44.1 discuss: the Phase 40 to 44 low-answer paths are code defaults or owner questions and stay unchanged, owner decision)*
 **Requirements**: JEV-14
-**Code anchors**: `skills/jev-fast-decision/SKILL.md` (description and result recipe, line 38: "`needs_fallback: true` → you decide that item with your own reasoning"), `reference.md`, `scripts/jev_review.py` and `jev_ladder.py` (the answer shape: `needs_fallback`, `forced`, errors); `skills/ai-kit-gsd-spec-discuss/references/decision-table.md` and `SKILL.md` §3 and §4 ("own reasoning" rows); the callers that treat a low answer as "rule-based default": `skills/ai-kit-spec-goal-prompt/`, `tools/hooks/precompact_core.py`, `skills/ai-kit-commit-fold/` (scripted, no advisor possible); the Phase 40 to 44 SPECs and CONTEXT files (their no-jev and low-answer paths); tests `tests/test_jev_fast_decision.py` and the doc-contract tests of each caller
+**Code anchors**: `skills/jev-fast-decision/SKILL.md` (description and result recipe, line 38: "`needs_fallback: true` → you decide that item with your own reasoning"), `reference.md`, `scripts/jev_review.py` and `jev_ladder.py` (the answer shape: `needs_fallback`, `forced`, errors); `skills/ai-kit-gsd-spec-discuss/references/decision-table.md` and `SKILL.md` §3 and §4 ("own reasoning" rows); the callers that treat a low answer as "rule-based default": `skills/ai-kit-spec-goal-prompt/`, `tools/hooks/precompact_core.py`, `skills/ai-kit-commit-fold/` (scripted, no advisor possible); tests `tests/test_jev_fast_decision.py` and the doc-contract tests of each caller
 **Success Criteria** (what must be TRUE; seeded from the owner's request, the SPEC step finalizes them):
-  1. One rule, stated once in `jev-fast-decision`'s SKILL.md and chained by every agent-run caller: a confident answer is advisory evidence; a low answer (`needs_fallback`, a forced answer, an error or no answer) goes to the host's advisor tool when the host has one, and to the agent's own reasoning only when it has none; the final decision stays the agent's. Test: a doc-contract test pins the rule and the callers' wording.
+  1. One rule, stated once in `jev-fast-decision`'s SKILL.md and chained by every agent-run caller: a confident answer is advisory evidence; a low answer (`needs_fallback`, a forced answer, an error or no answer) goes to the host's advisor tool when the host has one, and to the agent's own reasoning only when it has none; the final decision stays the agent's. Test: a doc-contract test pins the rule and the callers' wording. *(amended 2026-11-29, 44.1 planning: "an error" is an item error of a call that returned; no answer at all (jev absent, off or every backend down) keeps today's path, and own reasoning also applies when the `[jev] advisor_fallback` switch is false (44.1-SPEC requirements 2 and 4))*
   2. A script that runs without an agent (the hooks, the fold tool's ladder, the runner side) keeps its rule-based default and never calls an advisor. Test: a guard test over the scripted callers.
   3. The decision log records who decided from one closed list (jev confident, advisor, own reasoning, default) and a test locks the list.
   4. A host with no advisor tool (the hosts other than Claude Code are unverified) is named as a gap, falls back to own reasoning, and an eval covers both cases; no step sends the advisor a code, diff, config value or secret beyond what the session already holds, and the skill text states that the advisor sees the whole conversation.
   5. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
 
-**Plans**: TBD
+**Plans**: 7/7 plans complete in 7 waves *(planned 2026-11-29; serial because each slice builds on the text and tests of the one before (switch, rule, spec-discuss, goal-prompt and commit-fold with the guard, evals); 44.1-06, the judge loop, and 44.1-07, the closing gate, are orchestrator actions)*
+**Wave 1**
+- [x] 44.1-01-PLAN.md
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 44.1-02-PLAN.md
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 44.1-03-PLAN.md
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 44.1-04-PLAN.md
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 44.1-05-PLAN.md
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 44.1-06-PLAN.md
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 44.1-07-PLAN.md
 
 ### Phase 45: Project rules, one skill and AGENTS.md only
 
@@ -1940,6 +1960,46 @@ Plans:
 ### Phase 999.55: ai-kit-gsd-curated-config reaches grade A (BACKLOG)
 
 **Goal:** [Captured for future planning] Loop 44 closed at its three-round cap at grade B (84.0 to 86.4); SKILL.md sits at 484 of its 485-line cap. Take the open medium findings: a shorter body with detail in references, a runner-only route, the description's wording, near-miss trigger queries, eval fixtures, an offline path for a supplied inventory, and dated sources for vendor claims. Also decide the dry-run gap for a created config (apply's reconcile unsets a managed key such as `plan_review.source_grounding_authority`; Step 4 now offers `ensure-project` first). Loop 44 records, 2026-11-29.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.56: jev's edge-old-copy eval supplies the item it asks about (BACKLOG)
+
+**Goal:** [Captured for future planning] `skills/jev-fast-decision/evals/evals.json` `edge-old-copy` asks whether "the fold-plan item" is a real bug, but its `files` list is empty, so an agent has nothing to decide; the phase 44.1 eval harness had to add a facts line naming an item. Give the case a small file or inline item text, and re-judge the skill. Seen in the phase 44.1 evals (2026-11-30).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.57: spec-discuss's log formats give every Advisor row a reason (BACKLOG)
+
+**Goal:** [Captured for future planning] `skills/ai-kit-gsd-spec-discuss/references/log-formats.md:110` shows an Advisor outcome row with no reason, against its own rule at `:117` ("Advisor rows always say why"). Fix the example and re-judge the skill (its loop 44.1 rounds were used up). Seen by a phase 44.1 eval grader (2026-11-30).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.58: Eval executors show the advisor listing as visible text, or the eval reads it another way (BACKLOG)
+
+**Goal:** [Captured for future planning] In the phase 44.1 evals the Claude Code subagent executors never wrote the low-item listing as visible message text before the host-advisor call (three runs; reasoning blocks are redacted in the record), so the clause was graded human verification. Find a harness design that can observe it (or confirm a live-session result), and fold the owner's 44.1 UAT answer into the jev evals. Phase 44.1 UAT item 1 (2026-11-30).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.59: The phase 42 and 44.1 judged skills reach grade A (BACKLOG)
+
+**Goal:** [Captured for future planning] ai-kit-spec-execute-superpowers (loop 42, B 84.0), jev-fast-decision (loop 44.1 r2, B 87.2), ai-kit-gsd-spec-discuss, ai-kit-spec-goal-prompt and ai-kit-commit-fold (loop 44.1 r3, B 85.6) met the AGENTS.md bar at grade B; the run's target was A and the owner closed the run at B (2026-11-30). Run a judge loop per skill on the open medium findings of their last rounds, moving detail into references where a SKILL.md sits at its cap. spec-config and curated-config have their own entries (999.35, 999.55).
 **Requirements:** TBD
 **Plans:** 0 plans
 

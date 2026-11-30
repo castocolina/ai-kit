@@ -88,8 +88,12 @@ two named files and ordered by their dependencies.
   and the file gets a `/goal` block. Render prints the condition's length in characters and
   `goal_form`. An inline condition over 1,800 characters or 4,000 code points is refused; a
   condition over 1,000 characters becomes the pointer form instead (see the strategy matrix).
-- If the work must outlive the session and a loop primitive is available, rows M06 or M07 fire
-  instead. The file is then a loop prompt, and its label carries whatever the primitive table says.
+- If the work must outlive the session and a loop primitive is available, M06 fires when the work
+  is not provable. When it is provable and both primitives are available, M04 and M07 both fire:
+  the file holds a `/goal` block (rank 1, recommended) and a loop block (rank 2), each labelled as
+  the primitive table says. Name the recommended strategy from render's `strategies`, call the other
+  an alternative, and tell the user to paste only the chosen fenced block and keep the file at its
+  printed path.
 
 ## A long goal, in the pointer form
 

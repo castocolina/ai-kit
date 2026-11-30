@@ -125,7 +125,9 @@ The adapter sends three signals, in this order. Each maps to one command:
    push as a checkpoint; the unit is marked `finished`.
 3. **Verification passed**: `ready --unit FILE`. The flow marks the unit's draft PR ready
    for review. It refuses `signal_order` before `checkpoint --final` or while a unit below is
-   not ready, and `not_verified` while the unit's verification has not passed.
+   not ready. It does not check verification for `--unit`: the adapter confirms verification
+   passed before this call (`not_verified` comes only from a selector that reads a verification
+   result, never from `--unit`).
 
 What the flow does at each signal:
 

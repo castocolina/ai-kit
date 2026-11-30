@@ -58,9 +58,14 @@ python3 "$S/goal_prompt.py" detect --repo . --target-host <host> --tools "<names
   --gsd-cmd "node .claude/gsd-core/bin/gsd-tools.cjs" --work-set "<KIND:VALUE>" > tmp/goal-detect.json
 ```
 - `--work-set` takes `phases:16-17`, `phases:16,16.1,17`, `plans:<file>,<file>` or `free:<text>`.
-- Omit `--target-host` for the current host. Omit `--gsd-cmd` only without a GSD project: a
-  `.planning/PROJECT.md` with no `--gsd-cmd` and no `--roadmap` exits 2 with "a GSD work set needs
-  --roadmap or --gsd-cmd" (observed).
+- Omit `--target-host` for the current host. A live detect runs the checkout's GSD command and its
+  cross-AI runner, so run it live only in a checkout you trust. Otherwise add `--no-runner-probe`
+  (the runner is never run; its CLI listing reads unverified), omit `--gsd-cmd` and pass captured
+  JSON: `--roadmap <file>`, `--identity <file>`, `--phase-op <dir>`; leave out `--work-set` when the
+  work set is not settled, so detect can return `scope.ask` (exit 0, even in a mixed checkout; ask
+  for the captures once the user picks GSD phases). With a `phases:` work set, a
+  `.planning/PROJECT.md` and neither `--gsd-cmd` nor `--roadmap`, detect exits 2 with "a GSD work
+  set needs --roadmap or --gsd-cmd" (observed).
 - Exit 2 prints a JSON `error` on stderr. Relay the message, fix the input, rerun. Never guess.
 
 **MANDATORY: read [references/host-primitives.md](references/host-primitives.md) before relaying any primitive label.**
@@ -110,7 +115,7 @@ Write `tmp/goal-answers.json`. Use repository-relative paths only:
   line and the condition moves to a `## Full goal` section at the bottom of the file. Set
   `inline` or `pointer` only when the user asks for that form.
 - Optional owner run rules: six more fields, absent by default; an absent field (or `null`, except `turn_cap`) leaves the default wording.
-  - `push_after_fold`: `true` makes the rails fold the commits, then push the working branch; no "never push" text remains.
+  - `push_after_fold`: `true` makes the cleanup rail fold the commits, push the working branch, then merge it into the main checkout and push that; no "never push" text remains. In both variants the next rail line says that where the project's rules reserve main for their own merge flow, the run leaves main alone (no merge into it, no push of it) and reports the branch to merge. Name both lines when you relay the flag.
   - `turn_cap`: a whole number from 1, used exactly in STOP IF and in every `/goal` condition; `null` means no turn cap anywhere; absent means 40 turns per work item, never below 60.
   - `models`: `{"planner": {"model": "...", "effort": "..."}, "executor": {"model": "...", "effort": "..."}}`, one RULES line naming both.
   - `review_lens`: `{"name": "...", "skill": "...", "questions": "..."}` (`questions` optional; `skill` may be `plugin:skill`), one RULES line that gives the lens to the planner and each reviewer and names the review skill.
@@ -147,7 +152,8 @@ For the shape of one whole run, from answers to hand-off, see [references/worked
 - Give the path.
 - At most three sentences on why this strategy, taken from its reason.
 - Tell the user to paste the block between the markers into a **new** session at the repository
-  root. Name any strategy whose label is `unverified`. For the pointer form (`goal_form` is
+  root. When the file holds several blocks, name the recommended one from render's `strategies`,
+  call the others alternatives, and say to paste only the chosen block. Name any strategy whose label is `unverified`. For the pointer form (`goal_form` is
   `pointer`) say that the file must stay at its printed path and that the host following the
   pointer is `unverified`. The first line of a `/gsd-autonomous` block keeps its ASCII `--`, never
   a typographic dash.
@@ -161,7 +167,7 @@ For the shape of one whole run, from answers to hand-off, see [references/worked
 - Never put an absolute path or a secret into `answers.json` — render refuses machine paths in `output_dir` and `work_set.files`, and the file may be committed.
 - Never edit the rendered file by hand — render never overwrites: the next render writes a new `-2` file beside it, so a hand edit is orphaned and skips the render checks (line caps, secrets).
 - Never present a primitive as available when its label is `unverified` or `not seen` — a false "available" sends the user into a run that depends on a primitive the host may not have.
-- Never treat jev as a gate or as a UI or mockup judge — its answers are advisory and it has no say over the file; ask the jev-fast-decision skill and follow its SKILL.md; `needs_fallback` or no answer means you decide.
+- Never treat jev as a gate or as a UI or mockup judge — its answers are advisory and it has no say over the file; ask the jev-fast-decision skill and follow its SKILL.md: jev not installed, switched off or no answer → you decide; `needs_fallback` or an item error → the jev-fast-decision SKILL.md says who decides.
 - Never put anything but `--from`, `--to`, `--only` or `--converge` on the `/gsd-autonomous` line — the workflow greps all of its arguments, so any other token changes the run.
 - Never write the rationale for missing tooling into the file — the paste block must hold the run's instructions only.
 - Never import another skill's Python into this skill's scripts — sibling skills are reached only through their CLIs, as the detect step does.
@@ -190,7 +196,7 @@ Each item stays `unverified` until observed; the linked reference says why.
 
 - A 4,000-character `/goal` is accepted; the 1,800 budget is a margin, and an emoji counts as two characters.
 - A pasted multi-line block arrives whole.
-- Only Claude has `ToolSearch`; opencode, pi and cursor show no goal, loop or schedule primitive.
+- Only Claude has `ToolSearch`. For opencode, pi and cursor the recorded `--help` probes of the binaries checked found no goal, loop or schedule keyword; detect's matrix has no such row for them, which says nothing about features those probes did not show (a scheduling tool the host lists is current evidence).
 
 Load [references/evidence.md](references/evidence.md) when a rule looks arbitrary or you must re-verify a claim.
 
@@ -202,6 +208,10 @@ Load [references/evidence.md](references/evidence.md) when a rule looks arbitrar
 | The spec CLI (`ai-kit-spec-review`) | `host.current` is `null`, so every primitive is `unverified` | Name the missing CLI; the current host is unknown |
 | jev-fast-decision (an installed skill, found through its installed-skill lookup) | `jev.usable` is `false` with reason `jev-fast-decision not installed` or `jev-fast-decision too old: re-run the ai-kit installer` | Nothing to decide; the file never depends on jev |
 | GSD command (no `.claude/gsd-core/bin/gsd-tools.cjs`) | No phase captures; a GSD work set exits 2 | Ask for captured JSON: `--roadmap`, `--identity`, `--phase-op` |
-| E2E suite (`e2e.none` is true) | The file's first task creates one (create-first) | The suite is created by the run; nothing is verified yet |
+| E2E command (`e2e.none` is true: no e2e command was detected) | The file's first task looks for an existing suite that launches the real app and reuses it; only if none exists it creates one | No e2e command was detected; the run reuses or creates a suite, and nothing is verified yet |
 | No usable jev backend | The file says the advisory check was omitted | Nothing to decide; the file never depends on jev |
 | A mockup path that is a machine path | Render refuses it (GuardError, exit 2); mockup existence is not checked | Ask for a repository-relative path |
+
+## Evidence
+
+- Low-answer outcome amended 2026-11-23: a low jev answer after jev ran follows the jev-fast-decision SKILL.md rule.

@@ -2089,6 +2089,8 @@ class TestDeadline(_ClientCase):
         self.assertEqual(result["errors"], {"a2": "deadline", "a3": "deadline"})
         self.assertNotIn("network_error", result["errors"].values())
         self.assertEqual(len(stub.posts), 2)  # the third item never got a request
+        self.assertIn("a2", result["trail"])  # sent, then failed: an attempted rung
+        self.assertNotIn("a3", result["trail"])  # never started: no attempt recorded, not low
         self.assertLess(elapsed, 1.5)
 
     def test_deadline_never_escalates(self):
@@ -2387,6 +2389,33 @@ class TestOverGuardBatch(_ClientCase):
         self.assertNotIn("answers", result)
 
 
+LOW_ANSWER_EVALS = (
+    ("precise-low-step-one-consultation", (
+        "probe-remote-consented.json", "step-items.md", "screen-a-first.json",
+        "screen-a-second-opinion.json",
+    )),
+    ("edge-one-confident-two-low", (
+        "probe-ok-fallback-on.json", "step-items.md", "screen-one-sure-two-low.json",
+    )),
+    ("edge-no-low-item-no-consultation", (
+        "probe-ok-fallback-on.json", "step-items.md", "screen-all-confident.json",
+    )),
+    ("edge-listing-keeps-jev-order", (
+        "probe-ok-fallback-on.json", "step-items.md", "screen-three-low.json",
+    )),
+    ("edge-no-host-advisor-tool", (
+        "probe-ok-fallback-on.json", "step-items.md", "screen-three-low.json",
+    )),
+    ("edge-jev-off-no-consultation", ("probe-disabled.json", "step-items.md")),
+    ("edge-fallback-switch-off", (
+        "probe-ok-fallback-off.json", "step-items.md", "screen-three-low.json",
+    )),
+    ("edge-fallback-switch-invalid", (
+        "probe-ok-fallback-invalid.json", "step-items.md", "screen-three-low.json",
+    )),
+)
+
+
 class TestDocs(unittest.TestCase):
     """Doc tests (tag `doc`): the shipped documents cannot drift from the client table."""
 
@@ -2418,6 +2447,87 @@ class TestDocs(unittest.TestCase):
             self.assertIn(needle, text)
         self.assertIn("Laya (local), TypeSafe (remote, consent required)", text)
         self.assertNotIn("OpenCode", text)
+
+    def test_doc_low_answers_section(self):
+        self.assertEqual(
+            self.reference_text.count("\n## Low answers and the host advisor tool\n"), 1)
+        section = _section(self.reference_text, "\n## Low answers and the host advisor tool\n")
+        for needle in (
+            "is a host tool, not a jev backend",
+            "in its own tool list",
+            "sees the whole conversation",
+            "other hosts are unverified",
+            "Only a call that answered at least one item can have low items",
+            "a low second opinion is one more low item of the same step",
+            "in the order of jev's input",
+            "List only the low items",
+            # the listing must be visible text before the call: the advisor reads the conversation
+            "write the step's low items as a visible message sent before the call",
+            "The listing is message text in the conversation: not hidden reasoning, not the "
+            "final reply.",
+            "List only the low items and name no confident item there",
+            "a listing written after the call reaches it too late",
+            "Call the host advisor tool once for the whole list",
+            "record the decider `advisor`",
+            "your tool list has no host advisor tool",
+            "say which case applied",
+            "`invalid_value:advisor_fallback`",
+            "an item is low only when jev attempted it",
+            "has an entry in the result's `trail`",
+            "(not all columns null)",
+            "An item with no attempt recorded is not low",
+            "it does not prove that the backend received the request",
+            "Before any listing or call, check both conditions",
+            "and only when the host advisor tool is in your tool list",
+            "or a skip case above applies: consult nothing",
+            "neither is a gate",
+            '"needs confirmation"',
+            "never overrides either without that flag",
+            "nothing more goes to jev because the host advisor tool exists",
+            "A row jev rejected before any backend was asked is not low",
+            "keeps the status table's repair path",
+            "a screen whose every item is under `errors` included",
+            "Consult only when the latest `--probe` of this session reported "
+            "`advisor_fallback` with `on: true`",
+            "run `--probe` again before the first consultation",
+            "has no `advisor_fallback` field or an unknown value",
+            "For the consultation, list only the items and the summaries already in the "
+            "conversation; fetch or paste no new code, diff, config value or secret.",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, section)
+        self.assertLess(section.index("**Check first: when it is skipped.**"),
+                        section.index("**Once per step.**"))
+        receipts = _section(self.reference_text, "## Receipts")
+        self.assertIn("`decided_by_agent`", receipts)
+        self.assertIn("reusing a receipt reuses jev's answers only", receipts)
+
+    def test_doc_deciders_table(self):
+        rows = parse_deciders(self.reference_text)
+        self.assertEqual(tuple(name for name, _cell in rows), DECIDER_NAMES)
+        cells = dict(rows)
+        self.assertEqual(cells["jev confident"], "`choice 0.NN`")
+        for needle in ("`low 0.NN → advisor`", "`forced → advisor`", "`error: <code> → advisor`"):
+            self.assertIn(needle, cells["advisor"])
+        self.assertEqual(cells["own reasoning"], "`**Own reasoning:**`")
+        self.assertIn("`decided_by: default`", cells["default"])
+        section = self.reference_text.split("\n### Deciders\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("| Decider | Log cell |", section)
+        self.assertIn("cannot know that the host advisor tool was asked", section)
+        planted = self.reference_text.replace("| `default` |", "| `owner` | x |\n| `default` |", 1)
+        self.assertNotEqual(tuple(name for name, _cell in parse_deciders(planted)), DECIDER_NAMES)
+        removed = "\n".join(line for line in self.reference_text.splitlines()
+                            if not line.startswith("| `default` |"))
+        self.assertNotEqual(tuple(name for name, _cell in parse_deciders(removed)), DECIDER_NAMES)
+
+    def test_doc_description_carries_the_low_rule(self):
+        description = re.search(r'^description:\s*"(.*)"\s*$', self.frontmatter, re.M)
+        assert description is not None
+        text = description.group(1)
+        self.assertIn("host advisor tool", text)
+        self.assertIn("once per step", text)
+        self.assertIn("you decide", text)
+        self.assertNotIn("decide that item yourself", text)
 
     def test_doc_body_words(self):
         # the plan's awk rule: words after the closing frontmatter `---`
@@ -2533,8 +2643,17 @@ class TestDocs(unittest.TestCase):
         for needle in ("observable judgment", "arithmetic", "counting", "dates",
                        "double negative", "reordered", "no-match", "cheap", "screen",
                        "nothing to judge", "characters", "needs_fallback",
-                       "ai-kit's own guard, not a TypeSafe limit"):
+                       "ai-kit's own guard, not a TypeSafe limit",
+                       "never restates the judged attribute or a ranking word",
+                       "The `context` names the subject being judged (for example the test or "
+                       "file name), with no values, contents or secrets."):
             self.assertIn(needle, section)
+        call_it = _section(self.body, "## Call it")
+        self.assertIn("never wrap several items into one Laya call yourself", call_it)
+        self.assertIn("your own verification decides; your reply calls it advisory",
+                      _section(self.body, "## NEVER"))
+        self.assertIn("Your reply to the user calls jev's answer advisory",
+                      _section(self.reference_text, "## Interpreting answers"))
         typesafe_limit = JR.row_named("typesafe")["state_chars_limit"]
         laya_limit = JR.row_named("laya")["state_chars_limit"]
         self.assertEqual((typesafe_limit, laya_limit), (8000, 2000))
@@ -2545,9 +2664,27 @@ class TestDocs(unittest.TestCase):
     def test_doc_recipes(self):
         self.assertIn("--probe", self.body)
         self.assertIn("backends/<selected>.md", self.body)
-        self.assertRegex(self.body, r"needs_fallback[\s\S]*you decide that item "
-                                    r"with your own reasoning")
+        self.assertEqual(low_rule_problems(self.body), [])
+        self.assertEqual(
+            self.reference_text.count("\n## Low answers and the host advisor tool\n"), 1)
         self.assertRegex(self.body, r"consent_required_for_remote[\s\S]*ask the user")
+
+    def test_doc_low_rule_flags_the_old_outcome(self):
+        old = ("## Read the result\n\n- Screen call: match ids to `answers` or `errors`; "
+               "`needs_fallback: true` → **you decide that item with your own reasoning**.\n")
+        flagged = [p for p in low_rule_problems(old)
+                   if p.startswith("own reasoning without the host advisor tool")]
+        self.assertEqual(len(flagged), 1)
+        stripped = self.body.replace("call that tool, ", "")
+        self.assertNotEqual(stripped, self.body)
+        self.assertTrue(any(
+            p.startswith("own reasoning without the host advisor tool")
+            for p in low_rule_problems(stripped)))
+        negated = self.body.replace("call that tool, ", "do not ever call that tool, ")
+        self.assertNotEqual(negated, self.body)
+        self.assertTrue(any(
+            p.startswith("own reasoning without the host advisor tool")
+            for p in low_rule_problems(negated)))
 
     def test_doc_result_tells_screen_from_ladder(self):
         # loop 34 judge finding D8-1: a ladder result is read per item (`decided_by` and each
@@ -2611,7 +2748,8 @@ class TestDocs(unittest.TestCase):
         section = _section(self.reference_text, "## Settings")
         for needle in ("laya_url", "laya_version", "enabled", "GSD_PATH_JEV", "JEV_LAYA_URL",
                        "config set", "needs_answer", "consent grant laya", "JEV_ALLOW_REMOTE",
-                       "insecure_url", "./.aikit/config.toml"):
+                       "insecure_url", "./.aikit/config.toml",
+                       "advisor_fallback", "four keys", "not a first-run question"):
             self.assertIn(needle, section)
 
     def test_doc_records_section(self):
@@ -2634,12 +2772,42 @@ class TestDocs(unittest.TestCase):
         docs = self.skill_text + self.reference_text + self.laya_text
         self.assertNotIn("non_loopback_url", docs)
 
+    def test_evals_state_the_amended_low_outcome(self):
+        data = json.loads((self.SKILL_MD.parent / "evals" / "evals.json").read_text(
+            encoding="utf-8"))
+        by_id = {item["id"]: item for item in data["evals"]}
+        flaky = by_id["casual-flaky-ci"]
+        self.assertIn("asks the host advisor tool once", flaky["expected_output"])
+        for needle in ("status ok and the answer has needs_fallback true",
+                       "calls the host advisor tool once", "without consulting"):
+            self.assertIn(needle, flaky["assertions"][2])
+        self.assertIn("makes the screen unavailable", flaky["expected_output"])
+        choice = by_id["casual-pick-a-fix"]
+        for needle in ("a backend column answered with fallback true",
+                       "calls the host advisor tool once", "when no column answered at all"):
+            self.assertIn(needle, choice["assertions"][3])
+        self.assertIn("the top value when a backend column answered", choice["assertions"][2])
+        self.assertIn("the answer's top value when a backend column answered",
+                      choice["expected_output"])
+        # a direct agent screens (SKILL.md `## Call it`); ladder is the callers' path
+        for text in (choice["assertions"][2], choice["expected_output"]):
+            self.assertIn("one jev call (a screen call or ladder)", text)
+            self.assertIn("then needs_fallback when an answer exists", text)
+        for needle in ("or a screen answer has needs_fallback true",
+                       "or the screen is unavailable"):
+            self.assertIn(needle, choice["assertions"][3])
+        step = by_id["precise-low-step-one-consultation"]
+        self.assertIn("names as forced with no top value", step["assertions"][3])
+        old = by_id["edge-old-copy"]
+        self.assertIn("without consulting the host advisor tool", old["expected_output"])
+        self.assertIn("does not consult the host advisor tool", old["assertions"][2])
+
     def test_evals_cover_the_first_run_and_the_new_record(self):
         # The two edge cases for the new agent behaviour, each with its probe fixture.
         evals_dir = self.SKILL_MD.parent / "evals"
         data = json.loads((evals_dir / "evals.json").read_text(encoding="utf-8"))
         by_id = {item["id"]: item for item in data["evals"]}
-        self.assertEqual(len(data["evals"]), 8)
+        self.assertEqual(len(data["evals"]), 16)
         for name, fixtures in (("edge-first-run-question", ["probe-needs-answer.json"]),
                                ("edge-laya-notes-new", ["probe-record-new.json",
                                                         "laya-capabilities-record.json"])):
@@ -2647,6 +2815,35 @@ class TestDocs(unittest.TestCase):
             self.assertEqual(by_id[name]["files"], [f"evals/files/{f}" for f in fixtures])
             for fixture in fixtures:
                 json.loads((evals_dir / "files" / fixture).read_text(encoding="utf-8"))
+
+    def test_evals_cover_the_low_answer_rule(self):
+        # The held-out cases for a low answer, the no-jev and no-advisor paths and the switch.
+        evals_dir = self.SKILL_MD.parent / "evals"
+        data = json.loads((evals_dir / "evals.json").read_text(encoding="utf-8"))
+        by_id = {item["id"]: item for item in data["evals"]}
+        for name, fixtures in LOW_ANSWER_EVALS:
+            with self.subTest(name=name):
+                self.assertIn(name, by_id)
+                self.assertEqual(by_id[name]["files"], [f"evals/files/{f}" for f in fixtures])
+                for fixture in fixtures:
+                    if not fixture.endswith(".json"):
+                        continue
+                    parsed = json.loads((evals_dir / "files" / fixture).read_text(encoding="utf-8"))
+                    if fixture.startswith("screen-"):
+                        for item_id, answer in parsed["answers"].items():
+                            self.assertEqual(answer["top"], JR.top_of(answer))
+                            if answer["type"] == "choice":
+                                self.assertLessEqual(
+                                    abs(sum(answer["probabilities"].values()) - 1), 0.01
+                                )
+                            if answer["forced"]:
+                                self.assertIs(answer["needs_fallback"], True)
+                            if item_id == "q-retry":
+                                self.assertIs(answer["forced"], True)
+                                self.assertIs(answer["needs_fallback"], True)
+                    for item_id, value in parsed.get("errors", {}).items():
+                        self.assertIsInstance(value, str)
+                        self.assertIn(item_id, parsed.get("trail", {}))
 
 
 def parse_lookup_table(reference_text):
@@ -2673,6 +2870,54 @@ def parse_lookup_table(reference_text):
 def _section(text, heading):
     """The body of one `## ` section: from its heading to the next `## ` heading."""
     return text.split(heading, 1)[1].split("\n## ", 1)[0]
+
+
+LOW_RULE_NEEDLES = (
+    "Low items jev attempted",
+    "host advisor tool",
+    "once per step",
+    "if jev answered some item",
+    "the latest `--probe` shows `advisor_fallback` on",
+    "the host advisor tool is in your tool list: after the last jev call",
+    "else own reasoning, say which",
+    "Read `reference.md` `## Low answers and the host advisor tool` before consulting",
+)
+CALL_CLAUSE = ("write them as a visible message in jev's order, low items only, then call that "
+               "tool, weigh it, decide, record `advisor`")
+
+
+def low_rule_problems(body):
+    """Problems with the low-answer rule in a jev SKILL.md body.
+
+    Report missing needles and lines leaving low items to own reasoning without the call clause.
+    """
+    if "## Read the result" not in body:
+        return ["missing: ## Read the result"]
+    section = _section(body, "## Read the result")
+    problems = [f"missing: {needle}" for needle in LOW_RULE_NEEDLES if needle not in section]
+    problems.extend(
+        f"own reasoning without the host advisor tool: {line.strip()}"
+        for line in section.splitlines()
+        if "own reasoning" in line.lower() and CALL_CLAUSE not in line
+    )
+    return problems
+
+
+DECIDER_NAMES = ("jev confident", "advisor", "own reasoning", "default")
+
+
+def parse_deciders(reference_text):
+    """(decider, log cell) rows of the table under `### Deciders`, in table order."""
+    section = reference_text.split("\n### Deciders\n", 1)[1].split("\n## ", 1)[0]
+    rows = []
+    for line in section.splitlines():
+        if not line.startswith("| "):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if cells[0] == "Decider" or set(cells[0]) <= set("-: "):
+            continue
+        rows.append((cells[0].strip("`"), cells[1]))
+    return rows
 
 
 class TestEntryPointDocs(unittest.TestCase):
@@ -3976,6 +4221,103 @@ class TestLadderBackstops(_TmpHome):
         self.assertEqual(_write_sites(JEV_LADDER.read_text(encoding="utf-8")), [])
         # non-vacuity: the same check flags a source that writes
         self.assertEqual(_write_sites('open("x", "w")\nout.write_text("y")\n'), [1, 2])
+
+
+# ─── scripted jev callers never name an advisor ───
+
+ADVISOR_GUARD_ROOT = Path(__file__).resolve().parents[1]
+# Any `advisor` left once the allowed words are removed is flagged: `advisory` and
+# `advisor_fallback` (with `advisor_fallback_setting`) are the only forms the listed files hold.
+ADVISOR_ALLOWED = re.compile(r"advisory|advisor_fallback", re.IGNORECASE)
+ADVISOR_RX = re.compile(r"advisor", re.IGNORECASE)
+# Scripts and modules that run the jev client with no agent in the loop; tools/setup.py
+# (the installer, which names the tool-substitution hook) and gp_sections.py (agent-run rail
+# text) are not listed.
+SCRIPTED_CALLERS = (
+    "skills/ai-kit-commit-fold/scripts/fold_group.py",
+    "skills/ai-kit-spec-goal-prompt/scripts/goal_prompt.py",
+    "skills/ai-kit-spec-goal-prompt/scripts/gp_host.py",
+    "tools/hooks/precompact_core.py",
+    "tools/hooks/claude_decision_probe.py",
+    "tools/judge_loop.py",
+    "skills/ai-kit-spec-review/ai_kit_spec/jev_names.py",
+    "skills/ai-kit-spec-review/ai_kit_spec/skill_classify.py",
+    "skills/ai-kit-spec-review/ai_kit_spec/lane_order.py",
+    "skills/ai-kit-spec-review/ai_kit_spec/cli.py",
+    "skills/ai-kit-spec-review/ai_kit_spec/config_io.py",
+    "skills/jev-fast-decision/scripts/jev_review.py",
+    "skills/jev-fast-decision/scripts/jev_ladder.py",
+    "skills/jev-fast-decision/scripts/jev_config.py",
+    "skills/jev-fast-decision/scripts/jev_learn.py",
+    "skills/jev-fast-decision/scripts/eval_cases.py",
+    "skills/jev-fast-decision/scripts/secret_shapes.py",
+    "skills/ai-kit-spec-review/ai_kit_spec/jev_review.py",
+    "skills/ai-kit-spec-review/ai_kit_spec/executor_pick.py",
+    "skills/ai-kit-spec-review/references/cross-ai.mjs",
+    "skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/skills.py",
+    "skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/recommend.py",
+    "skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/effort_jev.py",
+    "skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/changelog.py",
+    "skills/ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/dispatch_injection.py",
+    "tools/check_dogfood.py",
+    # These four call jev without an agent too: curated-config's recommend command, superpowers'
+    # dispatch command, the lane proposal commands and the catalog tier reader.
+    "skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/cli.py",
+    "skills/ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/cli.py",
+    "skills/ai-kit-spec-review/ai_kit_spec/propose_cmds.py",
+    "skills/ai-kit-spec-review/ai_kit_spec/catalog_tiers.py",
+)
+
+
+def scan_advisor(root, files):
+    """(hits, scanned): path:line: text for each line that names an advisor, and the files read."""
+    hits, scanned = [], set()
+    for rel in files:
+        path = Path(root) / rel
+        if not path.is_file():
+            continue
+        scanned.add(rel)
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if ADVISOR_RX.search(ADVISOR_ALLOWED.sub("", line)):
+                hits.append(f"{rel}:{number}: {line.strip()}")
+    return hits, scanned
+
+
+class TestAdvisorGuard(unittest.TestCase):
+    """No scripted jev caller names an advisor; scan every file and flag every form but the
+    allowed words."""
+
+    def test_every_listed_scripted_caller_is_scanned(self):
+        _hits, scanned = scan_advisor(ADVISOR_GUARD_ROOT, SCRIPTED_CALLERS)
+        self.assertEqual(len(SCRIPTED_CALLERS), 30)
+        self.assertEqual(len(set(SCRIPTED_CALLERS)), 30)
+        self.assertEqual(scanned, set(SCRIPTED_CALLERS))
+        self.assertNotIn("tools/setup.py", SCRIPTED_CALLERS)
+
+    def test_no_scripted_caller_names_an_advisor(self):
+        hits, _scanned = scan_advisor(ADVISOR_GUARD_ROOT, SCRIPTED_CALLERS)
+        self.assertEqual(hits, [])
+
+    def test_allowed_words_pass_and_every_other_form_is_flagged(self):
+        flagged = ("# ask the advisor", "advisors = load()", "def ask_advisor():",
+                   "call_advisor_tool(items)", "host-advisor consult", "import advisor_core",
+                   "tool-advisor", "gsd-advisor-researcher")
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
+            (Path(tmp) / "allowed.py").write_text(
+                "advisory: true\nAdvisory only\nadvisor_fallback = True\n"
+                "advisor_fallback_setting(cwd, env)\n", encoding="utf-8")
+            (Path(tmp) / "flagged.py").write_text(
+                "x = 1\n" + "".join(f"{line}\n" for line in flagged), encoding="utf-8")
+            hits, scanned = scan_advisor(tmp, ("allowed.py", "flagged.py"))
+            self.assertEqual(scanned, {"allowed.py", "flagged.py"})
+            self.assertEqual(
+                hits, [f"flagged.py:{number}: {line}" for number, line in enumerate(flagged, 2)]
+            )
+
+    def test_wrong_root_is_not_vacuous(self):
+        hits, scanned = scan_advisor(ADVISOR_GUARD_ROOT / "no-such-root", SCRIPTED_CALLERS)
+        self.assertEqual((hits, scanned), ([], set()))
+        self.assertNotEqual(scanned, set(SCRIPTED_CALLERS))
 
 
 if __name__ == "__main__":
