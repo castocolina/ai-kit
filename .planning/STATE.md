@@ -6,16 +6,16 @@ current_phase: 45
 current_phase_name: Project rules, one skill and AGENTS.md only
 status: planning
 stopped_at: Phase 44.1 complete, ready to plan Phase 45
-last_updated: "2026-11-30T14:09:45.271Z"
+last_updated: "2026-11-30T23:07:29.300Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 44.1 complete, transitioned to Phase 45
-state_head: 025cc42d3811e52238eb49bce1e575df74847b8a
+state_head: cbec21219013b22911c3aaba04dedad2073c5826
 progress:
-  total_phases: 42
+  total_phases: 43
   completed_phases: 26
   total_plans: 358
   completed_plans: 358
-  percent: 62
+  percent: 60
 ---
 
 # Project State
@@ -34,7 +34,7 @@ Plan: Not started
 Status: Ready to plan
 Last activity: 2026-11-30 — Phase 44.1 complete, transitioned to Phase 45
 
-Progress: [██████░░░░] 62%
+Progress: [██████░░░░] 60%
 
 ## Performance Metrics
 
@@ -265,6 +265,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
   playbooks, wake after the shared quota decision).
 - Phase 47.2 inserted after Phase 47.1: Goal-prompt learns rails from sessions: proposes learned rails from the current and previous session, deduplicated against AGENTS.md and the generated block (owner request 2026-11-16)
 - Phase 44.1 inserted after Phase 44: jev falls back to the host advisor on low confidence
+- Phase 44.2 inserted after Phase 44: worked skills reach grade A (owner goal 2026-11-30: judges native Opus high + referee-one) (URGENT)
 
 ## Deferred Verification
 

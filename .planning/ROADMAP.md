@@ -135,6 +135,7 @@ creates (`new:`), and the docs it must update (`docs:`). They were found with `c
 - [x] **Phase 43: curated-config reads docs at the installed tag** - Version-pinned open-gsd docs and a grouped question cascade (completed 2026-11-28)
 - [x] **Phase 44: curated-config writes the agreed settings** - Profile, routing, models, effort, skills and graphify flags written through gsd-tools (completed 2026-11-29)
 - [x] **Phase 44.1: jev falls back to the host advisor on low confidence (INSERTED)** - A low-confidence jev answer (Laya or TypeSafe) goes to the host's advisor tool before the agent decides; scripted callers keep their rule-based default *(inserted 2026-11-23, owner request)* (completed 2026-11-30)
+- [ ] **Phase 44.2: worked skills reach grade A (INSERTED)** - Every skill judged in loops 39.1 to 44.1 and left at grade B reaches grade A from both judges, native Opus (high) and referee-one *(inserted 2026-11-30, owner goal)*
 - [ ] **Phase 45: Project rules, one skill and AGENTS.md only** - `ai-kit-project-rules` replaces seven skills, adapts to the model and migrates Claude files into AGENTS.md for every host
 - [ ] **Phase 45.1: Project rules, generated top rules and never list (INSERTED)** - The generated block's top rules, owner-talk, run and test rules and the never list, with reasons
 - [ ] **Phase 46: Project rules, area runbooks** - Makefile, CI, README and per-stack runbooks that write working config
@@ -1302,6 +1303,22 @@ Plans:
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [x] 44.1-07-PLAN.md
+
+### Phase 44.2: worked skills reach grade A (INSERTED)
+
+**Goal**: Every skill whose latest judge loop ran in phases 39.1 to 44.1 and closed below grade A reaches grade A, judged by a native Opus subagent (effort high) and referee-one *(inserted 2026-11-30, owner goal: "Fixear todo lo que sea necesario para llevar las skills trabajadas a grade A, usar native opus subagente high y referee-one para juzgar")*. Skills: ai-kit-spec-config, ai-kit-gsd-curated-config, ai-kit-spec-execute-superpowers, jev-fast-decision, ai-kit-gsd-spec-discuss, ai-kit-spec-goal-prompt, ai-kit-commit-fold, then ai-kit-cross-ai, ai-kit-spec-review, ai-kit-spec-review-fixer and ai-kit-spec-review-checklist.
+**Depends on**: Phase 44.1
+**Requirements**: JDG-04
+**Success Criteria** (what must be TRUE):
+  1. JDG-04: for each listed skill, one recorded judge round in which both judges (native Opus high and referee-one) grade it 90 percent or more with no critical or high finding left; at most three rounds per skill, and a skill still below A at its third round goes to the owner.
+  2. Every open finding of each skill's last verdicts (critical to low) is fixed or refuted by a recorded run before round 1; every vendor fact a fix cites is checked against its source (dated) or reworded to check live.
+  3. No feature is removed; SKILL.md caps and the pinned sentences stay; every code change carries a test.
+  4. The closing gate (make test, e2e-docker, check-dogfood, the installer dry run) passes on the final candidate, and the eval worlds the plan names pass.
+  5. Backlog 999.35, 999.55 and 999.59 move to Done only on a recorded A.
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 44.2 to break down)
 
 ### Phase 45: Project rules, one skill and AGENTS.md only
 
