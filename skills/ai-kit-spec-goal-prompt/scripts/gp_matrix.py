@@ -149,8 +149,7 @@ RULES: tuple[dict[str, Any], ...] = (
         "fallback": True,
         "strategy": "plain",
         "rank": 9,
-        "reason": "no strategy fits this host and work; the plain prompt relies on the "
-        "OS-timer wake (flagged, unverified)",
+        "reason": "no strategy fits this host and work",
     },
     {
         "id": "M11g",
@@ -210,12 +209,17 @@ def _label_for(prim: dict[str, Any] | None) -> str:
 
 def _reason(row: dict[str, Any], prim: dict[str, Any] | None) -> str:
     parts = [row["reason"]]
-    if prim is not None:
+    if row["strategy"] == "plain":
+        # The reason matches the plain block's own wake line (gp_sections.plain_block).
+        parts.append(
+            f"the plain prompt relies on the OS-timer wake {prim['primitive']} (flagged, "
+            f"{prim['availability']})" if prim is not None
+            else "no OS-timer row on this host: the plain prompt is resumed by hand"
+        )
+    elif prim is not None:
         parts.append(f"primitive {prim['primitive']}")
         if row["strategy"] == "loop" and prim["rank"] == 0:
             parts.append("it dies with the session")
-    elif row["strategy"] == "plain":
-        parts.append("no OS-timer row on this host")
     return "; ".join(parts)
 
 

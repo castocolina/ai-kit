@@ -19,7 +19,8 @@ Every primitive row in detect's `primitives` carries two labels.
   - `unverified`: everything else: a non-current host, a version below the floor, a failed probe,
     or a missing sibling CLI.
 - `usage_source`: where the usage claim comes from.
-  - `official docs`: Claude's goal and scheduled-task pages, fetched during research (cited).
+  - `official docs`: Claude Code's goal page (https://code.claude.com/docs/en/goal) and
+    scheduled-task page (https://code.claude.com/docs/en/scheduled-tasks), both checked 2026-11-30.
   - `live`: observed by a probe (a `--help` grep, or a spike run).
   - `binary strings`: strings found in an installed binary; the syntax is reverse-engineered.
   - `unverified`: no source.
@@ -30,19 +31,27 @@ Rule: `not seen`, `absent` and `unverified` are not available. Relay them with t
 
 Detect's target is one of `claude`, `codex`, `opencode`, `pi`, `cursor`. Facts per host:
 
-- `claude`: Claude's docs introduce `/goal` in 2.1.139 (official docs). Detect does not use that
-  number: it labels `/goal` `available` only from the `version_floor` of the session-wake matrix row
-  (`matrix --json`), which is higher, so a host between the two reads `unverified`. The installed
-  binary holds the `/goal`, `/loop`, `CronCreate`, `ScheduleWakeup` and `RemoteTrigger` strings
-  (binary strings). Tool rows (`CronCreate`, `ScheduleWakeup`, `Monitor`, `RemoteTrigger`,
-  `PushNotification`) are `available` only when their names are in `--tools`, else `not seen`.
-  `/loop` is a bundled skill with no version floor, so it reads `unverified`.
-- `codex`: `/goal [<objective>|clear|edit|pause|resume]` (reverse-engineered syntax; sources in
-  [evidence](evidence.md)). Research ran `codex features list`, which printed
-  `goals stable true`; detect still labels codex rows `unverified`, because codex is not the
-  current host. No schedule or loop keyword was found.
+- `claude`: the vendor introduced `/goal` in Claude Code 2.1.139: the changelog entry "Added
+  `/goal` command" sits under `## 2.1.139` in
+  https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md (checked 2026-11-30). That is
+  the introduction version, not the number detect uses: detect labels `/goal` `available` only from
+  the `version_floor` of the session-wake matrix row (`matrix --json`), which is higher, so a host
+  between the two reads `unverified`. Read the live floor from `matrix --json`, never from this
+  page. One installed binary held the `/goal`, `/loop`, `CronCreate`, `ScheduleWakeup` and
+  `RemoteTrigger` strings (binary strings, version in [evidence](evidence.md)). Tool rows
+  (`CronCreate`, `ScheduleWakeup`, `Monitor`, `RemoteTrigger`, `PushNotification`) are `available`
+  only when their names are in `--tools`, else `not seen`. `/loop` is a bundled skill (the
+  scheduled-task page calls it one) and its row carries no version floor, so it reads `unverified`.
+- `codex`: `/goal [<objective>|clear|edit|pause|resume]`, from the CLI source's usage string (URL
+  and date in [evidence](evidence.md)). An earlier research run's `codex features list` printed
+  `goals stable true` (version and date not recorded); that says nothing about the user's install,
+  so check it there. Detect labels codex rows `unverified` whenever codex is not the current host.
+  No schedule or loop keyword was found in its help.
 - `opencode`: research read `opencode --help` and `opencode run --help`; neither carries a goal,
-  loop, schedule, cron or ralph keyword (live). Community wrappers are unchecked.
+  loop, schedule, cron or ralph keyword (live). Its published API does list an experimental
+  automation endpoint that runs a prompt at a time, on an interval or on a cron (URL and date in
+  [evidence](evidence.md)); detect's matrix has no row for it, so it is never labelled `available`.
+  A scheduling tool the session lists is current evidence. Community wrappers are unchecked.
 - `pi`: `pi --help` carries no such keyword (live). Third-party schedulers are
   unchecked.
 - `cursor`: detect maps this target to the `agent` binary (`HOST_BINARY`). Research probed
@@ -54,9 +63,9 @@ finding about the host.
 
 ## How `--tools` is built
 
-Pass the names of the tools you can see in your own tool list, plus the result of one `ToolSearch`
-keyword query (`cron schedule wakeup loop`) when your host has `ToolSearch`. Pass only names you
-saw. A name the matrix does not know is listed in `unrecognized_tools`; a known name you did not
+Pass the names of the tools you can see in your own tool list, plus each tool name one `ToolSearch`
+keyword query (`cron schedule wakeup loop`) returns, exactly as shown, when your host has
+`ToolSearch` (Claude Code's tool name; other hosts may have none). Pass only names you saw. A name the matrix does not know is listed in `unrecognized_tools`; a known name you did not
 pass reads `not seen`.
 
 ## Survival flags

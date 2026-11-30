@@ -126,8 +126,16 @@ WRAPPER_UNPROVEN = (
 WRAPPER_BY_ID = {
     "goal": "The recommended block is one /goal condition that stops when DONE WHEN holds.",
     "loop": "The recommended block is a loop that keeps the work going until DONE WHEN holds.",
-    "plain": "The recommended block is a plain paragraph that relies on the QUOTA A wake.",
 }
+# The plain wrapper follows the block's own wake line (`plain_block`): a timer row or manual resume.
+WRAPPER_PLAIN_TIMER = (
+    "The recommended block is a plain paragraph that relies on the OS-timer wake of QUOTA A "
+    "({primitive}{label})."
+)
+WRAPPER_PLAIN_MANUAL = (
+    "The recommended block is a plain paragraph; no wake primitive was seen, so resume the "
+    "session by hand."
+)
 PASTE_ONE = "Paste one block between the markers into a fresh session in this repository."
 
 
@@ -604,10 +612,17 @@ def _autonomous_line(work: Work) -> str:
     return f"/gsd-autonomous {flags} --converge"
 
 
-def _wrapper(family: str, first_id: str) -> str:
+def _wrapper(family: str, first: Mapping[str, Any]) -> str:
     """The prose before the markers: at most three sentences, naming the recommended block."""
+    first_id = first["id"]
     if first_id == "autonomous":
         return WRAPPER_OPENGSD if family == "opengsd" else WRAPPER_UNPROVEN
+    if first_id == "plain":
+        primitive = first.get("primitive")
+        label = ", unverified" if first.get("label") == "unverified" else ""
+        head = (WRAPPER_PLAIN_TIMER.format(primitive=primitive, label=label)
+                if primitive else WRAPPER_PLAIN_MANUAL)
+        return f"{head} {PASTE_ONE}"
     return f"{WRAPPER_BY_ID[first_id]} {PASTE_ONE}"
 
 
@@ -680,7 +695,7 @@ def render(
     blocks = build_blocks(strategies, view)
     text = _compose(
         fit_line("Goal prompt: ", work.scope_desc, prefix="# "),
-        _wrapper(work.family, strategies[0]["id"]),
+        _wrapper(work.family, strategies[0]),
         blocks,
         rails,
         " ".join(str(answers.get("objective") or "").split()) if objective_cut(answers) else "",

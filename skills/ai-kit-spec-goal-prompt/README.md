@@ -37,7 +37,7 @@ python3 skills/ai-kit-spec-goal-prompt/scripts/goal_prompt.py render --repo . --
 
 `tmp/answers.json` holds `{"work_set": {"kind": "phases", "numbers": ["16", "17", "18"]}, "target_host": "claude", "native_execution": false, "mockups": [], "strategy": null, "objective": "one plain sentence", "goal_style": "auto", "output_dir": null}`.
 
-The answers file may also carry six optional owner run-rule fields: `push_after_fold`, `turn_cap`, `models`, `review_lens`, `phase_end` and `report_language` (SKILL.md §3). Each one set changes its rails lines; an absent one leaves the default wording. Long lists and commands wrap onto continuation lines instead of being refused for length; the 60-line and 7,000-character caps still apply.
+The answers file may also carry six optional owner run-rule fields: `push_after_fold`, `turn_cap`, `models`, `review_lens`, `phase_end` and `report_language` ([references/owner-run-rules.md](references/owner-run-rules.md)). Each one set changes its rails lines; an absent one leaves the default wording. Long lists and commands wrap onto continuation lines instead of being refused for length; the 60-line and 7,000-character caps still apply, and a render over them is refused rather than shortened by dropping an owner rule. `render` also prints `derived`, the must-outlive and provable flags it selected the strategies with (detect counts no mockups).
 
 A `/goal` condition over 1,000 characters does not go on the `/goal` line. The first block line is then a short pointer (`/goal read document <this file> at section Full goal ...`) and the file ends with a `## Full goal` section that holds the condition. `goal_style` is `auto` (default), `inline` or `pointer`; `render` prints the chosen `goal_form`. That the host follows the pointer is unverified. An objective longer than one rule line is cut there and kept whole in a `## Full objective` section (`full_objective` in the render output).
 
@@ -46,6 +46,6 @@ Tests: `python3 -m unittest tests.test_ai_kit_spec_goal_prompt_evals` checks tha
 ## Links
 
 - [SKILL.md](SKILL.md) - the skill itself
-- [references/host-primitives.md](references/host-primitives.md), [references/strategy-matrix.md](references/strategy-matrix.md), [references/e2e-and-evidence.md](references/e2e-and-evidence.md), [references/worked-example.md](references/worked-example.md), [references/evidence.md](references/evidence.md) - loaded on demand
+- [references/host-primitives.md](references/host-primitives.md), [references/strategy-matrix.md](references/strategy-matrix.md), [references/e2e-and-evidence.md](references/e2e-and-evidence.md), [references/worked-example.md](references/worked-example.md), [references/owner-run-rules.md](references/owner-run-rules.md), [references/evidence.md](references/evidence.md) - loaded on demand
 - [evals/evals.json](evals/evals.json) and [evals/trigger-queries.json](evals/trigger-queries.json) - output evals and trigger queries
 - [tests/test_ai_kit_spec_goal_prompt_evals.py](../../tests/test_ai_kit_spec_goal_prompt_evals.py) - structure and script smoke tests

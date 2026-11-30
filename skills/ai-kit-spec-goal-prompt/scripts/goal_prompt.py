@@ -669,6 +669,8 @@ def run_render(args: argparse.Namespace, seams: CliSeams) -> dict[str, Any]:
     )
     result = gp_render.render(detect, answers, ctx)
     result["dropped"] = dropped
+    # detect derives with zero mockups; these are the flags the strategies were selected with.
+    result["derived"] = derived
     return result
 
 

@@ -245,6 +245,14 @@ class TestBlocks(_RepoCase):
                                                   self.ctx()))
                 self.assertIn(want, text)
                 self.assertNotIn(absent, text)  # render's own guards (caps) passed to get here
+                wrapper = text.split(gp_render.OPEN_MARKER, 1)[0]
+                if primitive:
+                    self.assertIn("relies on the OS-timer wake of QUOTA A (systemd user timer",
+                                  wrapper)
+                else:
+                    self.assertNotIn("relies on", wrapper)
+                    self.assertIn("no wake primitive was seen, so resume the session by hand",
+                                  wrapper)
 
     def test_loop_and_plain_blocks_never_contain_a_double_dash(self):
         blocks = [

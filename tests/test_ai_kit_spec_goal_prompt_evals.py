@@ -440,6 +440,64 @@ class TestFixtureDetect(unittest.TestCase):
                            "--tools", "", home=str(home))
             self.assertEqual(self._json(proc)["e2e"]["commands"], [])
 
+    def _render(self, root: Path, repo: Path, detect: subprocess.CompletedProcess,
+                answers: dict) -> tuple[dict, str]:
+        self._json(detect)  # exit 0 and valid JSON
+        (root / "detect.json").write_text(detect.stdout, encoding="utf-8")
+        (root / "answers.json").write_text(json.dumps(answers), encoding="utf-8")
+        proc = run_cli("render", "--repo", str(repo), "--detect", str(root / "detect.json"),
+                       "--answers", str(root / "answers.json"), home=str(root / "home"))
+        result = self._json(proc)
+        return result, (repo / result["path"]).read_text(encoding="utf-8")
+
+    def test_unrecognized_suite_reads_no_e2e_and_renders_reuse_first(self):
+        """`edge-unrecognized-e2e-suite`: a shell smoke script matches no signal, so the file's
+        first task reuses an existing suite before it would create one."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "home").mkdir()
+            repo = stage_project("unrecognized-e2e", root / "repo")
+            fx.git_init(repo)
+            detect = run_cli("detect", "--repo", str(repo), "--work-set", "plans:solo.md",
+                             "--tools", "", home=str(root / "home"))
+            self.assertTrue(self._json(detect)["e2e"]["none"])
+            plans = {"kind": "plans", "files": ["docs/superpowers/plans/solo.md"]}
+            _result, text = self._render(root, repo, detect, {
+                "work_set": plans, "target_host": "claude", "native_execution": False,
+                "mockups": [], "strategy": None, "objective": "", "output_dir": None})
+        flat = " ".join(text.split())
+        self.assertIn("No e2e command was detected.", flat)
+        self.assertIn("checks for an existing suite that launches the real app and reuses it; "
+                      "if none exists, it creates one", flat)
+
+    def test_owner_rules_eval_renders_its_asserted_lines(self):
+        """`precise-owner-rules-from-agents-md`: the owner fields from its AGENTS.md fixture give
+        the STOP IF, ORDER and REPORT lines its assertions name."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "home").mkdir()
+            repo = stage_project("opengsd-mixed", root / "repo")
+            fx.git_init(repo)
+            caps = stage_captures(root / "caps", repo)
+            detect = run_cli(
+                "detect", "--repo", str(repo), "--work-set", "phases:16-17",
+                "--roadmap", str(caps / "roadmap.json"), "--identity", str(caps / "identity.json"),
+                "--phase-op", str(caps / "phase-op"), "--tools", "", home=str(root / "home"))
+            _result, text = self._render(root, repo, detect, {
+                "work_set": {"kind": "phases", "numbers": ["16", "17"]}, "target_host": "claude",
+                # native: a cross-AI GSD render with these three fields passes 60 rule lines
+                "native_execution": True, "mockups": [], "strategy": None, "objective": "",
+                "output_dir": None, "turn_cap": 90, "report_language": "Spanish",
+                "phase_end": ["Run make lint", "Update the phase SUMMARY",
+                              "Commit with the hooks"]})
+        self.assertIn("Stop after 90 turns and report.", text)
+        self.assertNotIn("Stop after 80 turns", text)
+        lines = text.split("\n")
+        lead = next(i for i, line in enumerate(lines) if "Each phase ends with, in order:" in line)
+        self.assertEqual([line.strip()[:2] for line in lines[lead + 1:lead + 4]],
+                         ["1.", "2.", "3."])
+        self.assertIn("Spanish", text)
+
     def test_empty_project_asks(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

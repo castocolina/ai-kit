@@ -10,7 +10,9 @@ Load when: before overriding or explaining a strategy (SKILL.md §2), or when de
 - Inputs: the scope kind (`opengsd`, `gsd-unproven`, `superpowers`, `both`, `none`), the user's
   request (`goal`, `loop`, `autonomous` or none), the primitive table, and two derived flags.
 - Derived, never asked: `must_outlive` is true when the work has more than one phase or plan.
-  `provable` is true when an e2e command exists and there are no mockups.
+  `provable` is true when an e2e command exists and there are no mockups. Detect derives them with
+  no mockups; render derives them again with the answers' mockups, selects with that result and
+  prints it as `derived`.
 - A row fires when its scope, request, needs, outlive and provable columns all match; a column set
   to `None` matches anything. A `needs` column means a primitive of that kind is not `absent`.
 - One strategy per id: the lower rank wins, and on equal rank the earlier row wins. The result is
@@ -36,8 +38,9 @@ Load when: before overriding or explaining a strategy (SKILL.md §2), or when de
 - M07: as M06, provable. Strategy `loop`, rank 2.
 - M08: scope `gsd-unproven` only. Strategy `autonomous`, rank 3, labelled `unverified`: whether
   the workflow exists on that install is unverified.
-- M09: fallback, used only when no other row fires. Strategy `plain`, rank 9. The plain prompt
-  relies on an OS-timer wake, which is flagged unverified.
+- M09: fallback, used only when no other row fires. Strategy `plain`, rank 9. With an OS-timer
+  row the plain prompt relies on that wake, flagged with the row's availability; without one the
+  reason, the wrapper and the block all say the session is resumed by hand.
 - M11g: a non-OpenGSD scope, user asked for `goal`. Strategy `goal`, rank 0.
 - M11l: a non-OpenGSD scope, user asked for `loop`. Strategy `loop`, rank 0.
 

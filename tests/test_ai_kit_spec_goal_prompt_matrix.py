@@ -167,6 +167,9 @@ class TestRows(unittest.TestCase):
         self.assertEqual((strategy["id"], strategy["row"]), ("plain", "M09"))
         self.assertIsNone(strategy["primitive"])
         self.assertIn("no OS-timer row", strategy["reason"])
+        # The reason never promises a wake the block does not have (plain_block's manual line).
+        self.assertIn("resumed by hand", strategy["reason"])
+        self.assertNotIn("relies on", strategy["reason"])
 
     def test_M11g_requested_goal_has_rank_zero(self):
         result = select_for("superpowers", "goal", CLAUDE_LIKE, outlive=False, provable=False)

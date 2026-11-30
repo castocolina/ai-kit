@@ -66,7 +66,14 @@ RULES FOR EVERY PLAN
 - Path: the file is `<date>-<slug>.md` in the output directory. A `phases:27` run wrote
   `<date>-phases-27.md` into a scratch directory (observed). The default directory, `.planning/goals`
   on OpenGSD, is read from the code and was not run here.
-- Conditions: none.
+- Strategies: one entry, `autonomous`, recommended, with the reason above and an empty label.
+- Derived: `must_outlive` true and `provable` true, as detect said (no mockups were given; with a
+  mockup render would print `provable` false and select again).
+- Goal form: `null`, because the file has no `/goal` block. Conditions: none. On a goal run each
+  `conditions` entry gives `chars`, the characters on the `/goal` line, and for the pointer form
+  `full_chars`, the length of the whole condition in `## Full goal`.
+- Full objective: `false`; the objective fit one rule line.
+- Dropped: none, because the answers asked for no strategy.
 - Warnings: only readiness problems, such as a missing runner or reviewer. They are printed, never
   written into the file.
 

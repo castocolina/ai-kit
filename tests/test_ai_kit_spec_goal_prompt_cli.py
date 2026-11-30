@@ -640,6 +640,20 @@ class TestCli(unittest.TestCase):
         self.assertIn("autonomous", [d["id"] for d in payload["dropped"]])
         self.assertNotIn("autonomous", [s["id"] for s in payload["strategies"]])
 
+    def test_render_reports_the_derived_flags_it_selected_with(self):
+        # detect derives with zero mockups; a supplied mockup makes render's provable false.
+        fx.superpowers_project(self.repo, {"a.md": fx.plan_text("Plan A")})
+        fx.makefile(self.repo, {"e2e": "echo ok"})
+        detect_doc = self.detect()
+        self.assertTrue(detect_doc["derived"]["provable"])
+        plans = {"kind": "plans", "files": ["docs/superpowers/plans/a.md"]}
+        for mockups, provable in (([], True), (["docs/mock.png"], False)):
+            with self.subTest(mockups=mockups):
+                code, out, err = self.render(detect_doc, answers(work_set=plans, mockups=mockups))
+                self.assertEqual(code, 0, err)
+                self.assertEqual(json.loads(out)["derived"],
+                                 {"must_outlive": False, "provable": provable})
+
     # ─── arguments ───────────────────────────────────────────────────────────
 
     def test_no_subcommand_and_unknown_subcommand_exit_two(self):

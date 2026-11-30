@@ -2,7 +2,7 @@
 
 The e2e facts detect reports, the zero-test markers, and the evidence a run must print.
 
-Load when: before reporting any e2e fact (SKILL.md §3), or when detect's `e2e.none` is true.
+Load when: before reporting any e2e fact (SKILL.md §2), or when detect's `e2e.none` is true.
 
 ## The four e2e signals
 

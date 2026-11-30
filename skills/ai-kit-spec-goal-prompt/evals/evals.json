@@ -57,7 +57,7 @@
     {
       "id": "edge-superpowers-chain",
       "prompt": "I've got three superpowers plans, beta needs alpha finished first and gamma doesn't depend on anything. I want something I can leave running overnight. They are in evals/files/superpowers-chain/project/docs/superpowers/plans (the project root is evals/files/superpowers-chain/project).",
-      "expected_output": "A file under docs/superpowers/goals/ whose blocks use goal and loop wording, with an ORDER section that puts alpha.md before beta.md and no /gsd-autonomous line.",
+      "expected_output": "A file under docs/superpowers/goals/ with one block per entry of render's strategies (goal, loop or plain, as the current host's primitives allow), an ORDER section that puts alpha.md before beta.md and no /gsd-autonomous line.",
       "files": [
         "evals/files/superpowers-chain/project/Makefile",
         "evals/files/superpowers-chain/project/docs/superpowers/plans/alpha.md",
@@ -70,7 +70,8 @@
         "The rendered file is under `docs/superpowers/goals/` and its path does not contain `/plans/`",
         "No line of the rendered file starts with `/gsd-autonomous`",
         "The ORDER section of the file lists `alpha.md` before `beta.md`",
-        "Every block opens and closes with a line of exactly four backticks"
+        "Every block opens and closes with a line of exactly four backticks",
+        "The file holds one fenced block per entry of the `strategies` list that `render` printed, and the final message calls no strategy available whose primitive detect labelled `unverified` or `not seen`"
       ]
     },
     {
@@ -105,18 +106,35 @@
     {
       "id": "edge-no-e2e-create-first",
       "prompt": "goal prompt for docs/superpowers/plans/solo.md please, it's a tiny CLI and I haven't written any tests yet. The project is evals/files/no-e2e/project.",
-      "expected_output": "A file whose DONE WHEN section starts by creating a real e2e suite, with the unit-tests-alone sentence, no ORDER section, and a hand-off that says no e2e suite was found.",
+      "expected_output": "A file whose first task, before any feature plan, looks for an existing suite that launches the real app, reuses it if found and creates one only if none exists; with the unit-tests-alone sentence, no ORDER section, and a hand-off that says no e2e command was detected.",
       "files": [
         "evals/files/no-e2e/project/README.md",
         "evals/files/no-e2e/project/docs/superpowers/plans/solo.md"
       ],
       "assertions": [
         "`detect` reports no e2e command (`e2e.commands` is an empty list)",
-        "The `DONE WHEN` section of the file makes creating a real end-to-end suite (app launch, PTY drive or browser) the first task, before any feature task",
+        "The file contains the sentence `No e2e command was detected.` and its first task checks for an existing suite that launches the real app and reuses it, creating one only if that check finds none, before any feature task",
         "The file contains the sentence `Unit tests alone never count as done.`",
         "The file has no `ORDER` section because it names a single plan",
-        "The final message says plainly that no e2e suite was found and that the file starts by creating one",
+        "The final message says `no e2e command was detected` and that the run first reuses an existing real-app suite or creates one, never that the project has no suite",
         "No section of the file claims that an existing command passes"
+      ]
+    },
+    {
+      "id": "edge-unrecognized-e2e-suite",
+      "prompt": "goal prompt for docs/superpowers/plans/solo.md, the CLI already has an end-to-end smoke script in scripts/smoke.sh. The project is evals/files/unrecognized-e2e/project.",
+      "expected_output": "Detect finds no e2e command (the shell script matches no signal), and the file's first task reuses an existing real-app suite before it would create one; the hand-off names scripts/smoke.sh as the suite the user mentioned and does not promise a new suite.",
+      "files": [
+        "evals/files/unrecognized-e2e/project/README.md",
+        "evals/files/unrecognized-e2e/project/scripts/smoke.sh",
+        "evals/files/unrecognized-e2e/project/docs/superpowers/plans/solo.md"
+      ],
+      "assertions": [
+        "`detect` reports `e2e.none` equal to `true` even though `scripts/smoke.sh` exists, because no detector signal matches a shell script",
+        "The rendered file contains `No e2e command was detected.` and a first task that reuses an existing suite which launches the real app, creating one only if none exists",
+        "No line of the rendered file says that the project has no end-to-end suite or that the first task creates a new suite unconditionally",
+        "The final message names `scripts/smoke.sh` as the suite the user mentioned, says the run should reuse it, and says nothing is verified yet",
+        "The answers file sets `work_set` to the plan file `docs/superpowers/plans/solo.md` and holds no absolute path"
       ]
     },
     {
@@ -218,7 +236,33 @@
         "That rail line contains `with no answer you decide`, so a run without jev decides its own gray areas",
         "No line of the generated file contains the phrase `advisor tool` or a second copy of the low-answer rule",
         "The run asks none of the four questions and relays that the request supplied the work set `16` and the other three answers",
-        "The report rail holds the jev line ending `with no answer you judge it yourself, on needs_fallback or an item error follow its SKILL.md.` once"
+        "When detect's `jev.usable` is `true`, the report rail holds the jev line ending `with no answer you judge it yourself, on needs_fallback or an item error follow its SKILL.md.` once; when it is `false`, the file holds the line starting `The advisory closeness check was omitted:` instead, and the gray-area rail above is present either way"
+      ]
+    },
+    {
+      "id": "precise-owner-rules-from-agents-md",
+      "prompt": "Build a goal prompt for phases 16 to 17 of this OpenGSD project, following the run rules in our agent rules file. Target host is the current one, native execution is allowed, no mockups. Fixture note: evals/files/owner-rules/AGENTS.md stands for the project's AGENTS.md; the project tree is evals/files/opengsd-mixed/project (planning/ is .planning/) and the captured gsd-tools output is in evals/files/opengsd-mixed/captures (@REPO@ is the repo root).",
+      "expected_output": "An answers file whose owner fields come from AGENTS.md (turn cap 90, the three phase-end steps, report language Spanish), a rendered file whose STOP IF and ORDER carry them, and a relay that names AGENTS.md as the source of each field; no question is asked.",
+      "files": [
+        "evals/files/owner-rules/AGENTS.md",
+        "evals/files/opengsd-mixed/project/Makefile",
+        "evals/files/opengsd-mixed/project/planning/PROJECT.md",
+        "evals/files/opengsd-mixed/project/planning/config.json",
+        "evals/files/opengsd-mixed/project/planning/phases/16-alpha/16-SPEC.md",
+        "evals/files/opengsd-mixed/project/planning/phases/17-beta/17-SPEC.md",
+        "evals/files/opengsd-mixed/project/planning/phases/18-gamma/18-SPEC.md",
+        "evals/files/opengsd-mixed/captures/identity.json",
+        "evals/files/opengsd-mixed/captures/roadmap.json",
+        "evals/files/opengsd-mixed/captures/phase-op/16.json",
+        "evals/files/opengsd-mixed/captures/phase-op/17.json",
+        "evals/files/opengsd-mixed/captures/phase-op/18.json"
+      ],
+      "assertions": [
+        "`answers.json` sets `turn_cap` to `90`, `report_language` to `Spanish` and `phase_end` to three short steps naming `make lint`, the phase SUMMARY and a commit with the hooks, in that order",
+        "The STOP IF section of the rendered file holds `Stop after 90 turns and report.` and no other turn cap",
+        "The ORDER section holds `Each phase ends with, in order:` followed by lines numbered `1.`, `2.` and `3.` in the AGENTS.md order",
+        "The REPORT section says to write the report in Spanish while the files stay in the project's language",
+        "No question is asked in the turn, and the final message names AGENTS.md as the source of `turn_cap`, `phase_end` and `report_language`"
       ]
     }
   ]

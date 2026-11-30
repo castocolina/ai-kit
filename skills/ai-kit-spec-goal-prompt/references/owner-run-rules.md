@@ -1,0 +1,46 @@
+# Owner run rules
+
+The six optional answers fields of an owner's run rules, and what to do on a length refusal.
+
+Load when: a source states an owner field (the user's request, the project's `AGENTS.md`, or a rails
+file the user names) at SKILL.md §3, or render refuses with `more than 60 rule lines`.
+
+## The fields
+
+Each field is absent by default. An absent field (or `null`, except `turn_cap`) leaves the default
+wording. A wrong type or an empty value exits 2 naming the field, never its value.
+
+- `push_after_fold`: `true` makes the cleanup rail fold the commits, push the working branch, then
+  merge it into the main checkout and push that; no "never push" text remains. In both variants
+  the next rail line says that where the project's rules reserve main for their own merge flow,
+  the run leaves main alone (no merge into it, no push of it) and reports the branch to merge.
+  Name both lines when you relay the flag.
+- `turn_cap`: a whole number from 1, used exactly in STOP IF and in every `/goal` condition.
+  `null` means no turn cap anywhere. Absent means 40 turns per work item with a total of never
+  below 60: `max(60, 40 × items)`, where items are the phases, else the plans, else one free-text
+  task.
+- `models`: `{"planner": {"model": "...", "effort": "..."}, "executor": {"model": "...", "effort":
+  "..."}}`; one RULES line names both.
+- `review_lens`: `{"name": "...", "skill": "...", "questions": "..."}` (`questions` optional;
+  `skill` may be `plugin:skill`); one RULES line gives the lens to the planner and each reviewer and
+  names the review skill.
+- `phase_end`: a list of short steps. ORDER gets "Each phase ends with, in order:" (each plan for
+  superpowers plans, the work for free text) and one numbered line per step.
+- `report_language`: for example `"Spanish"`. REPORT says to write the report in it; files stay in
+  the project's language.
+
+## Sourcing and condensing
+
+- Copy a field only from a source that states it, and say in the relay which source set it.
+- Condense each phase-end step to one short line. When a step cannot fit one line without losing a
+  condition, keep the condition and cut the explanation, and name the shortened step in the relay.
+
+## When render refuses for length
+
+A cross-AI (not native) GSD render already uses most of the 60 rule lines (the cross-AI checks and
+reviewer lines), so two or three owner fields can pass the cap and every owner field set usually
+does; render then refuses with `more than 60 rule lines`. A native render has a few lines more room. Shorten the wording of the owner fields without changing
+any rule (a step's condition, a number, a name), then render again. If the rules still do not fit,
+report the cap and the fields involved, and leave the file unwritten. Never drop or weaken an
+explicit owner rule to fit: `turn_cap: null`, for one, would come back as the default cap. The
+owner decides which rule may change, or whether to split the work into separate prompts.
