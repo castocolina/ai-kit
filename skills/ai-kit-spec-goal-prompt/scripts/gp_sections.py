@@ -128,6 +128,10 @@ CREATE_FIRST = (
     "No e2e command was detected. The first task, before any feature plan, checks for an existing "
     "suite that launches the real app and reuses it; if none exists, it creates one that passes."
 )
+NONE_GATE = (
+    "The suite that task reuses or creates is the e2e gate: it exits 0 and prints a test count "
+    "above zero (zero is not green)."
+)
 EVIDENCE = (
     "Print each command with its exact exit code, its count line and the last 20 lines of "
     "output, ANSI codes stripped, and the paths of the screenshots or TUI text snapshots the e2e "
@@ -646,7 +650,7 @@ def done_lines(e2e: Mapping[str, Any], mockups: Sequence[Any]) -> list[str]:
     gates = list(e2e.get("gates") or [])
     fallback = ["the project's lint and unit commands (none detected: find them)"]
     none = bool(e2e.get("none"))
-    lines = [CREATE_FIRST] if none else []
+    lines = [CREATE_FIRST, NONE_GATE] if none else []
     lines += [EVIDENCE, *wrap_items("Gates first: ", gates or fallback, ".", section="DONE WHEN")]
     if not none:
         lines += _e2e_lines(e2e["commands"])

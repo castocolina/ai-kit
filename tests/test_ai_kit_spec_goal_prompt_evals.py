@@ -414,6 +414,22 @@ class TestFixtureDetect(unittest.TestCase):
             commands = [c["command"] for c in result["e2e"]["commands"]]
             self.assertIn("make e2e-test", commands)
 
+    def test_same_host_control_has_a_label_other_than_unverified(self):
+        """`precise-same-host-control`: with the target equal to the current host, the labels
+        follow the rows, so the codex case's all-`unverified` comes from the host comparison."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            home = root / "home"
+            home.mkdir()
+            repo = stage_project("superpowers-chain", root / "repo")
+            proc = run_cli("detect", "--repo", str(repo),
+                           "--work-set", "plans:alpha.md,beta.md,gamma.md", "--tools", "",
+                           home=str(home))
+            result = self._json(proc)
+        self.assertEqual(result["host"]["current"], "claude")
+        self.assertEqual(result["host"]["target"], "claude")
+        self.assertTrue(any(p["availability"] != "unverified" for p in result["primitives"]))
+
     def test_superpowers_chain_for_codex(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

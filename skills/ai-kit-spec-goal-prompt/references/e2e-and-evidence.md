@@ -67,7 +67,9 @@ Each long-lived e2e process starts in its own process group. The run records eac
 When `e2e.none` is true (no e2e command was detected), the generated file's first task, before any
 feature plan, looks for an existing suite that launches the real app and reuses it; only if none
 exists does it create one (a PTY drive for a terminal UI, a browser for a web UI) and make it pass.
-Whether that task succeeds in the target repository is unverified until a run does it.
+The next DONE WHEN line holds that suite to the same gate as a detected command: it exits 0 and
+prints a test count above zero. Whether that task succeeds in the target repository is unverified
+until a run does it.
 
 ## Unit tests
 

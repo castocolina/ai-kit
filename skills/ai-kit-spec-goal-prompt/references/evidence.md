@@ -26,8 +26,14 @@ own tool list) instead of citing it.
 
 - Claim: a pasted multi-line `/gsd-autonomous` block arrives whole as `ARGUMENTS`.
 - Source: observed in two real past sessions of the owner.
-- Limit: the flag parse stays simulated (the upstream `grep` lines applied to the generated block).
-  The first line must use ASCII `--`; a typographic dash is not a flag.
+- Flag parse: the OpenGSD workflow greps `$ARGUMENTS` for `--from N`, `--to N`, `--only N`,
+  `--interactive`, `--converge`/`--cross-ai`, reviewer selector flags and `--max-cycles N`:
+  https://github.com/open-gsd/gsd-core/blob/v1.22.0/gsd-core/workflows/autonomous.md (tag v1.22.0,
+  whose parse lines match the copy installed in this repository, gsd-core 1.22.0; checked
+  2026-11-30). The renderer
+  emits only `--from`, `--to`, `--only` and `--converge`, a subset of what the parser accepts.
+- Limit: the flag parse of a pasted block stays simulated (those `grep` lines applied to the
+  generated block). The first line must use ASCII `--`; a typographic dash is not a flag.
 
 ## Other hosts' primitives
 

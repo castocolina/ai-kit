@@ -44,6 +44,9 @@ SIBLING_SKILLS = (
 WORK_KINDS = ("phases", "plans", "free")
 STRATEGIES = ("goal", "loop", "autonomous")
 AUTONOMOUS_DROPPED = "/gsd-autonomous needs a GSD phases work set on this scope"
+AUTONOMOUS_TARGET = (
+    "the target host is not the current host, so its /gsd-autonomous command is unverified"
+)
 SKILL_NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 OWNER_FIELDS = (
     "push_after_fold",
@@ -429,8 +432,27 @@ def _derived(count: int, e2e_none: bool, mockups: int) -> dict[str, bool]:
     return gp_matrix.derive(count, unattended=False, e2e_none=e2e_none, mockups=mockups)
 
 
+def _for_target(strategies: list[dict[str, Any]], host: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """/gsd-autonomous is a slash command of the target host, not of the project: unverified
+    unless the target is the known current host, with a manual plain block as the alternative."""
+    current = host.get("current")
+    if current is not None and host.get("target") == current:
+        return strategies
+    marked = [
+        {**s, "label": "unverified", "reason": f"{s['reason']}; {AUTONOMOUS_TARGET}"}
+        if s["id"] == "autonomous" and s.get("label") != "unverified" else s
+        for s in strategies
+    ]
+    if (any(s["id"] == "autonomous" for s in marked)
+            and all(s["id"] != "plain" for s in marked)
+            and len(marked) < gp_matrix.MAX_STRATEGIES):
+        marked.append(gp_matrix.manual_plain())
+    return marked
+
+
 def _strategies(scope: Mapping[str, Any], primitives: list[dict[str, Any]],
-                derived: Mapping[str, bool], request: str | None) -> tuple[list, list]:
+                derived: Mapping[str, bool], request: str | None,
+                host: Mapping[str, Any]) -> tuple[list, list]:
     """Ranked strategies for the scope, honouring the user's request, and the dropped requests.
     A scope with an open question (`ask`) has no strategies yet."""
     chosen = gp_matrix.select(
@@ -440,7 +462,7 @@ def _strategies(scope: Mapping[str, Any], primitives: list[dict[str, Any]],
     dropped = list(chosen["dropped"])
     if request == "autonomous" and not any(s["id"] == "autonomous" for s in chosen["strategies"]):
         dropped.append({"id": "autonomous", "reason": AUTONOMOUS_DROPPED})
-    strategies = [] if scope.get("ask") else chosen["strategies"]
+    strategies = [] if scope.get("ask") else _for_target(chosen["strategies"], host)
     return strategies, dropped
 
 
@@ -494,7 +516,7 @@ def build_detect(args: argparse.Namespace, seams: CliSeams) -> dict[str, Any]:
     )
     e2e = detect_e2e(repo)
     derived = _derived(_count(scope), e2e["none"], 0)
-    strategies, dropped = _strategies(scope, host["primitives"], derived, None)
+    strategies, dropped = _strategies(scope, host["primitives"], derived, None, host["host"])
     return {
         "schema_version": SCHEMA_VERSION,
         **host,
@@ -656,7 +678,7 @@ def run_render(args: argparse.Namespace, seams: CliSeams) -> dict[str, Any]:
     derived = _derived(_count(detect["scope"]), detect["e2e"]["none"],
                        len(answers.get("mockups") or []))
     strategies, dropped = _strategies(
-        detect["scope"], detect["primitives"], derived, answers.get("strategy")
+        detect["scope"], detect["primitives"], derived, answers.get("strategy"), detect["host"]
     )
     detect = {**detect, "strategies": strategies,
               "candidate_skills": _merged_skills(detect, answers)}

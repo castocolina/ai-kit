@@ -48,7 +48,14 @@ Load when: before overriding or explaining a strategy (SKILL.md §2), or when de
 
 M01 fires for every OpenGSD scope with no request, and its strategy is `autonomous`. The goal and
 loop rows fire only when the user asked for them. So an OpenGSD run with no request has one
-strategy. Its first line carries only the flags, because the workflow greps all of its arguments.
+strategy when the target is the current host. Its first line carries only the flags, because the
+workflow greps all of its arguments.
+
+The OpenGSD identity proves the project, not the target host's slash command. When the target is
+not the current host, or the current host is unknown, every `autonomous` strategy is labelled
+`unverified` (its reason says why), the wrapper says so, and a plain strategy resumed by hand is
+added as the alternative (row M09 with no wake primitive), so the user is never left with only an
+unverified command.
 
 ## Superpowers scope
 

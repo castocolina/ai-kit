@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-__all__ = ["RULES", "MatrixInputs", "derive", "select", "wake_primitive"]
+__all__ = ["MAX_STRATEGIES", "RULES", "MatrixInputs", "derive", "manual_plain", "select",
+           "wake_primitive"]
 
 OPENGSD = ("opengsd",)
 NON_OPENGSD = ("superpowers", "gsd-unproven", "none")
@@ -273,6 +274,12 @@ def select(inputs: MatrixInputs) -> dict[str, Any]:
     strategies = _ranked(fired)
     strategies[0]["recommended"] = True
     return {"strategies": strategies, "dropped": _dropped(inputs)}
+
+
+def manual_plain() -> dict[str, Any]:
+    """The M09 plain strategy with no wake primitive: a block the user resumes by hand."""
+    row = next(row for row in RULES if row.get("fallback"))
+    return _strategy(row, MatrixInputs("none", None, [], False, False))
 
 
 def wake_primitive(primitives: list[dict[str, Any]]) -> dict[str, Any]:

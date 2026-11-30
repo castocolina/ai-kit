@@ -1,6 +1,6 @@
 ---
 name: ai-kit-spec-goal-prompt
-description: "Writes a ready-to-paste /goal, /loop or /gsd-autonomous prompt file (one-shot goal, unattended or autonomous run) that a separate agent session runs to finish GSD or OpenGSD phases, superpowers plans or a named task, with rails, quota directives and an e2e-based definition of done. Use when asked for a goal prompt, a loop prompt, an autonomous or overnight run prompt, or a copy-paste prompt so another session finishes phases N-M or these plans without the user, even without the word goal. Detects host primitives (labelled verified or unverified), picks one to three strategies and writes one committable file. Not for executing, planning or reviewing phases or plans in this session, /loop or cron pacing syntax alone, explaining a slash command, or writing general-purpose prompts. Never runs the prompt."
+description: "Writes a ready-to-paste /goal, /loop or /gsd-autonomous prompt file (one-shot goal, unattended or autonomous run), or a plain fallback resumed by hand, that a separate agent session runs to finish GSD or OpenGSD phases, superpowers plans or a named repository task, with rails, quota directives and an e2e-based definition of done. Use when asked for a goal prompt, a loop prompt, an autonomous or overnight run prompt, or a copy-paste prompt so another session finishes phases N-M, these plans or a task without the user, even without the word goal. Detects host primitives (each labelled available, not seen, absent or unverified), picks one to three strategies and writes one committable file. Not for executing, planning or reviewing the work in this session, /loop or cron pacing syntax alone, explaining a slash command, or writing general-purpose prompts. Never runs the prompt."
 ---
 
 # ai-kit-spec-goal-prompt
@@ -28,15 +28,14 @@ Progress: set up (§0) → settle the four inputs (§1) → detect, rerun on `ne
    ```
    If it prints nothing, **stop the run** and tell the user: "ai-kit-spec-goal-prompt scripts not
    found: re-run the ai-kit installer."
-2. **Resolve the GSD command** only when the repository has `.planning/PROJECT.md`. Use the
-   repository's own copy: `node .claude/gsd-core/bin/gsd-tools.cjs`, run from the repository
-   root. When the repository keeps GSD in another host's folder, use that copy's
-   `gsd-tools.cjs` if it is inside the repository. With no copy, there are no GSD captures: ask for
+2. **Resolve the GSD command** only when the repository has `.planning/PROJECT.md`: the
+   repository's own copy, `node .claude/gsd-core/bin/gsd-tools.cjs` from the root, or another
+   host's in-repository copy of `gsd-tools.cjs`. With no copy there are no GSD captures: ask for
    captured JSON (§2) or use a plans or free-text work set. Never install or update GSD.
 3. **Build the `--tools` list** from the tool names you can see in your own tool list. When your
    host has a `ToolSearch` tool, run one keyword query (`cron schedule wakeup loop`) and add each
-   returned tool name exactly as shown; add nothing when it returns nothing. Pass only names you
-   saw. A name you did not see is reported as `not seen`, never `absent`.
+   returned tool name exactly as shown; add nothing when it returns nothing. A name you did not
+   see is reported as `not seen`, never `absent`.
 
 ## 1. Settle four inputs, asking only what is open
 
@@ -45,35 +44,39 @@ the default below. Ask only the inputs still open, all in one message, with the 
 tool or plain text. When all four are settled, ask nothing and relay where each one came from.
 
 1. **Work set:** a phase range (`16-17`), a phase list (`16,16.1,17`) for GSD, or superpowers plan
-   files. If both `.planning/` and plans exist, ask which is meant; never merge them. Ask about
-   free-text dependencies between plans here too.
+   files. When it is open, settle inputs 2-4 first, run detect (§2) without `--work-set`, and ask
+   its `scope.ask` text as this question of the one batch; if both `.planning/` and plans exist,
+   never merge them. Ask about free-text dependencies between plans, and about a dependency on a
+   plan outside the selection, here too.
 2. **Target host:** default is the host this session runs in; detect confirms it as `host.current`.
-3. **Native execution allowed?** Default no. It becomes the answers field `native_execution`; its
-   effect on the rendered wording is coded for OpenGSD cross-AI and unverified in a live run.
+3. **Native execution allowed?** Default no; it becomes the answers field `native_execution`.
 4. **Mockups:** repository-relative paths, or none.
 
 Never ask a fifth question. "Must outlive" and "provable" are derived (`derived` in detect) and
 shown, never asked.
 
-When a calling skill supplies the answers (for example `ai-kit-gsd-spec-discuss` at the end of its range), its answers replace the four questions: ask none of them, and relay where each answer came from.
+When a calling skill supplies the answers (for example `ai-kit-gsd-spec-discuss` at the end of its range), its answers replace the four questions: ask none of them.
 
 ## 2. Detect
 
-Run from the repository root. Create the scratch folder first and do not commit its files:
+From the repository root (never commit the scratch files in `tmp/`):
 ```bash
 mkdir -p tmp
 python3 "$S/goal_prompt.py" detect --repo . --target-host <host> --tools "<names, comma-separated>" \
   --gsd-cmd "node .claude/gsd-core/bin/gsd-tools.cjs" --work-set "<KIND:VALUE>" > tmp/goal-detect.json
 ```
 - `--work-set` takes `phases:16-17`, `phases:16,16.1,17`, `plans:<file>,<file>` or `free:<text>`.
-- Omit `--target-host` for the current host. A live detect runs the checkout's GSD command and its
-  cross-AI runner, so run it live only in a checkout you trust. Otherwise add `--no-runner-probe`
-  (the runner is never run; its CLI listing reads unverified), omit `--gsd-cmd` and pass captured
-  JSON: `--roadmap <file>`, `--identity <file>`, `--phase-op <dir>`; leave out `--work-set` when the
-  work set is not settled, so detect can return `scope.ask` (exit 0, even in a mixed checkout; ask
-  for the captures once the user picks GSD phases). With a `phases:` work set, a
-  `.planning/PROJECT.md` and neither `--gsd-cmd` nor `--roadmap`, detect exits 2 with "a GSD work
-  set needs --roadmap or --gsd-cmd" (observed).
+- Omit `--target-host` for the current host. Pass `--gsd-cmd` only with the copy §0 resolved, at
+  its path, for a `phases:` or open work set; omit it for plans or free text, or with no copy.
+- A live detect runs the checkout's GSD command and cross-AI runner: run it live only in the
+  user's own working checkout, the one this session started in. For a fresh clone, someone else's
+  branch or pull request, or when unsure, add `--no-runner-probe` (its CLI listing reads
+  unverified), omit `--gsd-cmd`, pass captured JSON (`--roadmap <file>`, `--identity <file>`,
+  `--phase-op <dir>`) and say so in the relay.
+- Leave out `--work-set` while it is open, so detect returns `scope.ask` (exit 0, even in a mixed
+  checkout); ask for captures once the user picks GSD phases. A `phases:` work set with
+  `.planning/PROJECT.md` and neither `--gsd-cmd` nor `--roadmap` exits 2 with "a GSD work set
+  needs --roadmap or --gsd-cmd" (observed).
 - Exit 2 prints a JSON `error` on stderr. Relay the message, fix the input, rerun. Never guess.
 
 **MANDATORY: read [references/host-primitives.md](references/host-primitives.md) once per run, before relaying the primitive labels.**
@@ -88,14 +91,16 @@ Read the result back in four lines:
    mockups its `provable` is preliminary: relay the `derived` that render prints instead.
 
 If `needs` is non-empty, supply the capture and rerun: `--identity <file>` for `identity`,
-`--phase-op <dir>` holding `<number>.json` files for `phase_op`. The GSD queries behind these
-(`runtime-identity`, `init.phase-op`) are named in the CLI source. If `scope.ask` is set, ask that
-question (it replaces question 1, it is not a fifth) and rerun detect with the answer; do not
-render before detect returns strategies.
+`--phase-op <dir>` holding `<number>.json` files for `phase_op`. If `scope.ask` is set, ask it
+(it replaces question 1, it is not a fifth) and rerun detect with the answer; never render before
+detect returns strategies.
 
-The plan order in `scope.order` comes from the plan files' own dependency fields only. When the
-user stated a dependency that `scope.order` does not show, say so and render only after it is in
-the plan file (added by the user, or by you once they agree); never present it as enforced.
+Plan dependencies come only from each plan's first `**Depends on:**` line (plan file names in
+backticks), shown in `scope.plans[].depends_on`; other text lands in `free_text`. Check each
+dependency the user stated against `depends_on`, never against `scope.order` (independent plans
+sort by name). When one is missing, say so, wait for the plan file to change (by the user, or by
+you once they agree) and rerun detect. A dependency outside the selection is dropped from the
+order: confirm under input 1 that it is done, or ask; never widen the selection yourself.
 
 ## 3. Render
 
@@ -136,16 +141,16 @@ Write `tmp/goal-answers.json`. Use repository-relative paths only:
   [references/owner-run-rules.md](references/owner-run-rules.md) for its type, its rails wording
   and how to condense phase-end steps, and say in the relay which source set each field.
 - Long lists (phases, plans, skills, gates, mockups, dependents) and long commands wrap onto three-space continuation lines; render refuses only past 60 rule lines or 7,000 block characters, or for one item longer than a line, and its message names the cap or the section.
-- A cross-AI (not native) GSD render already uses most of the 60 rule lines, so two or three owner fields can pass it and every owner field set usually does; render then refuses with `more than 60 rule lines`. Shorten the wording without changing any rule and render again; if it still does not fit, report the cap and leave the file unwritten. Never drop an explicit owner rule to fit.
+- A cross-AI (not native) GSD render already uses most of the 60 rule lines, so two or three owner fields can pass it and every owner field set usually does; render then refuses with `more than 60 rule lines`. Shorten the wording without changing any rule and render again; if it still does not fit, report the cap and leave the file unwritten.
 
 Then run:
 ```bash
 python3 "$S/goal_prompt.py" render --repo . --detect tmp/goal-detect.json --answers tmp/goal-answers.json
 ```
-Relay, from the render stdout ([references/worked-example.md](references/worked-example.md) shows
-each key on a whole run):
-- `path`, and each `strategies` entry with its `reason` and `label`. Explain the choice from this
-  list, not from detect's: render re-selects with the answers' `strategy` and mockups.
+Relay from the render stdout ([references/worked-example.md](references/worked-example.md) shows
+each key):
+- `path`, and each `strategies` entry with its `reason` and `label`; explain the choice from this
+  list, not detect's (render re-selects with the answers' `strategy` and mockups).
 - `derived`: the `must_outlive` and `provable` flags the strategies were selected with.
 - `goal_form` (`inline`, `pointer` or `null`) and each `conditions` entry. An inline condition
   over 1,800 characters, or over the 4,000 code-point cap, is refused (exit 2): drop `goal_style`
@@ -161,11 +166,15 @@ To change the file, fix the answers and render again.
 - Give the path.
 - At most three sentences on why this strategy, taken from its reason.
 - Tell the user to paste the block between the markers into a **new** session at the repository
-  root. When the file holds several blocks, name the recommended one from render's `strategies`,
-  call the others alternatives, and say to paste only the chosen block. Name any strategy whose label is `unverified`. For the pointer form (`goal_form` is
-  `pointer`) say that the file must stay at its printed path and that the host following the
-  pointer is `unverified`. The first line of a `/gsd-autonomous` block keeps its ASCII `--`, never
-  a typographic dash.
+  root. With several blocks, name the recommended one from render's `strategies`, call the others
+  alternatives, and say to paste only the chosen one. Name any strategy labelled `unverified`. For
+  the pointer form, say the file must stay at its printed path and that the host following the
+  pointer is `unverified`. A `/gsd-autonomous` first line keeps its ASCII `--`, never a typographic
+  dash.
+- Say what the cleanup rail does: it merges the working branch into the main checkout locally and
+  never pushes (`push_after_fold` pushes both), unless the project's rules reserve main for their
+  own merge flow; then it leaves main alone and reports the branch. A user who wants no merge says
+  so before the paste.
 - Offer to commit the file; the goals folder is committable.
 - Stop. Never run the prompt and never start the phases yourself.
 
@@ -186,29 +195,24 @@ To change the file, fix the answers and render again.
 
 ## Gotchas
 
-- A second render never replaces the first file: it writes `<name>-2.md` beside it (NEVER, hand edits).
-- A free-text work set writes to `tmp/`, which must be git-ignored, or render exits 2 (§3).
 - The host's documented `/goal` limit is 4,000 characters; the renderer keeps a 1,800-character
   budget counted in code points, so an emoji-heavy condition can reach the host limit sooner
   ([evidence](references/evidence.md)).
-- `not seen` means this session did not see the tool, not that the host lacks it (§0).
-- Detect's `provable` assumes no mockups; render's `derived` is the value that chose the strategy (§2, §3).
-- A dependency stated only in conversation does not order the plans (§2).
-- A pasted `/gsd-autonomous` line with a typographic dash carries no flag (§4).
+- The other traps sit where they bite: the `-2` file (NEVER), the git-ignored `tmp/` (§3),
+  `not seen` (§0), detect's preliminary `provable` (§2), plan dependencies (§2), the ASCII `--` (§4).
 
 ## Do NOT load
 
 - `assets/prompt-template.md` — the script renders it; reading it wastes context and invites
   hand edits. The renderer's output is the only source.
 - The `tests/` files — they test the scripts, not a run.
-- `references/evidence.md` and `references/worked-example.md` on a routine run — load them only on
-  their own triggers (a claim to re-check, a run shape or relay key to look up).
+- `references/evidence.md` and `references/worked-example.md` on a routine run — only on their own triggers.
 
 ## Unverified
 
 Each item stays `unverified` until observed; the linked reference says why.
 
-- Every non-current host's primitives ([host primitives](references/host-primitives.md)).
+- Every non-current host's primitives and its `/gsd-autonomous` command ([host primitives](references/host-primitives.md)).
 - Community goal, loop or schedule wrappers for opencode, pi and cursor ([host primitives](references/host-primitives.md)).
 - Original GSD's `/gsd-autonomous`, `runtime-identity` and `verification.status` ([strategy matrix](references/strategy-matrix.md)).
 - Zero-test markers for pytest, jest, vitest, Playwright, Cypress and cargo ([e2e and evidence](references/e2e-and-evidence.md)).
@@ -219,9 +223,8 @@ Each item stays `unverified` until observed; the linked reference says why.
 ## Evidence and limits
 
 - A pasted multi-line block arrives whole (observed); its flag parse is simulated.
-- What a host offers is read from this session's tool list and detect's rows, never from a
-  host-wide claim: a scheduling tool the host lists is current evidence even where detect's
-  matrix has no row for it ([host primitives](references/host-primitives.md)).
+- What a host offers comes from this session's tool list and detect's rows, never a host-wide
+  claim; a listed scheduling tool counts even without a matrix row ([host primitives](references/host-primitives.md)).
 
 Load [references/evidence.md](references/evidence.md) when a rule looks arbitrary or you must re-verify a claim.
 
@@ -230,9 +233,9 @@ Load [references/evidence.md](references/evidence.md) when a rule looks arbitrar
 | Missing | What happens | What you tell the user |
 |---|---|---|
 | The wake CLI (`ai-kit-session-wake`) | `matrix_source` reads `missing`; every primitive is `unverified` | Name the missing CLI and that the primitives are unverified |
-| The spec CLI (`ai-kit-spec-review`) | `host.current` is `null`, so every primitive is `unverified` | Name the missing CLI; the current host is unknown |
-| jev-fast-decision (an installed skill, found through its installed-skill lookup) | `jev.usable` is `false` with reason `jev-fast-decision not installed` or `jev-fast-decision too old: re-run the ai-kit installer` | Nothing to decide; the file never depends on jev |
+| The spec CLI (`ai-kit-spec-review`) | `host.current` is `null`, so every primitive and any `/gsd-autonomous` strategy is `unverified`, with a plain block resumed by hand as the alternative | Name the missing CLI; the current host is unknown |
+| jev-fast-decision (an installed skill) | `jev.usable` is `false` with reason `jev-fast-decision not installed` or `jev-fast-decision too old: re-run the ai-kit installer` | Nothing to decide; the file never depends on jev |
 | GSD command (no `.claude/gsd-core/bin/gsd-tools.cjs`) | No phase captures; a GSD work set exits 2 | Ask for captured JSON: `--roadmap`, `--identity`, `--phase-op` |
-| E2E command (`e2e.none` is true: no e2e command was detected) | The file's first task looks for an existing suite that launches the real app and reuses it; only if none exists it creates one | No e2e command was detected; the run reuses or creates a suite, and nothing is verified yet |
+| E2E command (`e2e.none` is true: no e2e command was detected) | The first task reuses an existing real-app suite or, if none exists, creates one; it must exit 0 with a test count above zero | No e2e command was detected; the run reuses or creates a suite; nothing is verified yet |
 | No usable jev backend | The file says the advisory check was omitted | Nothing to decide; the file never depends on jev |
 | A mockup path that is a machine path | Render refuses it (GuardError, exit 2); mockup existence is not checked | Ask for a repository-relative path |

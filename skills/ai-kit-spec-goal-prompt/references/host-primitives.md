@@ -58,8 +58,9 @@ Detect's target is one of `claude`, `codex`, `opencode`, `pi`, `cursor`. Facts p
   `cursor-agent --help` and found no such keyword (live). Its name differs from
   the binary name, so check the binary name before you cite it.
 
-A non-current target host is `unverified` in every row. That is a rule of the detect code, not a
-finding about the host.
+A non-current target host is `unverified` in every row, and so is its `/gsd-autonomous` command:
+detect labels that strategy `unverified` and adds a plain block resumed by hand (see the strategy
+matrix). That is a rule of the detect code, not a finding about the host.
 
 ## How `--tools` is built
 

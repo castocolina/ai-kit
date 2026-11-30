@@ -17,16 +17,21 @@ asked for no particular strategy.
 
 ## Detect, read back
 
-The facts below come from a real read-only detect run on this repository (work set `phases:27`).
-The golden fixture uses a fake GSD seam, so its own facts come from the test instead:
+The run below is the golden fixture of `tests/test_ai_kit_spec_goal_prompt_golden.py` (an OpenGSD
+project with phases 16, 16.1 and 17, a Makefile with an `e2e-test` target, a fake GSD seam); every
+fact in this section and the next comes from that test and its golden file:
 
 - Scope: `opengsd`, with identity `opengsd`.
-- E2E: the `make e2e-test` and `make e2e-docker` commands (detected), and a PTY driver (inferred).
-- Primitives on `claude`: `/goal` is `available` (official docs). `ScheduleWakeup` and the other
-  tool rows are `available` only when their names are in `--tools`, else `not seen`. `/loop` is
-  `unverified`.
+- E2E: `make e2e-test` (detected); gate `make test-unit`.
+- Primitives on `claude`: each row with its `availability` and `usage_source` labels; tool rows
+  (`ScheduleWakeup` and the others) are `available` only when their names are in `--tools`, else
+  `not seen`.
 - Derived: `must_outlive` is true (three phases); `provable` is true (an e2e command exists and
   there are no mockups).
+
+A separate, recorded read-only detect on this repository with the work set `phases:27` found the
+`make e2e-test` and `make e2e-docker` commands (detected) and a PTY driver (inferred); with one
+phase its `must_outlive` is false.
 
 ## The strategy chosen
 
@@ -63,12 +68,12 @@ RULES FOR EVERY PLAN
 
 ## Render relay
 
-- Path: the file is `<date>-<slug>.md` in the output directory. A `phases:27` run wrote
-  `<date>-phases-27.md` into a scratch directory (observed). The default directory, `.planning/goals`
-  on OpenGSD, is read from the code and was not run here.
+- Path: the file is `<date>-<slug>.md` in the output directory; for the fixture,
+  `.planning/goals/<date>-phases-16-16-1-17.md` (the pointer golden names that path). The recorded
+  `phases:27` run above wrote `<date>-phases-27.md` into a scratch directory.
 - Strategies: one entry, `autonomous`, recommended, with the reason above and an empty label.
-- Derived: `must_outlive` true and `provable` true, as detect said (no mockups were given; with a
-  mockup render would print `provable` false and select again).
+- Derived: `must_outlive` true and `provable` true (no mockups were given; with a mockup render
+  prints `provable` false and selects again).
 - Goal form: `null`, because the file has no `/goal` block. Conditions: none. On a goal run each
   `conditions` entry gives `chars`, the characters on the `/goal` line, and for the pointer form
   `full_chars`, the length of the whole condition in `## Full goal`.

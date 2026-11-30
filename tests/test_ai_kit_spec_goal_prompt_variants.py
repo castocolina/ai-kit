@@ -135,6 +135,15 @@ class TestDoneVariants(unittest.TestCase):
         lines = gp_sections.done_lines(NO_E2E, [])
         self.assertEqual(lines[0], CREATE_FIRST)
 
+    def test_no_e2e_holds_the_reused_or_created_suite_to_a_nonzero_count(self):
+        # The detected-command branch states exit 0 and a count above zero; the suite the first
+        # task reuses or creates is held to the same gate.
+        lines = gp_sections.done_lines(NO_E2E, [])
+        self.assertEqual(lines[1], gp_sections.NONE_GATE)
+        self.assertIn("exits 0 and prints a test count above zero", gp_sections.NONE_GATE)
+        detected = gp_sections.done_lines({"commands": [MAKE_E2E], "gates": [], "none": False}, [])
+        self.assertNotIn(gp_sections.NONE_GATE, detected)
+
     def test_no_e2e_keeps_the_generic_evidence_process_group_and_unit_clause(self):
         lines = gp_sections.done_lines(NO_E2E, [])
         self.assertIn(EVIDENCE, lines)

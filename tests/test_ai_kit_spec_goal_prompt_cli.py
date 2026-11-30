@@ -21,6 +21,7 @@ SCRIPTS = REPO / "skills" / "ai-kit-spec-goal-prompt" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import goal_prompt
 import gp_host
+import gp_render
 
 from tests import goal_prompt_fixtures as fx
 
@@ -639,6 +640,26 @@ class TestCli(unittest.TestCase):
         payload = json.loads(out)
         self.assertIn("autonomous", [d["id"] for d in payload["dropped"]])
         self.assertNotIn("autonomous", [s["id"] for s in payload["strategies"]])
+
+    def test_autonomous_for_a_non_current_target_is_unverified_with_a_manual_plain_block(self):
+        fx.opengsd_project(self.repo, PHASES)
+        caps = self.captures()
+        same = self.detect(*caps)
+        self.assertEqual([(s["id"], s["label"]) for s in same["strategies"]], [("autonomous", "")])
+        other = self.detect(*caps, "--target-host", "codex")
+        autonomous, plain = other["strategies"]
+        self.assertEqual((autonomous["id"], autonomous["label"]), ("autonomous", "unverified"))
+        self.assertIn(goal_prompt.AUTONOMOUS_TARGET, autonomous["reason"])
+        self.assertEqual((plain["id"], plain["primitive"]), ("plain", None))
+        self.assertTrue(autonomous["recommended"])
+        code, out, err = self.render(other, answers(target_host="codex"))
+        self.assertEqual(code, 0, err)
+        payload = json.loads(out)
+        self.assertEqual([s["label"] for s in payload["strategies"]], ["unverified", ""])
+        text = (self.repo / payload["path"]).read_text(encoding="utf-8")
+        self.assertIn(gp_render.WRAPPER_TARGET, text)
+        self.assertNotIn(gp_render.WRAPPER_OPENGSD, text)
+        self.assertIn("resume this session by hand", text)
 
     def test_render_reports_the_derived_flags_it_selected_with(self):
         # detect derives with zero mockups; a supplied mockup makes render's provable false.

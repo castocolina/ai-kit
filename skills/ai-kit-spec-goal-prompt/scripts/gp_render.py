@@ -123,6 +123,10 @@ WRAPPER_UNPROVEN = (
     "This project has GSD but no verified OpenGSD identity, so /gsd-autonomous is unverified "
     "here. Paste one block between the markers into a fresh session in this repository."
 )
+WRAPPER_TARGET = (
+    "This project is OpenGSD, but /gsd-autonomous on the target host is unverified. Paste one "
+    "block between the markers into a fresh session in this repository."
+)
 WRAPPER_BY_ID = {
     "goal": "The recommended block is one /goal condition that stops when DONE WHEN holds.",
     "loop": "The recommended block is a loop that keeps the work going until DONE WHEN holds.",
@@ -616,7 +620,9 @@ def _wrapper(family: str, first: Mapping[str, Any]) -> str:
     """The prose before the markers: at most three sentences, naming the recommended block."""
     first_id = first["id"]
     if first_id == "autonomous":
-        return WRAPPER_OPENGSD if family == "opengsd" else WRAPPER_UNPROVEN
+        if family != "opengsd":
+            return WRAPPER_UNPROVEN
+        return WRAPPER_TARGET if first.get("label") == "unverified" else WRAPPER_OPENGSD
     if first_id == "plain":
         primitive = first.get("primitive")
         label = ", unverified" if first.get("label") == "unverified" else ""

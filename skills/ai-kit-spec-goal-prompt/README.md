@@ -26,7 +26,7 @@ python3 tools/setup.py install --headless --skills ai-kit-spec-goal-prompt
 
 ## Usage
 
-Ask your agent, for example: "build a goal prompt for phases 16 to 18". The skill asks four questions in one batch (work set, target host, native execution, mockups), or none when a calling skill such as `ai-kit-gsd-spec-discuss` supplies the answers, runs `detect`, then `render`, and hands you the file path.
+Ask your agent, for example: "build a goal prompt for phases 16 to 18". The skill settles four inputs (work set, target host, native execution, mockups) from a calling skill such as `ai-kit-gsd-spec-discuss`, your message or their defaults, asks only the ones still open in one batch, runs `detect`, then `render`, and hands you the file path.
 
 The scripts run without prompts, print JSON on stdout, and exit 0 (ok) or 2 (bad input, with a JSON error on stderr):
 
