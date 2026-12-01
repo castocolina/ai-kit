@@ -235,7 +235,7 @@
    "queries": 22
   },
   "ai-kit-spec-goal-prompt": {
-   "evals": 15,
+   "evals": 16,
    "modules": [
     "tests/test_ai_kit_caller_text.py",
     "tests/test_ai_kit_commit_fold.py",
