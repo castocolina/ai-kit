@@ -23,8 +23,9 @@ yourself.
   file `JEV_API_KEY_FILE` names, a `TYPESAFE_API_KEY=` or `JEV_API_KEY=` line in
   `${XDG_CONFIG_HOME:-~/.config}/ai-kit/secrets.env`, then the first non-empty line of
   `${XDG_STATE_HOME:-~/.local/state}/typesafe/api_key`, and last a `TYPESAFE_API_KEY` or
-  `JEV_API_KEY` line in `~/.mycreds` (parsed line by line, never `source`d). Every file must be 0600 — a group- or
-  world-readable one is refused. The environment is the documented way; an agent shell
+  `JEV_API_KEY` line in `~/.mycreds` (parsed line by line, never `source`d). Keep every file at 0600: the client refuses a
+  file with any group or other permission bit (reason `world_readable`) and needs to read it, so an
+  owner-only 0400 file also works. The environment is the documented way; an agent shell
   inherits it only if its shell had it when it started (the probe's `key_hint` says so), and
   the file sources cover a shell that did not. A key being set is never consent.
 
