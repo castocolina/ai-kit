@@ -4,7 +4,7 @@ Resolve the client as `scripts/jev_review.py` relative to this skill's root (`<s
 
 ## Docs flow
 
-Read in this order when the pointer in SKILL.md applies: the installed `typesafe:typesafe-ai` skill's live-docs flow; otherwise `https://docs.typesafe.ai/llms.txt` (the docs index), then `https://docs.typesafe.ai/changelog.md`, then `https://docs.typesafe.ai/models.md`.
+For a new item shape, TypeSafe feature, model id or stale capability fact, read in this order (never install or copy the `typesafe-ai` skill): the installed `typesafe:typesafe-ai` skill's live-docs flow; otherwise `https://docs.typesafe.ai/llms.txt` (the docs index), then `https://docs.typesafe.ai/changelog.md`, then `https://docs.typesafe.ai/models.md`.
 
 Pages the skill cites:
 
@@ -60,6 +60,7 @@ JSON
 - Run a cheap `noul` screen before an expensive step.
 - An item with nothing to judge gets a confident-looking, meaningless answer: put the material in the item.
 - The `context` names the subject being judged (for example the test or file name), with no values, contents or secrets.
+- Write value-free question text: never raw sources, secrets or `.env` values in any field.
 - Size guards, in characters of the sent state (its JSON text): a TypeSafe batch holds every item in one state, and past 8,000 characters every answer of that one request comes back forced with `needs_fallback`. The 8,000-character figure is ai-kit's own guard, not a TypeSafe limit (TypeSafe documents 64k tokens per request: docs.typesafe.ai/models.md, checked 2026-12-01). A Laya item past 2,000 characters is forced the same way; that 2,000-character guard is ai-kit's own too. Keep each item short and summary-only, or send fewer items per request.
 
 ## Response shape
@@ -230,7 +231,7 @@ Every cell is `verified-live`, `documented`, `unsupported` or `unverified`, with
 
 ## Hosts
 
-These are ai-kit setup's links (its own behaviour); the host read paths are as cited when this table was written (2026-10-18) and not re-checked since: check the host's skills folder when a link does not show up.
+These are ai-kit setup's links (its own behaviour). The codex and cursor read paths carry their dated citations; the other read paths are the folders ai-kit setup links into, not re-checked against host docs: check the host's skills folder when a link does not show up.
 
 - **Claude Code and opencode** read `~/.claude/skills` — both reach this skill through ai-kit setup's primary link.
 - **pi** reads `${PI_CODING_AGENT_DIR:-~/.pi/agent}/skills` — ai-kit setup links it there too.

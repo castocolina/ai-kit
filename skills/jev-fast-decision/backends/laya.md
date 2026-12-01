@@ -9,7 +9,7 @@ the ladder's first rung; on loopback no consent is needed and no data leaves the
 - The address comes from `[jev] laya_url` in ai-kit's `config.toml` (project over user; `reference.md`, `## Settings`), with `JEV_LAYA_URL` / `AI_KIT_LAYA_URL` as session overrides; any host and port. A host off loopback counts as remote: `consent grant laya` records that host before anything is sent. The legacy `JEV_API_URL` counts only when it is itself loopback.
 - Activation line:
   `JEV_BACKEND=laya JEV_LAYA_URL=http://127.0.0.1:<port> GSD_PATH_JEV_TIMEOUT_SECONDS=20`
-- `LAYA_API_KEY` is an optional bearer; Laya needed no auth in the 0.4.2 server source (read 2026-10-18). It never crosses plain http to a host off loopback: such a row reports `insecure_url` until the address uses https.
+- `LAYA_API_KEY` is an optional bearer; Whether the running Laya requires auth is not checked here: if requests come back 401 or 403, set the bearer the server expects. It never crosses plain http to a host off loopback: such a row reports `insecure_url` until the address uses https.
 - `JEV_LAYA_MODEL` pins the request model (default `jev-1`; responses fullmatch `laya-*`).
 
 ## One item per request
