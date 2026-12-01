@@ -118,7 +118,7 @@
    "queries": 16
   },
   "ai-kit-gsd-spec-discuss": {
-   "evals": 23,
+   "evals": 24,
    "modules": [
     "tests/test_ai_kit_caller_text.py",
     "tests/test_ai_kit_gsd_spec_discuss.py",
@@ -135,8 +135,8 @@
     "tests/test_jev_fast_decision.py",
     "tests/test_skill_text_history.py"
    ],
-   "near_misses": 10,
-   "queries": 20
+   "near_misses": 11,
+   "queries": 21
   },
   "ai-kit-session-wake": {
    "evals": null,
