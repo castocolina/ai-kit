@@ -104,7 +104,11 @@ runner, but it replaces an existing `cross-ai.mjs.new` with its fresh render (so
 rollback does not bring the old `.new` back): when a `.new` exists, say so and ask before running either
 (the owner may be merging that file). Readiness
 comes from the JSON it prints (`ready`, `runner`, `notes`), not from whether a `.new` file
-exists. A user-edited runner already on the current template is kept as-is and reported ready,
+exists, and it is only the renderer's template check (template 9 or later, not foreign): it does
+not prove a usable lane. A fresh render can be `ready` with no model. Before reporting a lane
+configured, run the `--print-argv` check below on the active file and require the approved runtime,
+an installed binary and a model; for `ai-kit-cross-ai`'s dispatch contract also require `template=14`
+or later and no pending `.new`. A user-edited runner already on the current template is kept as-is and reported ready,
 with no `.new` file. An edited runner on an older template gets a `.new` file plus the printed
 notes. The shipped template is template 14 (the run lock, the idle watchdog, the execute result checks, `--sweep`, the closed class list with `bad_request`, the periodic hard tier, the blocked-until record, the `--print-argv` capabilities line and the real-home guard for exec lanes inside an ai-kit checkout; no builder emits their flags), so the readiness floor stays template 9, the first that takes the flags ai-kit's builders emit (`--role`, `--host auto` and the lane settings); template 8 added `--runtime` and the retry config. Template 7
 has neither `--runtime` nor the configurable retry series; it carries only the fixed

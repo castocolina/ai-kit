@@ -336,12 +336,13 @@ def _entry_value_problem(entry: dict, project_dir: str) -> str | None:
             or cross_ai.model_value_problem(entry["key"], entry.get("value")))
 
 
-def _user_defaults_problem(env: dict) -> str | None:
-    """Refuse a config creation that would make gsd-core rewrite the user-level defaults file."""
+def user_defaults_problem(env: dict, verb: str = "apply") -> str | None:
+    """Refuse a config creation that would make gsd-core rewrite the user-level defaults file
+    (`apply` and `ensure-project` share it)."""
     path = os.path.join(host.gsd_home_dir(env), "defaults.json")
     raw, _warn = plan_io.read_json_object(path)
     if isinstance(raw, dict) and "depth" in raw and "granularity" not in raw:
-        return (f"apply refused: {path} holds the legacy depth key without granularity; creating "
+        return (f"{verb} refused: {path} holds the legacy depth key without granularity; creating "
                 "the project config would make gsd-core rewrite that user-level file; "
                 "move depth to granularity there first")
     return None
@@ -370,7 +371,7 @@ def preflight(
         if msg:
             problems.append(msg)
     if not os.path.isfile(target.config_path):
-        problem = _user_defaults_problem(target.env)
+        problem = user_defaults_problem(target.env)
         if problem:
             problems.append(problem)
     problem = _user_root_problem(target.config_path, target.env)

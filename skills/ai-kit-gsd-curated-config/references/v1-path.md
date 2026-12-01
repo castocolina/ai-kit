@@ -15,7 +15,9 @@ after they answer, whatever they say about speed. A user who wants every key bef
 gets the v2 dry run instead. Order and safeguards:
 
 1. `ensure-project` first, always: without it `config-set` creates a sparse one-key config
-   (observed with this skill's gsd-core runs, not an upstream statement; check live).
+   (observed with this skill's gsd-core runs, not an upstream statement; check live). It refuses
+   (exit 2) with no write when the user-level `defaults.json` holds `depth` without `granularity`,
+   as `apply` does: report that file and the reason, and never edit it.
 2. `apply-profile`, then `apply-critical-agents`.
 3. Run each `detect-*-candidate`, show the result, and pass its `{cli, model}` through
    unchanged: `apply-execution` flags are optional (omit both when nothing matched);
