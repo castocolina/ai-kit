@@ -17,7 +17,7 @@ The rendered runner (`cross-ai.mjs`) has its own exits: [`runner.md`](runner.md#
 
 | Subcommand | Flags | Role |
 |---|---|---|
-| `ensure-project` | `--project-dir` | runs only gsd-tools `config-new-project` (the approved first write of a new config: [`writes.md`](writes.md) "Removals on a new config") |
+| `ensure-project` | `--project-dir` | runs only gsd-tools `config-new-project` (the approved first write of a new config: [`writes.md`](writes.md) "Removals on a new config"); exit 1 means it failed and no apply ran. It finds gsd-tools in `<root>/gsd-core`, `.claude/gsd-core`, `.codex/gsd-core`, then the global installs, not in the `.pi`/`.opencode`/`.cursor` folders `inventory` and `apply` try first: on such a host, check that it names the same gsd-core as the inventory's `gsd_core.path`, or let `apply` create the config |
 | `classify-skills` | `--cwd` (optional; without it, the current directory) | advisory role proposals for unsorted skills (jev only, after Step 0's yes) |
 | `confirm-skill-role` | `--name`, `--role`, then `--cwd <target>` or `--global` | writes one accepted sort to `<target>/.aikit/config.toml` (or the user file with `--global`) |
 | v1: `apply-profile`, `apply-critical-agents`, `apply-execution`, `apply-review`, `apply-workflow-defaults`, `apply-claude-md-path`, `detect-claude-md-path`, `detect-frontend` | `--project-dir`, plus each one's own flags (`<subcommand> --help`) | [`v1-path.md`](v1-path.md) |

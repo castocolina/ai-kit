@@ -180,7 +180,7 @@
       "source": "affinity",
       "status": "needs_choice",
       "value": null,
-      "why": "approve with plan-set agent_skills_security.trusted_global_roots '[\"~/.local/share/ai-kit/skills\"]'; the root is machine-specific (it is where ai-kit lives on this machine, and gsd-core drops it where the path does not exist); declining it with plan-unset is refused while agent_skills entries still hold the skills it covers, so first run the plan-set commands the refusal prints"
+      "why": "approve with plan-set agent_skills_security.trusted_global_roots '[\"~/.local/share/ai-kit/skills\"]'; the root is machine-specific (it is where ai-kit lives on this machine, and gsd-core drops it where the path does not exist); declining it with plan-unset makes apply refuse the plan while agent_skills entries still hold the skills it covers, so first run the plan-set commands the refusal prints"
     },
     {
       "effect": "ai-kit seed: names the project's AGENTS.md as the file GSD writes its Claude profile output to (bin/lib/profile-output.cjs:961 reads claude_md_path); GSD's own default is ./.claude/CLAUDE.md (bin/shared/config-defaults.manifest.json:16); other runtimes pick their own instruction file",

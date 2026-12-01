@@ -17,15 +17,16 @@ This skill wraps `ai-kit-gsd-curated-config.py`. Pick the path from the request:
 | only the installed gsd-core version or its docs | Step 0 alone |
 
 Config keys are written only through gsd-tools `config-set`/`config-new-project` (via the
-shared `ai_kit_spec.gsd_tools` wrappers). Two writes are not config keys: the runner script
-and, when an apply fails, the backup bytes restored directly. The `ai-kit-spec-review`
+shared `ai_kit_spec.gsd_tools` wrappers). Other writes: the runner script, the backup bytes
+restored after a failed apply, the `.aikit/gsd-docs` cache, an accepted skill sort in
+`.aikit/config.toml`, and ai-kit's own caches (`inventory`). The `ai-kit-spec-review`
 skill must be installed beside this one; `node` and a resolvable gsd-core are required.
 
 ## Prerequisites and trust model
 
 **Use it on trusted checkouts only.** `inventory` runs the target project's own gsd-core under `node`
 (project-local gsd-core wins over global), so point `--project-dir` only at trees you would
-already run GSD in. Resolution order: on a pi, opencode or cursor host `<root>/.pi/gsd-core`,
+already run GSD in. `<root>` is `RUNTIME_DIR`, else the git toplevel of `--project-dir`, else that folder. Resolution order: on a pi, opencode or cursor host `<root>/.pi/gsd-core`,
 `<root>/.opencode/gsd-core` or `<root>/.cursor/gsd-core` first, then `<root>/gsd-core`, `<root>/.claude/gsd-core`,
 `<root>/.codex/gsd-core`, then global installs and a `gsd_run` launcher on `PATH`. When
 `JEV_API_URL` is set, `inventory` also opens one TCP connection to its host (reachability
@@ -180,7 +181,8 @@ python3 "$ENTRYPOINT" plan-unset <key> --plan "$WORK/plan.json"
      `plan-unset script:cross-ai.model.<runner>` reopens the choice for the selected runtime and
      drops any other runner from the menu.
      A runner model with reasoning modes also pins its effort (`config.effort`, medium or the
-     nearest mode) on any runner; the runner composes that runtime's form or reports it ignored.
+     nearest mode) on any runner, unless its id already names an effort, no mode is on the effort
+     ladder, or the pick was forced; the runner composes that runtime's form or reports it ignored.
    - **pi session steer** (`model_profile_overrides.pi.sonnet`, pi hosts only): the
      candidates are the bare model ids the session provider serves (`PI_PROVIDER`). pi sets
      `PI_PROVIDER` and `PI_MODEL` only for commands its agent runs through its own bash tool or
@@ -199,14 +201,16 @@ python3 "$ENTRYPOINT" plan-unset <key> --plan "$WORK/plan.json"
      root is refused; the refusal prints the merged list — re-run `plan-set` with it (entrypoint
      and `--plan` included).
    - `workflow.cross_ai_command` and the runner artifact stay open until the selected runtime
-     has a model (`plan-unset` is refused while execution is on). To drop execution,
+     has a model (`plan-unset` is refused while execution is on, unless the config already holds
+     the v2 command). To drop execution,
      `plan-set workflow.cross_ai_execution false`.
    - A refused value outside the candidates takes `--force` **only** when the user explicitly
      chose that value; say what it bypasses before using it.
    - **Removals:** every `unset` entry is a planned removal of a key the project has now; name
      each one with its `existing` value. v2 manages whole key families (`models.*`,
      `model_overrides.*`, `effort.agent_overrides.*`, `effort.routing_tier_defaults.*`,
-     `dynamic_routing.*`, `review.models.*`, `review.effort.*`) and removes the keys in them the plan does not carry
+     `dynamic_routing.*`, `review.models.*`, `review.effort.*`, plus `model_profile` and every single
+     preset or cross-AI key of any rigor) and removes the keys in them the plan does not carry
      (never an `agent_skills.*` list or a `dynamic_routing.tier_models.*` value), so a v1-written config loses its overrides this
      way. `model_policy` is unset leaf by leaf, and `resolve_model_ids: omit` from the global
      defaults is unset on a claude host. Its effect depends on the gsd-core release: older
@@ -220,14 +224,15 @@ python3 "$ENTRYPOINT" plan-unset <key> --plan "$WORK/plan.json"
    with the dotted key written out whole, never a `family.*` line or heading with the agents listed under
    it, even when many keys share a value: a v1 migration is a long list, and that list is what the user
    approves, with `config_path` and each `artifacts` row (`path`, `kind`, `note`; `new-as-.new` writes
-   only `.new`, the active runner stays; `unreadable` stops for a fresh preview), and with execution on,
-   Step 3's full-permissions line again (writes.md). Then end the turn and apply only after the user
+   only `.new`, the active runner stays, and any existing `.new` is replaced for good, so ask first when one exists; `unreadable` stops for a fresh preview), and with execution on,
+   Step 3's full-permissions line again (writes.md), and each `keep` row that carries a `why` (a
+   planned write that will not happen). Then end the turn and apply only after the user
    answers. A "go ahead" given before those rows were shown does not approve them: the plan review
    summarizes, and the dry run is the first place the user sees every key that changes. `apply`
    recomputes its writes from the live config and does not compare them with the approved preview, so
    right before the real apply run the dry run again and compare its rows, `config_path` and `artifacts`
-   with the approved ones; any difference goes back to the user for a fresh approval. This narrows, but
-   does not close, the window for a concurrent edit of the config. On a project with no config yet,
+   with the approved ones; any difference goes back to the user for a fresh approval (this narrows,
+   but does not close, the window for a concurrent edit). On a project with no config yet,
    `remove` rows marked `"predicted": true` are the keys `config-new-project` is expected to copy from
    the global defaults; no dry run confirms them, so offer to create the config first (writes.md),
    and recommend it: `config-new-project` can add managed keys of its own that no row predicts.
@@ -247,10 +252,12 @@ python3 "$ENTRYPOINT" apply --plan "$WORK/plan.json" --inventory "$WORK/inventor
    disclosures and unverified notes. On yes, run `python3 "$ENTRYPOINT"` followed by the
    `approve_with` string **unchanged**: it carries `--require` for the listed ids and a
    `--fingerprint` of the rows the user saw. If approval is refused because the follow-ups
-   changed, list them again and re-ask. If `required` is empty, ask nothing and skip
+   changed, list them again and re-ask; a refusal that prints apply-marker recovery text needs that
+   recovery first (Failure states). If `required` is empty, ask nothing and skip
    approval. Always relay `recommended` items as suggestions. The installer follow-up notes list
    GSD-generated paths to gitignore by prefix; this skill reports them and never edits `.gitignore`.
-   If the report has no `followups` block (warning "follow-ups could not be listed"), run the listing command below.
+   If the report has no `followups` block (warning "follow-ups could not be listed"), run the listing command below; after a created config, add `--require` for the ids the report's
+   `reconciled` `effort.*` or `model_overrides.*` keys imply, which the listing does not derive.
    In a linked worktree a plan writing `effort.*` keys lists two `effort_sync` rows: the checkout,
    then the launch directory; no `--apply` runs before the approval, and the one approval runs both.
    Relay every `stale_agents` row and each directory's `verification` status (`ok`, `stale`,
@@ -277,8 +284,9 @@ python3 "$ENTRYPOINT" followups --plan "$WORK/plan.json" --inventory "$WORK/inve
   template 9 runner never runs a second CLI, whatever the outcome. **`tree=unknown`** on a run
   outside any git work tree means the CLI ran without the check: report that, and do not read
   it as a clean or dirty tree.
-- **Effort sync** is not offered when the inventory points at a workstream config (gsd-core
-  sync reads only the root config).
+- **Effort sync** is not offered on claude and opencode when the inventory points at a workstream
+  config (ai-kit's reading: gsd-core sync reads only the root config; check live). A codex workstream
+  still gets the rows.
 
 ## Cross-AI execution
 
@@ -317,11 +325,8 @@ notice and a stop. For a GSD dispatch, report only: GSD's caller owns the answer
 loading off). The opencode bare profile is **partial**: `~/.agents/skills` and
 `~/.config/opencode/skills` still load — say so, and call skill isolation unverified (`references/sources.md`).
 
-In the v2 flow the host CLI is never a review lane: `recommend` never proposes its slug, and
-`plan-set` refuses it in `review.default_reviewers` even with `--force`. v1 `apply-review` has
-no such check (see `references/v1-path.md`). A copied default naming the host
-is flagged for replacement. If you deliberately want that CLI with another provider, make the
-user-owned `review.reviewer_instances` edit; curated-config neither writes nor validates it.
+In the v2 flow the host CLI is never a review lane (`plan-set` refuses it even with `--force`);
+the v1 exception and a deliberate host-CLI lane: `references/skills.md` ("Limits").
 
 **`.new` is not active:** a user-edited runner is never overwritten.
 - **v2 `apply`:** any edited runner gets `cross-ai.mjs.new` and reports `script.active: false`;
@@ -349,7 +354,8 @@ than `ok` comes up.
   `skill_unwired` note, a trusted-root `needs_choice` or an `agent_skills` refusal comes up.
 - **Refusals `--force` cannot bypass:** `apply` and `apply --dry-run` refuse a plan
   (hand-edited included) holding an `agent_skills` entry gsd-core would skip, before any write;
-  `plan-set` and `plan-unset` only print a note that this check runs at apply. What is checked:
+  `plan-set` refuses only a skill ai-kit's own resolver marks unwired, and otherwise, like
+  `plan-unset`, prints a note that gsd-core's check runs at apply. What is checked:
   each kept or newly wired entry, by the project's own gsd-core (its `buildAgentSkillsBlock`,
   called once per reference): an entry whose block comes back empty is refused as gsd-core would
   skip it, with gsd-core's warning as the cause. With no project-local gsd-core, on pi, or when
@@ -377,8 +383,8 @@ The cursor host is validated headless only. Read [`references/skills.md`](refere
 | `gsd-docs` | `--project-dir` (`--host`, `--offline` optional) | Step 0 JSON: docs rows with `source`, latest version, update offer; never runs the offer |
 | `inventory` | `--project-dir` (`--host`, `--refresh` optional) | Snapshot to stdout; refreshes ai-kit caches, may go online |
 | `cascade` | `--inventory`, `--project-dir` (`--offline` optional) | Step 2 JSON: runtime question, detected base branch, `mvp_rigor`, key `source` labels |
-| `recommend` | `--inventory`, `--profile`, `--rigor`, `--out` | Write `plan.json` |
-| `plan-set` | `key`, `value`, `--plan` (`--inventory`, `--force` optional) | Decide a plan entry; `plan:rigor`, `plan:profile`, `plan:cross-ai.review`, `plan:cross-ai.exec` rebuild the header |
+| `recommend` | `--inventory`, `--profile`, `--rigor`, `--out` (`--offline` optional) | Write `plan.json` |
+| `plan-set` | `key`, `value`, `--plan` (`--inventory`, `--force`, `--offline` optional) | Decide a plan entry; `plan:rigor`, `plan:profile`, `plan:cross-ai.review`, `plan:cross-ai.exec` rebuild the header |
 | `plan-unset` | `key`, `--plan` (`--inventory` optional) | Decline / remove a plan entry |
 | `apply` | `--plan`, `--inventory`, `--project-dir` | Write config + runner (`--dry-run` previews) |
 | `followups` | `--plan`, `--inventory`, `--project-dir` | List, or `--approve` the listed commands |

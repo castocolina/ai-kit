@@ -26,8 +26,7 @@ watchdog); 127 `not_installed` (the runner's stop, not a missing shell command);
 
 ## Template flags
 
-Three hook-control flags matter here (since template 3; the runner has others, such as `--no-preamble`
-and `--print-argv`, used below). Whether a run gets them depends on who
+Three hook-control flags matter here (since template 3; the runner has others, such as `--print-argv`, used below). Whether a run gets them depends on who
 builds the argv (see SKILL.md): v2's bare hook passes none of them. Template 4 also runs every
 opencode target as `opencode run --standalone`. opencode's CLI page says `--standalone` runs with a
 private server instead of the shared background service and names no version (`sources.md`); that
@@ -81,16 +80,17 @@ new grammar refuses is dropped with a note ending `dropped it, pick a new <runne
 that note: calls on that runner stop with `no_model` until the owner re-picks with `plan-set
 script:cross-ai.model.<runner>`, a dry run and an apply. A pristine
 current-template runner takes a same-version body fix the same way and is otherwise kept
-byte for byte; an edited runner is never replaced — a `.new` file is
-written for the owner to merge (`ensure-runner` reports `runner: "new-as-.new"` and `ready:
+byte for byte; an edited runner is never replaced — an edited older one gets a `.new` file
+for the owner to merge (`ensure-runner` reports `runner: "new-as-.new"` and `ready:
 false` below template 9; v2 `apply` reports `script.active: false`).
 So only a newly rendered or successfully upgraded active copy carries the ladder, and the way to
 see what a project actually runs is the active runner's line-2 `template=<n>` header, never the
 `.new` file.
 
 `ensure-runner` renders or upgrades the project runner with no dry run. It never overwrites a user-edited
-runner, but it replaces an existing `cross-ai.mjs.new` with its fresh render: when a `.new` exists, say so
-and ask before running it (the owner may be merging that file). Readiness
+runner, but it replaces an existing `cross-ai.mjs.new` with its fresh render (so does v2 `apply`, whose
+rollback does not bring the old `.new` back): when a `.new` exists, say so and ask before running either
+(the owner may be merging that file). Readiness
 comes from the JSON it prints (`ready`, `runner`, `notes`), not from whether a `.new` file
 exists. A user-edited runner already on the current template is kept as-is and reported ready,
 with no `.new` file. An edited runner on an older template gets a `.new` file plus the printed

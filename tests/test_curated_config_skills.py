@@ -1897,6 +1897,13 @@ class TestRoleAssignments(unittest.TestCase):
         # Backlog 999.51: the note carries Step 0's consent condition, as writes.md does.
         self.assertIn("so run it only after Step 0's yes", note[0]["text"])
 
+    def test_trusted_root_why_says_apply_refuses_not_plan_unset(self):
+        """D-09 pre-audit B4: plan-unset of the root only prints a note; apply refuses the plan."""
+        from ai_kit_gsd_curated_config import skills as skills_mod
+        tail = skills_mod._TRUSTED_ROOTS_WHY_TAIL  # pylint: disable=protected-access
+        self.assertIn("declining it with plan-unset makes apply refuse the plan", tail)
+        self.assertNotIn("plan-unset is refused", tail)
+
     def test_unscreened_unsorted_skill_gets_a_count_note(self):
         result = _assign([_wrow("local-x", "unsorted", "project", "skills/local-x")])
         self.assertEqual(result.classify, [])

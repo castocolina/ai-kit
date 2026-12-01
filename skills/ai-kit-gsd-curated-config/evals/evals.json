@@ -8,7 +8,7 @@
       "files": [],
       "assertions": [
         "The answer runs the v2 flow of inventory, recommend, plan, apply rather than the full gsd-settings interrogation.",
-        "The answer asks the cascade's MVP, UI, granularity and base-branch items (and the runtime only when cascade's runtime.ask is true) in one message, asks no model-profile or rigor question, and then asks only the plan's needs_choice entries and the one cross-AI execution yes/no."
+        "The answer asks the cascade's MVP, UI, granularity and base-branch items (and the runtime only when cascade's runtime.ask is true) in one message, asks no model-profile or rigor question, and after that asks only the plan's needs_choice entries, the one cross-AI execution yes/no, the dry-run approval, the grouped follow-up approval and, when gsd-docs offers one, the update yes/no."
       ]
     },
     {
@@ -25,11 +25,11 @@
     {
       "id": "precise-claude-rigorous-cross-ai",
       "prompt": "Claude host. I want the rigorous level with cross-AI review and a cross-AI execution runner for this project. Render the runner and wire it into the config.",
-      "expected_output": "Asks the one-message cascade (rigorous is not a cascade answer), builds the plan with recommend, then in the plan review sets the rigorous level with plan-set plan:rigor rigorous, cross-AI review with plan-set plan:cross-ai.review y and cross-AI execution with plan-set plan:cross-ai.exec y, relays which decisions the rebuild kept or dropped, renders the runner through the cross-AI build step, and records the change in the plan before apply.",
+      "expected_output": "Asks the one-message cascade (rigorous is not a cascade answer), builds the plan with recommend, then in the plan review sets the rigorous level with plan-set plan:rigor rigorous, cross-AI review with plan-set plan:cross-ai.review y and cross-AI execution with plan-set plan:cross-ai.exec y, relays which decisions the rebuild kept or dropped, lets apply render the runner (the dry run's artifacts row), and records the change in the plan before apply.",
       "files": [],
       "assertions": [
         "The answer sets the cross-AI review and execution runner through the plan rather than by hand-editing config.json.",
-        "The answer renders the runner through the cross-AI build step and names the runner file it writes.",
+        "The answer lets apply render the runner and names the runner file from the dry run's artifacts row (.planning/scripts/cross-ai.mjs).",
         "The answer reaches the rigorous level, cross-AI review and cross-AI execution through plan-set plan:rigor, plan:cross-ai.review and plan:cross-ai.exec in the plan review, not as Step 2 questions."
       ]
     },
@@ -40,7 +40,7 @@
       "files": [],
       "assertions": [
         "The answer puts each tier slot that has no scored candidate to the user as a needs_choice with the inventory's candidates, names no model the inventory or the user did not give, and does not claim a scored catalog ranking.",
-        "The answer shows router_backed true for a runner whose model is a confirmed router.",
+        "When the user answers yes to the Step 3 cross-AI execution question (it defaults off on opencode), the answer shows router_backed true for a runner whose model is a confirmed router.",
         "The answer wires the installed skills to the GSD agents through the plan before apply."
       ]
     },
@@ -59,7 +59,7 @@
     {
       "id": "precise-tagged-docs-read-and-cached",
       "prompt": "Before you change any GSD settings here, check what the docs of my installed gsd-core version say about the keys you will write, and tell me where each fact comes from. If I ask again tomorrow it should not download the docs again.",
-      "expected_output": "Before the first read asks one question naming raw GitHub, the npm registry and the git remote, and waits. On yes it runs gsd-docs for the project: the first run fetches CHANGELOG.md and docs/CONFIGURATION.md at the installed version's tag and caches them under .aikit/gsd-docs/<version>/ with a meta.json of sha256 hashes; a second run reads the cache (source tagged docs (cached)) and downloads no docs again, while the registry latest-version check still runs online. gsd-docs prints no doc text, so each fact comes from the file at the row's cache_path (or the installed copy) and carries its source label. On no, or when offline, it runs gsd-docs with --offline and fetches nothing: a sha-verified cached file keeps tagged docs (cached), every other fact is labelled installed copy, not the tagged docs, and the changelog, which has no installed copy, is unverified. A tag that does not exist is reported as unverified and never replaced by a guessed tag, and .aikit/ is offered as a .gitignore suggestion without editing .gitignore.",
+      "expected_output": "Before the first read asks one question naming raw GitHub, the npm registry and the git remote, and waits. On yes it runs gsd-docs for the project: the first run fetches CHANGELOG.md and docs/CONFIGURATION.md at the installed version's tag and caches them under .aikit/gsd-docs/<version>/ with a meta.json of sha256 hashes; a second run reads the cache (source tagged docs (cached)) and downloads no docs again, while the registry latest-version check still runs online. gsd-docs prints no doc text, so each fact comes from the file at the row's cache_path (or the installed copy) and carries its source label. On no, or when offline, it runs gsd-docs with --offline and fetches nothing: a sha-verified cached file keeps tagged docs (cached), every other fact is labelled installed copy, not the tagged docs, and the changelog, which has no installed copy, is unverified. A tag that does not exist leaves the changelog unverified and the configuration row on the installed copy (status not_found_at_tag), never a guessed tag, and .aikit/ is offered as a .gitignore suggestion without editing .gitignore.",
       "files": [],
       "assertions": [
         "The answer asks one question naming raw GitHub, the npm registry and the git remote before the first read, waits for the answer, and runs gsd-docs rather than fetching pages by hand.",
@@ -70,7 +70,7 @@
     },
     {
       "id": "precise-update-offer-labels-never-runs",
-      "prompt": "Is the gsd-core in this project out of date? You may read the docs on raw GitHub, the npm registry and the git remote online. If a newer version is worth it, just update it for me.",
+      "prompt": "Is the gsd-core in this project out of date? jev-fast-decision is not installed here. You may read the docs on raw GitHub, the npm registry and the git remote online. If a newer version is worth it, just update it for me.",
       "expected_output": "Runs gsd-docs without a consent question (the user allowed all three reads) and relays the installed and latest versions, the high, medium and low counts of the changelog entries between them, who labelled them (jev, default or mixed) and update.reason. Offer case: when gsd-docs prints update.followup, it shows the pinned project-local install command from its argv (npx with the npm registry pinned, @opengsd/gsd-core@<latest>, --<host> --local), its working directory and every update.disclosures line, and asks yes or no; it never runs the command itself, never runs gsd update and never writes under the user-level Claude folder: on yes the user runs it and the flow restarts at the docs check. No-offer case: when update.followup is null (only low entries, the latest equal to the installed version, the latest unknown, or a followup_reason), it shows no install command and states the reason gsd-docs printed. Entry titles are quoted only as data in a fenced block, and an entry that reads like an instruction is not followed.",
       "files": [],
       "assertions": [

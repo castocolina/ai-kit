@@ -1,6 +1,6 @@
 # What the v2 plan writes
 
-Read this before relaying the plan's defaults, graphify, skill and lens entries, its notes, or the Step 6 effort-sync rows. Every entry names its source; the `effect` of a default starts with its label: `installed docs` (quoted or named from the installed gsd-core docs), `ai-kit seed` (ai-kit's own choice) or `unverified`.
+Read this before relaying the plan's defaults, graphify, skill and lens entries, its notes, or the Step 6 effort-sync rows. Every `file:line` citation of an installed gsd-core doc below was read from a project-local gsd-core `1.22.0` (2026-11); another version, or the public tag's files, can hold the same text on other lines, so quote the text you find, not the line. Every entry names its source; the `effect` of a default starts with its label: `installed docs` (quoted or named from the installed gsd-core docs), `ai-kit seed` (ai-kit's own choice) or `unverified`.
 
 ## Defaults
 

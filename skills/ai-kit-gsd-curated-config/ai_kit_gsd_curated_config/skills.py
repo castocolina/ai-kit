@@ -18,9 +18,9 @@ PROPOSAL_CAP = 10
 NOT_INSTALLED = "not installed"
 _TRUSTED_ROOTS_WHY_TAIL = (
     "; the root is machine-specific (it is where ai-kit lives on this machine, and gsd-core "
-    "drops it where the path does not exist); declining it with plan-unset is refused while "
-    "agent_skills entries still hold the skills it covers, so first run the plan-set "
-    "commands the refusal prints"
+    "drops it where the path does not exist); declining it with plan-unset makes apply refuse "
+    "the plan while agent_skills entries still hold the skills it covers, so first run the "
+    "plan-set commands the refusal prints"
 )
 _FIX = (
     "fix: add a project skills/{name} copy, put the real dir in the host's global skills "
