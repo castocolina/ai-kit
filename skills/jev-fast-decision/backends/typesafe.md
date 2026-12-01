@@ -13,8 +13,8 @@ yourself.
   `https`: any other URL is refused as `insecure_url`); the probe is a bearer `GET /v1/models`
   on the same origin — it checks the key before any question is sent.
 - Request model: `jev-latest`. **The alias moves** when a new release ships:
-  `jev-latest` and `jev-preview` both point to `jev-1.14.0` (docs.typesafe.ai/models, checked
-  2026-11-07). Versioned request ids are documented but not live-tested here; pin one with
+  `jev-latest` and `jev-preview` both point to `jev-1.14.0` (docs.typesafe.ai/models.md, checked
+  2026-12-01). Versioned request ids are documented but not live-tested here; pin one with
   `JEV_TYPESAFE_MODEL` if you need a fixed id. Responses fullmatch `jev-<version>` (`jev-1.13.0`,
   `jev-1.14.0`, `jev-1.14.0-preview`): the response names the versioned id that answered,
   whatever alias was asked for.

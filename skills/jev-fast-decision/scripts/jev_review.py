@@ -1001,7 +1001,8 @@ def _typesafe_classify(error):
     """(action, reason) for one TypeSafe failure (D-10).
 
     401/403 → escalate + `unauthorized`; 503 → retry honoring Retry-After; 402 → try the row's
-    next model id; every other 4xx → `caller_error`.
+    next model id; 400/404/413/422 → `caller_error`; any other status (429 included) →
+    escalate with `http_<code>`.
     """
     if not isinstance(error, urllib.error.HTTPError):
         return "escalate", "network_error"

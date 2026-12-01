@@ -6,24 +6,28 @@ by `GSD_PATH_JEV=0` or `[jev] enabled = false` and no session override, the scri
 disabled result and sends nothing). Metrics print
 only when all 32 cases came back `ok`; results are written only to the explicit path given
 with `--record PATH`, never inside the skill directory. `--calibrate PATH` reads a recorded
-results file, proposes each backend's threshold, and rewrites that backend's own
+results file and prints each backend's proposed threshold with its counts; it writes nothing.
+Only `--calibrate PATH --apply` rewrites that backend's own
 `min_confidence` number in `scripts/jev_review.py` — located with `ast` inside the `TABLE`
 assignment, so another row's threshold can never change; a row that is not a dict literal, or
-that lacks or repeats the key, exits non-zero before anything is written. `--record` also saves
+that lacks or repeats the key, exits non-zero before anything is written. A forced case (the
+client's `forced` flag) never counts as covered, whatever its `top`. `--help` prints the usage
+and an unknown argument exits 2, both before the client is loaded. `--record` also saves
 the answering row's server identity (version or fingerprint, checkpoint revisions), the metrics,
 the row's `min_confidence` and the date inside that backend's own `results` entry, which a
 calibration record needs (D-10); a run of another backend never overwrites them. A record from
 before that change keeps these fields at the top level and is still read.
 
-Every saved case carries the client's own `needs_fallback` flag and the answering `backend`
-beside `id`, `top`, `correct` and `ambiguous`, so a recorded `fallback_rate` can be re-derived
-from the file alone. Cases are recorded under the backend that actually answered them, so an
-auto-mode case a remote rung answered never lands in the Laya calibration set. Both writes are
-atomic (mkstemp + os.replace).
+Every saved case carries the client's own `needs_fallback` and `forced` flags and the answering
+`backend` beside `id`, `top`, `correct` and `ambiguous`, so a recorded `fallback_rate` can be
+re-derived from the file alone. Cases are recorded under the backend that actually answered
+them, so an auto-mode case a remote rung answered never lands in the Laya calibration set. Both
+writes are atomic (mkstemp + os.replace).
 """
 
 from __future__ import annotations
 
+import argparse
 import ast
 import contextlib
 import datetime
@@ -105,26 +109,31 @@ def merge_results(existing: dict, backend: str, cases: list[dict],
             "results": kept}
 
 
+def coverage(cases: list[dict], threshold: float) -> dict:
+    """What a threshold keeps: `covered` cases (top at or above it and not forced), and the
+    accuracy over the covered cases that are not ambiguous (`clear`)."""
+    covered = [case for case in cases
+               if case["top"] >= threshold and not case.get("forced", False)]
+    clear = [case for case in covered if not case.get("ambiguous", False)]
+    accuracy = (sum(case["correct"] for case in clear) / len(clear)) if clear else 0
+    return {"covered": len(covered), "clear": len(clear), "accuracy": accuracy}
+
+
 def calibrate(cases: list[dict]) -> float | None:
     """The lowest threshold that keeps >= 0.95 accuracy on >= max(10, 30% of n) cases.
 
-    Ambiguous rows stay in `n` and in the fallback count but never in the accuracy; among
-    qualifying thresholds the lowest wins, ties broken by the lower fallback rate.
+    Ambiguous rows stay in `n` and in the fallback count but never in the accuracy; a forced
+    row is never covered. Among qualifying thresholds the lowest wins.
     """
     n = len(cases)
     if n == 0:
         return None
-    qualifiers: list[tuple[float, float]] = []
     for step in range(10):
         threshold = round(0.50 + 0.05 * step, 2)
-        not_fallback = [case for case in cases if case["top"] >= threshold]
-        fallback_rate = 1 - len(not_fallback) / n
-        clear = [case for case in not_fallback if not case.get("ambiguous", False)]
-        accuracy = (sum(case["correct"] for case in clear) / len(clear)) if clear else 0
-        if accuracy >= 0.95 and len(not_fallback) >= max(10, math.ceil(0.3 * n)):
-            qualifiers.append((threshold, fallback_rate))
-    qualifiers.sort()
-    return qualifiers[0][0] if qualifiers else None
+        kept = coverage(cases, threshold)
+        if kept["accuracy"] >= 0.95 and kept["covered"] >= max(10, math.ceil(0.3 * n)):
+            return threshold
+    return None
 
 
 def _table_min_confidence_span(source: str, backend: str):
@@ -222,22 +231,48 @@ def _merge_backend(review, existing: dict, backend: str, records: list[dict]) ->
     return merge_results(existing, backend, mine, identity)
 
 
-def _flag_value(name: str) -> str | None:
-    if name in sys.argv:
-        index = sys.argv.index(name)
-        if index + 1 < len(sys.argv):
-            return sys.argv[index + 1]
-    return None
+def _parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="eval_cases.py",
+        description="Score the labelled cases through screen() and print the metrics line.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--record", metavar="PATH",
+                      help="also write the per-case results and server identity to PATH")
+    mode.add_argument("--calibrate", metavar="PATH",
+                      help="read a recorded results file and print each backend's proposed "
+                           "threshold with its counts; sends and writes nothing")
+    parser.add_argument("--apply", action="store_true",
+                        help="with --calibrate: rewrite each proposed min_confidence in "
+                             "scripts/jev_review.py")
+    args = parser.parse_args(argv)
+    if args.apply and not args.calibrate:
+        parser.error("--apply needs --calibrate")
+    return args
 
 
-def _run_calibration(results_path: pathlib.Path) -> int:
+def _calibration_details(cases: list[dict], winner: float | None) -> dict:
+    """The counts a reviewer needs before applying a threshold (at the proposed one, if any)."""
+    details = {"n": len(cases),
+               "forced": sum(1 for case in cases if case.get("forced", False)),
+               "ambiguous": sum(1 for case in cases if case.get("ambiguous", False))}
+    if winner is not None:
+        details.update(coverage(cases, winner))
+    return details
+
+
+def _run_calibration(results_path: pathlib.Path, apply: bool) -> int:
     if not results_path.exists():
         print(f"results file missing: {results_path}", file=sys.stderr)
         return 1
     doc = json.loads(results_path.read_text(encoding="utf-8"))
     proposed = {entry["backend"]: calibrate(entry["cases"])
                 for entry in doc.get("results", [])}
-    print(json.dumps({"JEV_MIN_CONFIDENCE": proposed}, sort_keys=True))
+    details = {entry["backend"]: _calibration_details(entry["cases"], proposed[entry["backend"]])
+               for entry in doc.get("results", [])}
+    print(json.dumps({"JEV_MIN_CONFIDENCE": proposed, "details": details, "applied": apply},
+                     sort_keys=True))
+    if not apply:
+        return 0
     source = SCRIPT.read_text(encoding="utf-8")
     winners = {backend: winner for backend, winner in proposed.items() if winner is not None}
     try:
@@ -254,11 +289,11 @@ def _run_calibration(results_path: pathlib.Path) -> int:
     return 0
 
 
-def main() -> int:
-    calibrate_path = _flag_value("--calibrate")
-    if calibrate_path:
-        return _run_calibration(pathlib.Path(calibrate_path))
-    record_path = _flag_value("--record")
+def main(argv: list[str] | None = None) -> int:
+    args = _parse_args(sys.argv[1:] if argv is None else argv)
+    if args.calibrate:
+        return _run_calibration(pathlib.Path(args.calibrate), args.apply)
+    record_path = args.record
     review = _review()
     records: list[dict] = []
     for row in load_cases():
@@ -276,6 +311,7 @@ def main() -> int:
         answer = result["answers"][item["id"]]
         record = case_record(item["id"], answer, row["expected"], qtype)
         record["needs_fallback"] = bool(answer["needs_fallback"])
+        record["forced"] = bool(answer.get("forced", False))
         record["backend"] = answer["backend"]  # the rung that answered, not the first one
         record["ambiguous"] = bool(row["ambiguous"])
         records.append(record)

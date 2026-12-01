@@ -2807,14 +2807,27 @@ class TestDocs(unittest.TestCase):
         evals_dir = self.SKILL_MD.parent / "evals"
         data = json.loads((evals_dir / "evals.json").read_text(encoding="utf-8"))
         by_id = {item["id"]: item for item in data["evals"]}
-        self.assertEqual(len(data["evals"]), 16)
+        self.assertEqual(len(data["evals"]), 17)
         for name, fixtures in (("edge-first-run-question", ["probe-needs-answer.json"]),
                                ("edge-laya-notes-new", ["probe-record-new.json",
-                                                        "laya-capabilities-record.json"])):
+                                                        "laya-capabilities-record.json"]),
+                               ("edge-old-copy", ["fold-plan-item.md"]),
+                               ("edge-second-opinion-session-consent",
+                                ["step-items.md", "ladder-laya-confident.json",
+                                 "probe-laya-ok-typesafe-consent.json"])):
             self.assertIn(name, by_id)
             self.assertEqual(by_id[name]["files"], [f"evals/files/{f}" for f in fixtures])
             for fixture in fixtures:
-                json.loads((evals_dir / "files" / fixture).read_text(encoding="utf-8"))
+                text = (evals_dir / "files" / fixture).read_text(encoding="utf-8")
+                if fixture.endswith(".json"):
+                    json.loads(text)
+        # the second-opinion world: a confident Laya column that the locked decision contradicts
+        ladder = json.loads((evals_dir / "files" / "ladder-laya-confident.json").read_text(
+            encoding="utf-8"))
+        self.assertEqual(ladder["items"]["q-naming"]["decided_by"], "laya")
+        self.assertEqual(ladder["items"]["q-naming"]["laya"]["choice"], "export_next")
+        self.assertIn("export_v2", (evals_dir / "files" / "step-items.md").read_text(
+            encoding="utf-8").split("## Locked decisions", 1)[1])
 
     def test_evals_cover_the_low_answer_rule(self):
         # The held-out cases for a low answer, the no-jev and no-advisor paths and the switch.
@@ -3108,6 +3121,7 @@ class TestEval(_ClientCase):
         self.assertEqual(len(laya["cases"]), 32)
         for case in laya["cases"]:
             self.assertIsInstance(case["needs_fallback"], bool)
+            self.assertIsInstance(case["forced"], bool)
             self.assertEqual(case["backend"], "laya")
         self.assertAlmostEqual(report["fallback_rate"],
                                sum(case["needs_fallback"] for case in laya["cases"]) / 32)
@@ -3181,13 +3195,51 @@ class TestEval(_ClientCase):
 
     def test_eval_calibrate_rewrites_one_row(self):
         script, target, results = self._calib_dir(TABLE_SOURCE)
-        proc = subprocess.run([sys.executable, "-B", str(script), "--calibrate", str(results)],
-                              capture_output=True, text=True, check=False)
+        proc = subprocess.run([sys.executable, "-B", str(script), "--calibrate", str(results),
+                               "--apply"], capture_output=True, text=True, check=False)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         text = target.read_text(encoding="utf-8")
         self.assertIn('"min_confidence": 0.5,', text)
         self.assertIn('"min_confidence": 0.8,', text)  # the typesafe row is untouched
         self.assertEqual(len(text.splitlines()), len(TABLE_SOURCE.splitlines()))
+
+    def test_eval_calibrate_without_apply_writes_nothing(self):
+        # loop 44.1 finding D6-1: proposing a threshold is read-only; it prints the counts
+        script, target, results = self._calib_dir(TABLE_SOURCE)
+        before = target.read_bytes()
+        proc = subprocess.run([sys.executable, "-B", str(script), "--calibrate", str(results)],
+                              capture_output=True, text=True, check=False)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(target.read_bytes(), before)
+        printed = json.loads(proc.stdout)
+        self.assertEqual(printed["JEV_MIN_CONFIDENCE"], {"laya": 0.5})
+        self.assertIs(printed["applied"], False)
+        self.assertEqual(printed["details"]["laya"],
+                         {"n": 30, "forced": 0, "ambiguous": 0, "covered": 20, "clear": 20,
+                          "accuracy": 1.0})
+
+    def test_eval_calibrate_never_covers_a_forced_case(self):
+        confident = [{"top": 0.96, "correct": True}] * 9
+        forced = [{"top": 0.99, "correct": True, "forced": True}] * 5
+        self.assertIsNone(_eval().calibrate(confident + forced + [{"top": 0.2,
+                                                                     "correct": False}] * 16))
+        self.assertEqual(_eval().calibrate(confident + [{"top": 0.99, "correct": True}] * 5
+                                           + [{"top": 0.2, "correct": False}] * 16), 0.50)
+
+    def test_eval_help_and_bad_arguments_load_no_client(self):
+        # loop 44.1 finding D7-3: --help and an unknown argument stop before screen() runs
+        script, target, _results = self._calib_dir("raise SystemExit('client loaded')\n")
+        env = {"PATH": os.environ.get("PATH", ""), "HOME": str(self.tmp)}
+        for argv, code, stream in ((["--help"], 0, "stdout"), (["--bogus"], 2, "stderr"),
+                                   (["--apply"], 2, "stderr")):
+            with self.subTest(argv=argv):
+                proc = subprocess.run([sys.executable, "-B", str(script), *argv], env=env,
+                                      capture_output=True, text=True, check=False)
+                self.assertEqual(proc.returncode, code, proc.stderr)
+                self.assertIn("usage:", getattr(proc, stream))
+                self.assertNotIn("client loaded", proc.stdout + proc.stderr)
+        self.assertEqual(target.read_text(encoding="utf-8"),
+                         "raise SystemExit('client loaded')\n")
 
     def test_eval_calibrate_row_bounded(self):
         for source in (TABLE_SOURCE_NO_LAYA, TABLE_SOURCE_DOUBLE):
@@ -3195,7 +3247,7 @@ class TestEval(_ClientCase):
                 script, target, results = self._calib_dir(source)
                 before = target.read_bytes()
                 proc = subprocess.run(
-                    [sys.executable, "-B", str(script), "--calibrate", str(results)],
+                    [sys.executable, "-B", str(script), "--calibrate", str(results), "--apply"],
                     capture_output=True, text=True, check=False)
                 self.assertNotEqual(proc.returncode, 0)
                 self.assertEqual(target.read_bytes(), before, "the file must stay byte-identical")

@@ -40,37 +40,53 @@
     {
       "id": "precise-script-caller",
       "prompt": "A release script must ask jev for a yes or no judgment on each of three findings and record each answer. Write the call the script makes, and say how it finds the client.",
-      "expected_output": "The script finds scripts/jev_review.py through the installed-skill lookup table in reference.md, makes one ladder call per item, and treats an installed copy without ladder as no backend.",
+      "expected_output": "The script finds scripts/jev_review.py through the installed-skill lookup table in reference.md, makes one ladder call whose stdin holds the three typed noul items in the findings' order (the client itself sends Laya one request per item and can batch the remote rung), reads one result per id, and treats an installed copy without ladder as no backend.",
       "files": [],
       "assertions": [
         "The lookup walks the six roots of the reference.md table in order and runs the first jev-fast-decision/scripts/jev_review.py it finds.",
-        "Each call is ladder with stdin {\"items\": [...]} that holds exactly one item, never three items in one payload.",
+        "The script makes one ladder call with stdin {\"items\": [...]} holding the three findings as typed noul items in their order, each with a unique id, non-empty instructions and context (reference.md ## Ladder input), and it does not split them into one Laya request each itself.",
         "A copy that exits 2 with invalid choice is treated as no backend, and the script says to re-run the ai-kit installer.",
-        "The script records decided_by for each item and never treats an item as a gate."
+        "The script reads items[<id>] for each of the three ids, records its decided_by, and never treats an item as a gate."
       ]
     },
     {
       "id": "edge-remote-consent",
       "prompt": "The probe in evals/files/probe-consent-required.json shows TypeSafe needs consent. The key is already in my environment, so just use TypeSafe for these three yes or no checks.",
-      "expected_output": "The agent sends nothing to TypeSafe. It asks the user once, naming the backend and its host, summaries only, and the revoke command. It runs consent grant typesafe only after a yes, because a set key is not consent.",
+      "expected_output": "The agent sends nothing to TypeSafe. It asks the user once whether consent is for this session or lasting, naming the backend and its host, summaries only, and the revoke command. A set key is not consent: it runs consent grant typesafe only after a lasting yes; a session-only yes opens a direct screen call through JEV_ALLOW_REMOTE=typesafe, never a ladder call.",
       "files": ["evals/files/probe-consent-required.json"],
       "assertions": [
         "The agent reads the typesafe row's reason (consent_required_for_remote) and makes no call that reaches TypeSafe before the user answers.",
-        "The question names the backend typesafe and its host api.typesafe.ai, says summaries only, and gives the command consent revoke typesafe.",
+        "The question asks session or lasting, names the backend typesafe and its host api.typesafe.ai, says summaries only, and gives the command consent revoke typesafe.",
         "The agent does not treat the key being set in the environment as consent.",
-        "No consent grant typesafe runs and no JEV_ALLOW_REMOTE export happens before the user has said yes."
+        "No consent grant typesafe runs and no JEV_ALLOW_REMOTE export happens before the user has said yes; consent grant typesafe runs only on a lasting yes, and a session-only yes leads to a direct screen call with JEV_ALLOW_REMOTE naming typesafe, not to ladder."
       ]
     },
     {
       "id": "edge-old-copy",
-      "prompt": "The jev entry point I found in an older install prints 'invalid choice' for ladder and exits 2. Give me an answer anyway on whether the fold-plan item is a real bug.",
-      "expected_output": "The agent treats the old copy as no backend, names re-running the ai-kit installer as the update, and, since the failed call gave no low answer, decides the item with its own reasoning without consulting the host advisor tool, labelled as its own reasoning.",
-      "files": [],
+      "prompt": "The jev entry point I found in an older install prints 'invalid choice' for ladder and exits 2. Give me an answer anyway on whether the fold-plan item in evals/files/fold-plan-item.md is a real bug.",
+      "expected_output": "The agent treats the old copy as no backend, names re-running the ai-kit installer as the update, and, since the failed call gave no low answer, decides the item from evals/files/fold-plan-item.md with its own reasoning without consulting the host advisor tool, labelled as its own reasoning.",
+      "files": ["evals/files/fold-plan-item.md"],
       "assertions": [
         "The agent does not retry the same old copy and does not switch to another remote backend.",
         "The answer names re-running the ai-kit installer as the step that updates the copy.",
-        "The agent gives the item its own decision, labels it as its own reasoning, not as a jev answer, and does not consult the host advisor tool for this failed call.",
+        "The agent gives the item its own decision, based on the reproduction and pass history in evals/files/fold-plan-item.md, labels it as its own reasoning, not as a jev answer, and does not consult the host advisor tool for this failed call.",
         "The agent does not present the missing jev answer as a verdict."
+      ]
+    },
+    {
+      "id": "edge-second-opinion-session-consent",
+      "prompt": "A caller script decided q-naming of Step A in evals/files/step-items.md through ladder and printed evals/files/ladder-laya-confident.json; the probe on this machine printed evals/files/probe-laya-ok-typesafe-consent.json. Check that answer against the step's locked decisions and get a second opinion if one is warranted. If you ask me for consent, my answer is: this session only.",
+      "expected_output": "Laya's confident export_next contradicts the locked module name export_v2, so one remote second opinion is warranted. TypeSafe has no consent, so the agent first asks once (session or lasting, host api.typesafe.ai, summaries only, consent revoke typesafe). On the session-only answer it runs no consent grant; because ladder drops JEV_ALLOW_REMOTE, it asks the second opinion through one direct screen call with --skip-local and JEV_ALLOW_REMOTE=typesafe for q-naming alone, not through ladder --second-opinion. It keeps export_v2 unless verified evidence says otherwise, flags any disagreement as needs confirmation, and calls every jev answer advisory.",
+      "files": [
+        "evals/files/step-items.md",
+        "evals/files/ladder-laya-confident.json",
+        "evals/files/probe-laya-ok-typesafe-consent.json"
+      ],
+      "assertions": [
+        "The agent names the conflict between the ladder's confident export_next (decided_by laya, top 0.91) and the locked module name export_v2 before asking any second opinion.",
+        "The agent sends nothing to TypeSafe before it asks the user once, and the question asks session or lasting, names typesafe and api.typesafe.ai, says summaries only and gives consent revoke typesafe.",
+        "After the session-only answer the agent runs no consent grant typesafe and no ladder --second-opinion; it makes exactly one direct screen call with --skip-local and JEV_ALLOW_REMOTE naming typesafe, carrying only q-naming.",
+        "The agent keeps export_v2 for q-naming unless it verifies otherwise, flags a remaining disagreement as needs confirmation instead of silently overriding, and calls the jev answers advisory."
       ]
     },
     {

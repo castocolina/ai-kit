@@ -27,10 +27,16 @@ client already sends one request per item on this row and puts only that item in
 - `answer_confidence` summarizes how peaked the distribution is; it is not calibrated, and
   `top` — not `confidence` — is what `needs_fallback` compares against the row's threshold.
 - A state over the row's 2000-character guard is force-flagged (`needs_fallback: true`)
-  without a request being trusted. Inside Laya's own limits, the model window (english 512 /
-  multilingual 1024 tokens) truncates silently unless the server reports `usage.truncated`;
+  without a request being trusted. Inside Laya's own limits, the checkpoint's token window
+  truncates the state silently unless the server reports `usage.truncated`;
   `LAYA_JEV_STRICT=1` hides those fields, which is why the client keeps its own size guard.
-  Laya refuses a state over 50,000 characters with `413`.
+  The window depends on the checkpoint and the server's settings, so this skill states no
+  figure for it: the laya README on PyPI (laya 0.5.10, read 2026-12-01) says the multilingual
+  checkpoint "ships with a 1,024-token limit" that `max_len` can raise. Read the running
+  server's configuration, or `usage` in a response, before relying on a size. The 2,000-character
+  guard is ai-kit's own and does not depend on that window.
+  The laya 0.4.2 server source (read 2026-10-18) refuses a state over 50,000 characters with
+  `413`; check the running release before relying on that cap.
 - Threshold: the row's `min_confidence` is a conservative retained default, kept by the 32-case
   calibration (`## Calibration record (2026-11-15, ...)`); `JEV_MIN_CONFIDENCE` overrides it for one call.
 
@@ -40,7 +46,8 @@ client already sends one request per item on this row and puts only that item in
 | --- | --- |
 | 503 (+ `Retry-After`) | retry, at most 2, capped wait, then escalate |
 | 400 / 413 / 422 | final `caller_error:http_<code>` for that item — a caller bug fails remotely too, so it never escalates |
-| 401/403, other 5xx, network | escalate to the next rung, or the item error on an explicit backend |
+| any other status (401/403, 404, 429, other 4xx, other 5xx) | escalate with `http_<code>` to the next rung, or the item error on an explicit backend |
+| network failure | escalate with `network_error`, the same way |
 
 Never retry blindly: fix the cause (input, timeout, server down) or reason the item yourself.
 
