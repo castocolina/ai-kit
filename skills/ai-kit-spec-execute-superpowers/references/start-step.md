@@ -13,7 +13,7 @@ stay off the unit.
 
 ## The block
 
-One `Bash` call, before the Task paths block (no scalar file exists yet).
+One `Bash` call, before the Task paths block (so the scalar loader is not in use yet).
 
 ```bash
 SKILL_DIR="<Step 0 SKILL_DIR>"; CWD="<Step 1 CWD>"; PLAN_FILE="<Step 1 PLAN_FILE>"
@@ -41,7 +41,11 @@ The second boundary line is the wave-point run before the first task: `start` al
 
 ## Reading the result
 
-- Exit 0: go on to the Task paths block and record `FOLD_BASE` (Step 1 of `SKILL.md`).
+- Exit 0 with a report line `unit <id> is merged; this run stays on ...` or `... its branch cannot
+  be reused (<reason>); this run stays on ...`: `start` changed nothing and HEAD is not the unit
+  branch. Show the report and stop before the first task; the owner starts a new plan or restores
+  the branch.
+- Any other exit 0: go on to the Task paths block and record `FOLD_BASE` (Step 1 of `SKILL.md`).
 - `refused no_remote` or `refused no_trunk` (no remote, or no remote target to stack on): show the
   report and ask the user whether to run the plan on the current branch without the unit flow. On
   yes, record `UNIT_FLOW=0` with `FOLD_BASE`; Step 5 then folds with the plain form, with no push

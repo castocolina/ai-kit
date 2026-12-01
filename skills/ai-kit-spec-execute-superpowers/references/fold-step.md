@@ -55,7 +55,8 @@ exit $?
 - The block runs `fold.py checkpoint --plan "$PLAN_FILE" --base "$FOLD_BASE" --final`, then
   `fold.py ready --plan "$PLAN_FILE"`. The checkpoint's report is the flow report: its first line is
   `flow checkpoint <unit>:`. Each report's last line is `outcome: <unit> <done | nothing to do |
-  skipped (no consent) | refused <reason>>`. A `skipped (no consent)` outcome means no push ran: the
+  skipped (no consent) | refused <reason>>`; a refusal before the unit resolves (an unreadable
+  plan, say) prints only `flow <command>: refused: <reason>: <detail>`. A `skipped (no consent)` outcome means no push ran: the
   owner has not granted push consent yet.
 - A refusal does not undo the steps before it: a catch-up push, the checkpoint's fold or its push
   can already be done when a later stage refuses, and the refusal report shows only its `refused:`
@@ -69,13 +70,14 @@ exit $?
   the branch by hand. A refused `ready` leaves the PR a draft.
 - With `UNIT_FLOW=0` (Step 1's start was refused `no_remote` or `no_trunk` and the user chose to
   go on), the block folds with `fold.py superpowers --plan` and runs no `ready`; nothing is pushed.
-  Its report's last line is `outcome: <unit> <folded | nothing to fold | refused <reason>>`:
+  Its report's last line is `outcome: <unit> <folded | nothing to fold | refused <reason>> (<mode>)`:
   `folded` and `nothing to fold` (exit 0) are its successful outcomes, so they clear the run's
   start scalars exactly as `done` and `nothing to do` do (`SKILL.md` Step 5); a refusal keeps them.
-- After a successful fold (the outcomes above), `SKILL.md` Step 5 clears the start scalars and then
-  removes the code review's run folder, in one call opened by the scalar loader:
-  `rm -f -- "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review/"*; rmdir -- "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review"`.
-  A refusal keeps both.
+- After a successful fold (the outcomes above), `SKILL.md` Step 5 clears the start scalars, then
+  clears the seed mark (so a later run of this plan seeds its first task at round 0) and removes the
+  code review's run folder, in one call opened by the scalar loader:
+  `printf 'SEEDED_TASK=\n' | tee -a "$SCALARS"; rm -f -- "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review/"*; rmdir -- "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review"`.
+  A refusal keeps all of them.
 - superpowers' finishing step is not used to merge, push or open a PR for this unit. A plan run
   inline, without this skill, follows the same three commands: `fold.py start --plan`, then
   `fold.py checkpoint --plan` with `--base` and `--final`, then `fold.py ready --plan`.

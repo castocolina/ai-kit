@@ -28,7 +28,8 @@ scalar file and asks nothing again. A fresh start (no resume state file) clears 
 6. Exit code 2: show the named error line and stop; any other nonzero exit: show the first stderr line and stop.
 
 `SPEC_CONFIG=missing` in block 1's output is point 5's fact. For answer (1), "run config-status again" means block 1 run
-again (it asks nothing while no `CONFIG_CHECK=` line is recorded).
+again (it asks nothing while no `CONFIG_CHECK=` line is recorded); a second `pending` continues as point 2, and a
+second `none` stops with nothing recorded.
 
 **Session-model mode** (`CONFIG_CHECK` is `once` or `notice`): no execute lane exists, so `resolve-injection` would
 stop the run. For every task, run block 3 in place of Step 2's `resolve-injection` block: it writes

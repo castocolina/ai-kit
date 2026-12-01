@@ -53,6 +53,13 @@ stdout fallback, never what the CLI does to the file.) On a fix round, also appe
 findings verbatim inside the `<objective>` (the digest hashes only the objective, so a changed
 finding set is a new task; the round start in `SKILL.md` Step 3 has already run).
 
+Block order: `<objective>…</objective>`, then `<files>…</files>`, then a blank line and the WRITE/APPEND
+sentence as the last block, `<report>…</report>`. The runner is called with `--no-preamble`, yet it
+still cuts the prompt at its last blank line followed by `<` (where its own preamble would start)
+before it hashes the objective and before the dirty-tree gate reads `<files>` (`taskDigest` and
+`runCli` in `cross-ai.mjs`). The `<report>` trailer is what that cut removes; without it the cut can
+fall before `<objective>`, so the digest and the gate would miss the task.
+
 Inside the `<objective>`, put the unit-brief line from `SKILL.md` Step 3 (it names `.aikit/brief/SKILL.md`) before the task text, so every implementer reads the unit brief.
 
 **Gates and commit guard.** `$RUN_DIR/gates.txt` and `$RUN_DIR/guard.txt` follow the one input recipe in `SKILL.md` Step 3 ("Gates and commit guard"); never write or rewrite them here. `dispatch-task` frames each once in the guidance and says a gate is judged by its exit code alone; `--owner-config .aikit/config.toml` adds an instruction for the implementer (never stage, commit or revert that file; leave it out of a clean-tree check), which nothing enforces.
@@ -62,7 +69,7 @@ The runner reports `coverage=n/a` for this prompt by design: its coverage check 
 ## Status contract
 
 Write the status contract (`DONE` / `DONE_WITH_CONCERNS` / `NEEDS_CONTEXT` / `BLOCKED`, from
-implementer-prompt.md's "After Review Findings") to `$FORMAT_BLOCK_FILE`, and require the reply
+implementer-prompt.md's "Report Format"; its "After Review Findings" reuses the same contract) to `$FORMAT_BLOCK_FILE`, and require the reply
 to declare exactly one of them on a line of its own, `STATUS: <word>`. It becomes the
 dispatch's format block.
 
@@ -92,7 +99,7 @@ echo "$?" > "$DISPATCH_BASE.exit"
 The quotes around `"$(cat ...)"` are mandatory: they keep the JSON one argv.
 
 Then, in a new call once `$DISPATCH_BASE.exit` exists (the file only marks completion; the shim
-exits 0 after a dispatch and the outcome is in the JSON):
+exits 0 after a dispatch, or 65 for a pre-spawn refusal, and the outcome is in the JSON either way):
 
 ```bash
 REPORT_MODE=append
@@ -101,7 +108,8 @@ printf 'REPORT_MODE=%s\n' "$REPORT_MODE" | tee -a "$SCALARS"
 
 `DISPATCH_RESULT_JSON` is the file `$DISPATCH_BASE.json`; every block below that needs it starts with
 `DISPATCH_RESULT_JSON="$(cat "$DISPATCH_BASE.json")"`, and its text is never pasted into a command.
-An empty `DISPATCH_RESULT_JSON` (a missing prompt file or a non-`external_cli` injection: a
+An empty `DISPATCH_RESULT_JSON` (for example a missing prompt file, an unreadable gates or guard file, a
+runtime with no exec formula, a missing target dir or a non-`external_cli` injection: a
 local error, no JSON, no `AIKIT-XAI` line) skips Classify: relay the tail of
 `$DISPATCH_BASE.err` verbatim, then stop exactly as the `real_error` branch does (pinned state
 write, report the path), with no re-resolve. A non-`external_cli` injection fails the same way
@@ -143,15 +151,15 @@ an older Node's crash: `SKILL.md` Gotchas.
 
 ## Executor pick
 
-On a plain first resolution of a task (fix round 0, no escalation keys), `resolve-injection` asks jev once which of the remaining execute candidates should implement the task, from labels only: route kind, effort, catalog class, task affinity and task type; never a key, model name, provider, path or config value. A confident pick moves that candidate to the front of the walk; a skipped or quota-blocked pick falls back to the existing order, and the escalation floor and executor fallback keep the existing order. With no jev, one candidate (jev is not asked), a low answer or a pick outside the roster, the existing order decides. After the walk, a plain first resolution prints exactly one stderr line naming the key actually dispatched, `ai-kit-spec: executor pick: <dispatched key> (jev, <confidence with two decimals>)` when it is jev's pick, else `ai-kit-spec: executor pick: <dispatched key> (default: <note>)` (for example `jev absent`, `one candidate`, `jev low` or `jev pick unavailable`), and the injection JSON carries `"pick": {"decided_by", "confidence", "note"}` agreeing with the line; when every candidate is exhausted no pick line prints. A pinned resume, fix rounds 1 to 5, session-model mode and the session fallback never ask, print no pick line and carry no `pick` field.
+On a plain first resolution of a task (fix round 0, no escalation keys), `resolve-injection` asks jev once which of the remaining execute candidates should implement the task, from labels only: route kind, effort, catalog class, task affinity and task type; never a key, model name, provider, path or config value. A confident pick moves that candidate to the front of the walk; a skipped or quota-blocked pick falls back to the existing order, and the escalation floor and executor fallback keep the existing order. With no jev, one candidate (jev is not asked), a low answer or a pick outside the roster, the existing order decides. After the walk, a plain first resolution prints exactly one stderr line naming the key actually dispatched, `ai-kit-spec: executor pick: <dispatched key> (jev, <confidence with two decimals>)` when it is jev's pick, else `ai-kit-spec: executor pick: <dispatched key> (default: <note>)` (for example `jev absent`, `one candidate`, `jev low` or `jev pick unavailable`), and the injection JSON carries `"pick": {"decided_by", "confidence", "note"}` agreeing with the line; when every candidate is exhausted no pick line prints. A pinned resume, fix rounds 1 to 5 and session-model mode never ask; they and the session fallback print no pick line and carry no `pick` field (a plain first resolution that ends in the session fallback may already have asked jev before every lane proved unavailable).
 
 ## Lane transport
 
-`--transport-record` names the plan's lane-transport record, one file beside the task run folders, shared by the execute and code-review lanes of the plan. Per lane, `dispatch-task` takes a resumed session only when the runner's own session label for that host reads verified for the installed version and the host allows a resume in that mode; otherwise it runs a fresh subprocess, so an unverified transport is never chosen. A verified session is reused for the lane's next round and renewed after three rounds, before a round starts; a lane whose runtime or model changed starts fresh. A herdr pane is used only for a lane the owner marked interactive, and only once a recorded run verifies panes; its verdict is read from the round's exit and output files, never from the screen, and a pane that times out or loses its launcher during a round ends that round as a failed run, while a pane whose launcher has already ended (it exits after 30 idle minutes) is closed and replaced before the next round. The stderr line `ai-kit-spec: transport <lane>: <subprocess|resume|pane> (<reason>)` names each choice; a pane round that runs as a subprocess instead (the pane is busy with another round, or did not open) adds `ai-kit-spec: transport <lane>: subprocess (pane fallback: <why>)`. A record file that is not a transport record, or cannot be read or written, prints `ai-kit-spec: transport record <path> unusable: <why>; <outcome>` once and is left untouched: the round runs as a fresh subprocess, or, when the file turns unusable during the round, the round is not counted. The fold step, and an owner's stop at the code review cap, close every recorded pane that no running round holds (a pane whose run folder is already gone counts as closed) and run the runner's sweep once (`close-transports`); the sweep at every runner start closes leftovers. Without herdr a lane runs as a subprocess. Limit: claude and copilot have no version in the runtimes snapshot, so their sessions read unverified.
+`--transport-record` names the plan's lane-transport record, one file beside the task run folders, shared by the execute and code-review lanes of the plan. Per lane, `dispatch-task` takes a resumed session only when the runner's own session label for that host reads verified for the installed version and the host allows a resume in that mode; otherwise it runs a fresh subprocess, so an unverified transport is never chosen. A verified session is reused for the lane's next round and renewed after three rounds, before a round starts; a lane whose runtime or model changed starts fresh. A herdr pane is used only for a lane the owner marked interactive, and only once a recorded run verifies panes; its verdict is read from the round's exit and output files, never from the screen, and a pane that times out or loses its launcher during a round ends that round as a failed run, while a pane whose launcher has already ended (it exits after 30 idle minutes) is closed and replaced before the next round. The stderr line `ai-kit-spec: transport <lane>: <subprocess|resume|pane> (<reason>)` names each choice; a pane round that runs as a subprocess instead (the pane is busy with another round, or did not open) adds `ai-kit-spec: transport <lane>: subprocess (pane fallback: <why>)`. A record file that is not a transport record, or cannot be read or written, prints `ai-kit-spec: transport record <path> unusable: <why>; <outcome>` once and is left untouched: the round runs as a fresh subprocess, or, when the file turns unusable during the round, the round is not counted. The fold step, and an owner's stop at the code review cap, close every recorded pane that no running round holds (a pane whose run folder is already gone counts as closed) and run the runner's sweep once (`close-transports`); the sweep at every runner start closes leftovers. Without herdr a lane runs as a subprocess. Limit: claude and copilot have no version in the runtimes snapshot, so their sessions read unverified. Limit: the lane id (`execute:<index>:<key>`) names no task, so a verified session would carry into the plan's next task on the same lane, against the fresh implementer per task of `SKILL.md` Step 3; every runtime's session label in the runner reads unverified today (`cross-ai.mjs`, the `session` rows), so every execute dispatch is a fresh subprocess. Check the `ai-kit-spec: transport` line: a `resume` on a task's first dispatch is this limit: tell the owner with that round's result.
 
 ## Host-config audit
 
-`dispatch-task` snapshots the modification times of these files under the lane's HOME before and after the lane: `.claude/settings.json`, `.claude.json`, `.config/opencode/opencode.json`, `.config/opencode/opencode.jsonc`, `.codex/config.toml`, `.cursor/cli-config.json`, `.cursor/mcp.json`, `.cursor/hooks.json`, `.copilot/mcp-config.json`, `.gsd/defaults.json` (files only; it never lists a folder). Each changed file prints exactly this line in `$DISPATCH_BASE.err`: `ai-kit-spec: observation: <path> changed during the lane; a host may rewrite its own config, so this does not show the lane changed it` (`<path>` is the absolute path), and its absolute path goes into the result's `host_config_changed`; a file whose modification time could not be read prints `ai-kit-spec: observation: host-config audit unavailable for <path>` instead and is never reported as changed; a dispatch that fails or raises still reports. Relay those lines verbatim right after `dispatch-task` returns, before the empty-result stop (an empty `DISPATCH_RESULT_JSON`), before `## Classify` and whichever class follows (`ok`, `quota_cycle`, `quota` or `real_error`): they are observations (a host may rewrite its own config), never a stop, a retry or a reason to change the classification. Config folders moved by `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME` or `OPENCODE_CONFIG_DIR` are not checked, and the output says so. A native dispatch runs the same audit through `host-config-audit` (SKILL.md Step 3); there a missing snapshot prints the `audit unavailable` observation, relayed like any other.
+`dispatch-task` snapshots the modification times of these files under the lane's HOME before and after the lane: `.claude/settings.json`, `.claude.json`, `.config/opencode/opencode.json`, `.config/opencode/opencode.jsonc`, `.codex/config.toml`, `.cursor/cli-config.json`, `.cursor/mcp.json`, `.cursor/hooks.json`, `.copilot/mcp-config.json`, `.gsd/defaults.json` (files only; it never lists a folder). Each changed file prints exactly this line in `$DISPATCH_BASE.err`: `ai-kit-spec: observation: <path> changed during the lane; a host may rewrite its own config, so this does not show the lane changed it` (`<path>` is the absolute path), and its absolute path goes into the result's `host_config_changed`; a file whose modification time could not be read prints `ai-kit-spec: observation: host-config audit unavailable for <path>` instead and is never reported as changed; a dispatch that fails or raises still reports. Relay those lines verbatim right after `dispatch-task` returns, before the empty-result stop (an empty `DISPATCH_RESULT_JSON`), before `## Classify` and whichever class follows (`ok`, `quota_cycle`, `quota` or `real_error`): they are observations (a host may rewrite its own config), never a stop, a retry or a reason to change the classification. Config folders moved by `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME` or `OPENCODE_CONFIG_DIR` are not checked, and the output says so whenever a listed file changed. A native dispatch runs the same audit through `host-config-audit` (SKILL.md Step 3); there a missing snapshot prints the `audit unavailable` observation, relayed like any other.
 
 ## Native status
 
@@ -189,7 +197,7 @@ python3 "$TOOLS_PY" classify-execute-result --cwd "$CWD" --status "$STATUS" \
 
   `implementer-status` counts only a line that declares a status, never a status word inside
   prose; no declaration, or two different ones, prints `BLOCKED` (never scan `$REPORT_FILE`). For a
-  `BLOCKED` from an external CLI, follow the handler's BLOCKED routes in its "2. Handle the report" (1 more context, 3 split,
+  `BLOCKED` from an external CLI, follow the BLOCKED routes of its "2. Handle the report" (held in its `references/handling-reports.md`: 1 more context, 3 split,
   4 plan defect) on the same pair, but never its route 2 ("more capable model") on your own: that is a model switch
   after an unusable run, so stop and report for the owner's decision.
 
@@ -324,7 +332,7 @@ fi
   runs it. Never a repeated or fixed-interval job. Either way, pause and end the turn:
   do not start the next task until the wake's "ok" path has handled this task's report.
 - **`"real_error"`** — an owner stop decided in [`resolution-stops.md#owner-stop`](resolution-stops.md#owner-stop) ("Dispatch-time stops"; NEVER index); its mechanics follow. Relay the runner's report, upstream and `AIKIT-XAI` lines from `$DISPATCH_BASE.err`
-  verbatim first (a pre-spawn refusal has none: relay its `ai-kit-spec:` line), then read
+  verbatim first (a pre-spawn refusal has none: relay the result JSON's `reason` and `status` record), then read
   `$DISPATCH_RESULT_JSON`'s `reason` and report its fix with the reason-to-fix list in
   `references/resolution-stops.md`. Only a `real_error` reason proper (a crash, an empty answer, no change) offers the owner
   more context and a retry, a split of the task, or a ruling on a plan defect. Before stopping,

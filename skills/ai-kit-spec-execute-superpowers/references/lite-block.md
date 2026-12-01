@@ -18,11 +18,11 @@ Effect on a lite model: unverified.
 
 ## Selector
 
-Lite means the picked model's catalog class (`facts.class.value` of its catalog entry) is `small` or `fast`. Any other class, `unknown`, a missing class or a missing entry is not lite. The executor is the executor pick over the execute roster with the task label `plan`; with no jev pick (no jev, a low answer, a jev error or one lane) it is the default order's first lane, the one that will run, and the JSON still says `decided_by: default`. An empty roster writes no file.
+Lite means the picked model's catalog class (`facts.class.value` of its catalog entry) is `small` or `fast`. Any other class, `unknown`, a missing class or a missing entry is not lite. The executor is the executor pick over the execute roster with the task label `plan`; with no jev pick (no jev, a low answer, a jev error or one lane) it is the default order's first lane that routes (task narrowing and quota at run time may pick another), and the JSON still says `decided_by: default`. An empty roster writes no file.
 
 ## Command
 
-`python3 <adapter skill>/ai-kit-spec-superpowers.py lite-block --cwd <project>` writes `.aikit/brief/lite-executor.md` (this block only) when that executor is lite, removes a stale one otherwise, and prints `{"lite", "key", "decided_by", "path", "removed_stale"}`. The only file it writes in the project is `.aikit/brief/lite-executor.md`. It never writes `.aikit/brief/SKILL.md`, never migrates a config and never probes a host. Exit 2 means a config error or a brief folder outside the project; nothing is handed over then.
+`python3 <adapter skill>/ai-kit-spec-superpowers.py lite-block --cwd <project>` writes `.aikit/brief/lite-executor.md` (this block only) when that executor is lite, removes a stale one otherwise, and prints `{"lite", "key", "decided_by", "path", "removed_stale"}`. The only file it writes in the project is `.aikit/brief/lite-executor.md`. It never writes `.aikit/brief/SKILL.md`, never migrates a config and never probes a host. Exit 2 means a config error, a brief folder outside the project, or a file it cannot write or remove; nothing is handed over then.
 
 ## Rail sentence
 

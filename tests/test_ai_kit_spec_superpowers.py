@@ -3799,6 +3799,32 @@ class TestJsonFilesAndOwnerNamedPair(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.root, "pwned")))
         self.assertNotEqual(0, self._bash(block, **{**env, "TASK_N": "3"}).returncode)
 
+    def test_restore_drops_the_pinned_key_from_the_exclusions(self):
+        # a real_error stop saves the failed key as permanent; its pinned re-dispatch frees it
+        state = {"framework": "superpowers", "plan_path": "p.md", "task_index": "1",
+                 "fix_round": 3, "excluded_keys": ["a/one", "z/old"],
+                 "reasons": {"a/one": "real_error", "z/old": "auth"},
+                 "last_dispatched_key": "a/one", "escalation_anchor_key": "a/one",
+                 "injection_json": {"mode": "external_cli", "key": "a/one",
+                                    "ladder_keys": ["b/two", "a/one"]}}
+        path = os.path.join(self.root, "state.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(state, handle)
+        block = _ref_block("state-management.md", "state file does not match")
+        proc = self._bash(block, RESUME_STATE_PATH=path, PLAN_FILE="p.md", TASK_N="1",
+                          SCALARS=os.path.join(self.root, "scalars.env"))
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        self.assertEqual(["z/old"], self._get("PRIOR_EXCLUDED_KEYS_JSON"))
+        self.assertEqual(["z/old"], self._get("EXCLUDED_KEYS_JSON"))
+        self.assertEqual({"z/old": "auth"}, self._get("PRIOR_REASONS_JSON"))
+        del state["injection_json"]
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(state, handle)
+        proc = self._bash(block, RESUME_STATE_PATH=path, PLAN_FILE="p.md", TASK_N="1",
+                          SCALARS=os.path.join(self.root, "scalars.env"))
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        self.assertEqual(["a/one", "z/old"], self._get("EXCLUDED_KEYS_JSON"))
+
     def _seed_pair(self):
         self._put("INJECTION_JSON", {"mode": "external_cli", "key": "a/one",
                                      "ladder_keys": ["a/one", "b/two", "c/three"]})

@@ -46,7 +46,7 @@ again this run, though the line repeats on every later resolution. Never trust u
   `"billing_or_access"`, `"capacity"`, `"git_timeout"`, `"timeout"`, `"configuration"`,
   `"dispatch_unavailable"`, `"real_error"`, `"no_usable_dispatch"` (a prior wave's permanent
   failure), or a skip-route name (`"bad_model"`, `"no_formula"`, `"not_installed"`,
-  `"no_inventory"`, `"unknown_runtime"`, `"no_model"`; never picked). Only `"quota"` is worth
+  `"unknown_runtime"`, `"no_model"`; never picked). Only `"quota"` is worth
   waiting for.
   - **`any_quota_recoverable == False`** — no candidate is eligible for automatic quota recovery
     (only `"quota"` is). Some reasons may clear on their own (`"capacity"`), others need a fix first
@@ -75,21 +75,20 @@ again this run, though the line repeats on every later resolution. Never trust u
 - **`False`, or `no_candidate`** — no more-capable candidate is eligible for automatic quota
   recovery (the `False` branch above: this stop writes no resumable-state file; the round and anchor scalars persist, so the re-invoke keeps the floor). Do not fall through to a same-or-weaker one. Nothing is scheduled. STOP and
   tell the user that rounds 4–5 cannot honor the capability bump with the current ladder, reading
-  `reasons`/`detail` for which candidates failed and why. When the pool was narrowed only by the
-  floor (the stuck key is top-ranked), `reasons`/`detail` are empty by design: name the keys in
-  `$ESCALATION_EXCLUDE_JSON` instead. For a native stuck dispatch on a non-Claude host, also say
+  `reasons`/`detail` for which candidates failed and why. For a native stuck dispatch on a non-Claude host, also say
   how to unblock it: put a more capable routable pair above `$ESCALATION_ANCHOR_KEY` in
   `[lanes.policy.execute]` ladder, then resume. Switching this session's model does not help: the session default
   keeps its ladder key, which the floor still excludes. This stop is the adapter's own
   call, not one of subagent-driven-development's four stop-and-ask conditions.
-- **An unavailable kept lane** — when the gate printed `escalate` false (reason `off` or `no-target`), the round stays on the anchor's own lane, so a re-resolution that reports `quota_exhausted` or `no_candidate` means that lane is unavailable, not that a bump failed: stop as the `no_candidate` and `quota_exhausted` subsection above says for that result (its recoverable branch when `any_quota_recoverable` is true) and tell the owner the stuck task's own lane is unavailable and its escalation flags allow no move. The `any_quota_recoverable == True` and `False` bullets above apply only when the gate printed `escalate` true.
+- **An unavailable kept lane** — when the gate printed `escalate` false (reason `off` or `no-target`), the round stays on the anchor's own lane, so a re-resolution that reports `quota_exhausted` or `no_candidate` means that lane is unavailable, not that a bump failed: stop as the `no_candidate` and `quota_exhausted` subsection above says for that result (its recoverable branch when `any_quota_recoverable` is true) and tell the owner the stuck task's own lane is unavailable and its escalation flags allow no move (a top-ranked anchor has no key above it, so it lands here too: name the keys in `$ESCALATION_EXCLUDE_JSON`).
+- **`escalation-gate` exits 2, or any exit but 0 and 3** — a non-boolean escalation flag or an unreadable injection file: relay its stderr line and STOP for the owner; nothing is dispatched. The `any_quota_recoverable == True` and `False` bullets above apply only when the gate printed `escalate` true.
 - **A re-resolved key the gate did not allow** — at the automatic round, `$INJECTION_KEY` is missing from `$RUN_DIR/ESCALATION_ALLOWED_JSON.json`: dispatch nothing; STOP and tell the owner which key the re-resolution returned and which keys the gate allowed.
 
 ### Dispatch-time stops
 
 - **`"ok"`** — not a stop; Classify continues (`dispatch-external-cli.md`).
 - **Quota outcome on a lane the owner flagged `usage_limited`** (class "quota_cycle" or "quota", every RETURNCODE 69 and a bare 75): the **Flagged switch** step of [dispatch-external-cli.md](dispatch-external-cli.md) runs first (at fix round 4 or 5 it moves only to a lane the escalation gate allowed); a dispatched switch is not a stop. Only when it records `SWITCHED=0` do the items below decide.
-- **`"quota_cycle"`** — Only a classified `"quota_cycle"` (exit 75 with whole-number `retry_after_s` and `cycle` in `$CLASSIFICATION`) gets the one-shot wait and re-dispatch of the same task, lane and model (a hint such as `600s` classifies `real_error` and never reaches this branch); the re-arm and schedule blocks are `dispatch-external-cli.md`'s **Schedule-or-stop**.
+- **`"quota_cycle"`** — Only a classified `"quota_cycle"` (exit 75 with whole-number `retry_after_s` and `cycle` in `$CLASSIFICATION`) gets the one-shot wait and re-dispatch of the same task, lane and model (a malformed hint such as `600s` never reaches this branch: it classifies `quota` with runner status `quota`, `real_error` with status `transient`); the re-arm and schedule blocks are `dispatch-external-cli.md`'s **Schedule-or-stop**.
 - **`"quota"`** — an owner stop: schedule nothing and re-arm nothing. Every `RETURNCODE` 69 (`stopped=hard-waits`, `stopped=cap`, or a `cross-ai: lane stopped=` refusal) is an owner stop after relaying the evidence, including that line's state path, whose deletion is the owner's reset. A runner `RETURNCODE` 69 or 75 whose status is `transient` or `quota` with no token or only one of the two (neither malformed) is classified `quota` but is an owner stop: relay, write pinned state, schedule nothing. In short, every `RETURNCODE` 69 stops; a bare 75 and any other quota class are owner stops, and so is `reason == "quota"` at any other `RETURNCODE` (no re-resolve: NEVER index).
 - **`"real_error"`** — stop for the owner with the pinned state written (the relay and fold block: `dispatch-external-cli.md`, `"real_error"`).
 - For every owner stop above, report `$RESUME_STATE_PATH`: an owner re-invoke re-dispatches the pinned injection ([`state-management.md#pinned-resume`](state-management.md#pinned-resume)), or runs the "Owner-named replacement pair" recipe in `state-management.md` for a pair the owner names.

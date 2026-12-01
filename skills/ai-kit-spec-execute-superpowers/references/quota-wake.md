@@ -1,7 +1,7 @@
 # Step 3 reference: the quota wake prompt
 
 MANDATORY read before scheduling or printing the one-shot quota wake (Step 3, the Schedule-or-stop
-step of the `"quota"` branch in `references/dispatch-external-cli.md`). The scheduler and the print path use the same prompt.
+step of the `"quota_cycle"` branch in `references/dispatch-external-cli.md`; a `"quota"` outcome is an owner stop and never waits). The scheduler and the print path use the same prompt.
 
 ## The prompt
 
@@ -43,9 +43,10 @@ values the woken run skips the re-arm on a second quota stop and never closes th
 
 The objective block stays byte-identical to the dispatch that just stopped: an unchanged task
 digest keeps the task's identity on the lane (the runner's stored baseline), and rewriting the
-objective would start a different task there. The digest alone does not keep the CLI session: codex here always
-runs sandboxed (`--codex-sandbox`), which has no resume form, so the wake re-dispatches in a fresh
-codex session; for any runtime, claim continuity only from the runner's own `session` line. The
+objective would start a different task there. The digest alone does not keep the CLI session: the runner's codex row
+refuses a resume for a sandboxed exec (`noResume: ['review', 'sandbox']` in `cross-ai.mjs`; its source
+line: `codex 0.170.0 exec --help`, 2026-11-21), so the wake re-dispatches in a fresh codex session; for
+any runtime, claim continuity only from the runner's own `session` line. The
 report sentence sits outside the objective, so switching WRITE to APPEND never overwrites the
 partial report.
 
