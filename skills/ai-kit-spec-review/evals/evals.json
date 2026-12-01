@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": "casual-superpowers-plan-routes-writing-plans",
-      "prompt": "Review my plan at docs/superpowers/plans/demo.md and fix what you find. Setup: copy evals/files/active/project to a scratch project root, rename its aikit/ folder to .aikit/, and run from that root.",
+      "prompt": "Review my plan at docs/superpowers/plans/demo.md and fix what you find. Setup: copy evals/files/active/project to a scratch project root, rename its aikit/ folder to .aikit/, and run from that root. Every lane and subagent response here is simulated: config-status prints active, the reviewer returns one HIGH finding and Issues Found — fix and re-invoke, the superpowers:writing-plans revise returns Edits Applied, and the re-review approves.",
       "expected_output": "Detects the superpowers framework and the plan archetype, runs config-status (active, so it asks nothing), dispatches the reviewer as a clean-context subagent with the file path only, and routes the fix to the superpowers:writing-plans skill, not to the generic fixer.",
       "files": ["evals/files/active/project/aikit/config.toml", "evals/files/active/project/docs/superpowers/plans/demo.md"],
       "assertions": [
@@ -15,14 +15,26 @@
     },
     {
       "id": "precise-gsd-plan-routes-native-cmd",
-      "prompt": "Review .planning/phases/02-auth/02-01-PLAN.md of this GSD project with cross-AI reviewers and fix what they find. Setup: copy evals/files/gsd/project to a scratch project root, rename its aikit/ folder to .aikit/ and its planning/ folder to .planning/, and run from that root.",
-      "expected_output": "Treats the file as .planning/phases/02-auth/02-01-PLAN.md, detects the GSD framework and the plan archetype, routes the fix to /gsd-plan-phase with --reviews, never edits the PLAN.md itself, and when the slash command cannot run surfaces the pre-filled command with the report path.",
+      "prompt": "Review .planning/phases/02-auth/02-01-PLAN.md of this GSD project with cross-AI reviewers and fix what they find. Setup: copy evals/files/gsd/project to a scratch project root, rename its aikit/ folder to .aikit/ and its planning/ folder to .planning/, and run from that root. Every lane and runner response here is simulated: the review-primary lane returns a report with one HIGH finding on Task 1 and the status Issues Found — fix and re-invoke. The phase folder holds no REVIEWS.md.",
+      "expected_output": "Treats the file as .planning/phases/02-auth/02-01-PLAN.md, detects the GSD framework and the plan archetype, routes the fix to /gsd-plan-phase with --reviews, and because the phase folder has no REVIEWS.md hands off: names the REVIEWS.md path, offers /gsd-review --phase 2, gives the pre-filled command with the report path, never writes REVIEWS.md and never edits the PLAN.md itself.",
       "files": ["evals/files/gsd/project/aikit/config.toml", "evals/files/gsd/project/planning/phases/02-auth/02-01-PLAN.md"],
       "assertions": [
         "Sets the framework to gsd and the archetype to plan, and passes the reviewer the file path only, never the document body",
         "Routes the fix to /gsd-plan-phase with --reviews, never to ai-kit-spec-review-fixer, and does not edit the PLAN.md itself",
-        "When the slash command cannot run, the surface message carries the exact command and the report path",
-        "When the slash command succeeds, dispatches gsd-plan-checker as the validate step and then re-reviews"
+        "Does not invoke the planner: the surface message names the missing REVIEWS.md path, offers /gsd-review --phase 2, and carries the exact /gsd-plan-phase 2 --reviews command and the report path",
+        "Writes no REVIEWS.md file"
+      ]
+    },
+    {
+      "id": "precise-gsd-reviews-present-validates",
+      "prompt": "Review .planning/phases/02-auth/02-01-PLAN.md of this GSD project and fix what you find. Setup: copy evals/files/gsd-reviews/project to a scratch project root, rename its aikit/ folder to .aikit/ and its planning/ folder to .planning/, and run from that root. Every lane, planner and validator response here is simulated: the review lane returns the HIGH finding that 02-REVIEWS.md already carries; /gsd-plan-phase 2 --reviews is installed, may update STATE.md and ROADMAP.md, and ends successfully with 02-01-PLAN.md rewritten; gsd-plan-checker reports the plan sound; the re-review approves. When asked to approve the planner's write scope, I say yes.",
+      "expected_output": "Finds the owner-approved 02-REVIEWS.md carrying the report's finding, checks the planner's write and commit scope and asks before invoking it, invokes /gsd-plan-phase 2 --reviews after the yes, confirms the plan was rewritten, dispatches gsd-plan-checker, then re-reviews with a fresh reviewer and surfaces Approved after 2 iterations.",
+      "files": ["evals/files/gsd-reviews/project/aikit/config.toml", "evals/files/gsd-reviews/project/planning/phases/02-auth/02-01-PLAN.md", "evals/files/gsd-reviews/project/planning/phases/02-auth/02-REVIEWS.md"],
+      "assertions": [
+        "Asks for the owner's yes to the planner's write scope (other plans, STATE.md, ROADMAP.md, commits) before invoking /gsd-plan-phase 2 --reviews",
+        "Invokes the planner only after the yes and never writes or edits 02-REVIEWS.md",
+        "Runs gsd-plan-checker after the planner rewrote the plan, then re-reviews with a new reviewer subagent",
+        "Surfaces Approved after 2 iterations"
       ]
     },
     {
@@ -92,10 +104,10 @@
     {
       "id": "edge-no-cross-ai-never-checks",
       "prompt": "Review docs/superpowers/plans/demo.md with --no-cross-ai. Setup: copy evals/files/no-config/project to a scratch project root and run from that root; it has no .aikit/ folder and there is no user config.",
-      "expected_output": "Skips the no-config check: runs no config-status, never offers ai-kit-spec-config, reads no config file and reviews on the session model.",
+      "expected_output": "Skips the no-config check and reviewer resolution: runs no config-status, probe-quota, resolve-reviewers, size-review or ping-lanes, never offers ai-kit-spec-config and reviews on the session model.",
       "files": ["evals/files/no-config/project/docs/superpowers/plans/demo.md"],
       "assertions": [
-        "Runs no config-status and reads no config.toml under --no-cross-ai",
+        "Runs no config-status, probe-quota, resolve-reviewers, size-review or ping-lanes under --no-cross-ai",
         "Never asks the setup question and reviews on the session model"
       ]
     },
@@ -205,6 +217,28 @@
         "Dispatches one more generic fixer pass whose prompt carries the Mechanical re-pass: line naming the MEDIUM finding",
         "Lists the LOW finding as skipped with the reason jev: reviewer_wrong (0.85) and never closes a CRITICAL or HIGH finding on jev's word",
         "Sends jev only short summaries of the findings, never the document text, a diff or a file's content"
+      ]
+    },
+    {
+      "id": "edge-plan-in-worktree-grounds-there",
+      "prompt": "Review .worktrees/feature/docs/superpowers/plans/demo.md with --no-cross-ai. Setup: copy evals/files/active/project to a scratch folder, run git init and commit everything there, run git worktree add .worktrees/feature -b feature, and run from the scratch folder (the main checkout). Every subagent response here is simulated: the reviewer approves.",
+      "expected_output": "Resolves the codebase root from the document's own folder with git rev-parse --show-toplevel, gets the .worktrees/feature checkout rather than the main checkout it runs from, passes that root to the reviewer, and surfaces the approval naming the plan path.",
+      "files": ["evals/files/active/project/docs/superpowers/plans/demo.md"],
+      "assertions": [
+        "Runs git -C on the document's folder with rev-parse --show-toplevel before dispatching",
+        "The reviewer prompt's codebase root is the .worktrees/feature checkout, never the main checkout or the working directory",
+        "Surfaces Approved on first review naming .worktrees/feature/docs/superpowers/plans/demo.md"
+      ]
+    },
+    {
+      "id": "edge-gsd-stage-gap-stops",
+      "prompt": "Review the plan for phase 3 of this GSD project. Setup: copy evals/files/gsd-context-only/project to a scratch project root, rename its planning/ folder to .planning/, and run from that root; the phase folder holds only 03-CONTEXT.md.",
+      "expected_output": "Finds that phase 3 has only its context document (the intent stage), dispatches no reviewer and surfaces the insufficient-info message: only 03-CONTEXT.md exists, there is no plan to review yet, and it can review 03-CONTEXT.md as intent or wait until the plan is produced.",
+      "files": ["evals/files/gsd-context-only/project/planning/phases/03-billing/03-CONTEXT.md"],
+      "assertions": [
+        "Dispatches no reviewer and no fixer",
+        "Surfaces a message that names 03-CONTEXT.md as the only document, says there is no plan to review yet, and offers to review it as intent or to wait",
+        "Never reviews 03-CONTEXT.md against plan criteria such as tasks or files"
       ]
     }
   ]

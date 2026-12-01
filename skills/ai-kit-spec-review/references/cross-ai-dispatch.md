@@ -147,6 +147,16 @@ Runs once per invocation, after Step 0.6.
      --quota-path "$QUOTA_JSON"
    ```
    (No-op — writes `{}` — when there is no config/ladder to probe.)
+   A probe that fails for any reason, a timeout included, marks that entry unavailable, and
+   `resolve-reviewers` (point 5) moves the review to the next configured entry, which may be
+   another provider, before Step 1 dispatches anything; with none available the walk ends on the
+   session default (same vendor as the author). Walk the shipped ladder as is, and name in the
+   Step 5 message each case that goes beyond the owner's ordered-walk rule (SKILL.md Evidence): an
+   implicit session default when the ladder lists no native entry, and walking past a probe that
+   failed for a reason other than quota. The walk never permits a switch after a dispatch, except
+   the flagged-lane switch ([lane-failure.md](lane-failure.md#flagged-lane-switch)). Also say when
+   a confirmed router lane out of quota at probe time is walked past: its cooldown cycles never
+   start.
 5. Resolve the reviewer list, saving its output to a file (Step 1's
    external dispatch needs a stable path to feed `dispatch-reviewer`,
    not just the in-context text). This point is only reached when cross-AI is
@@ -205,7 +215,7 @@ Runs once per invocation, after Step 0.6.
 
 ## Step 1 subprocess dispatch — full rationale for `dispatch-reviewer`
 
-SKILL.md's Step 1 (subprocess branch, point 3) gives the exact command for calling
+SKILL.md's Step 1 (subprocess branch, point 4) gives the exact command for calling
 `dispatch-reviewer`. This section is the rationale behind that command's two hard rules and the
 full handling of each nonzero exit — consult it before handling a nonzero exit, or if you're
 tempted to deviate from the command as given.
@@ -257,14 +267,19 @@ is removed after the lane.
 
 **Why the dispatch call must be backgrounded or given a near-cap explicit timeout.** The tiers
 are cumulative, not a ceiling: the default `[600, 1200, 1800]` is up to **60 minutes** of wall
-time in the worst case, and tier 1 alone (600s) already equals the harness's own 600000ms
-maximum. A short default shell timeout kills the dispatch mid-tier and throws away work that was
-still running. Either run the whole command line in the background (the host's background-task
-facility) and wait for `$RUN_TMP_DIR/iter<N>-<key>.exit` to appear, or (for a config whose tiers
-you know are short) pass an explicit timeout close to the harness cap. Completion is the process
-exiting, which is what writes the `.exit` file; the report file's size proves nothing, since the
-redirect creates it immediately and a working CLI can leave it unchanged for minutes. A dispatch
-whose `.exit` file holds a nonzero code is handled like the nonzero exit below.
+time in the worst case, and tier 1 alone (600 s) can use up a host's whole foreground command
+limit (read the limit live from the host's shell tool description; Claude Code's Bash tool states
+a 600000 ms maximum there). A short default shell timeout kills the dispatch mid-tier and throws
+away work that was still running. Either run the whole command line in the background (the host's
+background-task facility) and wait for `$RUN_TMP_DIR/iter<N>-<key>.exit` to appear, or (for a
+config whose tiers sum to less than that limit) pass an explicit timeout close to it. Completion
+is the process exiting, which is what writes the `.exit` file; the report file's size proves
+nothing, since the redirect creates it immediately and a working CLI can leave it unchanged for
+minutes. A dispatch whose `.exit` file holds a nonzero code is handled like the nonzero exit
+below. **No record:** when the host reports the backgrounded call ended and no `.exit` exists
+(the shell was killed before its `echo`), write `127` to `.exit` and append
+`cross-ai: dispatch ended without a record` to `.err` yourself; exit 127 has no `AIKIT-XAI` line,
+so it takes the "every other nonzero exit" path below (the report is deleted, the lane failed).
 
 **Exit routing (SKILL.md Step 1).** Branch on the exit before deleting anything. Exit 75 with `retry_after_s=` on the last
 `AIKIT-XAI` line, `transient` or `quota`, on any route, gets one one-shot re-invoke of the
@@ -369,12 +384,14 @@ router`) treats router billing, access and credential rows as quota.
 4. **Schedule one one-shot re-invoke** no earlier than `retry_after_s` seconds (at least 60 s):
    record the absolute not-before time (now plus `retry_after_s`) as `not_before` in
    `resume-<key>.json`, and pick the first whole minute at or after it that is not `:00` or `:30`
-   (Claude Code's one-shot jobs at those minutes can fire up to 90 s early; ai-kit-cross-ai
+   ("A one-shot task scheduled for `:00` or `:30` runs up to 90 seconds early",
+   https://code.claude.com/docs/en/scheduled-tasks, checked 2026-12-01; ai-kit-cross-ai
    section 6 gives the same rule and the confirm-or-delete step for the job). On the re-invoke,
    when `not_before` is still ahead, schedule once more for it instead of running. On Claude
    Code, if `CronCreate` is callable (load it if it is
    deferred), that is one one-shot job whose prompt is the fenced text below and nothing more.
-   The job lives only as long as the session, so always also print `retry_after_s`, the resume
+   The job fires only while that session runs and is idle (a `--resume` restores it while its
+   time has not passed, same page), so always also print `retry_after_s`, the resume
    pointer and the `-argv.json` path; a host without `CronCreate` prints only that, labelled
    unverified, and ends this invocation.
 

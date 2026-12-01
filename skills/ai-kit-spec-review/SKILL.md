@@ -1,6 +1,6 @@
 ---
 name: ai-kit-spec-review
-description: Use when a design, spec, requirements, or plan document needs review, or review-and-fix, before the next step. Framework-aware across superpowers, GSD, OpenSpec, Spec Kit, Kiro, BMAD, and generic docs — orchestrates a clean-context reviewer and, when revisions are authorized, routes fixes via the appropriate handler (native framework skill, slash command, or direct-edit fixer), with optional cross-AI reviewer dispatch via `--cross-ai`/`--no-cross-ai`. Respects worktrees, scopes to lifecycle stage, loops until approved or iteration cap. Triggered by "ai-kit-spec-review", "review my spec/plan", naming one of these frameworks alongside a spec/plan/design review, or passing document path(s) for review. Not for code, PR or commit review, grading a SKILL.md, executing a plan, or setting up reviewer lanes (ai-kit-spec-config).
+description: Use when a design, spec, requirements, or plan document needs review, or review-and-fix, before the next step, including when the user asks whether a doc is ready to build or hand off. Framework-aware across superpowers, GSD, OpenSpec, Spec Kit, Kiro, BMAD, and generic docs — reviews in a clean context and, when revisions are authorized, routes fixes to the framework's own handler or a direct-edit fixer, with optional cross-AI reviewers via `--cross-ai`/`--no-cross-ai`. Respects worktrees, scopes to lifecycle stage, loops until approved or iteration cap. Triggered by "ai-kit-spec-review", "review my spec/plan", naming one of these frameworks alongside a spec/plan/design review, or passing document path(s) for review. Not for code, PR or commit review, grading a SKILL.md, executing a plan, or setting up reviewer lanes (ai-kit-spec-config).
 ---
 
 ## Your Task
@@ -26,8 +26,8 @@ Before any subagent dispatch, every document under review **must exist on disk**
 
 | Caller state | Action |
 |---|---|
-| User passed real file path(s) that exist on disk | Continue to Step 1. |
-| Doc was just produced in this session by `brainstorming` / `writing-plans` and SAVED to a path | Confirm the file exists on disk via a `Read` call before Step 1. Do not assume. |
+| User passed real file path(s) that exist on disk | Continue to Step 0.1. |
+| Doc was just produced in this session by `brainstorming` / `writing-plans` and SAVED to a path | Confirm the file exists on disk via a `Read` call before Step 0.1. Do not assume. |
 | Doc only exists in chat (in-memory, not yet persisted) | STOP. Tell the user: "The document is not on disk. To run `/ai-kit-spec-review` I need to persist it first to a stable path." Offer a default location appropriate to the framework in use (superpowers → `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md` or `.../plans/YYYY-MM-DD-<feature>.md`; Spec Kit → `specs/<NNN>-<feature>/spec.md` or `plan.md`; OpenSpec → `openspec/changes/<id>/proposal.md` or `tasks.md`; otherwise ask). After the user confirms, write the document verbatim to the chosen path, then continue. |
 | Path was given but file does not exist | STOP. Surface a Failure: `Path does not exist: <path>. Persist the document first.` |
 
@@ -69,7 +69,7 @@ second repo.
 
 ## Step 0.5 — Detect framework, resolve its profile, classify archetype
 
-Before classifying, ask yourself: what stage-shaped artifact is this, really — an early why/what (intent), a testable requirement, a design, or a sequenced plan? Archetype is a ceiling on what the reviewer is allowed to demand; guessing "plan" for what is actually an intent doc invites findings the document was never meant to satisfy.
+Before classifying, ask yourself: what stage-shaped artifact is this, really — an early why/what (intent), a testable requirement, a design, or a sequenced plan? Guessing "plan" for an intent doc invites findings it was never meant to satisfy.
 
 The reviewer/fixer are clean-context subagents — give them the framework's rules as a **file
 path**, not prose. You (orchestrator, in the user's session, with web access) do the detection
@@ -92,9 +92,10 @@ wins: if the user just used a framework's skill (superpowers `brainstorming`/`wr
    `last_updated` to today, then use it. Tell the user one line: "Learned framework `<id>`;
    cached its profile."
 
-Staleness: a cached profile for a known-to-drift framework (`bmad`, `gsd`) older than ~180 days
-is a refresh candidate — you may re-research and rewrite the **cache** copy (bump
-`last_updated`). Never overwrite a bundled seed in place. Record the resolved path as
+Staleness: by default use a cached profile as it is and name its `last_updated` in the Surface
+message when it is older than 180 days; re-research and rewrite the **cache** copy (bump
+`last_updated`) only when the user asks or its `doc_types` globs match no document under review.
+Never overwrite a bundled seed in place. Record the resolved path as
 `FRAMEWORK_PROFILE_PATH` (or `none` if you genuinely can't resolve a framework, e.g. generic
 `docs/rfcs/` — the reviewer then uses generic checklists).
 
@@ -155,7 +156,7 @@ downstream scope — and list any prerequisite gaps.
 
 Runs once per invocation, after Step 0.6. Before walking the cross-AI ladder, ask yourself: is cross-AI support actually installed and requested here, or does this invocation degrade cleanly to the session default (`--no-cross-ai`, or `ai-kit-spec.py` simply not present)? Answering that first avoids resolving quota/runtime state nobody asked for.
 
-**MANDATORY — READ ENTIRE FILE, on every run**: Before running any command below, read [`references/cross-ai-dispatch.md`](references/cross-ai-dispatch.md) completely — it has the exact VERBATIM bash snippets, resolution order, and fail-closed rules for resolving `TOOLS_PY`, `CHECKLIST_SKILL_MD`, `RUNTIMES_JSON`, `QUOTA_JSON`, `SHARED_TOOLING_PATH`, `RUN_TMP_DIR`, and ultimately `REVIEWER_LIST`. Do not attempt to reconstruct these from memory. `--no-cross-ai` does not skip it: points 0–2 (paths, `RUN_TMP_DIR`, the session-default list) are what Step 1's native dispatch substitutes and writes into; the flag skips only points 3–6. Do NOT load `references/cross-ai.mjs` for this step: the policy file describes the ladder, and the script is the runner, not instructions. Do NOT load `references/cli-profiles/`: those are per-CLI notes, read only when a named CLI's flags are in doubt.
+**MANDATORY — READ points 0–6 of [`references/cross-ai-dispatch.md`](references/cross-ai-dispatch.md) before running any command below**: the exact VERBATIM bash snippets, resolution order, and fail-closed rules for `TOOLS_PY`, `CHECKLIST_SKILL_MD`, `RUNTIMES_JSON`, `QUOTA_JSON`, `SHARED_TOOLING_PATH`, `RUN_TMP_DIR`, and ultimately `REVIEWER_LIST`. Do not reconstruct these from memory. `--no-cross-ai` reads points 0–2 (paths, `RUN_TMP_DIR`, the session-default list: Step 1's native dispatch substitutes and writes into them) and skips points 3–6; the file's later sections are read when a step names them. Do NOT load `references/cross-ai.mjs` for this step: the policy file describes the ladder, and the script is the runner, not instructions. Do NOT load `references/cli-profiles/`: those are per-CLI notes, read only when a named CLI's flags are in doubt.
 
 Once resolved, `REVIEWER_LIST`, `RUN_TMP_DIR`, `TOOLS_PY`, `CHECKLIST_SKILL_MD` and `SHARED_TOOLING_PATH` are consumed by Step 1 below exactly as named.
 
@@ -173,20 +174,13 @@ Once resolved, `REVIEWER_LIST`, `RUN_TMP_DIR`, `TOOLS_PY`, `CHECKLIST_SKILL_MD` 
    `ai-kit-spec-config is not installed. Install ai-kit, then run ai-kit-spec-config.`
 6. Exit code 2: show the named error line and stop; any other nonzero exit: show the first stderr line and stop.
 
-**Probe-quota walks the configured ladder before any dispatch, and that walk is pre-dispatch
-selection, not a recovery.** `probe-quota` probes each lane of the review order in order. A probe that fails
-for any reason, a timeout included, marks that entry unavailable, and `resolve-reviewers` moves
-the review to the next configured entry, which may be another provider, before Step 1 dispatches
-anything. When no configured entry is available, the walk ends on the session default (same
-vendor as the author): the Step 5 message then adds `every configured reviewer unavailable;
-reviewed with the session default`. Walk the shipped ladder as is, and name in that message each
-case that goes beyond the owner's ordered-walk rule (Evidence): an implicit session default when
-the ladder lists no native entry, and walking past a probe that failed for a reason other than
-quota. The walk never permits a switch after a dispatch, except the flagged-lane switch (Hard rules). Also say when a confirmed
-router lane out of quota at probe time is walked past: its cooldown cycles never start.
-
-Record every entry `probe-quota` marked unavailable, with the reason it printed. The Step 5
-message lists each as `unavailable: <entry> (<reason>)`.
+**Probe-quota walks the configured ladder before any dispatch** (pre-dispatch selection, not a
+recovery): `probe-quota` probes each lane of the review order in order, and `resolve-reviewers`
+skips every entry it marked unavailable (the walk's rules and what Step 5 must name: point 4 of
+the reference). With no configured entry available the walk ends on the session default and the
+Step 5 message adds `every configured reviewer unavailable; reviewed with the session default`.
+Record every unavailable entry with the reason it printed; Step 5 lists each as
+`unavailable: <entry> (<reason>)`.
 
 **Size the review.** On the active cross-AI path, right after `resolve-reviewers` writes `$RUN_TMP_DIR/reviewers.json`, run `size-review` ([command](references/lane-failure.md#commands)). It writes the round log `$RUN_TMP_DIR/lanes.jsonl` and may change the lane count or order within the roster. Echo its `sizing:` line in the Step 5 message. `--no-cross-ai` and the session-default answers skip it and keep no round log.
 
@@ -198,7 +192,7 @@ follow the reference's point 5 (show, ask, trust only after an explicit yes); ne
 - **Reviewer skill:** `ai-kit-spec-review-checklist`
 - **Fixer skill:** `ai-kit-spec-review-fixer`
 - **Dispatch for both:** fresh-context delegation (Step 1) — on Claude Code the `Agent` tool with `subagent_type: general-purpose`.
-- **Fixer model:** `sonnet` on Claude Code (Haiku misses subtle defects; Opus burns tokens for no extra fix-quality signal). Another host runs the fixer on its session default — say so in the Surface message rather than implying a sonnet fix. The reviewer's model is not a Constant at all — it comes from `REVIEWER_LIST` (Step 0.7, points 2/5/6), set per-entry.
+- **Fixer model:** `sonnet` on Claude Code unless the user names another alias for this run (Haiku misses subtle defects; Opus burns tokens for no extra fix-quality signal). Another host runs the fixer on its session default — say so in the Surface message rather than implying a sonnet fix. The reviewer's model is not a Constant at all — it comes from `REVIEWER_LIST` (Step 0.7, points 2/5/6), set per-entry.
 - **Iteration cap:** 3 (configurable per invocation if user requests)
 - **Loop state file (optional):** `$RUN_TMP_DIR/loop.log` — append iter# + status line each round, for debugging only.
 - **Framework profile seeds dir** (`SEEDS_DIR`) — resolve once to an **absolute** path. As a skill
@@ -241,12 +235,20 @@ block, a lens note or a refusal reason must be explained, or when the owner asks
 
 ## NEVER (hard landmines)
 
-These have actually bitten this loop; violating one silently corrupts the review:
+These have bitten this loop; each silently corrupts the review. The owning step has the detail.
 
-- **NEVER dispatch any subagent before every document under review is saved on disk** (Step 0). Subagents read via `Read`; an in-memory doc does not survive the dispatch boundary.
-- **NEVER run the generic fixer before `EFFECTIVE_REPORT_PATH` exists on disk** (Step 1.5). The fixer has nothing to `Read` otherwise.
-
-The `## Hard rules for the orchestrator` table near the end carries the full list, with reasons.
+| Rule | Why |
+|---|---|
+| Never dispatch before every document is on disk (Step 0), or run the fixer before `EFFECTIVE_REPORT_PATH` exists (Step 1.5). | Subagents `Read` from disk; nothing else crosses the dispatch boundary. |
+| Never edit the document yourself, or review or fix inline when the host has no fresh-context tool (Step 1). | Orchestrator is dispatch + parse, not author or fixer; this conversation holds the author's intent. |
+| Never ground against your CWD instead of the document's own worktree (Step 0.1). | The wrong checkout yields phantom findings and misses real ones. |
+| Never put conversation, intent or document content in a subagent prompt. | Subagents must form their own reading from disk. |
+| Never reuse a subagent across iterations, or let one agent both review and fix. | Reuse carries the prior round's findings; the fixer edits, the reviewer must not. |
+| Never render the `dispatch-reviewer` argv yourself, drop a refused `--files` path, or switch lanes after an exit 65 (Step 1). | One tested path renders and checks the argv; a dropped file grounds the review on less. |
+| Never read a missing report or a missing Status line as Approved (Steps 1.5 and 2). | A lane that left no report never approved anything. |
+| Never use a bare relative `references/frameworks/…` path (Constants). | Your CWD is the user's repo, not the kit. |
+| Never run past the iteration cap, or decide a reviewer-fixer disagreement yourself. | jev's class only routes (Step 4); every disagreement left after its one re-pass reaches the user. |
+| Never re-dispatch a failed unflagged lane to another CLI, provider, model or the native session; a lane the owner flagged usage_limited that fails with reason quota switches once to its fallback (references/lane-failure.md). | The runner owns the failure ladder and the owner decides; a switch hides the stop and reviews with a lane nobody chose. A flagged lane's fallback is the owner's own choice. |
 
 ## Loop
 
@@ -255,7 +257,7 @@ reviewer <key>`) skips Steps 0 through 0.7 and creates no temp dir: read the loo
 `$RUN_TMP_DIR/resume-<key>.json` (`REVIEWER_LIST` is `$RUN_TMP_DIR/reviewers.json`), then follow the resume rules in `references/cross-ai-dispatch.md`'s
 pending lane (hard tier) section.
 
-Run this loop. Each iteration is one reviewer dispatch followed by (conditionally) one fixer dispatch. Steps 1-5 specify the branching; [`references/loop-diagram.md`](references/loop-diagram.md) is an optional visual companion for how the four Step 3 routes rejoin the loop.
+Each iteration: ping the lanes and dispatch every reviewer, then the fold check (Step 1) → merge and bind one `EFFECTIVE_REPORT_PATH` (1.5) → parse its Status (2) → when revisions are authorized, run the handlers one after another, Step 3 advancing the iteration once (3, 4) → else Surface (5). [`references/loop-diagram.md`](references/loop-diagram.md) is an optional visual companion.
 
 ### Step 1 — Dispatch reviewer(s) (every iteration)
 
@@ -285,39 +287,36 @@ detects this capability: you judge it from the host's tools, a stated portabilit
 
 For each entry in `REVIEWER_LIST`:
 
-- **`route` is `native`** (this host runs the pair itself), through fresh-context delegation with
-  the native template. On every host except Claude Code that is only the session default, so
-  give no model and let the host use its current session. Claude Code is the one labelled case
-  of per-call selection: its `Agent` tool takes one of the four aliases and nothing else.
-  - `model`: the entry's alias when the host is Claude Code, **omitted entirely when
-    `model == ""`** (the session default: never substitute a hardcoded name). On Claude Code
-    anything but `sonnet`/`opus`/`haiku`/`fable`, and a non-empty `model` on any other host,
-    is a config error to surface, never to pass through.
+- **`route` is `native`**, through fresh-context delegation with the native template. Every
+  host but Claude Code runs only its session default, so give no model there.
+  - `model`: the entry's alias on Claude Code, **omitted entirely when `model == ""`** (the
+    session default: never substitute a hardcoded name). An alias outside the `model` values the
+    host's `Agent` tool lists (read its schema live; ai-kit's copy is
+    `RUNTIMES["claude"].native_selectors` in `ai_kit_spec/detection.py`), or a non-empty `model`
+    on any other host, is a config error to surface, never to pass through.
   - `description` (where the tool takes one): `ai-kit-spec-review iter N reviewer (<key>)`
-  - After the delegated agent returns its report text, write it verbatim to
-    `$RUN_TMP_DIR/iter<N>-<key>.md` with the host's file-write tool. Step 1.5's merge reads
-    every reviewer's report from a file, so a native report must land on disk exactly like a
-    subprocess one, or `merge-reports` has no file to open in `double` mode.
+  - Write the returned report verbatim to `$RUN_TMP_DIR/iter<N>-<key>.md` with the host's
+    file-write tool: Step 1.5's merge reads every reviewer's report from a file.
 
-- **`route` is `subprocess`, `unverified` or `custom`** (`dispatch-reviewer`):
-  a `subprocess` or `unverified` entry names a table runtime and runs through the supervised
-  runner (`node` plus the runner template); `unverified` means nobody checks the model before
-  the CLI runs (`references/cross-ai-dispatch.md` point 5). A `custom` entry (a `command`, no
-  `runtime`) runs through the fixed-argv launcher (same supervision core, no shell), which
-  classifies its stderr for quota, auth and configuration.
+- **`route` is `subprocess`, `unverified` or `custom`** (`dispatch-reviewer`: a table runtime
+  through the supervised runner, a `custom` entry through the fixed-argv launcher; `unverified`
+  means nobody checks the model before the CLI runs). **MANDATORY** before handling a nonzero
+  exit or deviating from a rule here: read the [Step 1 subprocess dispatch](references/cross-ai-dispatch.md#step-1-subprocess-dispatch--full-rationale-for-dispatch-reviewer)
+  section (quoting, `--cwd`, each exit's evidence lines, and why).
   1. Write the subprocess prompt from `references/reviewer-prompts.md` to
      `$RUN_TMP_DIR/iter<N>-<key>-prompt.txt`.
-  2. Resolve this entry's timeout tiers via the `resolve-timeout-tiers` subcommand (the entry's
-     own `extra.timeout_tiers` if `$RUN_TMP_DIR/reviewers.json`'s entry at this index has one,
-     else the config's own `policy.timeout_tiers`; use its result, never rebuild the policy):
+  2. Resolve the timeout tiers (the entry's own `extra.timeout_tiers` in `reviewers.json`, else
+     the config's `policy.timeout_tiers`; use the result, never rebuild the policy):
      ```bash
      TIMEOUT_TIERS="$(python3 "$TOOLS_PY" resolve-timeout-tiers --cwd "<CODEBASE_ROOT>" \
        --reviewers-json "$RUN_TMP_DIR/reviewers.json" --index <this entry's reviewers.json index>)"
      ```
-  3. Dispatch via `dispatch-reviewer` — **one** call, no separate render step, instead of a
-     hand-built `nohup`/redirect pipeline. One tested Python path composes the prompt and runs
-     the entry (a table runtime through the runner, a custom entry through the launcher); never
-     assemble that argv in the shell:
+  3. **Check the `--files` set first.** A value outside the repository, its worktrees, every
+     scanned skill root and `CACHE_DIR` (a link out of `CACHE_DIR` included) is refused before the spawn (exit
+     65, `path_outside_roots`), for example a second repository's document: stop before
+     dispatching, name the path and offer a new invocation with `--no-cross-ai`. Never drop the file from `--files`, and never switch lanes after a refusal.
+  4. Dispatch with this one call, backgrounded or with a near-cap shell timeout, never the tool
+     default (the tiers can reach 60 minutes); each path is its own double-quoted argument:
      ```bash
      python3 "$TOOLS_PY" dispatch-reviewer --cwd "<CODEBASE_ROOT>" \
        --reviewers-json "$RUN_TMP_DIR/reviewers.json" \
@@ -330,21 +329,17 @@ For each entry in `REVIEWER_LIST`:
        2> "$RUN_TMP_DIR/iter<N>-<key>.err"; echo "$?" > "$RUN_TMP_DIR/iter<N>-<key>.exit"
      ```
      With a round log, add `--lane-log "$RUN_TMP_DIR/lanes.jsonl" --round <N>` to that call: a dispatch that ends with a reason appends a `failed` event for the lane.
-     Substitute each path as its own double-quoted argument (quoting with spaces, and where `--cwd` runs: [Step 1 subprocess dispatch](references/cross-ai-dispatch.md#step-1-subprocess-dispatch--full-rationale-for-dispatch-reviewer)).
-     **Check the `--files` set before the first subprocess dispatch.** A value outside the
-     repository, every scanned skill root, `CACHE_DIR` (a learned profile there passes; a link
-     out of it does not) and the worktrees of the same repository is refused before the spawn
-     (exit 65, `path_outside_roots`): for example a document or grounding file of a second
-     repository. When a required file lies outside, stop before dispatching, name the path and
-     offer a new invocation with `--no-cross-ai` (native reviewers only). Never drop the file from `--files`, and never switch lanes after a refusal.
-     **Two hard rules, no exceptions:** (1) never render the command yourself — hand
-     `dispatch-reviewer` the entry and let it render; (2) run it backgrounded or with a near-cap
-     shell timeout, never the tool default (the tiers can reach 60 minutes). The dispatch is
-     finished only when `iter<N>-<key>.exit` exists; never move on to Step 1.5 while one runs
-     (stop it first to abandon it). The report body is in `iter<N>-<key>.md`; every `AIKIT-XAI`
-     and `cross-ai:` evidence line is in `iter<N>-<key>.err` (a custom lane has no `AIKIT-XAI`).
-     **Flagged lane first.** When the exit is nonzero, a round log exists and this entry's `extra.usage_limited` is `true` in `reviewers.json`, run `switch-lane` for its index before any exit handling below ([command](references/lane-failure.md#commands)). `switched <old> -> <new>`: re-read `reviewers.json` as `REVIEWER_LIST`, then dispatch the new entry now, in this iteration, with its own `iter<N>-<new key>` files; no resume file, no pending slot, nothing scheduled. `not switched ...` or any other nonzero exit: handle the exit as below. Run `switch-lane` for one lane at a time, never two at once, because each call rewrites `reviewers.json` ([Flagged-lane switch](references/lane-failure.md#flagged-lane-switch)).
-     **Branch on the exit before deleting anything.** MANDATORY before handling a nonzero exit or deviating from either rule: read the [Step 1 subprocess dispatch](references/cross-ai-dispatch.md#step-1-subprocess-dispatch--full-rationale-for-dispatch-reviewer) section (each exit's full handling, which evidence lines each stop prints, and why).
+     The dispatch is finished only when `iter<N>-<key>.exit` exists; never move on to Step 1.5
+     while one runs. A backgrounded call the host reports ended with no `.exit` gets the
+     reference's no-record write, then takes the nonzero path. The report body is in
+     `iter<N>-<key>.md`; every `AIKIT-XAI` and `cross-ai:` evidence line is in
+     `iter<N>-<key>.err` (a custom lane has no `AIKIT-XAI`).
+  5. On a nonzero exit, **flagged lane first**: with a round log and this entry's
+     `extra.usage_limited` `true` in `reviewers.json`, run `switch-lane` for its index
+     ([command](references/lane-failure.md#commands)), one lane at a time. `switched <old> -> <new>`:
+     re-read `reviewers.json` as `REVIEWER_LIST` and dispatch the new entry now, in this iteration,
+     with its own `iter<N>-<new key>` files; nothing scheduled ([Flagged-lane switch](references/lane-failure.md#flagged-lane-switch)).
+     Otherwise branch on the exit before deleting anything:
      - Exit 75 with `retry_after_s=` on the last `AIKIT-XAI` line (the hard tier): one one-shot re-invoke of the same lane, CLI and model; **MANDATORY**: follow the [pending lane (hard tier)](references/cross-ai-dispatch.md#pending-lane-hard-tier--lifecycle-and-resume) section.
      - A bare exit 75 or any exit 69 (`auth`, `stopped=hard-waits`, `stopped=cap`, a refusal of a stopped lane): an owner stop; quote the `.err` evidence lines verbatim and schedule nothing.
      - Exit 65: the dispatch's own pre-spawn refusal ([Lane capability block, lenses and refusals](#lane-capability-block-lenses-and-refusals)); quote its stderr record verbatim and schedule nothing.
@@ -358,10 +353,11 @@ For each entry in `REVIEWER_LIST`:
 
 ### Step 1.5 — Merge reviewer reports, then bind `EFFECTIVE_REPORT_PATH` (runs every iteration — only the merge call itself is conditional)
 
-**This step always runs.** The `merge-reports` call runs when `REVIEWER_LIST` has 2 entries, when `$RUN_TMP_DIR/lanes.jsonl` exists, or when `iter<N>-fold.md` is non-empty (one report or two). Steps 2, 3a and 3b
-have no other source for `EFFECTIVE_REPORT_PATH`.
-
-In those cases, run:
+**This step always runs.** Run `merge-reports` when `REVIEWER_LIST` (as last re-read after a ping
+or a switch) has 2 entries, when `$RUN_TMP_DIR/lanes.jsonl` exists, or when `iter<N>-fold.md` is
+non-empty (one report or two). With 1 entry, no round log and an empty or absent fold file, skip the merge call: that entry's raw report is `EFFECTIVE_REPORT_PATH` directly.
+A pending lane (hard tier) is the exception: its sibling is merged as this single-reviewer case,
+with the pending-lane note from Step 1.
 
 ```bash
 python3 "$TOOLS_PY" merge-reports --doc-paths "<DOC_PATHS>" \
@@ -371,24 +367,17 @@ python3 "$TOOLS_PY" merge-reports --doc-paths "<DOC_PATHS>" \
 ```
 
 Add `--cwd "<CODEBASE_ROOT>" --lane-log "$RUN_TMP_DIR/lanes.jsonl" --round <N>` when the round log exists (the `Judged by:` order comes from the configuration under `--cwd`) and `--extra-findings "$RUN_TMP_DIR/iter<N>-fold.md"` when that file is non-empty; with one entry, pass its one `key=path`.
-
-Without a round log, when any lane failed or left no readable report (missing file, no `### Status:` line, or its
-own `Failure` status), `merge-reports` exits non-zero and writes `### Status: Failure — <lanes>`
-into the merged file. That is not a separate failure mode: bind `EFFECTIVE_REPORT_PATH` to the
-merged file and go to Step 2 with that line.
-
-With a round log, the lanes that judged merge and a failed lane never cancels another lane's result; Step 2's table reads the merged Status ([Partial status](references/lane-failure.md#partial-status)).
+Without a round log, a lane that failed or left no readable report (missing file, no
+`### Status:` line, or its own `Failure`) makes the merge exit non-zero and write
+`### Status: Failure — <lanes>` into the merged file: bind it like any report. With a round log,
+the lanes that judged merge and a failed lane never cancels another lane's result
+([Partial status](references/lane-failure.md#partial-status)).
 
 Record `EFFECTIVE_REPORT_PATH`: `$RUN_TMP_DIR/iter<N>-merged.md` whenever the merge ran, else the
 single reviewer's `$RUN_TMP_DIR/iter<N>-<key>.md`. **Every later step reads
-`EFFECTIVE_REPORT_PATH` and only that name** — one report artifact per iteration from here on.
-The merge already reproduces the `### Status:` line (`Approved`, `Issues Found — fix and
-re-invoke`, or `Failure — <lanes>`), so Step 2 parses it exactly as a single reviewer's report.
-With 1 entry, no round log and an empty or absent fold file, skip the merge call: that entry's raw report is `EFFECTIVE_REPORT_PATH` directly.
-A pending lane (hard tier) is the exception: its sibling is merged as this single-reviewer case, with
-the pending-lane note from Step 1. If `EFFECTIVE_REPORT_PATH` does not exist on disk — Step 1
-deleted it after a nonzero exit — treat it as a report with no `### Status:` line: Step 2's
-"No Status line -> Surface failure" rule applies, and there is no separate missing-file case.
+`EFFECTIVE_REPORT_PATH` and only that name**; Step 2 parses its `### Status:` line exactly as a
+single reviewer's. A path that does not exist on disk (Step 1 deleted it after a nonzero exit) is
+a report with no `### Status:` line: Step 2's "No Status line" row applies.
 
 ### Step 2 — Parse reviewer Status
 
@@ -423,8 +412,13 @@ snapshot of the seed profiles' routes and may lag a profile edited since.
 
 *(Reached only from Step 3a — the generic direct-edit fixer. The native-revise paths 3b-skill / 3b-cmd parse their own status inline and do not pass through here.)*
 
-**Classify first.** Whenever the Fix Summary lists a finding under `### Findings escalated` or `### Findings skipped`, whatever its Status line, save the Fix Summary verbatim to `$RUN_TMP_DIR/iter<N>-fix.md` and run `classify-disagreements --owner-out $RUN_TMP_DIR/owner-items.json` before acting on the row below ([command](references/lane-failure.md#commands)). `fixer` items get one more Step 3a pass inside the iteration cap, their titles on the fixer prompt's `Mechanical re-pass:` line (the fixer processes only those findings), then Step 4 again on the re-pass's Fix Summary; at most one re-pass per iteration, so after it a finding still escalated or skipped goes to the user without a second classification. Once no `fixer` item is left: `Edits Applied` continues the loop (its `owner` items wait in `owner-items.json`); `Escalation Required` or `No Edits` with an `owner` item ends at Surface (escalation); `Escalation Required` or `No Edits` whose listed findings jev all classed `reviewer_wrong` (empty `owner` and `fixer` lists) ends at Surface listing them as skipped, with no "Decide manually". Without `TOOLS_PY`, on a nonzero exit or a `"jev": "absent"` answer, every listed finding goes to the user as today. Carry the fixer's own stated reason into
-the Step 5 message instead of a generic "escalation."
+**Classify first.** Whenever the Fix Summary lists a finding under `### Findings escalated` or `### Findings skipped`, whatever its Status line, do this before acting on the row below ([command](references/lane-failure.md#commands)):
+
+1. Save the Fix Summary verbatim to `$RUN_TMP_DIR/iter<N>-fix.md` and run `classify-disagreements --owner-out $RUN_TMP_DIR/owner-items.json`. Without `TOOLS_PY`, on a nonzero exit or a `"jev": "absent"` answer, every listed finding goes to the user; skip to the table.
+2. `fixer` items get one more Step 3a pass inside the iteration cap, their titles on the fixer prompt's `Mechanical re-pass:` line (the fixer processes only those findings), then Step 4 again on the re-pass's Fix Summary. There is at most one re-pass per iteration: after it, a finding still escalated or skipped goes to the user without a second classification.
+3. With no `fixer` item left: `Edits Applied` continues the loop (its `owner` items wait in `owner-items.json`); `Escalation Required` or `No Edits` with an `owner` item ends at Surface (escalation); `Escalation Required` or `No Edits` whose listed findings jev all classed `reviewer_wrong` (empty `owner` and `fixer` lists) ends at Surface listing them as skipped, with no "Decide manually".
+
+Carry the fixer's own stated reason into the Step 5 message instead of a generic "escalation."
 
 Locate the `### Status:` line in the fixer's Fix Summary.
 
@@ -465,19 +459,6 @@ marked entries unavailable, append one `unavailable: <entry> (<reason>)` line pe
 With a round log, every outcome also quotes the `Judged by:` line of the last merged report, with its `not judged:` reasons, whenever a merged report was written, and appends the `sizing:` line and each `ping <key>: replaced by ...` or `ping <key>: failed ...` line; a `Failure — not reviewed` outcome takes the Failure row with each lane and its reason.
 
 After surfacing, stop. Do not continue to "next steps" — the user decides what follows.
-
-## Hard rules for the orchestrator
-
-| Rule | Reason |
-|---|---|
-| Never edit the document yourself. | Orchestrator is dispatch + parse, not author or fixer. |
-| Resolve `CODEBASE_ROOT` from the document's own worktree (Step 0.1), never from your CWD. Use `git worktree list` when unsure. | Grounding the review against the wrong checkout (main vs. the worktree the doc lives in) yields phantom findings and misses real ones. |
-| Never include conversation/intent/document-content in subagent prompts. | Subagents must form their own reading from disk. |
-| Always dispatch a NEW subagent each iteration. Do not reuse. | Reuse contaminates context with prior round's findings. |
-| Reviewer and fixer are separate subagents, never the same. | Fixer must edit; reviewer must not. Separation = audit integrity. |
-| Stop at the iteration cap. | Avoid infinite review↔fix loops on irreconcilable disagreement. |
-| If reviewer and fixer disagree on a finding's severity across iterations, surface to user. | Orchestrator does not arbitrate. |
-| Never re-dispatch a failed unflagged lane to another CLI, provider, model or the native session; a lane the owner flagged usage_limited that fails with reason quota switches once to its fallback (references/lane-failure.md). | The runner owns the failure ladder and the owner decides; a switch hides the stop and reviews with a lane nobody chose. A flagged lane's fallback is the owner's own choice. |
 
 ## Cleanup
 

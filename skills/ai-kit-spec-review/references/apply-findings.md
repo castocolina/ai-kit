@@ -27,7 +27,7 @@ If findings span a native-owned archetype AND a direct-edit archetype, handle th
 
 Dispatch through SKILL.md Step 1's **fresh-context delegation** (a new agent, empty context):
 
-- On Claude Code: `subagent_type`: `general-purpose`, `model`: `sonnet`. On another host: its own
+- On Claude Code: `subagent_type`: `general-purpose`, `model`: `sonnet` (or the alias the user named, SKILL.md Constants). On another host: its own
   subagent tool, session default model (say so in the Surface message).
 - `description` (where the tool takes one): `ai-kit-spec-review iter N fixer`
 - `prompt`: template below
@@ -138,8 +138,10 @@ deciding.
   Then if the route has `validate` run **Step 3c**, then return the result to Step 3, which advances
   the iteration once.
   **A `--reviews` command (the GSD route) reads its findings only from the phase's `REVIEWS.md`.**
-  GSD's planner exits with `No REVIEWS.md found` when the phase folder has none
-  (`plan-phase/steps/reviews-prerequisite.md`), and the trailing note never reaches it. Invoke it
+  GSD's planner exits with `No REVIEWS.md found` when the phase folder has no `*-REVIEWS.md` or
+  `REVIEWS.md` (gsd-core 1.22.0 `workflows/plan-phase/steps/reviews-prerequisite.md` and
+  `closed-phase-gate.md`, checked 2026-12-01 in a project-local install; read the installed copy,
+  which decides), and the trailing note never reaches it. Invoke it
   only when that file exists and already carries this report's findings (the owner wrote or
   approved it); never write or overwrite `REVIEWS.md` yourself. Otherwise go to **Step 3b-surface**,
   and say that the planner needs `REVIEWS.md` (`/gsd-review --phase <N>` writes it).
