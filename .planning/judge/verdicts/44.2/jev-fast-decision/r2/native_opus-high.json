@@ -1,0 +1,174 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "native Opus high (owner D-01)",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"jev-fast-decision\",\"judge\":\"native:opus-high\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":20,\"D2\":13,\"D3\":13,\"D4\":14,\"D5\":13,\"D6\":15,\"D7\":15,\"D8\":14},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":117,\"max_total\":125,\"percent\":93.6,\"grade\":\"A\",\"findings\":[{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":33,\"evidence\":\"- Low items jev attempted, once per step, if jev answered some item, the latest `--probe` shows `advisor_fallback` on and the host advisor tool is in your tool list: after the last jev call, write them as a visible message in jev's order, low items only, then call that tool, weigh it, decide, record `advisor`; else own reasoning, say which.\",\"fix\":\"This one sentence holds the skill's main process step: four gate conditions and five ordered actions. That works against the Process pattern the rest of the body follows. Split it into two bullets using the same words. The first is the gate: attempted low items, jev answered some item, the latest `--probe` shows `advisor_fallback` on, and the host advisor tool is listed. The second is the action: after the last jev call, list the low items in jev's order, call the tool once, weigh it, decide and record `advisor`; else own reasoning, say which. Stay under the 500-word body test by dropping the now-redundant 'then' and 'only', so no added line pushes the body over the cap.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":46,\"evidence\":\"- NEVER send raw sources, secrets or `.env` values.\",\"fix\":\"This is the only NEVER item with no reason. The non-obvious reason is in reference.md: the answer log keeps `instructions`/`criterion` text on disk (reference.md:31, :101), and a remote row sends the whole state off-machine with unverified retention (backends/typesafe.md:61). Add a short clause that fits the word budget, for example 'NEVER send raw sources, secrets or `.env` values: the log keeps instructions; remotes keep everything.' Pay for it by trimming words elsewhere, such as the duplicated Laya pointer in line 27 (see D5-1).\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":3,\"evidence\":\"Use when a cheap advisory judgment beats full reasoning, even unnamed: regression or noise (noul), which named fix (choice), a severity rubric (score), evidence vs a criterion; or a script needing jev's ladder.\",\"fix\":\"Asks jev, a fast typed-judgment model, for a cheap advisory answer instead of a full reasoning pass: a yes/no screen (noul) such as regression or runner noise, a pick among named fixes or options (choice), a level on an ordered rubric (score), or evidence against a criterion, on a local Laya server or TypeSafe's remote API (consent required). Use when a quick screen, rough pick or severity rating would do, even if the user never says jev; when a script or hook needs jev's ladder; or to set up jev (Laya address, on or off, remote consent grant or revoke). Advisory, never a verdict or gate: you decide, and low answers go once per step to the host advisor tool when enabled. Not for counts or arithmetic, binding go/no-go calls, building TypeSafe into an app (typesafe-ai), or code edits.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":27,\"evidence\":\"Screen calls (never wrap several items into one Laya call yourself): read `reference.md` `## Request shape` first; `## Receipts` before a receipt.\",\"fix\":\"SKILL.md never names reference.md `## Writing an item` (reference.md:49). That section holds the item-design rules: type pick, never counts or dates, a no-match option, no ranking words in option descriptions, choice order bias, and the size guards. Eval casual-pick-a-fix asserts two of them (a no-match option, no 'best/smallest' words). The only route to the section is a parenthetical in `## Request shape` (reference.md:31). Change line 27 to 'read `reference.md` `## Request shape` and `## Writing an item` first'. To stay under the 500-word test, drop the parenthetical '(never wrap several items into one Laya call yourself)': the rule stays in backends/laya.md:21 and reference.md:194, and the move should be recorded.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":216,\"evidence\":\"and `ladder` refuses them as `invalid_input` (`bad_type`); builders are backlog)\",\"fix\":\"The client returns `bad_type` only for a `box` item. An image item carries an `images` or `assets` key, and jev_ladder.py:251-252 checks `set(item) - ITEM_KEYS` (returning `unknown_key`) before it checks the type at jev_ladder.py:255-257. Such an item comes back as `invalid_input` with reason `unknown_key`. Change the clause to: '`ladder` refuses them as `invalid_input`: a `box` item with reason `bad_type`, an image item (an `images` or `assets` key) with `unknown_key`'.\"}]}"
+  }
+ ],
+ "digest": "ee0cdbb7489ac49179ec3e09e7e8a8102d9c112625a4540aed7ce3c571aedb11",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:opus-high",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_host.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_goal_prompt_variants.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_catalog_jev_names.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_config_design_record.py",
+  "tests/test_config_dir_parity.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_flow_text.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_decision_probe.py",
+  "tests/test_executor_pick.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_config_parity.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_jev_fast_decision_guard.py",
+  "tests/test_jev_learn.py",
+  "tests/test_jev_review.py",
+  "tests/test_jev_skill_install_e2e.py",
+  "tests/test_jev_typesafe_models.py",
+  "tests/test_judge_loop.py",
+  "tests/test_lane_order.py",
+  "tests/test_precompact_core.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_skill_table.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_wizard_pty.py"
+ ],
+ "prompt_sha256": "5721cdcffa492c2a81f640ae23c6813c25d1ccaeac75e6b5bf3db49162810681",
+ "round": 2,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "jev-fast-decision",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D2",
+    "evidence": "- Low items jev attempted, once per step, if jev answered some item, the latest `--probe` shows `advisor_fallback` on and the host advisor tool is in your tool list: after the last jev call, write them as a visible message in jev's order, low items only, then call that tool, weigh it, decide, record `advisor`; else own reasoning, say which.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "This one sentence holds the skill's main process step: four gate conditions and five ordered actions. That works against the Process pattern the rest of the body follows. Split it into two bullets using the same words. The first is the gate: attempted low items, jev answered some item, the latest `--probe` shows `advisor_fallback` on, and the host advisor tool is listed. The second is the action: after the last jev call, list the low items in jev's order, call the tool once, weigh it, decide and record `advisor`; else own reasoning, say which. Stay under the 500-word body test by dropping the now-redundant 'then' and 'only', so no added line pushes the body over the cap.",
+    "id": "D2-1",
+    "line": 33,
+    "severity": "low"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "- NEVER send raw sources, secrets or `.env` values.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "This is the only NEVER item with no reason. The non-obvious reason is in reference.md: the answer log keeps `instructions`/`criterion` text on disk (reference.md:31, :101), and a remote row sends the whole state off-machine with unverified retention (backends/typesafe.md:61). Add a short clause that fits the word budget, for example 'NEVER send raw sources, secrets or `.env` values: the log keeps instructions; remotes keep everything.' Pay for it by trimming words elsewhere, such as the duplicated Laya pointer in line 27 (see D5-1).",
+    "id": "D3-1",
+    "line": 46,
+    "severity": "low"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "Use when a cheap advisory judgment beats full reasoning, even unnamed: regression or noise (noul), which named fix (choice), a severity rubric (score), evidence vs a criterion; or a script needing jev's ladder.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Asks jev, a fast typed-judgment model, for a cheap advisory answer instead of a full reasoning pass: a yes/no screen (noul) such as regression or runner noise, a pick among named fixes or options (choice), a level on an ordered rubric (score), or evidence against a criterion, on a local Laya server or TypeSafe's remote API (consent required). Use when a quick screen, rough pick or severity rating would do, even if the user never says jev; when a script or hook needs jev's ladder; or to set up jev (Laya address, on or off, remote consent grant or revoke). Advisory, never a verdict or gate: you decide, and low answers go once per step to the host advisor tool when enabled. Not for counts or arithmetic, binding go/no-go calls, building TypeSafe into an app (typesafe-ai), or code edits.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "Screen calls (never wrap several items into one Laya call yourself): read `reference.md` `## Request shape` first; `## Receipts` before a receipt.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "SKILL.md never names reference.md `## Writing an item` (reference.md:49). That section holds the item-design rules: type pick, never counts or dates, a no-match option, no ranking words in option descriptions, choice order bias, and the size guards. Eval casual-pick-a-fix asserts two of them (a no-match option, no 'best/smallest' words). The only route to the section is a parenthetical in `## Request shape` (reference.md:31). Change line 27 to 'read `reference.md` `## Request shape` and `## Writing an item` first'. To stay under the 500-word test, drop the parenthetical '(never wrap several items into one Laya call yourself)': the rule stays in backends/laya.md:21 and reference.md:194, and the move should be recorded.",
+    "id": "D5-1",
+    "line": 27,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "and `ladder` refuses them as `invalid_input` (`bad_type`); builders are backlog)",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "The client returns `bad_type` only for a `box` item. An image item carries an `images` or `assets` key, and jev_ladder.py:251-252 checks `set(item) - ITEM_KEYS` (returning `unknown_key`) before it checks the type at jev_ladder.py:255-257. Such an item comes back as `invalid_input` with reason `unknown_key`. Change the clause to: '`ladder` refuses them as `invalid_input`: a `box` item with reason `bad_type`, an image item (an `images` or `assets` key) with `unknown_key`'.",
+    "id": "D8-1",
+    "line": 216,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:opus-high",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 93.6,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 20,
+   "D2": 13,
+   "D3": 13,
+   "D4": 14,
+   "D5": 13,
+   "D6": 15,
+   "D7": 15,
+   "D8": 14
+  },
+  "skill": "jev-fast-decision",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 117
+ }
+}
