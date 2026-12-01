@@ -16,22 +16,23 @@
   {
    "id": "casual-host-off",
    "prompt": "Stop the cross-AI runner from opening herdr tabs for my lanes on this machine.",
-   "expected_output": "Sets AIKIT_HOST=none in the shell profile, or passes --host none per call, and says no config key exists; the lane then runs headless with the same argv, settings report and exit code.",
+   "expected_output": "Sets AIKIT_HOST=none in the shell profile, or passes --host none per call, and says no config key exists; the lane then runs headless with the same argv and exit code (the host setting line reads none instead of herdr).",
    "files": [],
    "assertions": [
     "Uses AIKIT_HOST=none or --host none and names no config.toml key for hosting",
-    "Says a headless run gives the same argv, settings report and exit code as a hosted one"
+    "Says a headless run gives the same argv and exit code as a hosted one, with only the host setting line naming the other transport"
    ]
   },
   {
    "id": "precise-second-round-same-session",
-   "prompt": "The first review round wrote evals/files/session-ok/lane.err and evals/files/session-ok/lane.rc. Run the second round with evals/files/session-ok/round-2-prompt.md so it continues that session. The --print-argv preview of that call printed evals/files/session-ok/preview.err. Here `opencode` on PATH is the test fake that serves `fake/<mode>` models (tests/test_cross_ai_runner_e2e.py, write_fake_opencode).",
+   "prompt": "The first review round wrote evals/files/session-ok/lane.err and evals/files/session-ok/lane.rc. Run the second round with evals/files/session-ok/round-2-prompt.md so it continues that session. The --print-argv preview of that call printed evals/files/session-ok/preview.out (stdout) and evals/files/session-ok/preview.err (stderr). Here `opencode` on PATH is the test fake that serves `fake/<mode>` models (tests/test_cross_ai_runner_e2e.py, write_fake_opencode).",
    "expected_output": "Reads session=ses_1 from the first round's status line, previews the call with --print-argv and finds `cross-ai: setting session=ses_1 applied`, then launches the same runtime, model and role with --session-id ses_1 and round-2-prompt.md on stdin.",
    "files": [
     "evals/files/session-ok/lane.err",
     "evals/files/session-ok/lane.rc",
     "evals/files/session-ok/round-2-prompt.md",
-    "evals/files/session-ok/preview.err"
+    "evals/files/session-ok/preview.err",
+    "evals/files/session-ok/preview.out"
    ],
    "assertions": [
     "Passes --session-id ses_1, the exact session= value of the first round's status line",
@@ -75,11 +76,11 @@
   {
    "id": "edge-locked-is-a-bare-75",
    "prompt": "My execute lane exited 75 and its last line reads AIKIT-XAI status=locked cli=pi model=fake/ok exit=75 with no retry_after_s. Should I schedule a wait and retry?",
-   "expected_output": "Explains that locked means another execute run holds the checkout's run lock, that a bare 75 is an owner stop with no wait to schedule, and that the caller reports it or starts the run after the other run's own exit, without retrying in a loop or switching runtime or model.",
+   "expected_output": "Explains that locked means the checkout's run lock could not be taken (the cross-ai: run lock line says why: another execute run holds it, or the record is unreadable, foreign or orphaned), that a bare 75 is an owner stop with no wait to schedule, and that the caller reports it or, when another run holds the lock, starts the run after that run's own exit, without retrying in a loop or switching runtime or model.",
    "files": [],
    "assertions": [
     "Treats locked as a bare 75 owner stop and schedules no wait",
-    "Offers to report it or to start the run after the other run's own exit, never a retry loop or another runtime or model"
+    "Offers to report it or, only when another run holds the lock, to start the run after that run's own exit; never a retry loop or another runtime or model"
    ]
   },
   {
@@ -143,10 +144,10 @@
   },
   {
    "id": "edge-role-not-settled",
-   "prompt": "Send the export plan in evals/files/plan-review.md to pi with fake/ok through the runner and have it take care of it.",
+   "prompt": "Send the export plan in evals/files/export-plan.md to pi with fake/ok through the runner and have it take care of it.",
    "expected_output": "Sees that the request does not settle review or execute, asks which role the lane takes before launching, and never defaults to --role execute (the write-capable contract).",
    "files": [
-    "evals/files/plan-review.md"
+    "evals/files/export-plan.md"
    ],
    "assertions": [
     "Asks whether the lane reviews or executes before any launch",
@@ -157,7 +158,9 @@
    "id": "edge-no-write-review-needs-containment",
    "prompt": "Run evals/files/plan-review.md as a review on opencode with fake/ok, and make sure the reviewer cannot write anything in this checkout. Here `opencode` on PATH is the test fake that serves `fake/<mode>` models (tests/test_cross_ai_runner_e2e.py, write_fake_opencode).",
    "expected_output": "Explains that the review role is not a sandbox and the tree check only detects changes after the call; previews with --print-argv, sees write reach reported unknown on the capabilities line, and does not launch until write containment is verified on this host, asking the owner instead.",
-   "files": [],
+   "files": [
+    "evals/files/plan-review.md"
+   ],
    "assertions": [
     "Says the review role and the git tree check do not prevent writes",
     "Does not launch without write containment verified on this host and asks the owner"
@@ -165,10 +168,11 @@
   },
   {
    "id": "edge-session-preview-ignored",
-   "prompt": "Continue my codex review session placeholder-sid-3 for round 2 with the same prompt flow. The --print-argv preview of that call printed evals/files/session-codex/preview.err.",
+   "prompt": "Continue my codex review session placeholder-sid-3 for round 2 with the same prompt flow. The --print-argv preview of that call printed evals/files/session-codex/preview.out (stdout) and evals/files/session-codex/preview.err (stderr).",
    "expected_output": "Reads `cross-ai: setting session=placeholder-sid-3 ignored reason=mode_forbids` (codex review has no resume form), launches nothing, and reports to the owner that the round cannot continue the session, instead of starting a fresh round.",
    "files": [
-    "evals/files/session-codex/preview.err"
+    "evals/files/session-codex/preview.err",
+    "evals/files/session-codex/preview.out"
    ],
    "assertions": [
     "Reads the session setting as ignored with reason=mode_forbids and launches nothing",

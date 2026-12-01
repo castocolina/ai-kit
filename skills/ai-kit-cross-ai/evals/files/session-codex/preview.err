@@ -1,4 +1,3 @@
-codex	MISSING	["exec","--sandbox","read-only","--skip-git-repo-check","-C","<scratch>","-m","gpt-5.5","--json","-o","<tmp>/last-message.md","-"]
 cross-ai: deadline 270s (outer 300s)
 cross-ai: retry base_s=1 factor=1.5 max_retries=5 session_resets=1 hard_waits_s=60,300 hard_every_s=600 cap_s=14400
 cross-ai: idle watchdog off

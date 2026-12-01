@@ -1,0 +1,1 @@
+opencode	<scratch>/bin/opencode	["run","--model","fake/ok","--agent","plan","--format","json","--standalone","--session","ses_1"]

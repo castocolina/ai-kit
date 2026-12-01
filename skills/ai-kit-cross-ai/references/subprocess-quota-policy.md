@@ -31,8 +31,10 @@ and chain one is [`../SKILL.md`](../SKILL.md).
 The catalog classifies each failed attempt:
 
 - `transient`: `[400]: event: error`, 5xx, overloaded or capacity text, a cut stream, a timeout
-  with no quota match. A timeout reaches the soft ladder only when `attemptTimeoutS` is set: with
-  the shipped 0 the attempt uses the whole deadline, so a plain timeout stops as `timeout` (124).
+  with no quota match. With the shipped `attemptTimeoutS` 0 an attempt gets the deadline minus a
+  60 s reserve (the `deadline 270s` and `timeout=210s` lines): a first attempt that times out with
+  no budget left for a retry stops as `timeout` (124); a later timed-out attempt, or an idle-watchdog
+  end, is a transient rung.
 - `quota`: usage limit, quota, rate limit, 429. On a confirmed router lane, billing, access and
   router-tail credential rows count as `quota` too. A lane is confirmed by `--route-<cli> router`,
   or by `CONFIG.routerBacked[cli] === true` when the call's model is that CLI's pinned
@@ -61,14 +63,17 @@ Both soft classes (transient, and quota on a confirmed router lane) share one la
   each reset, on the same CLI and model.
 - A CLI with no session resume runs each soft retry as a new session, under the dirty-tree rule;
   `session_resets` does nothing there. The dirty-tree rule gates a fresh session: the tree
-  must be unchanged, or the only changed paths must be the prompt's `<files>` paths.
+  must be unchanged, or the only changed paths must be the prompt's `<files>` paths. Outside a
+  Git work tree the tree cannot be read, so an execute lane there ends at its first fresh-session
+  step (a reset included) with a bare 75 and `stopped=dirty-tree`.
 - An applied `--session-id` pins the session: the runner retries only that session, never resets
   it (`session_resets` counts as 0), and a step that would start a fresh session (a retry on a
   CLI that cannot resume that id) ends the call with the attempt's class and
   `stopped=class`, after `cross-ai: --session-id was given; no fresh session is started (next=<step> refused)`.
   A resumed call that fails this way gets no new session from the runner.
 - When the soft series is spent, or a deadline cuts it short, the runner exits 75 with the report
-  and `retry_after_s=`. A deadline-cut series gets the hard tier too, never a bare exit 75.
+  and `retry_after_s=`. A deadline-cut series gets the hard tier too, never a bare exit 75 unless the cycle state is
+  unwritable (`cross-ai: cycle state unwritable`).
 
 ## Configuration
 
@@ -108,7 +113,7 @@ Sources, in order, read once at call start, per key:
 3. the rendered CONFIG `retry` object, then the built-in defaults.
 
 Before that read, the runner migrates a `workflow.cross_ai_retry` block once from the active
-scope's GSD `config.json` into the project `.aikit/config.toml` (the scope's own table), removes
+scope's GSD `config.json` (and, under `GSD_WORKSTREAM`, the root `.planning/config.json` too) into the project `.aikit/config.toml` (the scope's own table), removes
 the block from the GSD file with every other byte kept, and records the file in
 `[runner] migrated_from`; a block found later in a recorded file is ignored with a notice. The
 user `${XDG_CONFIG_HOME:-~/.config}/ai-kit/cross-ai.json` moves the same way into the user
@@ -158,7 +163,8 @@ the caller only waits.
   above, set `hard_waits_s = [60, 300]` in `[runner.retry]` of ai-kit's `config.toml`.
 - A record whose `last_attempt_at` is older than the cap is a stale episode: it is replaced, the
   call proceeds, and the evidence notes `stale-state-fresh-start`.
-- A stopped record refuses every later call on its lane (checkout, CLI, model, route kind) until
+- A stopped record refuses every later call on its lane (working directory real path, CLI, model,
+  route kind; a call from another directory reads another record) until
   it goes stale. The refusal exits 69, spawns nothing, and prints
   `cross-ai: lane stopped=<v> at <iso>; delete <path> to start a new episode`.
   The owner reset is deleting that named state file.
@@ -168,8 +174,8 @@ the caller only waits.
 ## Upstream pass-through
 
 - After `cross-ai: report` and before the final `AIKIT-XAI` line, the runner prints
-  `cross-ai: upstream body=<JSON string>` and `cross-ai: upstream fields=<JSON object>` only when
-  an upstream body exists. The body and the fields come from the classified line (stderr, or a plain stdout line matched by an `input: stdout` row) or the error object (event), not the whole stream. The report line carries `upstream=present` or
+  `cross-ai: upstream body=<JSON string>` and `cross-ai: upstream fields=<JSON object>` (`-` when
+  no allowlisted field is present) only when an upstream body exists. The body and the fields come from the classified line (stderr, or a plain stdout line matched by an `input: stdout` row) or the error object (event), not the whole stream. The report line carries `upstream=present` or
   `upstream=-`; with `upstream=-` (for example a later call refused by a persisted stop) no
   upstream line follows.
 - The body is redacted (keys, tokens, passwords, Basic and Bearer credentials, query-string keys,
@@ -216,7 +222,8 @@ A quota stop on a lane whose matched row carries a pool, or whose call passes `-
 ## Review-mode argv checks
 
 - `--tools-profile exec|review|none` picks a named per-CLI tool set; the mode picks the default
-  profile. A CLI without a profile refuses the flag (`usage`, exit 2).
+  profile. A CLI without profiles refuses any profile other than its role's, and review mode
+  refuses `exec` on every CLI (`usage`, exit 2).
 - In review mode a `CONFIG.extraArgs` entry outside the runtime's review allowlist is refused
   (exit 2). pi allows `--skill <path>` only; every other runtime's allowlist is empty. Copilot
   review uses its own tool profile, and in both modes the runner clears `COPILOT_ALLOW_ALL`.

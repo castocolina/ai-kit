@@ -19,7 +19,8 @@ launch: its background task, or the foreground command you started.
 
 Nothing confines the runner itself. Every launching call (not `--print-argv`, `--describe`,
 `--classify-only`, `--sweep` or the `--blocked-*` flags) first runs the one-time migration of a
-legacy `workflow.cross_ai_retry` block in a GSD `config.json`, and of the user
+legacy `workflow.cross_ai_retry` block in a GSD `config.json` (the active scope's, and under
+`GSD_WORKSTREAM` the root `.planning/config.json` too), and of the user
 `${XDG_CONFIG_HOME:-~/.config}/ai-kit/cross-ai.json`, into ai-kit's `config.toml`, and rewrites or
 renames the legacy file ([`subprocess-quota-policy.md`](subprocess-quota-policy.md),
 Configuration). Before a review that must leave the checkout's files and the config untouched,
@@ -35,7 +36,8 @@ requirements are separate: that checkout does not confine the child, and child c
 ## Claude Code
 
 Claude Code's background Bash runs one command and posts a completion notice when that command
-exits. Make the runner itself that command: no trailing `&`, or the shell exits at once and the
+exits (observed on this host, not checked against a vendor page; check your Bash tool's own
+description for `run_in_background`). Make the runner itself that command: no trailing `&`, or the shell exits at once and the
 notice fires while the lane still runs. Read the lane's files only after the notice arrives.
 
 ```bash

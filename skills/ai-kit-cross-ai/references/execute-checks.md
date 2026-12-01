@@ -15,7 +15,7 @@ After a spawned execute run the runner checks the result against the prompt's pl
 | 5. | `no_tree_change` | info | the lane printed output but changed nothing in the checkout for the idle time |
 | 6. | `outside_plan_files` | info | paths changed outside the prompt's `<files>`, counted |
 | 7. | `uncommitted_edits` | info | the end tree differs from HEAD in paths that were clean at the baseline |
-| 8. | `baseline_replaced` | info | the stored baseline was replaced; the reason is printed |
+| 8. | `baseline_replaced` | info | a stored baseline record was rejected (invalid, future, expired, rebased or missing) and a fresh one taken; the reason is printed (a `--baseline` replacement prints no finding) |
 | 9. | `coverage_unchecked` | info | tasks the runner could not check |
 
 The Result column applies only to an otherwise successful attempt: there `contract_violation` wins over `partial`, and `no_change` (a clean tree) and unavailable Git evidence (`git_error` or `git_timeout`) win over both. `partial` (exit 1) writes no answer to stdout, so GSD cannot record it as a summary. An execute run that ends with another status, a failed attempt included, keeps that status and exit and still prints its findings: they are evidence and the missing list for the resume, never a reason to take the `partial` path. Files the owner left dirty and never touched are never the lane's. A lane hosted in a herdr tab is checked by the same rules on the same inputs.
@@ -23,6 +23,10 @@ The Result column applies only to an otherwise successful attempt: there `contra
 ## Baked defaults
 
 Their baked defaults sit beneath the call: `CONFIG.idleTimeoutS` (shipped as 0; 0 or absent is off), and two seed lists in the runner that an optional CONFIG key replaces: `CONFIG.forbiddenPaths` (seed `.planning/STATE.md`, `.planning/ROADMAP.md` and `.planning/REQUIREMENTS.md`, the files GSD's orchestrator owns) and `CONFIG.admissionPhrases` (a short seed of lowercase phrases, labeled judged). Neither key is in the shipped CONFIG; a value that is not a list of strings prints `cross-ai: note: CONFIG.<key> is not a list of strings; the seed list is used`. A seed never decides which runtime or model runs; the owner replaces it in CONFIG, and every match is printed.
+
+## Exec lane environment
+
+The runner sets `AI_KIT_REFUSE_REAL_HOME=1` in the environment of every exec lane whose working directory is inside an ai-kit checkout: the nearest folder above it that holds `.git` also holds `skills/ai-kit-spec-review/ai_kit_spec/detection.py` and `tools/setup.py`. With it, `tools/setup.py` refuses a run whose HOME is the real home.
 
 ## Supervision flags
 
@@ -37,7 +41,7 @@ The values and exits behind the short table in SKILL.md section 1. None of these
 | `--idle-timeout <seconds>` or `--idle-timeout default` | 0 to 86400, 0 is off; `default` is 900 s | turns the idle watchdog on for this call ([hosting-and-locks.md](hosting-and-locks.md), Idle watchdog) |
 | `--plan-id <id>` | a GSD plan id such as `12-03` | requires at least as many commits with the subject `<type>(<id>):` as the plan has tasks |
 | `--pool <pool>` | a pool string such as `<provider>:free`, for a lane the owner flagged `usage_limited` | a quota stop on a lane that is not a confirmed router lane writes the pool's blocked-until record; the runner never skips or switches a lane because of one |
-| `--sweep` | no value | cleans up after runs that were killed hard, spawns nothing, takes no lock and exits 0 |
+| `--sweep` | no value | cleans up after runs that were killed hard, spawns no lane (only `herdr tab list` and `tab close`), takes no lock and exits 0 |
 
 ## Evidence
 
