@@ -1308,11 +1308,13 @@ def _remote_allowed(row):
     return (row["remote"] and _gate_open(row["name"])) or bool(record_consent(row))
 
 
-def _keyed_remotes():
+def _keyed_remotes(remote_only=False):
     """Rows that need consent they lack: the rows a consent decision is about. A remote row
-    counts with a key; a local row moved off loopback counts without one."""
+    counts with a key; a local row moved off loopback counts without one, except under
+    `--skip-local` (`remote_only`), where it could not answer even with a grant."""
     return [row["name"] for row in TABLE
             if _needs_consent(row) and not _remote_allowed(row)
+            and (row["remote"] or not remote_only)
             and (row["key"]()[0] or not row["remote"])]
 
 
@@ -1485,11 +1487,11 @@ def _unusable_reason(choice, unavailable):
     return f"backend_unavailable:{choice}:{unavailable.get(choice, 'unavailable')}"
 
 
-def _consent_result(choice, unavailable, attempts, provenance):
+def _consent_result(choice, unavailable, attempts, provenance, remote_only=False):
     """The consent outcome: auto, a keyed remote and no consent for it → ask, send zero."""
     if choice != "auto":
         return None
-    remotes = _keyed_remotes()
+    remotes = _keyed_remotes(remote_only)
     if not remotes:
         return None
     _LOG.info("remote backend(s) %s are configured but this session has not allowed them; "
@@ -1633,6 +1635,7 @@ class _Run:
         self.last_error: dict[str, str] = {}  # last escalate-class reason per still-pending id
         self.trail: dict[str, list] = {}      # id -> ordered rung entries
         self.unknown: dict[tuple, set] = {}   # (row name, answering model id) -> unknown names
+        self.remote_only = False  # --skip-local: only remote rows are consent candidates
 
     def no_time(self):
         """True once the run's total deadline has passed: no new request may start."""
@@ -2092,7 +2095,7 @@ def _result(run):
         outcome["errors"] = run.failed
     low = any(answer["needs_fallback"] for answer in run.answers.values())
     if low or run.failed:
-        remotes = _keyed_remotes()
+        remotes = _keyed_remotes(run.remote_only)
         if remotes:
             outcome["remote_available"] = remotes
     used = _consent_used(run)
@@ -2313,7 +2316,8 @@ def _preflight() -> _Checked:
 
 def _no_rung_result(choice, run):
     """Nothing was selected: the consent ask if one is owed, else the unselected reason."""
-    stopped = _consent_result(choice, run.unavailable, run.attempts, run.provenance)
+    stopped = _consent_result(choice, run.unavailable, run.attempts, run.provenance,
+                              run.remote_only)
     if stopped is not None:
         return stopped
     return {"status": "unavailable", "reason": _unusable_reason(choice, run.unavailable),
@@ -2348,6 +2352,7 @@ def screen(skip_local=False):
     deadline = _Deadline(checked.deadline_seconds) if checked.deadline_seconds else None
     run = _Run(payload["reviewed_head"], payload["items"], {},
                {"reviewed_head": payload["reviewed_head"]}, deadline)
+    run.remote_only = skip_local
     for identifier in checked.unsupported:  # auto-dropped features: item errors, no requests
         run.failed[identifier] = "unsupported_feature"
     rows, run.unavailable, backends = _selection(skip_local, deadline)

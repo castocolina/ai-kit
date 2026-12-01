@@ -514,6 +514,20 @@ class TestProbe(_ClientCase):
             self.assertEqual(str(refused.exception), "consent_required_for_remote")
             self.assertEqual(stub.posts, [])
 
+    def test_skip_local_never_offers_an_off_loopback_laya(self):
+        # loop 44.2 r2 finding D8-1: under --skip-local a Laya grant could not make Laya answer,
+        # so the consent candidates are the remote rows only; without the flag it is still named.
+        os.environ["JEV_LAYA_URL"] = f"http://{REMOTE_HOST}:8010"
+        os.environ.pop("TYPESAFE_API_KEY", None)
+        self.enable(None)  # auto: the consent ask only happens on auto
+        plain = self.run_screen(payload(noul_item("a")))
+        self.assertEqual(plain["status"], "consent_required_for_remote")
+        self.assertEqual(plain["remote_available"], ["laya"])
+        with mock.patch.object(sys, "stdin", io.StringIO(json.dumps(payload(noul_item("a"))))):
+            skipped = JR.screen(skip_local=True)
+        self.assertNotEqual(skipped["status"], "consent_required_for_remote")
+        self.assertNotIn("laya", skipped.get("remote_available", []))
+
     def test_probe_uses_get_health_and_never_posts(self):
         with JevStub() as stub:
             self.point_at(stub)
