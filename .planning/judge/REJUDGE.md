@@ -126,7 +126,7 @@ Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-session-wake | none | none | none | 16 | the phase that next materially changes its SKILL.md |
 | ai-kit-spec-execute-superpowers | 22 evals | 22 | 12 | 32 | - |
 | ai-kit-gsd-curated-config | 12 evals | 16 | 8 | 42 | - |
-| ai-kit-gsd-spec-discuss | 18 evals | 20 | 10 | 14 | - |
+| ai-kit-gsd-spec-discuss | 23 evals | 20 | 10 | 14 | - |
 | ai-kit-spec-goal-prompt | 16 evals | 20 | 10 | 53 | - |
 | ai-kit-commit-fold | 14 evals | 23 | 11 | 37 | - |
 

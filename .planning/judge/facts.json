@@ -118,7 +118,7 @@
    "queries": 16
   },
   "ai-kit-gsd-spec-discuss": {
-   "evals": 18,
+   "evals": 23,
    "modules": [
     "tests/test_ai_kit_caller_text.py",
     "tests/test_ai_kit_gsd_spec_discuss.py",
