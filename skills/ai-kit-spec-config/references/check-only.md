@@ -14,41 +14,27 @@ only when `XDG_CONFIG_HOME` is absolute, else `~/.config/ai-kit/config.toml`, so
 `./.aikit/config.toml` by default) and note each `[[lanes.review]]` and `[[lanes.execute]]` entry's `key`/`runtime` (or
 legacy `cli`) with its role, if it exists. (This is a raw on-disk read only, not `cfg_resolve`'s merged view.) When that
 config.toml has no `[lanes]` table and an old `review-spec.toml` sits beside it, report that the old roster migrates on
-the next command that reads it (unless a lane names a removed runtime: such a roster is never migrated by a read, and its
-lanes are re-saved through the full setup), and list its `[[reviewers]]` entries (read-only).
+the next command that reads it (unless a lane names a removed runtime: no roster read migrates such a roster, though any
+`trust-local` call, `--show` included, does; its lanes are re-saved through the full setup), and list its `[[reviewers]]` entries (read-only).
 Whatever the raw read found (none in this file can still mean lanes in the other layer), the
 lanes' **quota availability** is the core purpose of `--check-only`, but the
 probe is a live call to each CLI, so ask first (below) and check write risk as SKILL.md Step 2.5
 does, over exactly the keys `probe-quota` will spawn for. That set comes from the merged view (project
-over user) and both roles' orders, not the raw read above, so always list it first. This snippet makes the same resolve and
-route calls `probe-quota` makes before it probes, with no model call and no write. When it prints
-an empty list, nothing would be probed: say so, report each raw-read key as `available: unknown`
-with the reasons the edge cases below list, and skip to the stale-provider report:
+over user) and both roles' orders, not the raw read above, so always list it first. This preflight
+makes the same resolve and route calls the probe makes, then prints the list and stops: no model
+call, no migration, no cache or quota write (a model listing it runs for routing can still let that
+CLI update its own files). When it prints an empty list, nothing would be probed:
+say so, report each raw-read key as `available: unknown` with the reasons the edge cases below
+list, and skip to the stale-provider report:
 
 ```bash
-python3 -c "
-import json, sys
-sys.path.insert(0, sys.argv[1])
-from ai_kit_spec import routing
-from ai_kit_spec.cli import CliDeps, _probe_lanes, _route_reviewers
-from ai_kit_spec.config_io import cfg_resolve
-deps = CliDeps()
-config = cfg_resolve(sys.argv[2], deps.env_fn(), migrate=False)
-lanes = _probe_lanes(config, 'both')
-routes = _route_reviewers(config, deps, persist=False, lanes=lanes)
-keys = routing.probe_keys([e['key'] for e in lanes], routes)
-by_key = {e['key']: e for e in lanes}
-print(json.dumps([{'key': k, 'runtime': by_key[k].get('runtime'), 'model': by_key[k].get('model', ''), 'command': by_key[k].get('command'), 'custom': 'command' in by_key[k],
-                   'fields': by_key[k]}
-                  for k in keys if k in by_key]))
-" "$(dirname "$TOOLS_PY")" "<project root>"
+python3 "$TOOLS_PY" probe-quota --role both --list-keys --cwd "<project root>"
 ```
 
-Both paths reach Python as arguments, never inside its source, so a quote in a path cannot break
-it. Limit: the snippet imports the review module's private helpers (no subcommand prints this list
-yet), so a rename there breaks it. When the snippet exits nonzero or prints no JSON list, run no probe: show its stderr and report
-every raw-read key as `available: unknown (the probe preflight failed)`, then continue with the
-stale-provider report.
+It prints one JSON list of `{"key", "runtime", "model", "command", "custom", "fields"}`, where
+`fields` is the whole effective lane entry. When it exits nonzero or prints no JSON list, run no
+probe: show its stderr and report every raw-read key as `available: unknown (the probe preflight
+failed)`, then continue with the stale-provider report.
 
 For each printed entry with a `runtime`, read `read_only` from `$CLI_PROFILES_DIR/<runtime>.md`
 (only those profiles). An entry whose profile says `read_only: unconfirmed`, a runtime with no
@@ -61,9 +47,10 @@ entry is confirmed read-only, because the probe is never side-effect free: "The 
 one live call per lane below, spending part of each lane's allowance; it runs through the cross-AI
 runner, which keeps run state under `${XDG_STATE_HOME:-~/.local/state}/ai-kit/`, and each CLI
 keeps its own side effects. Run the probe now, or skip it?" — with "skip the probe" first/default.
-List every printed entry with its runtime, model and command, and every field the snippet printed
-in its `fields` (the whole effective lane: the probe passes each one to the call, such as a table
-runtime's `effort`, `service_tier`, `cursor_mode` or `pool`, or a custom entry's template fields),
+List every printed entry with its runtime, model and command, and every field the preflight printed
+in its `fields` (the whole effective lane, such as a table runtime's `effort`, `service_tier` or
+`cursor_mode`, or a custom entry's template fields; `pool` is listed but not applied under
+`--role both`),
 so the owner sees the exact invocation. When an entry has no confirmed read-only invocation, add before the question: "Note:
 `<key>` (`<model>` through `<runtime>` or `<command>`) has no confirmed read-only invocation — the
 probe runs it from a private temporary directory with its normal write permissions, which nothing
@@ -71,8 +58,8 @@ confines to that directory."
 `probe-quota` cannot probe a subset, so the answer covers the whole probe. On skip, run no
 `probe-quota` call and report every raw-read and printed key as
 `available: unknown (not probed — the write-risk probe was declined)`, then continue with the
-stale-provider report below. The snippet and `probe-quota` resolve separately, so on yes first run
-the snippet again: when its printed list differs in any value from the one the owner saw (an added
+stale-provider report below. The preflight and the probe resolve separately, so on yes first run
+the preflight again: when its printed list differs in any value from the one the owner saw (an added
 key, or another runtime, model, command or `fields` value for any key, a table-runtime lane's
 effort, tier or mode included), show the new list and ask again
 instead of probing. Limit: the probe resolves the roster once more when it starts, so a file
@@ -97,7 +84,7 @@ behaves as its profile says; say so when reporting the probe. `--no-migrate` rea
 
 `probe-quota` has no `--local`/`--global` flag — it always runs the full `cfg_resolve` merge, so
 output holds the keys printed above, from both local and global configs. Report each probed
-`key`'s `available` boolean against the entry the snippet printed for it (its role, runtime, model
+`key`'s `available` boolean against the entry the preflight printed for it (its role, runtime, model
 and command), never against a raw-read lane by key alone. Mark a probed key missing from the
 raw-read listing `(from the merged view)`, so the user sees which reviewers came from the other
 layer. A raw-read lane whose key was probed but whose runtime, model or command differs from the
@@ -113,7 +100,7 @@ are probed. For any raw-read key with no match in probe output, report `availabl
 probed — a review lane absent from the review order, shadowed by local-only strategy, the local config is
 untrusted, a native/session-default entry that is never externally probed, or a permanent skip
 route the probe output names)` rather than silently dropping it or guessing. When the untrusted
-line appears, relay it and print the `trust-local --cwd <project root> --show` command for the
+line appears, relay it and print the `trust-local --cwd <project root> --show` command (it migrates a pending or held old roster first) for the
 user to run later — `--check-only` never runs the trusting `trust-local` form, because that writes
 a trust record.
 
@@ -140,6 +127,6 @@ Read this section alone, not the `--check-only` steps above, when SKILL.md Step 
 python3 "$TOOLS_PY" check-providers --cwd "<project root>"
 ```
 
-**A migrate-only request is not this wizard's write.** When the user only asks to migrate an old `review-spec.toml`, first run the read-only `check-providers` report above and relay its `cross-reference:` lines that say `scanned (migration pending: <old file>)` or `scanned (migration held: <old file>)`; when neither appears, say there is no old `review-spec.toml` to migrate, and stop. For a pending one, report `migration pending`, say that the next command that reads the roster (`probe-quota`, `resolve-reviewers` or a review run) migrates it, and stop: run no `detect-runtimes --save`, no catalog step and no write. Run the full setup only if the user also wants the lanes replaced. An old roster with a lane that names a removed runtime is held instead ("Migration from review-spec.toml" in [`config-file.md`](config-file.md)): say so instead of promising a migration, and offer the full setup to re-save those lanes.
+**A migrate-only request is not this wizard's write.** When the user only asks to migrate an old `review-spec.toml`, first run the read-only `check-providers` report above and relay its `cross-reference:` lines that say `scanned (migration pending: <old file>)` or `scanned (migration held: <old file>)`. A line that reads `scanned-inactive`, `scanned-inactive (untrusted)` or `scanned (unreadable: ...)` hides the old file's status: when that layer's folder holds a `review-spec.toml`, report that file with the printed status (it still migrates on the next read). Only when no layer's folder holds one, say there is no old `review-spec.toml` to migrate, and stop. For a pending one, report `migration pending`, say that the next command that reads the roster (`probe-quota`, `resolve-reviewers` or a review run) migrates it, and stop: run no `detect-runtimes --save`, no catalog step and no write. Run the full setup only if the user also wants the lanes replaced. An old roster with a lane that names a removed runtime is held instead ("Migration from review-spec.toml" in [`config-file.md`](config-file.md)): say so instead of promising a migration, and name the full setup as the way to re-save those lanes (no question here).
 
 **A stale-provider-only request is not this wizard's write either.** When the user only asks which lane providers opencode no longer lists, run the `check-providers` report above, relay its lines with their certainty labels, and stop: no `detect-runtimes --save`, no catalog step, no question and no write. Run the full setup only if the user also wants lanes set up or changed.

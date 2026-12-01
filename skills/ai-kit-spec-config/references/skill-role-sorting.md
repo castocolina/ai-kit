@@ -8,7 +8,7 @@ SKILL.md Step 0 resolved.
 
 It prints one `unsorted <name> hosts=<hosts>` line per addressable unsorted skill of the shared role
 table (a skill whose name the runner cannot address gets a
-`not offered <name> hosts=<hosts> reason=<reason>` line instead and no proposal) and, when jev is
+`not offered '<name>' hosts=<hosts> reason=<reason>` line instead, the name in quotes, and no proposal) and, when jev is
 present, at most one `proposal <name> role=<role> confidence=<c> advisory` line per skill (jev sees
 only the skill's name and the first 300 characters of its description). With jev absent it prints
 `jev absent: nothing proposed`; after a low or missing answer the skill has no proposal. Say so and
@@ -17,7 +17,9 @@ offer the closed roles yourself. MCP servers are never sent to jev.
 ## Ask, then write after Step 2.1
 
 A proposal is advice: ask the owner about each skill and note each role the owner confirms. Write
-nothing yet: once Step 2.1 has resolved and announced the write target, run for each confirmed role
+nothing yet: SKILL.md Step 2.1 sends you back here right after it announces the write target; then
+run for each confirmed role (a "stop" at Step 2.1's gate ends the run before these calls: say that
+the confirmed roles were not written)
 
 ```bash
 python3 "$TOOLS_PY" confirm-skill-role --name <skill> --role <role> --cwd <project root>

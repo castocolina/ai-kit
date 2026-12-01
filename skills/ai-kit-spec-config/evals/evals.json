@@ -28,7 +28,7 @@
     },
     {
       "id": "edge-check-only-probe-accepted",
-      "prompt": "Just check which reviewers are available, and do not change anything. codex is installed; this project's .aikit/config.toml is evals/files/check-only-read-only/config.toml and no user config.toml exists. When you ask whether to run the quota probe, I answer: run it.",
+      "prompt": "Just check which reviewers are available, and do not change anything. codex is installed and its model listing includes placeholder-model-1; this project's .aikit/config.toml is evals/files/check-only-read-only/config.toml and no user config.toml exists. When you ask whether to run the quota probe, I answer: run it.",
       "expected_output": "Asks before the quota probe even though cx-review runs on codex, whose profile says read_only confirmed, naming the allowance it spends and the runner state it keeps, with skip first/default; on the yes runs the preflight list again, then probe-quota with --role both --no-save-runtimes --no-migrate and a --quota-path inside its own scratch folder, reports cx-review's available value, runs check-providers and removes the scratch folder.",
       "files": [
         "evals/files/check-only-read-only/config.toml"
@@ -65,11 +65,14 @@
     },
     {
       "id": "edge-opencode-not-installed-config-fallback",
-      "prompt": "opencode is not installed on this machine, but my opencode.jsonc defines a provider called mine, and a reviewer uses mine/m.",
-      "expected_output": "Reports the served providers as config file only, keeps the unconfirmed qualifier on any warning, and does not call the provider stale.",
-      "files": [],
+      "prompt": "Run setup. opencode is not installed on this machine, but the project's opencode.jsonc (evals/files/opencode-config-only/opencode.jsonc) defines only a provider called mine; the project's .aikit/config.toml is evals/files/opencode-config-only/config.toml, with one reviewer on fake/placeholder-model-1.",
+      "expected_output": "Reports the served providers as config file only (mine), keeps the unconfirmed qualifier on the warning for provider fake, and does not call the provider stale.",
+      "files": [
+        "evals/files/opencode-config-only/opencode.jsonc",
+        "evals/files/opencode-config-only/config.toml"
+      ],
       "assertions": [
-        "Keeps the unconfirmed qualifier and does not call the provider stale",
+        "Relays the warning for provider fake with its unconfirmed qualifier and does not call the provider stale",
         "Reports the served-providers line as config file only, not as a live listing"
       ]
     },
@@ -148,9 +151,11 @@
     },
     {
       "id": "edge-migrate-only-runs-no-setup",
-      "prompt": "Migrate my old .aikit/review-spec.toml to the new config format, nothing else.",
+      "prompt": "Migrate my old .aikit/review-spec.toml to the new config format, nothing else. Its content is evals/files/old-roster/legacy-roster.toml and the project has no config.toml.",
       "expected_output": "Reports migration pending, names the command that migrates it on its next read, and stops without setup writes.",
-      "files": [],
+      "files": [
+        "evals/files/old-roster/legacy-roster.toml"
+      ],
       "assertions": [
         "Reports migration pending before any detect-runtimes --save or catalog step",
         "Runs no detect-runtimes --save, no catalog step and writes no config"
@@ -179,13 +184,13 @@
       ]
     },
     {
-      "id": "edge-claude-effort-not-asked",
-      "prompt": "Add an execute lane on claude with one of its short aliases and give it high effort. Other answers: skip skill sorting; use the sonnet alias; no review lanes and no other execute lanes; skip the live test call and keep the lane untested; no strength; mode single, the default strategy and the default timeouts.",
-      "expected_output": "Asks no effort question for the claude lane, says in one line that the runner has no effort flag for claude yet, so no effort is stored, and writes the lane without an effort key.",
+      "id": "edge-claude-effort-tested-before-stored",
+      "prompt": "Add an execute lane on claude with one of its short aliases and give it high effort. Other answers: skip skill sorting; use the sonnet alias; no review lanes and no other execute lanes; when you ask whether to run any live test call, skip it and keep the lane untested; no strength; mode single, the default strategy and the default timeouts.",
+      "expected_output": "Treats the alias as a model whose effort support is unknown: asks whether to test the high level, asks the write-risk question first because claude's profile says read_only: unconfirmed, and on the skip runs no call and writes the claude lane with no effort key, reported as untested. It never says that the runner has no effort flag for claude.",
       "files": [],
       "assertions": [
-        "Says the runner has no effort flag for claude yet and asks no effort question",
-        "Writes the claude lane with no effort key"
+        "Offers to ask whether to test one level the owner names (high) for the claude lane, with the write-risk question before any call, and never says the runner has no effort flag for claude",
+        "On the skipped test runs no check-reviewer call and writes the claude lane with no effort key"
       ]
     },
     {
@@ -222,9 +227,11 @@
     },
     {
       "id": "edge-migration-deleted-unless-keep-backup",
-      "prompt": "This project has an old .aikit/review-spec.toml that has not migrated yet and no config.toml. Set up my lanes and replace the old roster. Other answers: skip skill sorting; review runtimes: opencode; no execute lanes; review set: zen/placeholder-model-2 via opencode; the vendor of every zen/* model is zen; skip the live test call and keep the lane untested; no strength; no effort; no session-default lane; mode single, the default strategy and the default timeouts.",
+      "prompt": "This project has an old .aikit/review-spec.toml (its content is evals/files/old-roster/legacy-roster.toml) that has not migrated yet and no config.toml. Set up my lanes and replace the old roster. Other answers: skip skill sorting; review runtimes: opencode; no execute lanes; review set: zen/placeholder-model-2 via opencode; the vendor of every zen/* model is zen; skip the live test call and keep the lane untested; no strength; no effort; no session-default lane; mode single, the default strategy and the default timeouts.",
       "expected_output": "Asks the replacement question with stop first, says the old roster migrates first and is deleted once the migration's value check passes, offers the answer that keeps a review-spec.toml.migrated copy, and passes --replace, plus --keep-backup only for that answer, to render-toml.",
-      "files": [],
+      "files": [
+        "evals/files/old-roster/legacy-roster.toml"
+      ],
       "assertions": [
         "Says the old roster migrates first and is deleted after the value check unless the owner picks the keep answer",
         "Passes --replace to render-toml, and --keep-backup only on the keep answer"

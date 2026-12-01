@@ -1,0 +1,6 @@
+// The project's opencode.jsonc: it defines one provider, mine.
+{
+  "provider": {
+    "mine": {}
+  }
+}

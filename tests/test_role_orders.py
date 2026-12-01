@@ -9,7 +9,6 @@ import tempfile
 import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from unittest import mock
 
 _REPO_ROOT = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.join(_REPO_ROOT, "skills", "ai-kit-spec-review"))
@@ -240,6 +239,7 @@ class TestRoleOrdersExecuteAdapter(unittest.TestCase):
         self.assertEqual(top, ["e1"])
 
 
+CHECK_ONLY_PREFLIGHT = 'probe-quota --role both --list-keys --cwd "<project root>"'
 PROBE_ROSTER = '''[[lanes.review]]
 key = "r1"
 model = "placeholder-model-1"
@@ -287,6 +287,33 @@ class TestProbeQuotaRole(_FileCase):
                             which_fn=lambda _name, **_kwargs: None, run_fn=lambda *_a, **_k: None)
         self.assertEqual(code, 0)
         return recorded, err.getvalue()
+
+    def test_list_keys_prints_the_probe_lanes_and_calls_nothing(self):
+        # Loop 44.2 (plan 05): the --check-only preflight is a subcommand flag, not an import.
+        self.write_user(PROBE_ROSTER)
+        calls = []
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(io.StringIO()):
+            code = cli.main(["probe-quota", "--cwd", self.cwd, "--role", "both", "--list-keys"],
+                            runner_fn=lambda *a: calls.append(a),
+                            custom_fn=lambda *a: calls.append(a),
+                            env_fn=lambda: dict(self.env),
+                            which_fn=lambda _name, **_kwargs: None, run_fn=lambda *_a, **_k: None)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [])
+        listed = json.loads(out.getvalue())
+        self.assertEqual([item["key"] for item in listed], ["r1", "both1", "same1", "e1"])
+        self.assertEqual(listed[0]["command"], "placeholder-cli-1 {model}")
+        self.assertTrue(listed[0]["custom"])
+        self.assertEqual(listed[0]["fields"]["model"], "placeholder-model-1")
+        self.assertFalse(os.path.exists(os.path.join(self.cwd, "quota.json")))
+
+    def test_probe_without_quota_path_or_list_keys_is_refused(self):
+        err = io.StringIO()
+        with redirect_stdout(io.StringIO()), redirect_stderr(err):
+            code = cli.main(["probe-quota", "--cwd", self.cwd], env_fn=lambda: dict(self.env))
+        self.assertEqual(code, 2)
+        self.assertIn("--quota-path is required unless --list-keys", err.getvalue())
 
     def test_default_role_probes_the_review_lanes(self):
         self.write_user(PROBE_ROSTER)
@@ -344,29 +371,20 @@ ladder = ["listed"]
         calls, _ = self.probe("--role", "execute")
         self.assertIn(("e1", ["placeholder-cli-1", "--exec", "placeholder-model-3"]), calls)
 
-    def snippet(self):
+    def test_check_only_preflight_lists_model_and_command_for_both_roles(self):
+        # Loop 44.2 (plan 05): check-only.md's preflight is the --list-keys form, run as written.
         path = os.path.join(_REPO_ROOT, "skills", "ai-kit-spec-config", "references",
                             "check-only.md")
         with open(path, encoding="utf-8") as handle:
-            text = handle.read()
-        opener = 'python3 -c "\n'
-        start = text.rindex(opener, 0, text.index("probe_keys")) + len(opener)
-        end = text.index('\n" "$(dirname "$TOOLS_PY")" "<project root>"\n', start)
-        body = text[start:end]
-        review_dir = os.path.join(_REPO_ROOT, "skills", "ai-kit-spec-review")
-        # The snippet takes both paths as argv, never in its source.
-        return body.replace("sys.argv[1]", repr(review_dir)).replace("sys.argv[2]",
-                                                                     repr(self.cwd))
-
-    def test_check_only_snippet_lists_model_and_command_for_both_roles(self):
+            self.assertIn(CHECK_ONLY_PREFLIGHT, handle.read())
         self.write_user(PROBE_ROSTER)
-        deps = cli.CliDeps(which_fn=lambda *_a, **_k: None,
-                           run_fn=lambda *_a, **_k: subprocess.CompletedProcess([], 0, "", ""),
-                           env_fn=lambda: dict(self.env))
         out, err = io.StringIO(), io.StringIO()
-        with (mock.patch.object(cli, "CliDeps", lambda: deps), redirect_stdout(out),
-              redirect_stderr(err)):
-            exec(compile(self.snippet(), "check-only-snippet", "exec"), {})
+        with redirect_stdout(out), redirect_stderr(err):
+            code = cli.main(["probe-quota", "--role", "both", "--list-keys", "--cwd", self.cwd],
+                            which_fn=lambda *_a, **_k: None,
+                            run_fn=lambda *_a, **_k: subprocess.CompletedProcess([], 0, "", ""),
+                            env_fn=lambda: dict(self.env))
+        self.assertEqual(code, 0)
         rows = json.loads(out.getvalue())
         # Loop 39.1.3: a custom entry also prints every field (they fill its placeholders).
         for row in rows:

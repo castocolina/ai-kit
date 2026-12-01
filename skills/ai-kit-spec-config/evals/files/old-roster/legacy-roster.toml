@@ -1,4 +1,5 @@
 # The project's old .aikit/review-spec.toml, not migrated yet; the project has no config.toml.
+[policy]
 mode = "single"
 ladder = ["old-a"]
 

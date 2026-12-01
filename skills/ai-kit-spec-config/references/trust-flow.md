@@ -1,13 +1,12 @@
 # Trusting a local roster (spec-config Step 4)
 
-Read this only when SKILL.md Step 4 found a command-bearing entry in a local write, or when
-`probe-quota` printed `ignoring untrusted project-local config` outside `--check-only`. Until the
+Read this only when SKILL.md Step 4 found a project file that needs trust. Until the
 file is trusted, its whole project `[lanes]` table stays inactive for cross-AI review.
 `<project root>` is the parent of `.aikit/`, never `.aikit/` itself (that looks for
 `.aikit/.aikit/config.toml` and exits 1). Go through the steps in order; each one gates the next.
 
-1. **Pending old roster.** `--show` records no new consent, but it is not a pure read: like every
-   `trust-local` call it first migrates a pending old `review-spec.toml`, which can carry that
+1. **Pending old roster.** `--show` records no new consent, but it is not a pure read: like the
+   trusting form (not `--revoke`) it first migrates a pending old `review-spec.toml`, which can carry that
    roster's existing trust record into the new store, and its merged preview can migrate a pending
    old roster in the user config folder too. When an old roster is pending in either place, say so
    before running it. When that roster lies outside the target the owner approved at Step 2.1 (a
@@ -18,7 +17,8 @@ file is trusted, its whole project `[lanes]` table stays inactive for cross-AI r
    JSON line per project entry that runs as a subprocess (an entry with a `runtime` or a `command`,
    so more entries than the command-bearing ones): `{"key", "argv", "trusted", "path"}`, where
    `argv` is the argument list a review dispatch would run (already merged with the global config
-   per `strategy`) with the prompt shown as the literal `<prompt>` placeholder, or
+   per `strategy`): a custom entry shows the prompt as the literal `<prompt>` placeholder, and a
+   table runtime's argv is the runner call, whose prompt goes on stdin; or
    `{"key", "error"}` for an entry that would be refused.
 3. **Match every command-bearing entry.** The preview walks the flattened entry view and renders
    the review invocation: an execute entry that shares a key with a review entry can be missing,
@@ -57,5 +57,4 @@ file is trusted, its whole project `[lanes]` table stays inactive for cross-AI r
 Trust covers the file's command-bearing lane entries: editing another table, comments or spacing
 keeps it; changing a command-bearing entry needs a new trust; a file with no command-bearing entry
 needs none. `trust-local --cwd <project root> --revoke` withdraws it, and still works after the
-file was deleted or moved. After a trust that `probe-quota` asked for, re-run `probe-quota` before
-treating its output as authoritative for that project's local entries.
+file was deleted or moved.

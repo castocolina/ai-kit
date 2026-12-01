@@ -27,7 +27,7 @@ One model on two runtimes is two rows; pick each pair on its own. When `empty` i
 
 While the owner picks, weigh two judgment calls with them, not just the mechanics: **is this lane's quota reliable enough to be a primary pick, or only worth keeping as a fallback?** (a lane with a tight free-tier limit belongs low in its role's order, not first) — and **does the model's strength match the purpose it is chosen for?** (the proposal ranks per purpose). Registering every available model produces orders nobody can predict; the goal is a config whose fallback behavior the owner sees at a glance.
 
-An alias row or a model the owner names has no price or effort fields: its price is unknown (never zero, so it gets no free-lane question and no `pool` key) and its effort support is unknown (step 5 offers the one probe on any runtime but `claude` and `copilot`); it still goes through the test call of step 6 before it is saved.
+An alias row or a model the owner names has no price or effort fields: its price is unknown (never zero, so it gets no free-lane question and no `pool` key) and its effort support is unknown (step 5 offers the one probe on any table runtime); it still goes through the test call of step 6 before it is saved.
 
 ## 4. Free lanes
 
@@ -38,13 +38,14 @@ For each chosen row whose `price` state is `zero` (`data_use_needed` is true), r
 For each chosen lane, resolve its vendor (Step 2.3), store the pair and its knobs (Step 2.4) with the row's `model_id` (or the id the owner named) as `model`; Step 2.6's one `strength` offer for the run covers its tag. Then the effort:
 
 - A custom entry (a `command` and no `runtime`): ask no runner effort question and write no `effort` or `effort_source`, since the writer refuses an effort without a table runtime. A level the owner wants for it is one of the entry's own template fields, stored and tested with its other fields (Step 2.4).
-- `claude` and `copilot`: ask no effort question; say in one line "the runner has no effort flag for <runtime> yet, so no effort is stored", and write none.
+- Every table runtime takes an effort: the runner passes it as a flag, a config key or part of the model id, each form labelled with the `--help` line it was verified against (its runtime table in `cross-ai.mjs`; claude's `--effort` and copilot's `--reasoning-effort` were re-checked with `--help` on 2026-12-01, claude 2.1.333 and copilot 1.0.112; a newer CLI may differ, and step 6's test call checks the installed one).
 - Known levels (the row's `efforts` is not empty): offer only the row's `efforts`, in the printed order, plus "no effort" (the default). Name each pair of the row's `efforts_refused` to the owner with its reason (a level the model lists but the runner cannot pass); never offer it. The chosen level is written as `effort`.
-- Unknown support (the row's `efforts` is empty and its `efforts_source` is null, or the lane is an alias row or a model the owner named; any table runtime but `claude` and `copilot`, never a custom entry): ask whether to test one level the owner names. Ask Step 2.5's write-risk question first when it applies (the test is a real call; on a skip run no call and write no effort). For a zero-price lane, say in one line before the call: "This test call spends part of the lane's allowance." Then:
+- Every listed level refused (`efforts` is empty and `efforts_source` is set): name each `efforts_refused` pair with its reason, ask nothing and store no effort.
+- Unknown support (the row's `efforts` is empty and its `efforts_source` is null, or the lane is an alias row or a model the owner named; any table runtime, never a custom entry): ask whether to test one level the owner names. Ask Step 2.5's write-risk question first when it applies (the test is a real call; on a skip run no call and write no effort). For a zero-price lane, say in one line before the call: "This test call spends part of the lane's allowance." Then:
 
 - Run: `check-reviewer --key <lane-key> --model <model-id> --vendor <vendor> --runtime <runtime-id> --effort <level> [--extra-json '<json>']` (no `--vendor` for a lane saved without a vendor; `--extra-json` carries the lane's other chosen knobs, such as codex's `service_tier` or cursor's `cursor_mode`, exactly as Step 2.5's pair test passes them, so the level is tested with the settings the lane will be saved with)
 
-  Read `effort_probe` from the printed JSON. `accepted`: write `effort` and `effort_source` set to its `label` (`accepted by a call on <YYYY-MM-DD>`; an answer shows that the call accepted the level, not its effect). `rejected`: write no effort and show its `error` line as printed. `inconclusive`: write no effort and say the call did not show acceptance (quota, auth or a timeout). `ignored`: write no effort and show its `reason`. Never add `--catalog-path` to this call: an effort test says nothing about the pair's usability, and the command refuses the two flags together. The usability record comes from step 6's own call, which carries `--catalog-path` and no `--effort`, so one lane takes two separate calls when its effort is tested.
+  Read `effort_probe` from the printed JSON. `accepted`: write `effort` and `effort_source` set to its `label` (`accepted by a call on <YYYY-MM-DD>`; an answer shows that the call accepted the level, not its effect). `rejected`: write no effort and show its `error` line as printed. `inconclusive`: write no effort and show its `reason` as printed (the call did not show acceptance, or did not run). `ignored`: write no effort and show its `reason`. Never add `--catalog-path` to this call: an effort test says nothing about the pair's usability, and the command refuses the two flags together. The usability record comes from step 6's own call, which carries `--catalog-path` and no `--effort`, so one lane takes two separate calls when its effort is tested.
 
 A stored model id that already carries an effort keeps it; a different `effort` on the lane then prints an `ignored:` line on every preview and dispatch.
 
@@ -54,11 +55,11 @@ First, before any test call here and before step 9 builds either role's order, t
 
 Then run Step 2.5's write-risk question and test call for every chosen lane: a table-runtime lane with `--runtime`, and a custom entry (no `runtime`) with `--command '<template>'`. A custom command has no profile, so its write risk is unconfirmed: show its template, ask the write-risk question, and run the call only on yes; on skip, save it as untested like any other skipped lane. For a zero-price lane, say in one line before the call: "This test call spends part of the lane's allowance." On a skipped write-risk question no call runs and Step 2.5 saves the lane as untested. A lane the owner drops after a failed test leaves the set. A passing test proves the review call only (`check-reviewer` runs the review invocation).
 
-Then, for each kept lane, run the code-index alternative check of [`cli-model-selection.md`](cli-model-selection.md) item 6 (it prints a non-null `alternative_cli` only for a CLI whose codebase-memory-mcp registration ai-kit cannot read) before step 7:
+Then, for each kept custom lane, run the code-index alternative check of [`cli-model-selection.md`](cli-model-selection.md) item 6 before step 7 (a table-runtime lane always prints null, so it skips the check):
 
-- Run: `check-code-index-alternative --runtime <runtime-id> --model <model-id> --runtimes-json <runtimes.json>`
+- Run: `check-code-index-alternative --runtime <binary-name> --model <model-id> --runtimes-json <runtimes.json>`
 
-  When `alternative_cli` is not null, tell the owner in one line, as item 6 says; the owner still decides, and nothing is replaced or dropped. A custom lane passes the id of the CLI its command wraps as `--runtime` (the table runtime whose binary the command launches); a script that wraps no known CLI skips this check, and the owner is told so in one line.
+  `<binary-name>` is the program the custom command launches. When `alternative_cli` is not null, tell the owner in one line, as item 6 says; the owner still decides, and nothing is replaced or dropped.
 
 ## 7. Session default
 

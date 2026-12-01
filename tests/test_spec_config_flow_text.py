@@ -51,7 +51,9 @@ CODE_INDEX_RUN = "- Run: `check-code-index-alternative"
 UNKNOWN_FIELDS_LINE = "An alias row or a model the owner names has no price or effort fields"
 PLANTED_BAD_PURPOSE = "- Run: `propose-lanes --purpose both --catalog-path c --detect`"
 PLANTED_OTHER_COMMAND = "- Run: `catalog-report --catalog-path c --detect`"
-NO_EFFORT_LINE = "the runner has no effort flag for <runtime> yet, so no effort is stored"
+# Loop 44.2 (plan 05): the runner passes claude's and copilot's effort as flags, so no runtime is
+# excluded from the effort questions any more.
+EVERY_RUNTIME_EFFORT_LINE = "Every table runtime takes an effort"
 ESCALATION_LINE = "the superpowers execute adapter reads them at fix rounds 4 and 5"
 ALLOWANCE_LINE = "This test call spends part of the lane's allowance."
 HERDR_LINE = "never in a herdr pane or by another agent"
@@ -141,8 +143,10 @@ class TestWizardFlowText(unittest.TestCase):
 
     def test_effort_rules(self):
         text = section(self.flow, FLOW_HEADINGS[4])
-        for word in (NO_EFFORT_LINE, "efforts_refused", "efforts_source", *EFFORT_PROBE_WORDS):
+        for word in (EVERY_RUNTIME_EFFORT_LINE, "efforts_refused", "efforts_source",
+                     *EFFORT_PROBE_WORDS):
             self.assertIn(word, text)
+        self.assertNotIn("no effort flag for", self.flow)
         self.assertNotIn("build-command", text)
         lines = [line for line in self.flow.splitlines() if line.startswith(CHECK_RUN)]
         self.assertEqual(len(lines), 1)

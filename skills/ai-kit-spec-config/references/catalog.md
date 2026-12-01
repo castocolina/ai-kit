@@ -30,11 +30,11 @@ Run this from `wizard-flow.md` step 2, once the owner has chosen the preferred r
 - Run: `web-query --runtime <runtime>`
 - Run: `record-web-names --file <web-result.json>`
 
-Only when `HERDR_ENV=1` and the owner chose copilot as a preferred runtime, first tell the owner that copilot will start in a herdr pane with its permission prompts off and will only receive `/model`, and ask whether to start it, with "skip" first/default. A notice is not consent: on skip, or with no answer, start nothing and ask for an id or `auto`. Only on an explicit yes, run:
+Only when `HERDR_ENV=1` and the owner chose copilot as a preferred runtime, first tell the owner that copilot will start in a herdr pane with its permission prompts off (in `<project root>`, with `--allow-all`, which is meant to do that; not verified here) and will receive `/model`, Enter and Esc, and ask whether to start it, with "skip" first/default. A notice is not consent: on skip, or with no answer, start nothing and ask for an id or `auto`. Only on an explicit yes, run:
 
-- Run: `herdr-names --runtime copilot`
+- Run: `herdr-names --runtime copilot --cwd "<project root>"`
 
-Without herdr, say so and ask the owner for an id or `auto`.
+On any status but `ok`, show it and ask for an id or `auto`; on `pane close failed: <id>`, also tell the owner that copilot pane `<id>` is still open with `--allow-all`, to close by hand. Without herdr, say so and ask the owner for an id or `auto`.
 
 ## Build and classify
 
@@ -42,7 +42,7 @@ Skip this fetch, and every retry of it, when the pending-old-roster case above r
 
 - Run: `fetch-model-catalog --runtimes-json <runtimes.json> --catalog-path <catalog> --cwd "<project root>" --if-stale --jev`
 
-Pass `--cwd "<project root>"` (the project Step 1.5 checked) on every fetch, here and in `cli-model-selection.md` item 3: without it the fetch resolves, and can migrate, the roster of its process directory instead. On the keep form above, every fetch also runs with `AI_KIT_KEEP_MIGRATION_BACKUP=1` in its environment. The fetch reads `[models]`, caches each source by its own age, and prints a reason for every skipped source. Owner-defined router aliases are assumed router with fallback quota: no lookup and no heuristic question. A catalog file that is not valid JSON is replaced by the fresh build after its bytes are saved beside it as `<catalog>.corrupt`; a file that cannot be read at all is never replaced and the command stops with the reason.
+Pass `--cwd "<project root>"` (the project Step 1.5 checked) on every fetch, here and in `cli-model-selection.md` item 3: without it the fetch resolves, and can migrate, the roster of its process directory instead. On the keep form above, every fetch also runs with `AI_KIT_KEEP_MIGRATION_BACKUP=1` in its environment. The fetch reads `[models]`, caches each source by its own age, and prints a reason for every skipped source. Owner-defined router aliases (a model id that starts with the router prefix, `ROUTER_PREFIX` in the review skill's `ai_kit_spec/catalog_facts.py`) are assumed router with fallback quota: no lookup and no heuristic question. A catalog file that is not valid JSON is replaced by the fresh build after its bytes are saved beside it as `<catalog>.corrupt`; a file that cannot be read at all is never replaced and the command stops with the reason. On any nonzero exit (that unreadable catalog, exit 1, or a config error, exit 2), show its stderr and stop the run before any write: no proposal can be built without a catalog.
 
 ## Labels
 

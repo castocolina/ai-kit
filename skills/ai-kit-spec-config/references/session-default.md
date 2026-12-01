@@ -6,11 +6,11 @@ printed; `host` is the value `detect-current-runtime` printed.
 ## Native or subprocess
 
 A reviewer or executor is a (runtime, model) pair. Each call runs it natively when its runtime is the current host and the host can select that model; otherwise it runs as a subprocess through the supervised runner. An entry with neither a runtime nor a model is the session default, which the host always runs natively. Today only Claude Code selects a model per call (its sonnet, opus, haiku and fable aliases); every other host runs only its session default natively.
-Those four are the
-`native_selectors` of the claude row of ai-kit's runtime table (`RUNTIMES` in the review skill's
-`ai_kit_spec/detection.py`), the only aliases routing runs natively, and not Claude Code's whole
-alias list; Step 1's `detect-runtimes` prints them as `aliases` for an installed claude, and that
-live list is the authority.
+"Today" means ai-kit's runtime table, not a host fact: those four are the `native_selectors` of its
+claude row (`RUNTIMES` in the review skill's `ai_kit_spec/detection.py`), the only aliases routing
+runs natively, and not Claude Code's whole alias list. Step 1's `detect-runtimes` prints that fixed
+list as `aliases` for an installed claude (Claude Code has no list-models command), so it is
+ai-kit's list, not a live one.
 
 ## When the printed host looks wrong
 
