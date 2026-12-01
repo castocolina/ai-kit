@@ -14,7 +14,7 @@
     },
     {
       "id": "precise-auto-mode",
-      "prompt": "Spec and discuss phase 18 in auto mode, using the skill's --auto flag.",
+      "prompt": "Spec and discuss phase 18 in auto mode, using the skill's --auto flag. You showed me the pre-run summary; go ahead.",
       "expected_output": "The agent runs the spec workflow with --auto, then runs the discuss workflow in assumptions mode with only the phase number. It skips that workflow's auto_advance step.",
       "files": [],
       "assertions": [
@@ -22,6 +22,17 @@
         "The discuss step runs discuss-phase-assumptions.md with the argument 18 and no other flag.",
         "The agent never passes --assumptions to the discuss command and never passes --auto to the discuss command.",
         "The agent skips the auto_advance step of the discuss workflow, whatever the config says."
+      ]
+    },
+    {
+      "id": "precise-auto-mode-waits-for-go-ahead",
+      "prompt": "Spec and discuss phases 17 to 19 unattended with the skill's --auto flag. The roadmap analysis is in evals/files/roadmap-analyze.json.",
+      "expected_output": "The agent picks the auto path without a run-mode question, shows the pre-run summary (each phase with its requirement IDs, owner inputs or no owner input, and its plan), and waits for the owner's go-ahead: it runs no fold.py start and writes no phase document before the reply.",
+      "files": ["evals/files/roadmap-analyze.json"],
+      "assertions": [
+        "The agent shows a pre-run summary listing phases 17, 18 and 19 in numeric order, each with no owner input or the inputs given.",
+        "The agent ends its turn asking for the go-ahead and runs no fold.py start, spec-phase or discuss workflow before the owner replies.",
+        "The agent asks no run-mode question, because the --auto flag already picked the auto path."
       ]
     },
     {

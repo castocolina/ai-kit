@@ -2,7 +2,7 @@
   {"query": "Spec and discuss phases 17 to 24 in one run, deciding the gray areas as we go.", "should_trigger": true},
   {"query": "Run spec-phase and discuss-phase for every undiscussed phase in the roadmap.", "should_trigger": true},
   {"query": "Use --analyze --all --batch --assumptions for phase 19 and write its context file.", "should_trigger": true},
-  {"query": "Can you spec and discuss phases 20 through 23 unattended and show me the ledger at the end?", "should_trigger": true},
+  {"query": "pls get 31-33 thru spec+discuss b4 standup, roadmap's in .planning/ROADMAP.md and 32 has no dir yet", "should_trigger": true},
   {"query": "Phases 17 to 19 are on the roadmap but we still have not settled what ships or how it should work. Write those decisions down before we start planning.", "should_trigger": true},
   {"query": "Use the jev fast decision helper for the planning decisions in the phase 21 discussion.", "should_trigger": true},
   {"query": "Write the SPEC and CONTEXT files for the next three undiscussed GSD phases.", "should_trigger": true},
@@ -18,5 +18,6 @@
   {"query": "Run gsd-autonomous to finish the remaining work on the current milestone.", "should_trigger": false},
   {"query": "Answer this one discuss question for phase 14: which storage format do we use?", "should_trigger": false},
   {"query": "Create a goal prompt file for finishing phases 20 to 22 in one autonomous run.", "should_trigger": false},
-  {"query": "Fix the failing test in the phase 14 verification module.", "should_trigger": false}
+  {"query": "Fix the failing test in the phase 14 verification module.", "should_trigger": false},
+  {"query": "Just list the assumptions for phase 22, don't write any SPEC or CONTEXT file.", "should_trigger": false}
 ]

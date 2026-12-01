@@ -20,8 +20,9 @@ and every body line, so the two floors can differ. Use one floor only:
    Amending a requirement's text later changes its floor: re-run `check` after every amendment.
 
 `edge_floor.py` sends only the requirement text, never the `text_en` translation that spec-phase
-adds when `response_language` is set, so in such a project the floor comes back all
-`unclassified`. Say so in the Interview Log.
+adds when `response_language` is set, so non-English requirements can classify to fewer shapes.
+Log the floor's actual `unclassified` rows (their count) in the Interview Log; the
+`⚠ UNRESOLVED` rule applies only to the rows the engine marks `unclassified`.
 
 Exit 2 prints a JSON `error` on stderr:
 - a requirement-format error (`numbered requirement without a **bold** title`,

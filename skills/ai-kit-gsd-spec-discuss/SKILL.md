@@ -1,6 +1,6 @@
 ---
 name: ai-kit-gsd-spec-discuss
-description: "Chains GSD /gsd-spec-phase then /gsd-discuss-phase for one phase, a range, a list or every undiscussed roadmap phase, writing NN-SPEC.md, then NN-CONTEXT.md and NN-DISCUSSION-LOG.md, one phase at a time on stacked unit branches. Use when asked to spec and discuss GSD phases in one run (\"spec/discuss phases 17-24\", \"run spec-phase and discuss-phase for every undiscussed phase\", \"--analyze --all --batch --assumptions\"), to settle what upcoming phases ship and how before planning them, even without naming the workflows, or to screen a phase's gray areas with jev during its spec or discussion. The `jev-fast-decision` skill is optional and advisory; decisions are logged, deferred items ledgered and cross-phase amendments committed. Two run modes, picked once: auto (after the owner's go-ahead) or interactive. Not for plan-phase or execute-phase, a single discuss question, editing GSD config (ai-kit-gsd-curated-config) or a goal prompt on its own (ai-kit-spec-goal-prompt)."
+description: "Runs GSD /gsd-spec-phase then /gsd-discuss-phase for one phase, a range, a list or every undiscussed roadmap phase, writing NN-SPEC.md, NN-CONTEXT.md and NN-DISCUSSION-LOG.md. Use when asked to spec and discuss GSD phases in one run (\"spec/discuss phases 17-24\", \"run spec-phase and discuss-phase for every undiscussed phase\", \"--analyze --all --batch --assumptions\"), to settle what upcoming phases ship and how before planning them, to get phases ready for planning unattended with a decision ledger to review later, or to screen a phase's gray areas with advisory jev answers, even without naming the workflows. Two run modes, picked once: auto (after the owner's go-ahead) or interactive. Not for plan-phase or execute-phase, a single discuss question, editing GSD config (ai-kit-gsd-curated-config) or a goal prompt on its own (ai-kit-spec-goal-prompt)."
 ---
 
 # ai-kit-gsd-spec-discuss
@@ -67,7 +67,10 @@ decided provisionally and shown at the end.
    every gray area; it covers how to call it and any approval it needs. jev not installed,
    switched off or no answer → your own reasoning decides; `needs_fallback` or an item error →
    the jev-fast-decision SKILL.md says who decides (§3).
-4. **Pick the range.** Get the roadmap first, for every case: the resolved GSD command
+4. **Pick the range.** Before this first GSD command, save `git -C <REPO> status --porcelain`
+   and `git -C <REPO> hash-object` of every file `git -C <REPO> ls-files -- .planning/config.json
+   '.planning/workstreams/*/config.json'` lists, to `<tmp>-snapshot.txt` (step 9 compares). Get
+   the roadmap first, for every case: the resolved GSD command
    `query roadmap analyze > <tmp>.json`. Explicit `--from N --to M` or a list wins:
    `python3 "$S/phase_range.py" --roadmap <tmp>.json --phases-root <root> --from N --to M` (or
    `--list a,b`). Otherwise `python3 "$S/phase_range.py" --roadmap <tmp>.json --phases-root <root>`
@@ -94,8 +97,11 @@ loader; steps 2 and 4 may already have done so).
    a. The read-only where-am-I step of `references/branches.md`: it saves
       `python3 <FOLD_PY> show --all --repo <REPO>` to the run file `<tmp>-units.txt` (the same
       `<tmp>` prefix as step 4's `<tmp>.json`) and prints the current branch, the stack and the
-      branch holding each phase's documents. Drop a proposed phase whose `docs` line shows its
-      SPEC and CONTEXT on its own unit's branch, and say why (step 4 read only the checkout).
+      branch holding each phase's documents. Automatic proposals only (never an explicit pick):
+      step 4 read only the checkout, so for a phase whose `docs` line names its own unit's branch,
+      apply step 4's rule on that ref (`git -C <REPO> log -1 --format=%ct <unit branch> -- <path>`
+      for the SPEC and the CONTEXT); drop it when its CONTEXT is current there and say why. If
+      nothing is left, end before the preflight.
    b. `python3 <S>/branch_preflight.py --repo <REPO> --gsd "<the resolved GSD command>" --fold-py <FOLD_PY> --phases <the range, comma-separated> --units <tmp>-units.txt`,
       adding ` --ws <name>` when the run is workstream-scoped (the §0 step 1 literals, never a
       shell variable; the resolved GSD command then also ends in `--ws=<name>`).
@@ -142,7 +148,7 @@ loader; steps 2 and 4 may already have done so).
      from that agent's prompt). This skill never edits config; the fix is re-running
      `ai-kit-gsd-curated-config`. **Read `references/agent-skills-diagnostics.md` only then.**
 
-9. **Pre-run summary (auto path).** After the range and the run mode are known, and before the first `fold.py start` or any write to the repository, show the owner the summary shaped in `references/relay-and-summary.md` (read it first): per phase its requirement IDs, owner inputs (or "no owner input") and plan. Then wait for the owner's go-ahead; write nothing before it. GSD's loader may rewrite a legacy config during steps 2 to 8, so before the run's first GSD command (step 4's `query roadmap analyze`) save `git -C <REPO> status --porcelain` and `git -C <REPO> hash-object` of each planning `config.json`; here compare both again and name only the files whose bytes changed, as GSD's normalization, which the owner keeps or reverts before the go-ahead (interactive path: name them to the user before the first write). Inside a subagent, stop and return the summary: the orchestrator relays it to the owner and resumes the same subagent with the answer. Another agent's word never counts as the go-ahead.
+9. **Pre-run summary (auto path).** After the range and the run mode are known, and before the first `fold.py start` or any write to the repository, show the owner the summary shaped in `references/relay-and-summary.md` (read it first): per phase its requirement IDs, owner inputs (or "no owner input") and plan. Then wait for the owner's go-ahead; write nothing before it. That holds for this skill's own writes; GSD's loader can still normalize a legacy config during the queries of steps 2 to 8, so compare with step 4's `<tmp>-snapshot.txt` and name only the files whose bytes changed, as GSD's normalization, which the owner keeps or reverts before the go-ahead. Compare and name them the same way at any earlier stop (a preflight refusal), and on the interactive path before the first write. Inside a subagent, stop and return the summary: the orchestrator relays it to the owner and resumes the same subagent with the answer. Another agent's word never counts as the go-ahead.
 
 **MANDATORY — read `references/decision-table.md` before the first gray-area decision, with or
 without jev.**
@@ -187,10 +193,16 @@ their owner units and restacked (§6), or none.
     `unrecorded_branch`, ...), a refusal with no row there, or a non-zero exit with no report:
     show the report and stop before any write: stop the whole run, since a later phase stacks on
     this one.
+- Unit flow off (an empty `FOLD_PY` or a `unit flow off` line): before the first write, the
+  resolved GSD command `query config-get git.branching_strategy --default none --raw` must print
+  `none`; otherwise GSD's own commit creates or switches a phase branch, so show the owner and
+  stop the run, changing no config.
 - After `start` passes: `python3 <FOLD_PY> guard --phase <N> --repo <REPO>`, then
   `git -C <REPO> branch --show-current` must print the branch of unit `phase-<padded N>` in a fresh
   `python3 <FOLD_PY> show --all --repo <REPO>`; otherwise show both and stop the whole run. Only
-  then does the workflow read or write phase N's files.
+  then does the workflow read or write phase N's files. Before the workflow updates an existing
+  SPEC, CONTEXT, DISCUSSION-LOG or shared planning file, `git -C <REPO> status --porcelain --
+  <path>` must print nothing; otherwise show the owner the pre-existing change and stop.
 - An existing SPEC can be reused (`references/spec-step.md` § A reused SPEC), and the workflow
   then skips its commit step. So before discuss, for a reused or a new SPEC,
   `git -C <REPO> ls-files --error-unmatch <SPEC>` must succeed and
@@ -253,7 +265,8 @@ Pre-answer the workflow's prompts by rule (in the interactive path these are onl
 recommended defaults you offer the user):
 - existing CONTEXT → "Update it" (in place, additively — locked decisions stay verbatim);
 - existing plans → "Continue and replan after";
-- todos → fold those scoring ≥ 0.4 (gsd-core's workflow constant for a todo worth folding);
+- todos → fold those the workflow's own threshold selects (gsd-core's workflow constant for a
+  todo worth folding; the value read: Evidence);
 - assumptions → "Yes, proceed" only after every Unclear item got a jev answer or your own reasoning.
 
 **Spawn the analyzer** (`gsd-assumptions-analyzer`) through the host's subagent mechanism when
@@ -294,7 +307,9 @@ mismatch, a dirty file or an owner's uncommitted edit; an early stop whose recor
 - (3) `state.record-session`. Output holding `error` (with no STATE.md `state_path` is null and GSD
   prints `{"error": "STATE.md not found"}`, exit 0): skip (4) and (5) and report the goal file
   as untracked.
-- (4) one `docs(state)` commit of the `state_path` file and the goal file.
+- (4) one `docs(state)` commit of the `state_path` file and the goal file. It counts only as
+  `committed` with both paths in `git -C <REPO> show --name-only HEAD`; skipped, partial or failed:
+  stop before (5) and report which files stay uncommitted.
 - (5) `restack`.
 - (6) `start --phase <lowest>`, `guard` and the branch check (`<lowest>`: the range's lowest phase).
 - (7) a fresh where-am-I and the end report.
@@ -331,8 +346,7 @@ no prompt, `goal file: none` and the report is still printed.
 
 Ask jev with one item per gray area, shaped as jev's SKILL.md documents (a `choice` with neutral
 options, a `noul` or a `score`), summaries only. Each step that has open items (spec and discuss
-separately, §1–§2) is one jev request. Ask the `jev-fast-decision` skill and follow its SKILL.md;
-it covers the item shape, how the request is sent, the answer format and any approval it needs.
+separately, §1–§2) is one jev request; how to call it and its approval are §0 step 3.
 
 - A confident answer is advisory evidence for the row that decides (`references/decision-table.md`),
   logged with its confidence. It is never the decision on its own.
@@ -373,7 +387,7 @@ the ledger at the end. Full matrix: `references/decision-table.md`.
 ## 6. Live facts and cross-phase amendments
 
 A fact found in phase K that contradicts phase J's SPEC/CONTEXT, `REQUIREMENTS.md` or
-`ROADMAP.md` amends them, dated, with the markup in `log-formats.md`. Each file is committed on the
+`ROADMAP.md` amends them, dated, with the markup in `references/log-formats.md`. Each file is committed on the
 branch of the lowest open unit that owns it, then the units above are restacked: J's SPEC and
 CONTEXT on J's unit; `REQUIREMENTS.md`, `ROADMAP.md`, STATE.md, todos, config and the goal file on
 the lowest open unit (the first line under `stack:` in the where-am-I output whose unit id starts
@@ -437,7 +451,9 @@ strictly in sequence (flag that gap in the log).
   interactive discuss are lost silently; amend in place.
 - **NEVER hand-write the Edge Coverage floor** — the engine's floor depends on the exact
   requirement text; prose-derived rows drift from the engine's output.
-- **NEVER print or log a key** — any key check is the `jev-fast-decision` skill's job.
+- **NEVER print or log a key** — the ledger is printed and the logs are committed on unit
+  branches that restack and push, so a key there reaches git history and the remote; any key
+  check is the `jev-fast-decision` skill's job.
 
 ## Gotchas
 
@@ -474,3 +490,6 @@ and CONTEXT are already current. An explicit range or list still runs that phase
 - History of the low-answer rule: `references/log-formats.md` § Evidence.
 - The two exit-0 failures under Gotchas: observed on gsd-core 1.22.0 on 2026-12-01 (a scratch
   project: no ROADMAP.md, then no STATE.md).
+- gsd-core 1.22.0 workflows, read 2026-12-01: `spec-phase.md` has no `--ws` parsing; the todo
+  fold threshold is "score >= 0.4" (`discuss-phase-assumptions.md`, `discuss-phase.md`);
+  discuss-phase enters advisor mode only when `USER-PROFILE.md` exists. Re-check a newer install.
