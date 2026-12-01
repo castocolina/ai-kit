@@ -15,6 +15,15 @@ the runner scans every PATH entry and accepts the first whose real path has base
 entry is the cwd, so with one a checkout can supply its own `agent -> .../cursor-agent`; avoid
 empty PATH entries when running the runner in an untrusted checkout.
 
+## Runner models in the plan
+
+`plan-unset script:cross-ai.model.<runner>` reopens the choice for the selected runtime and drops any
+other runner from the menu. A runner model with reasoning modes also pins its effort (`config.effort`,
+medium or the nearest mode) on any runner, unless its id already names an effort, none of its modes is
+on the effort ladder, or the pick was forced; the runner composes that runtime's form or reports it
+ignored. v1 `apply-execution` names one runtime and model instead of a menu; its codex sandbox is
+under "Template flags".
+
 ## Runner exits
 
 The runner's exits are not the curated-config CLI's. Read its stop from the `AIKIT-XAI` line's
@@ -87,7 +96,10 @@ So only a newly rendered or successfully upgraded active copy carries the ladder
 see what a project actually runs is the active runner's line-2 `template=<n>` header, never the
 `.new` file.
 
-`ensure-runner` renders or upgrades the project runner with no dry run. It never overwrites a user-edited
+`ensure-runner` renders or upgrades the project runner with no dry run, so before running it show the
+target path, the active runner's line-2 `template=` (or that none exists) and the write you expect (a new
+file, an in-place upgrade of a pristine copy, or a `.new`), then wait for the user's yes; do the same
+before writing a merged `.new` over the active runner. It never overwrites a user-edited
 runner, but it replaces an existing `cross-ai.mjs.new` with its fresh render (so does v2 `apply`, whose
 rollback does not bring the old `.new` back): when a `.new` exists, say so and ask before running either
 (the owner may be merging that file). Readiness

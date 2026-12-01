@@ -17,6 +17,7 @@
   {"query": "tune GSD's advanced knobs like the context window and research depth through gsd-settings", "should_trigger": false},
   {"query": "write a SKILL.md for a new skill that summarizes meeting notes", "should_trigger": false},
   {"query": "review this design document for missing requirements before planning starts", "should_trigger": false},
-  {"query": "draft a commit message for the staged changes in my working tree", "should_trigger": false},
-  {"query": "rename the variables in this Python module so they read more clearly", "should_trigger": false}
+  {"query": "change my global GSD default model profile to budget for every project on this machine", "should_trigger": false},
+  {"query": "the cross-AI runner keeps calling a stale model on this run, diagnose why the live lane picked it", "should_trigger": false},
+  {"query": "set this repo up so planning and review agents use cheaper models per tier and get my installed skills", "should_trigger": true}
 ]

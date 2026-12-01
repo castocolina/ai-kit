@@ -34,8 +34,9 @@ gets the v2 dry run instead. Order and safeguards:
    `unsafe_hook_token`: the model id holds a character GSD's unquoted hook would split or glob
    (nothing was rendered; pick another id). `unsupported_model_id`: the id fails the runner's
    generic model-id floor; nothing was rendered. That floor does not check each runtime's grammar, so
-   a bare pi or opencode id can still be written and then refused by the runner on every call: pass a
-   `provider/model` id there. `no_builder`: the hook builder returned no command for this runtime (a
+   a bare pi or opencode id can still be written; the runner then only prints an advisory note on the
+   unusual shape, ends `bad_model` when its live model listing lacks the id, and otherwise leaves the
+   id to the CLI. Pass an inventoried `provider/model` id there. `no_builder`: the hook builder returned no command for this runtime (a
    missing `ai-kit-spec-review` sibling is an exit 2 before any write).
 
 ```bash

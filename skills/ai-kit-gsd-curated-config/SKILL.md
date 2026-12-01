@@ -1,6 +1,6 @@
 ---
 name: ai-kit-gsd-curated-config
-description: "Curated GSD `.planning/config.json` setup for a target project, previewed by a dry run before any write: picks models per tier, wires installed skills to GSD agents, sets up cross-AI plan review and the cross-AI execution runner (renders `cross-ai.mjs`, `ensure-runner`, merges a `cross-ai.mjs.new`), and checks the installed gsd-core release and its docs. Use when asked to configure or migrate a GSD project's config fast (including from the v1 flow, which asks only `model_profile`), pick GSD models or efforts, wire skills to GSD agents, add a second model to review plans, or set up or upgrade a cross-AI runner, even without naming config.json. Not for the full `gsd-settings`/`gsd-config` interrogation or advanced and integration knobs, nor for running, retrying or reviewing with an already configured lane (`ai-kit-cross-ai`)."
+description: "Curated GSD `.planning/config.json` setup for a target project, with a dry-run preview before v2 config writes: picks models per tier, wires installed skills to GSD agents, sets up cross-AI plan review and the cross-AI execution runner (renders `cross-ai.mjs`, `ensure-runner`, merges a `cross-ai.mjs.new`), and checks the installed gsd-core release and its docs. Use when asked to configure or migrate a GSD project's config fast (including from the v1 flow, which asks only `model_profile`), pick GSD models or efforts, wire skills to GSD agents, add a second model to review plans, check the installed gsd-core version or its docs, or set up or upgrade a cross-AI runner, even without naming config.json. Not for the full `gsd-settings`/`gsd-config` interrogation or advanced and integration knobs, nor for running, retrying or reviewing with an already configured lane (`ai-kit-cross-ai`)."
 ---
 
 # ai-kit-gsd-curated-config
@@ -13,14 +13,14 @@ This skill wraps `ai-kit-gsd-curated-config.py`. Pick the path from the request:
 |---|---|
 | project settings, models, skills, cross-AI review or execution, a v1-to-v2 move | **v2** (primary): `gsd-docs` → `inventory` → `cascade` → `recommend` → `plan-set`/`plan-unset` → `apply` → follow-up approval |
 | the legacy setup, asked for by name, on a project v2 has never configured | **v1** (secondary, one `model_profile` question plus fixed presets): read [`references/v1-path.md`](references/v1-path.md) only then |
-| a runner render, upgrade or `.new` merge only | resolve the entrypoint, then [`references/runner.md`](references/runner.md) ("Runner upgrade"); no config cascade |
+| a runner render, upgrade or `.new` merge only | resolve the entrypoint, then [`references/runner.md`](references/runner.md) ("Runner upgrade": show the write, wait for a yes); no config cascade |
 | only the installed gsd-core version or its docs | Step 0 alone |
 
 Config keys are written only through gsd-tools `config-set`/`config-new-project` (via the
 shared `ai_kit_spec.gsd_tools` wrappers). Other writes: the runner script, the backup bytes
 restored after a failed apply, the `.aikit/gsd-docs` cache, an accepted skill sort in
 `.aikit/config.toml`, and ai-kit's own caches (`inventory`). The `ai-kit-spec-review`
-skill must be installed beside this one; `node` and a resolvable gsd-core are required.
+and `ai-kit-cross-ai` skills must be installed beside this one; `node` and a resolvable gsd-core are required.
 
 ## Prerequisites and trust model
 
@@ -34,11 +34,8 @@ only, never a request).
 
 **A new project inside another one.** Any folder inside another GSD project, passed as `--project-dir` without a `.planning/` of its own, becomes its own project, empty or not (so pass the outer project's root to configure the outer project): `ensure-project` and `apply` create its `.planning/` first, and `inventory` treats a config gsd-core resolves outside that folder as absent, so nothing outside it is written.
 
-**Exit codes:** `0` success (read the JSON for warnings and `needs_choice`); `2` a refusal you can fix
-(read the stderr line, fix the input, re-run; `inventory`/`recommend` first when it says so) or an
-install problem (surface stderr verbatim, do not retry); `1` a failed write (`apply` rolled back, or
-`restore_error`) or a failed follow-up. Each refusal and the v1 column: [`references/commands.md`](references/commands.md#exit-codes).
-These are this CLI's exits. The rendered runner (`cross-ai.mjs`) has its own; read its stop from
+**Exit codes:** `0` success, `2` a refusal or install problem, `1` a failed write or follow-up; what
+to do for each: [`references/commands.md`](references/commands.md#exit-codes). These are this CLI's exits. The rendered runner (`cross-ai.mjs`) has its own; read its stop from
 the `AIKIT-XAI` line's `status=`, never from the exit code alone ([`references/runner.md`](references/runner.md#runner-exits)).
 
 ## Resolve the entrypoint
@@ -102,9 +99,11 @@ python3 "$ENTRYPOINT" gsd-docs --project-dir "<target>"
    request, do not run it: say it writes those caches and may reach the network, and ask whether to
    relax the limit; without it there is no fresh inventory to recommend from. **A supplied inventory:**
    when the user gives an inventory file instead, pass that path wherever `$WORK/inventory.json`
-   appears and continue with `--offline` on `cascade`, `recommend` and `plan-set plan:<key>`; `apply`
-   and its dry run refuse one taken for another config ("is not the config this inventory was taken
-   for"). A no-write request writes no `plan.json` either: stop after Step 0's report. Record the
+   appears, add `--inventory <that path>` to every `plan-set` and `plan-unset` (they otherwise read
+   `inventory.json` beside `plan.json`), and continue with `--offline` on `cascade`, `recommend` and
+   `plan-set plan:<key>`; stay on its host unless the user supplies a snapshot for another host or
+   allows a fresh inventory. `apply` and its dry run refuse one taken for another config ("is not the
+   config this inventory was taken for"). A no-write request writes no `plan.json` either: stop after Step 0's report. Record the
    scratch dir's printed path and write it wherever `$WORK` appears. `--host <host>` as in Step 0;
    `--refresh` forces a full catalog fetch.
 
@@ -178,11 +177,7 @@ python3 "$ENTRYPOINT" plan-unset <key> --plan "$WORK/plan.json"
      call) and `script:cross-ai.model.<runner>` (the menu of models; pick from
      `artifacts[0].choices.<runner>.candidates`; see "Cross-AI execution"). Runner ids are pi,
      cursor, opencode and codex; copilot is not a curated runner (`plan-set` refuses it).
-     `plan-unset script:cross-ai.model.<runner>` reopens the choice for the selected runtime and
-     drops any other runner from the menu.
-     A runner model with reasoning modes also pins its effort (`config.effort`, medium or the
-     nearest mode) on any runner, unless its id already names an effort, no mode is on the effort
-     ladder, or the pick was forced; the runner composes that runtime's form or reports it ignored.
+     `plan-unset` of a model key and the effort a model pins: [`references/runner.md`](references/runner.md#runner-models-in-the-plan).
    - **pi session steer** (`model_profile_overrides.pi.sonnet`, pi hosts only): the
      candidates are the bare model ids the session provider serves (`PI_PROVIDER`). pi sets
      `PI_PROVIDER` and `PI_MODEL` only for commands its agent runs through its own bash tool or
@@ -217,6 +212,7 @@ python3 "$ENTRYPOINT" plan-unset <key> --plan "$WORK/plan.json"
      releases make `resolve-model` return an empty model for every agent without an override,
      while gsd-core 1.22.0 returns the agent's Claude tier alias (its CHANGELOG; `references/sources.md`).
      The unset rule holds either way; claim a specific effect only after running the target's own `resolve-model`.
+   - **Checkpoint:** no `needs_choice` left and every `unset` row named; then Step 4.
 
 4. **Dry-run apply** (refuses while `needs_choice` remains; the inventory digest must match).
    Show the user every `add`, `change` and `remove` row by its full key before the real apply
@@ -234,8 +230,9 @@ python3 "$ENTRYPOINT" plan-unset <key> --plan "$WORK/plan.json"
    with the approved ones; any difference goes back to the user for a fresh approval (this narrows,
    but does not close, the window for a concurrent edit). On a project with no config yet,
    `remove` rows marked `"predicted": true` are the keys `config-new-project` is expected to copy from
-   the global defaults; no dry run confirms them, so offer to create the config first (writes.md),
-   and recommend it: `config-new-project` can add managed keys of its own that no row predicts.
+   the global defaults; no dry run confirms them, so offer to create the config first (writes.md) as
+   the default path, since `config-new-project` can add managed keys no row predicts; on a decline,
+   stop with a plan-only report.
 
 ```bash
 python3 "$ENTRYPOINT" apply --plan "$WORK/plan.json" --inventory "$WORK/inventory.json" --project-dir "<target>" --dry-run
@@ -303,11 +300,9 @@ receive `.new` on upgrade. The hook names the runner, never a raw vendor CLI str
   codex included, runs with full permissions** (codex with `--dangerously-bypass-approvals-and-sandbox`).
   It also passes no `--prepend-file`/`--no-preamble`: the runner's own preamble is the only
   guidance. Never describe a v2-configured codex target as sandboxed.
-- **v1 `apply-execution`** names one runtime and model and adds `--codex-sandbox workspace-write`
-  for codex: Codex's `workspace-write` sandbox, not a fixed path allowlist; the owner's Codex config
-  can add or exclude writable roots, so never promise a boundary you have not checked
-  ([`references/runner.md`](references/runner.md) "Template flags"). Every other exec target still
-  runs with full permissions.
+- **v1 `apply-execution`** adds `--codex-sandbox workspace-write` for codex only, a sandbox whose
+  roots you check before promising a boundary; every other exec target still runs with full
+  permissions ([`references/runner.md`](references/runner.md) "Template flags").
 
 This skill never dispatches a model call: check a runner with `--print-argv` only. A live dispatch
 runs with full permissions and only when the user asks for one. When you see a dispatch's output
@@ -320,6 +315,8 @@ the user asked for, an exit 75 with `retry_after_s=` gets one re-invoke of the s
 through section 6's confirmed one-shot wake, or else its print-and-stop handoff (never a wait
 inside this session), and every other non-ok status, `stopped=hard-waits`/`cap` included, is the
 notice and a stop. For a GSD dispatch, report only: GSD's caller owns the answer (section 7).
+If that file cannot be read, print those lines verbatim, stop with no retry and no wait, and say
+the `ai-kit-cross-ai` skill is missing.
 
 **Bare profile by default** (pi `--no-skills --no-extensions`, opencode with Claude-skill
 loading off). The opencode bare profile is **partial**: `~/.agents/skills` and
@@ -337,8 +334,7 @@ the v1 exception and a deliberate host-CLI lane: `references/skills.md` ("Limits
 - **`ensure-runner`:** an edited current-template runner is kept and ready; an edited older one
   gets `.new` and is not ready below template 9 (the first that takes the flags ai-kit's builders emit: `--role`, `--host auto` and the lane settings).
 
-Check the active runner's line-2 `template=` header, never the `.new` file, to see which
-template a project runs. Never treat `.new` as live. **Read
+Which template runs: the NEVER item on `cross-ai.mjs.new`. **Read
 [`references/runner.md`](references/runner.md) when** a runner upgrade, a `.new` merge,
 `ensure-runner`, the template flags, the live timeout, hand-edited CONFIG `extraArgs`, retry
 tuning ([runner.retry] in ai-kit's config.toml), or a dispatch whose `AIKIT-XAI` line shows a `status=` other
@@ -416,11 +412,13 @@ The cursor host is validated headless only. Read [`references/skills.md`](refere
   `test_command`, `build_command`); use it only for a value the user explicitly chose.
 - **Never run v1 `apply-execution`/`apply-review` on a project v2 `apply` configured.**
   Why, and what it drops, is in [`references/v1-path.md`](references/v1-path.md).
-- **Never delete an apply marker** without following the recovery text apply prints.
+- **Never delete an apply marker** without following the recovery text apply prints: it holds the
+  only recorded recovery steps, and without it the next apply runs over a half-restored config.
 - **Never write `workflow.use_worktrees` or `git.phase_branch_template`:** GSD's worktree default
   stays and a different template is only reported, because either write changes how every later
   phase run isolates and names its branches, and GSD turns worktrees off itself where they fail.
-- **Never run the effort sync without the Step 6 approval**, for either directory.
+- **Never run the effort sync without the Step 6 approval**, for either directory: it rewrites GSD
+  agent files, in a linked worktree also in the main checkout outside the tree being changed.
 - **Never turn an owner's `false` into `true` because the request asks for the feature in general**
   ("use the graph"): the row stays `keep`; name the `plan-set` that would change it.
 - **Never treat `cross-ai.mjs.new` as active** before merging it and running `--print-argv`.
