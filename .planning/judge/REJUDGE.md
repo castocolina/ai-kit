@@ -48,7 +48,7 @@ Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-gsd-curated-config | 32.4 | 44 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 84.8 is within 7.0 points of 80 | 84.8 | B | 0 | 2 | 0 | met: grade B or better; lowest percent 84.0, loop 43 base 84.8 | 0.8 | 85567371ffd8 |
 | ai-kit-gsd-spec-discuss | 32.4 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 89.6 | B | 0 | 2 | 0 | met: grade B or better; lowest percent 89.6, loop 44.1 base 85.6 | 3.2 | f3b29fea1283 |
 | ai-kit-spec-goal-prompt | 32.4 | 44.2 | 4 | 4 | 2 | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 89.6 | B | 0 | 4 | 0 | met: grade B or better; lowest percent 89.6, loop 44.1 base 85.6 | 4.8 | 8b9c08594dfd |
-| ai-kit-commit-fold | 39.2 | 44.2 | 1 | 1 | 2 | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 96.0 | A | 0 | 2 | 0 | met: grade B or better; lowest percent 91.2, loop 44.1 base 85.6 | 4.8 | 9df34b7bd2aa |
+| ai-kit-commit-fold | 39.2 | 44.2 | 2 | 2 | 2 | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 87.2 | B | 0 | 4 | 0 | met: grade B or better; lowest percent 87.2, loop 44.1 base 85.6 | 4.8 | 9f12ba3de5f9 |
 
 ## Verdicts
 | Skill | Loop | Round | Judge | Lane status | Substitute | Score | Percent | Grade | Critical | High |
@@ -87,8 +87,8 @@ Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-gsd-spec-discuss | 44.2 | 3 | native:opus-high | native Opus high (owner D-01) | - | 116/125 | 92.8 | A | 0 | 0 |
 | ai-kit-spec-goal-prompt | 44.2 | 4 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=333s out=1241099 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dceecdf56ffeb5MGZUkSR7eUFN applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 112/125 | 89.6 | B | 0 | 4 |
 | ai-kit-spec-goal-prompt | 44.2 | 4 | native:opus-high | native Opus high (owner D-01) | - | 118/125 | 94.4 | A | 0 | 0 |
-| ai-kit-commit-fold | 44.2 | 1 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=150s out=481646 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dce07c121ffe3b1kGVj0uRwOU6 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 120/125 | 96.0 | A | 0 | 2 |
-| ai-kit-commit-fold | 44.2 | 1 | native:opus-high | native Opus high (owner D-01) | - | 114/125 | 91.2 | A | 0 | 0 |
+| ai-kit-commit-fold | 44.2 | 2 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=641s out=1229765 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcdfd356bffexVoik0FUq67sZx applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 109/125 | 87.2 | B | 0 | 4 |
+| ai-kit-commit-fold | 44.2 | 2 | native:opus-high | native Opus high (owner D-01) | - | 115/125 | 92.0 | A | 0 | 0 |
 
 ## Judge count inputs
 | Skill | Loop | Last v4 percent | Critical | High | Base commit | Source | jev | Count | Reasons |
