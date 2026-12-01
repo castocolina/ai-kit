@@ -121,7 +121,7 @@ Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-spec-execute | 6 evals | 16 | 8 | 6 | - |
 | ai-kit-spec-review | 19 evals | 20 | 10 | 177 | - |
 | ai-kit-spec-review-checklist | 9 evals | 20 | 10 | 6 | - |
-| ai-kit-cross-ai | 15 evals | 20 | 10 | 16 | - |
+| ai-kit-cross-ai | 17 evals | 20 | 10 | 16 | - |
 | ai-kit-session-wake | none | none | none | 16 | the phase that next materially changes its SKILL.md |
 | ai-kit-spec-execute-superpowers | 23 evals | 22 | 12 | 32 | - |
 | ai-kit-gsd-curated-config | 12 evals | 21 | 10 | 42 | - |

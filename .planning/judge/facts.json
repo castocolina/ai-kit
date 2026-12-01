@@ -46,7 +46,7 @@
    "queries": 20
   },
   "ai-kit-cross-ai": {
-   "evals": 15,
+   "evals": 17,
    "modules": [
     "tests/test_ai_kit_spec.py",
     "tests/test_ai_kit_spec_goal_prompt_cli.py",
