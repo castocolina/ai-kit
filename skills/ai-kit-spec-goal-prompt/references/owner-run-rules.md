@@ -42,5 +42,6 @@ reviewer lines), so two or three owner fields can pass the cap and every owner f
 does; render then refuses with `more than 60 rule lines`. A native render has a few lines more room. Shorten the wording of the owner fields without changing
 any rule (a step's condition, a number, a name), then render again. If the rules still do not fit,
 report the cap and the fields involved, and leave the file unwritten. Never drop or weaken an
-explicit owner rule to fit: `turn_cap: null`, for one, would come back as the default cap. The
-owner decides which rule may change, or whether to split the work into separate prompts.
+explicit owner rule to fit. Keep an explicit `turn_cap: null` (no cap) as it is: removing the key
+would bring back the default cap, which is a different rule. The owner decides which rule may
+change, or whether to split the work into separate prompts.

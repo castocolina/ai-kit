@@ -192,10 +192,11 @@ class TestBlocks(_RepoCase):
     def test_loop_block_types_the_loop_command_only_for_the_loop_row(self):
         # The strategy label comes from the primitive's own row, so only `/loop` may be typed as
         # an interval loop; any other primitive here would carry another row's availability.
+        # A fixed-interval loop keeps firing until cancelled, so the line cancels it at the end.
         self.assertEqual(
             gp_sections.loop_block(PATH, "/loop", "30m"),
-            [f"/loop 30m Continue the work described in {PATH} section Rails; "
-             "stop and report once DONE WHEN holds."],
+            [f"/loop 30m Continue the work described in {PATH} section Rails; once DONE WHEN "
+             "holds or a STOP IF ends the run, cancel this loop, then stop and report."],
         )
 
     def test_loop_block_never_pairs_a_schedule_tool_with_an_interval_loop(self):

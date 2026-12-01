@@ -367,7 +367,11 @@ def loop_block(path: str, primitive: str | None, interval: str = "30m") -> list[
     """A `/loop` line only for the `/loop` row; a schedule or wake tool names itself, an OS timer
     or none gets the plain paragraph. The block is labelled by the same row it types."""
     if primitive == LOOP_COMMAND:
-        return [f"/loop {interval} {_continue(path)}; stop and report once DONE WHEN holds."]
+        # A fixed-interval /loop keeps firing until it is cancelled; stopping work is not enough.
+        return [
+            f"/loop {interval} {_continue(path)}; once DONE WHEN holds or a STOP IF ends the run, "
+            "cancel this loop, then stop and report."
+        ]
     if primitive in SCHEDULE_TOOLS:
         return [
             f"{_continue(path)}; stop and report once DONE WHEN holds. The {primitive} wake of "

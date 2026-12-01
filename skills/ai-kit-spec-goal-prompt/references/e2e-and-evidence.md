@@ -28,6 +28,11 @@ suite, for one). Look for an unrecognized suite before the run creates a new one
 A runner can exit 0 or 5 while running no tests. The count line decides, not the exit code alone.
 The table below is the data in `gp_e2e.ZERO_TEST_MARKERS`. A row marked `verified` was observed in
 a scratch probe during research; a row marked `unverified` is an assumption about that runner.
+Markers change between runner releases, so confirm one live (run the runner on an empty test
+folder) before relying on it for a version not listed here. Re-checked on 2026-11-30: `unittest`
+under Python 3.15.2 exits 5 with `NO TESTS RAN`; `node --test` under Node 24.21.0 exits 0 with
+`tests 0` when no file matches, but counts an empty test file as one passing test (`tests 1`).
+The `go test` and shell-harness rows carry no recorded version or date.
 
 | Runner | Exit code | Count marker | Label |
 |---|---|---|---|

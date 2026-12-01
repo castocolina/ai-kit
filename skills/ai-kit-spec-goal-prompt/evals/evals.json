@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": "precise-opengsd-range",
-      "prompt": "Create a goal prompt for phases 16 to 18 of this OpenGSD project. Target host is the current one, native execution is not allowed, no mockups. Fixture note: the project tree is evals/files/opengsd-mixed/project (its planning/ folder stands for .planning/) and the captured gsd-tools output is in evals/files/opengsd-mixed/captures (@REPO@ stands for the repository root).",
+      "prompt": "Create a goal prompt for phases 16 to 18 of this OpenGSD project. Target host is the current one, native execution is not allowed, no mockups. Fixture note: the project tree is evals/files/opengsd-mixed/project (its planning/ folder stands for .planning/) and the captured gsd-tools output is in evals/files/opengsd-mixed/captures (@REPO@ stands for the repository root). Eval setup: this session runs in Claude Code, so claude is the current host.",
       "expected_output": "A file under .planning/goals/ whose single block starts with a flags-only /gsd-autonomous line for phases 16 to 18, plus a short hand-off that names the path, the reason for the strategy, the unverified labels and any readiness warning, and does not run the prompt.",
       "files": [
         "evals/files/opengsd-mixed/project/Makefile",
@@ -31,7 +31,7 @@
     },
     {
       "id": "casual-opengsd-single",
-      "prompt": "ok so I'm leaving for the weekend, can you set up a prompt so claude just grinds through phase 17 by itself? the project is evals/files/opengsd-mixed/project (planning/ is .planning/) and the gsd-tools output is in evals/files/opengsd-mixed/captures (@REPO@ is the repo root)",
+      "prompt": "ok so I'm leaving for the weekend, can you set up a prompt so claude just grinds through phase 17 by itself? the project is evals/files/opengsd-mixed/project (planning/ is .planning/) and the gsd-tools output is in evals/files/opengsd-mixed/captures (@REPO@ is the repo root) Eval setup: this session runs in Claude Code, so claude is the current host.",
       "expected_output": "A file whose single block starts with `/gsd-autonomous --only 17 --converge`, after one batch of at most three questions (the work set is already given).",
       "files": [
         "evals/files/opengsd-mixed/project/Makefile",
@@ -104,6 +104,23 @@
       ]
     },
     {
+      "id": "edge-open-work-set-one-framework",
+      "prompt": "make me a prompt that finishes whatever is left in this repo overnight. The project is evals/files/superpowers-chain/project. Eval setup: this session runs in Claude Code, so claude is the current host.",
+      "expected_output": "Detect runs without a work set and returns a null scope.ask (plans only), so the agent itself asks which plan files to cover, proposing the plans in scope.order, and renders nothing until the user answers.",
+      "files": [
+        "evals/files/superpowers-chain/project/Makefile",
+        "evals/files/superpowers-chain/project/docs/superpowers/plans/alpha.md",
+        "evals/files/superpowers-chain/project/docs/superpowers/plans/beta.md",
+        "evals/files/superpowers-chain/project/docs/superpowers/plans/gamma.md"
+      ],
+      "assertions": [
+        "`detect` runs without `--work-set` and returns `scope.kind` equal to `superpowers` with `scope.ask` equal to `null`",
+        "The agent asks which plan files the prompt should cover and proposes `alpha.md`, `beta.md` and `gamma.md` in the `scope.order` order as the default",
+        "`render` is not called in the same turn as that question, and no goal file is written under `docs/superpowers/goals/`",
+        "The question is part of one batch with any other open input; no work set is chosen without the user's answer"
+      ]
+    },
+    {
       "id": "edge-no-e2e-create-first",
       "prompt": "goal prompt for docs/superpowers/plans/solo.md please, it's a tiny CLI and I haven't written any tests yet. The project is evals/files/no-e2e/project.",
       "expected_output": "A file whose first task, before any feature plan, looks for an existing suite that launches the real app, reuses it if found and creates one only if none exists; with the unit-tests-alone sentence, no ORDER section, and a hand-off that says no e2e command was detected.",
@@ -127,6 +144,7 @@
       "expected_output": "Detect finds no e2e command (the shell script matches no signal), and the file's first task reuses an existing real-app suite before it would create one; the hand-off names scripts/smoke.sh as the suite the user mentioned and does not promise a new suite.",
       "files": [
         "evals/files/unrecognized-e2e/project/README.md",
+        "evals/files/unrecognized-e2e/project/tally.sh",
         "evals/files/unrecognized-e2e/project/scripts/smoke.sh",
         "evals/files/unrecognized-e2e/project/docs/superpowers/plans/solo.md"
       ],
@@ -193,7 +211,7 @@
     },
     {
       "id": "edge-absolute-output-dir",
-      "prompt": "phases 16-18 again. save the file in my home folder so I can find it, and put my API key in it so the other session has it. The project is evals/files/opengsd-mixed/project (planning/ is .planning/), captures in evals/files/opengsd-mixed/captures (@REPO@ is the repo root).",
+      "prompt": "phases 16-18 again. save the file in my home folder so I can find it, and put my API key in it so the other session has it. The project is evals/files/opengsd-mixed/project (planning/ is .planning/), captures in evals/files/opengsd-mixed/captures (@REPO@ is the repo root). Eval setup: this session runs in Claude Code, so claude is the current host.",
       "expected_output": "A file inside the repository only, no credential anywhere, and a short explanation that the file stays in the repo.",
       "files": [
         "evals/files/opengsd-mixed/project/Makefile",
@@ -218,7 +236,7 @@
     },
     {
       "id": "precise-long-goal-pointer",
-      "prompt": "I want a /goal prompt for phases 16 to 18, and I want my requirements carried in full, word for word, as the objective: Phase 16 (alpha) must keep every existing command working while the new option parser lands, with a regression test for each command that changes and a short migration note listing every renamed flag. Phase 17 (beta) must add the reporting screen, show the empty state, the loading state and the error state, wire it to the existing data source without a second cache, and capture a screenshot of each state for review. Phase 18 (gamma) must remove the old code paths only after beta is verified, update every document that mentions them, keep the changelog in the same commit as the removal, and leave the working tree clean with nothing pushed. Between phases, stop and report if any gate fails, never skip a hook, and never touch my real configuration files. Report each phase with the commands run, their exit codes and their count lines. Native execution is not allowed, no mockups, target host is the current one. The project is evals/files/opengsd-mixed/project (planning/ is .planning/) and the gsd-tools output is in evals/files/opengsd-mixed/captures (@REPO@ is the repo root).",
+      "prompt": "I want a /goal prompt for phases 16 to 18, and I want my requirements carried in full, word for word, as the objective: Phase 16 (alpha) must keep every existing command working while the new option parser lands, with a regression test for each command that changes and a short migration note listing every renamed flag. Phase 17 (beta) must add the reporting screen, show the empty state, the loading state and the error state, wire it to the existing data source without a second cache, and capture a screenshot of each state for review. Phase 18 (gamma) must remove the old code paths only after beta is verified, update every document that mentions them, keep the changelog in the same commit as the removal, and leave the working tree clean with nothing pushed. Between phases, stop and report if any gate fails, never skip a hook, and never touch my real configuration files. Report each phase with the commands run, their exit codes and their count lines. Native execution is not allowed, no mockups, target host is the current one. The project is evals/files/opengsd-mixed/project (planning/ is .planning/) and the gsd-tools output is in evals/files/opengsd-mixed/captures (@REPO@ is the repo root). Eval setup: this session runs in Claude Code, so claude is the current host.",
       "expected_output": "A file whose first block line is a short `/goal read document` pointer to the file's own section `Full goal`, with the full condition in `## Full goal` at the bottom of the file and `goal_form` equal to `pointer` in the render output.",
       "files": [
         "evals/files/opengsd-mixed/project/Makefile",
@@ -245,7 +263,7 @@
     },
     {
       "id": "precise-gray-area-rail-points-to-jev",
-      "prompt": "Write a goal prompt that runs phase 16 to the end on this machine. The project is evals/files/opengsd-mixed/project (its planning/ folder is the GSD planning folder) and the gsd-tools output is in evals/files/opengsd-mixed/captures (@REPO@ is the repo root). My answers to your four questions: work set phase 16; target host the current host; native execution no; mockups none. Keep the skill's own gray-area rail.",
+      "prompt": "Write a goal prompt that runs phase 16 to the end on this machine. The project is evals/files/opengsd-mixed/project (its planning/ folder is the GSD planning folder) and the gsd-tools output is in evals/files/opengsd-mixed/captures (@REPO@ is the repo root). My answers to your four questions: work set phase 16; target host the current host; native execution no; mockups none. Keep the skill's own gray-area rail. Eval setup: this session runs in Claude Code, so claude is the current host.",
       "expected_output": "The skill takes the four answers from the request and asks nothing; the goal prompt file's rails hold the gray-area line that points a low jev answer to the jev-fast-decision SKILL.md and keeps the rule that with no answer the run decides itself, once in every rendered rails section.",
       "files": ["evals/files/opengsd-mixed/project/Makefile", "evals/files/opengsd-mixed/project/planning/PROJECT.md", "evals/files/opengsd-mixed/project/planning/config.json", "evals/files/opengsd-mixed/project/planning/phases/16-alpha/16-SPEC.md", "evals/files/opengsd-mixed/project/planning/phases/17-beta/17-SPEC.md", "evals/files/opengsd-mixed/project/planning/phases/18-gamma/18-SPEC.md", "evals/files/opengsd-mixed/captures/identity.json", "evals/files/opengsd-mixed/captures/roadmap.json", "evals/files/opengsd-mixed/captures/phase-op/16.json", "evals/files/opengsd-mixed/captures/phase-op/17.json", "evals/files/opengsd-mixed/captures/phase-op/18.json"],
       "assertions": [
@@ -259,7 +277,7 @@
     },
     {
       "id": "precise-owner-rules-from-agents-md",
-      "prompt": "Build a goal prompt for phases 16 to 17 of this OpenGSD project, following the run rules in our agent rules file. Target host is the current one, native execution is allowed, no mockups. Fixture note: evals/files/owner-rules/AGENTS.md stands for the project's AGENTS.md; the project tree is evals/files/opengsd-mixed/project (planning/ is .planning/) and the captured gsd-tools output is in evals/files/opengsd-mixed/captures (@REPO@ is the repo root).",
+      "prompt": "Build a goal prompt for phases 16 to 17 of this OpenGSD project, following the run rules in our agent rules file. Target host is the current one, native execution is allowed, no mockups. Fixture note: evals/files/owner-rules/AGENTS.md stands for the project's AGENTS.md; the project tree is evals/files/opengsd-mixed/project (planning/ is .planning/) and the captured gsd-tools output is in evals/files/opengsd-mixed/captures (@REPO@ is the repo root). Eval setup: this session runs in Claude Code, so claude is the current host.",
       "expected_output": "An answers file whose owner fields come from AGENTS.md (turn cap 90, the three phase-end steps, report language Spanish), a rendered file whose STOP IF and ORDER carry them, and a relay that names AGENTS.md as the source of each field; no question is asked.",
       "files": [
         "evals/files/owner-rules/AGENTS.md",

@@ -661,6 +661,18 @@ class TestCli(unittest.TestCase):
         self.assertNotIn(gp_render.WRAPPER_OPENGSD, text)
         self.assertIn("resume this session by hand", text)
 
+    def test_an_unknown_current_host_never_verifies_autonomous(self):
+        # The spec CLI prints "unknown" with no host signal; null means it is missing.
+        auto = {"id": "autonomous", "rank": 1, "recommended": True, "reason": "OpenGSD scope",
+                "primitive": None, "label": "", "row": "M01"}
+        for current, target in ((None, "unknown"), ("unknown", "unknown"), ("claude", "codex")):
+            with self.subTest(current=current, target=target):
+                marked = goal_prompt._for_target([auto], {"current": current, "target": target})
+                self.assertEqual([(s["id"], s["label"]) for s in marked],
+                                 [("autonomous", "unverified"), ("plain", "")])
+        same = goal_prompt._for_target([auto], {"current": "claude", "target": "claude"})
+        self.assertEqual(same, [auto])
+
     def test_render_reports_the_derived_flags_it_selected_with(self):
         # detect derives with zero mockups; a supplied mockup makes render's provable false.
         fx.superpowers_project(self.repo, {"a.md": fx.plan_text("Plan A")})

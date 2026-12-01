@@ -414,6 +414,20 @@ class TestFixtureDetect(unittest.TestCase):
             commands = [c["command"] for c in result["e2e"]["commands"]]
             self.assertIn("make e2e-test", commands)
 
+    def test_open_work_set_in_a_plans_only_checkout_has_no_scope_ask(self):
+        """`edge-open-work-set-one-framework`: a one-framework checkout returns a null scope.ask,
+        so SKILL.md tells the agent to ask for the plan files itself, from scope.order."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            home = root / "home"
+            home.mkdir()
+            repo = stage_project("superpowers-chain", root / "repo")
+            result = self._json(run_cli("detect", "--repo", str(repo), "--tools", "",
+                                        home=str(home)))
+        self.assertEqual(result["scope"]["kind"], "superpowers")
+        self.assertIsNone(result["scope"]["ask"])
+        self.assertEqual(result["scope"]["order"], ["alpha.md", "beta.md", "gamma.md"])
+
     def test_same_host_control_has_a_label_other_than_unverified(self):
         """`precise-same-host-control`: with the target equal to the current host, the labels
         follow the rows, so the codex case's all-`unverified` comes from the host comparison."""
@@ -477,6 +491,10 @@ class TestFixtureDetect(unittest.TestCase):
             detect = run_cli("detect", "--repo", str(repo), "--work-set", "plans:solo.md",
                              "--tools", "", home=str(root / "home"))
             self.assertTrue(self._json(detect)["e2e"]["none"])
+            # The suite the eval expects to be reused is real: it runs the CLI and counts one pass.
+            smoke = subprocess.run(["sh", "scripts/smoke.sh"], cwd=repo, capture_output=True,
+                                   text=True, timeout=60, check=False)
+            self.assertEqual((smoke.returncode, smoke.stdout.strip()), (0, "1 passed, 0 failed"))
             plans = {"kind": "plans", "files": ["docs/superpowers/plans/solo.md"]}
             _result, text = self._render(root, repo, detect, {
                 "work_set": plans, "target_host": "claude", "native_execution": False,

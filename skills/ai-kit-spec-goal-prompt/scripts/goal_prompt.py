@@ -436,7 +436,8 @@ def _for_target(strategies: list[dict[str, Any]], host: Mapping[str, Any]) -> li
     """/gsd-autonomous is a slash command of the target host, not of the project: unverified
     unless the target is the known current host, with a manual plain block as the alternative."""
     current = host.get("current")
-    if current is not None and host.get("target") == current:
+    # The spec CLI prints "unknown" when no host signal matches: not a known current host.
+    if current in gp_host.HOST_BINARY and host.get("target") == current:
         return strategies
     marked = [
         {**s, "label": "unverified", "reason": f"{s['reason']}; {AUTONOMOUS_TARGET}"}

@@ -2,7 +2,7 @@
 # End-to-end check (eval fixture): run the real CLI on a sample and compare its output.
 set -eu
 printf 'one two three\n' > sample.txt
-out=$(python3 tally.py sample.txt)
+out=$(sh tally.sh sample.txt)
 rm -f sample.txt
 if [ "$out" = "3" ]; then
   echo "1 passed, 0 failed"
