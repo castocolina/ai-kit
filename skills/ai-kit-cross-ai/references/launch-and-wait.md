@@ -11,6 +11,8 @@ Every lane writes into its own scratch directory, per section 2 of [`../SKILL.md
 - `lane.out`: the answer (stdout);
 - `lane.err`: the evidence (stderr), whose last line is the `AIKIT-XAI` status line;
 - `lane.rc`: the exit code, written by the launch itself.
+- `launch.txt`: the working directory and the exact launch command (SKILL.md section 2), which
+  a re-invocation or a handoff replays.
 
 The exit code is also the `exit=` field of that last line. Stop a lane only through its own
 launch: its background task, or the foreground command you started.
@@ -42,6 +44,7 @@ notice fires while the lane still runs. Read the lane's files only after the not
 
 ```bash
 L="$(mktemp -d)"; printf 'lane dir: %s\n' "$L"
+printf '%s\n' "$PWD" "node $RUNNER --runtime $RUNTIME --model $MODEL --role $ROLE < prompt.md" > "$L/launch.txt"
 node "$RUNNER" --runtime "$RUNTIME" --model "$MODEL" --role "$ROLE" \
   < prompt.md > "$L/lane.out" 2> "$L/lane.err"; echo $? > "$L/lane.rc"
 ```
@@ -106,6 +109,7 @@ command instead of scheduling a wake.
 
 ```bash
 L="$(mktemp -d)"; printf 'lane dir: %s\n' "$L"
+printf '%s\n' "$PWD" "node $RUNNER --runtime $RUNTIME --model $MODEL --role $ROLE < prompt.md" > "$L/launch.txt"
 node "$RUNNER" --runtime "$RUNTIME" --model "$MODEL" --role "$ROLE" \
   < prompt.md > "$L/lane.out" 2> "$L/lane.err"; echo $? > "$L/lane.rc"
 ```

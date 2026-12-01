@@ -39,7 +39,7 @@ The values and exits behind the short table in SKILL.md section 1. None of these
 | `--blocked-status <pool>` | a pool string such as `<provider>:free` | prints `blocked_until=<time or -> failures=<n>` for the pool, spawns nothing and exits 0; a missing or malformed record prints `-` and `0` |
 | `--forbid <path>` | repeatable, relative to the repository; a trailing `/` covers a directory | adds a forbidden path to the post-run check: a change to it that the prompt's `<files>` does not name is a `forbidden_path` finding; it is not a write barrier, so a caller that needs an absolute prohibition needs verified write containment |
 | `--idle-timeout <seconds>` or `--idle-timeout default` | 0 to 86400, 0 is off; `default` is 900 s | turns the idle watchdog on for this call ([hosting-and-locks.md](hosting-and-locks.md), Idle watchdog) |
-| `--plan-id <id>` | a GSD plan id such as `12-03` | requires at least as many commits with the subject `<type>(<id>):` as the plan has tasks |
+| `--plan-id <id>` | a GSD plan id such as `12-03` | requires at least as many commits with the subject `<type>(<id>):` as the plan has tasks; the file-overlap coverage check runs on its own, and one commit can cover several tasks, so neither check proves one distinct commit per task |
 | `--pool <pool>` | a pool string such as `<provider>:free`, for a lane the owner flagged `usage_limited` | a quota stop on a lane that is not a confirmed router lane writes the pool's blocked-until record; the runner never skips or switches a lane because of one |
 | `--sweep` | no value | cleans up after runs that were killed hard, spawns no lane (only `herdr tab list` and `tab close`), takes no lock and exits 0 |
 

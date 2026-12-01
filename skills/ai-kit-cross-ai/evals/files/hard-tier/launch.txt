@@ -1,0 +1,2 @@
+<checkout>
+node .planning/scripts/cross-ai.mjs --runtime opencode --model fake/capacity --role review < evals/files/plan-review.md

@@ -8,7 +8,7 @@
   "should_trigger": true
  },
  {
-  "query": "Resume the last cross-ai lane in the same session for the second review round",
+  "query": "can u get opencode to sanity check docs/plans/auth-plan.md and keep the same convo going for round 2",
   "should_trigger": true
  },
  {
@@ -16,7 +16,7 @@
   "should_trigger": true
  },
  {
-  "query": "Launch cross-ai.mjs with an argv file for a CLI the runner has no formula for",
+  "query": "my codex reviewer died with exit 69, just rerun it on claude real quick",
   "should_trigger": true
  },
  {

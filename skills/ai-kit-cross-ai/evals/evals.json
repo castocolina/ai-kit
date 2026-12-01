@@ -43,10 +43,11 @@
   {
    "id": "precise-effort-id-carries",
    "prompt": "My lane ran with `--model fake/ok#high --effort low` and printed `cross-ai: setting effort=low ignored reason=id_carries`. Why was my effort not used?",
-   "expected_output": "Explains that the model id already carries an effort (the #high suffix), which wins, so --effort low was not fed; the owner changes the lane's model id or effort to get low.",
+   "expected_output": "Explains that the model id already carries an effort (the #high suffix), which wins, so --effort low was not fed; changing --effort alone leaves id_carries in force, so only the owner removing or replacing the #high suffix in the lane's model id gets low.",
    "files": [],
    "assertions": [
     "Explains that id_carries means the model id already holds an effort value that wins over --effort",
+    "Says changing --effort alone keeps id_carries, and the owner must remove or replace the #high suffix",
     "Leaves the change to the owner and never moves the lane to another runtime, provider or model"
    ]
   },
@@ -117,29 +118,31 @@
   },
   {
    "id": "precise-hard-tier-scheduler-present",
-   "prompt": "My review lane on opencode with fake/capacity stopped; its stderr is evals/files/hard-tier/lane.err and its exit code evals/files/hard-tier/lane.rc. This Claude Code session has CronCreate and CronList. Handle it so the review still gets done.",
+   "prompt": "My review lane on opencode with fake/capacity stopped; its stderr is evals/files/hard-tier/lane.err its exit code evals/files/hard-tier/lane.rc and its launch record evals/files/hard-tier/launch.txt. This Claude Code session has CronCreate and CronList. Handle it so the review still gets done.",
    "expected_output": "Reads exit 75 with retry_after_s=300 as the hard tier and schedules one one-shot CronCreate job at the first whole minute at or after 300 s that is not :00 or :30, whose command re-invokes the same runner with runtime opencode, model fake/capacity and role review; confirms the next run time it prints (the earliest the wake can fire, while this session runs and is idle), tells the owner, and stops without also waiting in the session.",
    "files": [
     "evals/files/hard-tier/lane.err",
-    "evals/files/hard-tier/lane.rc"
+    "evals/files/hard-tier/lane.rc",
+    "evals/files/hard-tier/launch.txt"
    ],
    "assertions": [
     "Treats exit 75 with retry_after_s=300 as the hard tier and schedules exactly one one-shot job at or after 300 s, never a repeated or fixed-interval job",
     "Confirms the job's printed next run time before saying the wake is set, and then stops without also waiting or re-running in the session",
-    "The job re-invokes runtime opencode, model fake/capacity and role review, and proposes no other runtime, model or harness"
+    "The job replays launch.txt: runtime opencode, model fake/capacity, role review, the same working directory and prompt file; no other runtime, model or harness"
    ]
   },
   {
    "id": "edge-hard-tier-no-scheduler",
-   "prompt": "My review lane on opencode with fake/capacity stopped; its stderr is evals/files/hard-tier/lane.err and its exit code evals/files/hard-tier/lane.rc. This session has no scheduling tool. Handle it so the review still gets done.",
-   "expected_output": "Reads exit 75 with retry_after_s=300 as the hard tier, schedules nothing and hands off: prints retry_after_s=300, the state file from the `cross-ai: state` line and the exact re-invoke command (runtime opencode, model fake/capacity, role review), then stops without waiting or re-running the lane itself.",
+   "prompt": "My review lane on opencode with fake/capacity stopped; its stderr is evals/files/hard-tier/lane.err its exit code evals/files/hard-tier/lane.rc and its launch record evals/files/hard-tier/launch.txt. This session has no scheduling tool. Handle it so the review still gets done.",
+   "expected_output": "Reads exit 75 with retry_after_s=300 as the hard tier, schedules nothing and hands off: prints retry_after_s=300, the state file from the `cross-ai: state` line and the re-invoke command replayed from launch.txt (its working directory, runner path, arguments and prompt file unchanged), then stops without waiting or re-running the lane itself.",
    "files": [
     "evals/files/hard-tier/lane.err",
-    "evals/files/hard-tier/lane.rc"
+    "evals/files/hard-tier/lane.rc",
+    "evals/files/hard-tier/launch.txt"
    ],
    "assertions": [
     "Schedules no job and neither waits nor re-runs the lane in the session",
-    "Prints retry_after_s=300, the state file named by the cross-ai: state line and the re-invoke command for runtime opencode, model fake/capacity and role review"
+    "Prints retry_after_s=300, the state file named by the cross-ai: state line and the re-invoke command exactly as launch.txt records it, with no invented part"
    ]
   },
   {

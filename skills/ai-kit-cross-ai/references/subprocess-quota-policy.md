@@ -70,7 +70,8 @@ Both soft classes (transient, and quota on a confirmed router lane) share one la
   it (`session_resets` counts as 0), and a step that would start a fresh session (a retry on a
   CLI that cannot resume that id) ends the call with the attempt's class and
   `stopped=class`, after `cross-ai: --session-id was given; no fresh session is started (next=<step> refused)`.
-  A resumed call that fails this way gets no new session from the runner.
+  A resumed call that fails this way gets no new session from the runner. An explicit id wins
+  over the id the runner stored for the lane's quota cycle.
 - When the soft series is spent, or a deadline cuts it short, the runner exits 75 with the report
   and `retry_after_s=`. A deadline-cut series gets the hard tier too, never a bare exit 75 unless the cycle state is
   unwritable (`cross-ai: cycle state unwritable`).
