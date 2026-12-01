@@ -116,6 +116,31 @@ If the CLI wrote `$REPORT_FILE` itself, `dispatch-task` leaves it untouched; oth
 appends the captured stdout behind a marker line. Review and the fix loop read `$REPORT_FILE`
 like a native report either way.
 
+## Exec confinement
+
+Reasoning: `references/design-notes.md`; the summary is `SKILL.md` Gotchas. Codex
+`workspace-write` (source below): the workspace and temporary directories like `/tmp` are
+writable, the owner's codex configuration can add roots (`sandbox_workspace_write.writable_roots`)
+or drop the temp locations (`exclude_slash_tmp`, `exclude_tmpdir_env_var`), and
+`<writable_root>/.git` is read-only. Read the owner's `[sandbox_workspace_write]` table before naming
+roots. Before dispatching a task that must commit to a codex lane, check that table and the lane's
+arguments; when Git metadata is read-only, stop for the owner
+([`resolution-stops.md#owner-stop`](resolution-stops.md#owner-stop)). Source, checked 2026-12-01:
+https://developers.openai.com/codex/agent-approvals-security (served from learn.chatgpt.com) and
+its config reference page; neither shows a page date.
+
+A full-permission target's stay-in-the-target-dir guidance is not a boundary. A `claude` lane takes
+the route the shim returns: a supported alias on a Claude Code host can be native; any other
+`claude` pair runs as a subprocess or is skipped with the route the shim names (`no_formula` only
+when the runner's recorded `--describe` facts give it no exec formula). pi exec prints its
+self-test-only note on stderr; a copilot target gets a similar note: unverified error rows, all
+tools allowed, the task prompt visible on argv.
+
+**Node:** subprocess dispatch is tested on Node 24 (ai-kit's tested floor; this tree declares no
+`engines` field); older versions are untested. GSD's declared floor is its package's `engines.node`,
+read live with `npm view @opengsd/gsd-core engines`, never copied here. `dispatch_unavailable` and
+an older Node's crash: `SKILL.md` Gotchas.
+
 ## Executor pick
 
 On a plain first resolution of a task (fix round 0, no escalation keys), `resolve-injection` asks jev once which of the remaining execute candidates should implement the task, from labels only: route kind, effort, catalog class, task affinity and task type; never a key, model name, provider, path or config value. A confident pick moves that candidate to the front of the walk; a skipped or quota-blocked pick falls back to the existing order, and the escalation floor and executor fallback keep the existing order. With no jev, one candidate (jev is not asked), a low answer or a pick outside the roster, the existing order decides. After the walk, a plain first resolution prints exactly one stderr line naming the key actually dispatched, `ai-kit-spec: executor pick: <dispatched key> (jev, <confidence with two decimals>)` when it is jev's pick, else `ai-kit-spec: executor pick: <dispatched key> (default: <note>)` (for example `jev absent`, `one candidate`, `jev low` or `jev pick unavailable`), and the injection JSON carries `"pick": {"decided_by", "confidence", "note"}` agreeing with the line; when every candidate is exhausted no pick line prints. A pinned resume, fix rounds 1 to 5, session-model mode and the session fallback never ask, print no pick line and carry no `pick` field.

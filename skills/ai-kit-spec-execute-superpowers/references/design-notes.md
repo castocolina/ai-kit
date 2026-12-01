@@ -76,12 +76,11 @@ is itself a declaration, and reads a missing or conflicting declaration as `BLOC
 ## Why exec confinement differs by runtime
 
 Codex runs under `--codex-sandbox workspace-write`, Codex's workspace-write sandbox mode rather than
-a fixed path list: by default its writes stay inside the target dir plus `/tmp` and `$TMPDIR`, and
-the owner's codex configuration can add writable roots or exclude the temp locations (the sandbox
-is therefore not an unconditional boundary). The writable roots and the protected paths inside
-them are defined at
-https://developers.openai.com/codex/agent-approvals-security, so a task that must commit checks
-the lane's effective policy first and stops for the owner when Git metadata is read-only. Every other exec target runs with full permissions and gets only the
+a fixed path list: the workspace and temporary directories like `/tmp` are writable, and the
+owner's codex configuration can add writable roots or exclude the temp locations (the sandbox is
+therefore not an unconditional boundary). Git metadata inside a writable root is read-only, so a
+task that must commit checks the lane's effective policy first and stops for the owner when it
+cannot write it (sources and dates: `dispatch-external-cli.md`, Exec confinement). Every other exec target runs with full permissions and gets only the
 soft-confinement sentence, which is guidance, not a boundary. A `claude` lane takes the route the shim returns:
 a supported alias on a Claude Code host can be native; any other `claude` pair runs as a subprocess or is
 skipped with the route the shim names (`no_formula` only when the runner's recorded `--describe` facts give

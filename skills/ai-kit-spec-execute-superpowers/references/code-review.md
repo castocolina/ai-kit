@@ -82,7 +82,7 @@ python3 "$TOOLS_PY" resolve-reviewers --cwd "$CWD" --quota-path "$QUOTA_PATH" --
 python3 "$TOOLS_PY" ping-lanes --cwd "$CWD" --reviewers-json "$CR_DIR/reviewers.json" --lane-log "$CR_DIR/iter$N-lanes.jsonl" --round "$N" --quota-path "$QUOTA_PATH"; echo "PING_EXIT=$?"
 ```
 
-`PING_EXIT=3` (no lane left) or `PING_EXIT=2` (configuration error): stop for the owner with that stderr line. On 0, run the one-lane block once per entry of `reviewers.json` (index 0 first), one lane at a time, each to its `.exit` file, so `switch-lane` keeps its one writer.
+`PING_EXIT=3` (no lane left) or `PING_EXIT=2` (configuration error): stop for the owner with that stderr line. On 0, run the one-lane block once per entry of `reviewers.json` (index 0 first), one lane at a time, each to its `.exit` file, so `switch-lane` keeps its one writer. Run a subprocess lane's block in the background (the Bash tool's `run_in_background`, or `&` plus a poll loop on a host without it), never under a foreground tool timeout shorter than its resolved timeout tiers, and poll for its `.exit` file in later calls; collect only after that file exists or the launch failed.
 
 ### One lane
 

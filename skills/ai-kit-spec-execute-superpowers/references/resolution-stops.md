@@ -3,7 +3,8 @@
 MANDATORY read when `resolve-injection` exits non-zero, prints the untrusted-config line, or
 returns `$INJECTION_MODE` `no_candidate` or `quota_exhausted` (`SKILL.md` Step 2), when a rounds 4–5
 re-resolution stops (`escalation.md`), and before acting on any dispatch outcome other than `ok`
-(`dispatch-external-cli.md`, Classify) or on a failed native dispatch,
+(`dispatch-external-cli.md`, Classify), on a failed native dispatch or a native `effort` the
+`Agent` tool cannot take,
 and when the code review step stops at its cap (`code-review.md`). Do NOT load it when the result
 is `native` or `external_cli` with a clean stderr and the dispatch classified `ok`. Every `$VAR` is
 restored by the scalar loader (`SKILL.md`, Step 0).
@@ -93,6 +94,7 @@ again this run, though the line repeats on every later resolution. Never trust u
 - **`"real_error"`** — stop for the owner with the pinned state written (the relay and fold block: `dispatch-external-cli.md`, `"real_error"`).
 - For every owner stop above, report `$RESUME_STATE_PATH`: an owner re-invoke re-dispatches the pinned injection ([`state-management.md#pinned-resume`](state-management.md#pinned-resume)), or runs the "Owner-named replacement pair" recipe in `state-management.md` for a pair the owner names.
 - A failed native dispatch (for example an `Agent` model error) is subagent-driven-development's own (NEVER index); stop for the owner when that skill has no route.
+- **A native `effort` the `Agent` tool cannot take** — the injection's `effort` is nonempty and the host's own `Agent` tool schema lists no `effort` parameter (the per-invocation parameter needs Claude Code v2.1.292 or later: https://code.claude.com/docs/en/sub-agents, checked 2026-12-01): launch nothing; tell the owner the key, the effort and the missing parameter. The owner updates the host, clears the lane's `effort`, or names a pair ("Owner-named replacement pair" in `state-management.md`).
 
 ### Code review cap stop
 

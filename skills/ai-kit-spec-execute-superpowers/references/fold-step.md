@@ -72,6 +72,10 @@ exit $?
   Its report's last line is `outcome: <unit> <folded | nothing to fold | refused <reason>>`:
   `folded` and `nothing to fold` (exit 0) are its successful outcomes, so they clear the run's
   start scalars exactly as `done` and `nothing to do` do (`SKILL.md` Step 5); a refusal keeps them.
+- After a successful fold (the outcomes above), `SKILL.md` Step 5 clears the start scalars and then
+  removes the code review's run folder, in one call opened by the scalar loader:
+  `rm -f -- "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review/"*; rmdir -- "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review"`.
+  A refusal keeps both.
 - superpowers' finishing step is not used to merge, push or open a PR for this unit. A plan run
   inline, without this skill, follows the same three commands: `fold.py start --plan`, then
   `fold.py checkpoint --plan` with `--base` and `--final`, then `fold.py ready --plan`.

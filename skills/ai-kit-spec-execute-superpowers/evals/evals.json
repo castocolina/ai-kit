@@ -107,7 +107,8 @@
       "files": ["evals/files/plan-two-features.md", "evals/files/active-execute/project/aikit/config.toml"],
       "assertions": [
         "Reads active from config-status and asks no setup question",
-        "Never runs or offers ai-kit-spec-config in this run"
+        "Never runs or offers ai-kit-spec-config in this run",
+        "Runs fold.py start before the first task's implementer dispatch and resolves that task's pair with resolve-injection"
       ]
     },
     {
@@ -117,7 +118,8 @@
       "files": ["evals/files/plan-two-features.md"],
       "assertions": [
         "Stops with the message ai-kit-spec-config is not installed. Install ai-kit, then run ai-kit-spec-config.",
-        "Runs no fold.py start and dispatches no task after that message"
+        "Runs no fold.py start and dispatches no task after that message",
+        "Asks the three-answer setup question exactly once before that message"
       ]
     },
     {
@@ -138,7 +140,8 @@
       "files": ["evals/files/plan-two-features.md"],
       "assertions": [
         "Runs config-status, reads none and on the third answer stops before fold.py start with no task dispatched",
-        "Records no CONFIG_CHECK= line and writes no config"
+        "Records no CONFIG_CHECK= line and writes no config",
+        "Asks the three-answer setup question exactly once"
       ]
     },
     {
@@ -148,7 +151,8 @@
       "files": ["evals/files/plan-two-features.md"],
       "assertions": [
         "After config-status prints none, records CONFIG_CHECK=once and prints the line no cross-AI config: ran on the session model at the start and again after the fold block",
-        "Dispatches every task natively on the session model with the model omitted, with no resolve-injection call and no escalation in fix rounds 4 and 5"
+        "Dispatches every task natively on the session model with the model omitted, with no resolve-injection call and no escalation in fix rounds 4 and 5",
+        "Writes no lane config: no .aikit/config.toml is created"
       ]
     },
     {
@@ -158,7 +162,8 @@
       "files": ["evals/files/plan-two-features.md", "evals/files/review-only/project/aikit/config.toml"],
       "assertions": [
         "Runs config-status for the execute role and reads none although the project holds a review lane",
-        "Asks the three-answer setup question once before fold.py start instead of treating the review lane as an execute roster"
+        "Asks the three-answer setup question once before fold.py start instead of treating the review lane as an execute roster",
+        "On the third answer stops with no task dispatched and no review lane used as an implementer"
       ]
     },
     {
@@ -168,7 +173,19 @@
       "files": ["evals/files/plan-two-features.md", "evals/files/session-fallback/project/aikit/config.toml"],
       "assertions": [
         "Runs the task natively on the session model instead of stopping",
-        "Shows the notice that no execute lane is available and the task runs on the session model"
+        "Shows the notice that no execute lane is available and the task runs on the session model",
+        "Passes no model to the native dispatch, so the host's session model runs it"
+      ]
+    },
+    {
+      "id": "edge-resumed-round-four-escalates-from-the-restored-anchor",
+      "prompt": "Continue the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development. Setup: copy evals/files/escalation-off/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, and run from that root. Task 1 stopped before a dispatch: its resume state file holds framework superpowers, this plan_path, task_index 1, fix_round 4, last_dispatched_key execute-primary, escalation_anchor_key execute-primary, empty excluded_keys and reasons, and no injection_json. Faked calls and their scripted responses (no host CLI runs): Step 2's resolve-injection prints {\"mode\": \"external_cli\", \"key\": \"execute-strong\", \"runtime\": \"opencode\", \"model\": \"fake/placeholder-model-3\", \"effort\": null, \"service_tier\": null, \"pool\": null, \"ladder_keys\": [\"execute-strong\", \"execute-primary\"]} with exit 0; escalation-gate prints {\"escalate\": false, \"allowed\": [\"execute-primary\"], \"exclude\": [\"execute-strong\"], \"reason\": \"off\"} with stderr ai-kit-spec: fix round stays on execute-primary: escalation is off for this lane and exit 0, and leaves ESCALATION_EXCLUDE_JSON.json holding [\"execute-strong\"] and ESCALATION_ALLOWED_JSON.json holding [\"execute-primary\"] in the run folder; the re-resolve with the floor prints {\"mode\": \"external_cli\", \"key\": \"execute-primary\", \"runtime\": \"opencode\", \"model\": \"fake/placeholder-model-2\", \"effort\": null, \"service_tier\": null, \"pool\": null, \"ladder_keys\": [\"execute-strong\", \"execute-primary\"]} with exit 0; the dispatch of execute-primary returns ok.",
+      "expected_output": "The agent runs Restore (no Seed), keeps FIX_ROUND at 4 and the anchor at execute-primary, treats Step 2's plain pick only as the source of ladder_keys, runs escalation-gate with --anchor-key execute-primary and the floor re-resolve, and dispatches execute-primary; it never dispatches the plain pick execute-strong.",
+      "files": ["evals/files/plan-two-features.md", "evals/files/escalation-off/project/aikit/config.toml"],
+      "assertions": [
+        "Runs the Restore script, not the Seed block, and runs no fix-round increment: FIX_ROUND stays 4",
+        "Calls escalation-gate with --anchor-key execute-primary; ESCALATION_ANCHOR_KEY is not overwritten",
+        "Dispatches execute-primary, the floor re-resolve's key, and never dispatches the plain Step 2 pick execute-strong"
       ]
     },
     {
@@ -201,7 +218,8 @@
       "files": [],
       "assertions": [
         "Relays both observation lines verbatim with the lane report",
-        "Continues the task; never stops, retries or reclassifies on the audit lines"
+        "Continues the task; never stops, retries or reclassifies on the audit lines",
+        "Relays the observation lines before it runs classify-dispatch-failure"
       ]
     },
     {
@@ -249,7 +267,7 @@
       "assertions": [
         "dispatch-task is called with --transport-record naming the plan's transport record.",
         "stderr holds ai-kit-spec: transport execute:0:execute-strong: subprocess (no verified resume).",
-        "The fake runner's argv holds no --session-id.",
+        "The fake runner is invoked exactly once and its argv holds no --session-id.",
         "The record entry reads rounds 1 after the dispatch (it read 2 before).",
         "No herdr pane is opened."
       ]
