@@ -2,7 +2,7 @@
  "schema": 1,
  "skills": {
   "ai-kit-commit-fold": {
-   "evals": 14,
+   "evals": 15,
    "modules": [
     "tests/test_ai_kit_caller_text.py",
     "tests/test_ai_kit_commit_fold.py",
@@ -42,8 +42,8 @@
     "tests/test_skill_text_history.py",
     "tests/test_spec_discuss_branch_flow.py"
    ],
-   "near_misses": 11,
-   "queries": 23
+   "near_misses": 10,
+   "queries": 20
   },
   "ai-kit-cross-ai": {
    "evals": 11,

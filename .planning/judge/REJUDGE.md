@@ -128,7 +128,7 @@ Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-gsd-curated-config | 12 evals | 16 | 8 | 42 | - |
 | ai-kit-gsd-spec-discuss | 24 evals | 21 | 11 | 14 | - |
 | ai-kit-spec-goal-prompt | 16 evals | 20 | 10 | 53 | - |
-| ai-kit-commit-fold | 14 evals | 23 | 11 | 37 | - |
+| ai-kit-commit-fold | 15 evals | 20 | 10 | 37 | - |
 
 - ai-kit-spec-review-fixer: tests/test_ai_kit_spec_review_fixer.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_skill_text_history.py, tests/test_wizard_pty.py
 - ai-kit-usage-metrics: tests/test_ai_kit_usage_metrics.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_banned_tool_mentions.py, tests/test_gate_scope.py, tests/test_skill_text_history.py
