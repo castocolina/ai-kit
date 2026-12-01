@@ -533,7 +533,7 @@
    "queries": 20
   },
   "jev-fast-decision": {
-   "evals": 17,
+   "evals": 18,
    "modules": [
     "tests/test_ai_kit_caller_text.py",
     "tests/test_ai_kit_commit_fold.py",
