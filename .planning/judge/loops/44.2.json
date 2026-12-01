@@ -154,7 +154,7 @@
    {
     "judge": "opencode:router-env/my-referee-one",
     "reason": "",
-    "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=24s out=1102 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dccae0aefffevUQAOVyWG1CUmM applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+    "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=12s out=1102 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcc5022faffeIvBJLsToTP8jSm applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
     "usable": true
    }
   ],

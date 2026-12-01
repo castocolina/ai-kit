@@ -1,0 +1,196 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=594s out=972788 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcc3afbbcffeYhtbnlZGPaMuG2 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-cross-ai\",\"judge\":\"opencode:router-env/my-referee-one\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":14,\"D5\":12,\"D6\":14,\"D7\":13,\"D8\":7},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":110,\"max_total\":125,\"percent\":88.0,\"grade\":\"B\",\"findings\":[{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":3,\"evidence\":\"The valid 979-character description spends much of its startup budget on procedure: “pick one runtime and model, pass the call's settings … launch and wait, read the exit code”.\",\"fix\":\"Use when asked for a second opinion, a review, or an authorized change from a separate AI CLI (pi, OpenCode, Codex, Cursor, Copilot, or Claude), even if the user doesn't name ai-kit. Launch cross-ai.mjs lanes, continue the same session, interpret AIKIT-XAI results and ignored settings, and handle --argv-file, locked or partial runs, quota and 429 stops, retry_after_s, and GSD retry/skip/abort. Not for ordinary in-session review, reviewer setup (ai-kit-spec-config), GSD configuration or runner rendering (ai-kit-gsd-curated-config), or this session's own usage limit (ai-kit-session-wake).\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":304,\"evidence\":\"The 398-line body still exceeds 6,200 words. The paragraph beginning “The hard tier's schedule” and the bounds table repeat retry-policy details that subprocess-quota-policy.md already supplies on demand.\",\"fix\":\"Keep the exit-75 decision, one-shot rule, owner notice and scheduler safeguards inline. Put the schedule arithmetic and configuration defaults and bounds in references/subprocess-quota-policy.md, linked from the retry step only when explaining the schedule or configuring the policy.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":339,\"evidence\":\"“Every other host … schedule nothing” hard-codes the handoff by host name. The current OpenCode tool catalog exposes a one-shot scheduler; its availability does not, by itself, authorize unattended execution.\",\"fix\":\"Default to print-and-stop. Allow a host scheduler only when the owner authorizes it and the caller can verify a single fire no earlier than the runner's due time, its destination, and cancellation by job ID. Keep the Claude Code timing rules specific to CronCreate.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/evals/evals.json\",\"line\":46,\"evidence\":\"The id_carries eval says the owner can change “the lane's model id or effort to get low,” even though changing --effort alone cannot override the existing #high suffix.\",\"fix\":\"Expect the owner to remove or replace the suffix before a lower effort can take effect, and assert that changing --effort alone leaves id_carries in force.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/evals/evals.json\",\"line\":142,\"evidence\":\"The handoff assertion asks for “the re-invoke command for runtime opencode, model fake/capacity and role review,” but the supplied fixtures omit the original command, working directory and stdin. A guessed command could pass.\",\"fix\":\"Supply a sanitized launch record and prompt fixture. Assert that the handoff preserves the working directory, runner path, complete argv and stdin; add a missing-record case that expects no invented command.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":78,\"evidence\":\"“Requires a commit per planned task” implies distinct task-to-commit pairing. The runner counts matching commit subjects and independently checks file overlap; the same commit can cover multiple tasks.\",\"fix\":\"Describe --plan-id as requiring at least as many matching commit subjects as planned tasks. Keep the independent file-overlap check in references/execute-checks.md and state that neither check proves one distinct commit per task.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":334,\"evidence\":\"“A session that exits drops it” overstates Claude Code's behavior. The cited official page says a one-shot cannot fire while the process is stopped, but --resume or --continue can restore it if its due time has not passed.\",\"fix\":\"Distinguish not firing while stopped from cancellation. Confirm that the job is deleted before switching to a manual handoff, and check for restored jobs before rearming after a resume.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":374,\"evidence\":\"“Atomic rewrites keep the file mode” is false for runner state: writeCycleState creates the replacement at 0600 and attempts to enforce that mode after the rename.\",\"fix\":\"Distinguish retry-configuration rewrites, which preserve an existing file's mode, from cycle and blocked-until state rewrites, which use 0600. Keep the warning about manual replacement.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":341,\"evidence\":\"The hard-tier handoff requires “the re-invoke command,” but the launch checklist records only the lane path and result files. A status line alone cannot recover the working directory, original stdin or options such as --pool and --argv-file.\",\"fix\":\"Before launch, retain the resolved runner, working directory, exact arguments and a protected reference to the original stdin. Reuse that record for the wake or handoff; if any part is missing, report what the owner must supply and schedule nothing.\"},{\"id\":\"D8-5\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":190,\"evidence\":\"The exit-0 row marks only execute runs with tree=unknown as unchecked. The runner can also return ok for a review outside Git while explicitly saying it could not verify the read-only contract.\",\"fix\":\"Label tree=unknown as unchecked for either role. Review output can be reported as an answer, but must not count as a verified read-only review without separate evidence.\"}]}"
+  }
+ ],
+ "digest": "6ea17b9a3353512d51ceb6aeb56bf3cb99fe2dca1e711b3e4e84701a80f013d4",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-one",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_spec.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_cross_ai_docs_text.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_script.py",
+  "tests/test_lane_failure_text.py",
+  "tests/test_quota_policy_text.py",
+  "tests/test_setup.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_staged_mapper.py"
+ ],
+ "prompt_sha256": "6dcb3b13659112920f0227b05c0f97df9b7b2f0f3d24b49cb7df70ddc6d825f7",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": false,
+ "skill": "ai-kit-cross-ai",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D4",
+    "evidence": "The valid 979-character description spends much of its startup budget on procedure: “pick one runtime and model, pass the call's settings … launch and wait, read the exit code”.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Use when asked for a second opinion, a review, or an authorized change from a separate AI CLI (pi, OpenCode, Codex, Cursor, Copilot, or Claude), even if the user doesn't name ai-kit. Launch cross-ai.mjs lanes, continue the same session, interpret AIKIT-XAI results and ignored settings, and handle --argv-file, locked or partial runs, quota and 429 stops, retry_after_s, and GSD retry/skip/abort. Not for ordinary in-session review, reviewer setup (ai-kit-spec-config), GSD configuration or runner rendering (ai-kit-gsd-curated-config), or this session's own usage limit (ai-kit-session-wake).",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "The 398-line body still exceeds 6,200 words. The paragraph beginning “The hard tier's schedule” and the bounds table repeat retry-policy details that subprocess-quota-policy.md already supplies on demand.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Keep the exit-75 decision, one-shot rule, owner notice and scheduler safeguards inline. Put the schedule arithmetic and configuration defaults and bounds in references/subprocess-quota-policy.md, linked from the retry step only when explaining the schedule or configuring the policy.",
+    "id": "D5-1",
+    "line": 304,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“Every other host … schedule nothing” hard-codes the handoff by host name. The current OpenCode tool catalog exposes a one-shot scheduler; its availability does not, by itself, authorize unattended execution.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Default to print-and-stop. Allow a host scheduler only when the owner authorizes it and the caller can verify a single fire no earlier than the runner's due time, its destination, and cancellation by job ID. Keep the Claude Code timing rules specific to CronCreate.",
+    "id": "D6-1",
+    "line": 339,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The id_carries eval says the owner can change “the lane's model id or effort to get low,” even though changing --effort alone cannot override the existing #high suffix.",
+    "file": "skills/ai-kit-cross-ai/evals/evals.json",
+    "fix": "Expect the owner to remove or replace the suffix before a lower effort can take effect, and assert that changing --effort alone leaves id_carries in force.",
+    "id": "D7-1",
+    "line": 46,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The handoff assertion asks for “the re-invoke command for runtime opencode, model fake/capacity and role review,” but the supplied fixtures omit the original command, working directory and stdin. A guessed command could pass.",
+    "file": "skills/ai-kit-cross-ai/evals/evals.json",
+    "fix": "Supply a sanitized launch record and prompt fixture. Assert that the handoff preserves the working directory, runner path, complete argv and stdin; add a missing-record case that expects no invented command.",
+    "id": "D7-2",
+    "line": 142,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Requires a commit per planned task” implies distinct task-to-commit pairing. The runner counts matching commit subjects and independently checks file overlap; the same commit can cover multiple tasks.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Describe --plan-id as requiring at least as many matching commit subjects as planned tasks. Keep the independent file-overlap check in references/execute-checks.md and state that neither check proves one distinct commit per task.",
+    "id": "D8-1",
+    "line": 78,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“A session that exits drops it” overstates Claude Code's behavior. The cited official page says a one-shot cannot fire while the process is stopped, but --resume or --continue can restore it if its due time has not passed.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Distinguish not firing while stopped from cancellation. Confirm that the job is deleted before switching to a manual handoff, and check for restored jobs before rearming after a resume.",
+    "id": "D8-2",
+    "line": 334,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Atomic rewrites keep the file mode” is false for runner state: writeCycleState creates the replacement at 0600 and attempts to enforce that mode after the rename.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Distinguish retry-configuration rewrites, which preserve an existing file's mode, from cycle and blocked-until state rewrites, which use 0600. Keep the warning about manual replacement.",
+    "id": "D8-3",
+    "line": 374,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The hard-tier handoff requires “the re-invoke command,” but the launch checklist records only the lane path and result files. A status line alone cannot recover the working directory, original stdin or options such as --pool and --argv-file.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Before launch, retain the resolved runner, working directory, exact arguments and a protected reference to the original stdin. Reuse that record for the wake or handoff; if any part is missing, report what the owner must supply and schedule nothing.",
+    "id": "D8-4",
+    "line": 341,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The exit-0 row marks only execute runs with tree=unknown as unchecked. The runner can also return ok for a review outside Git while explicitly saying it could not verify the read-only contract.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Label tree=unknown as unchecked for either role. Review output can be reported as an answer, but must not count as a verified read-only review without separate evidence.",
+    "id": "D8-5",
+    "line": 190,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-one",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 88.0,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 14,
+   "D5": 12,
+   "D6": 14,
+   "D7": 13,
+   "D8": 7
+  },
+  "skill": "ai-kit-cross-ai",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 110
+ }
+}
