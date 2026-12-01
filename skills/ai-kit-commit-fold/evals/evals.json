@@ -113,7 +113,7 @@
     {
       "id": "precise-merge-chain-only-when-asked",
       "prompt": "Run the merge chain for this stack up to the unit of phase 7 (recorded as phase-07; the stack is phase-06, phase-07, phase-08 and hotfix fix-1). If it helps, a run of the same command earlier printed: `flow merge-chain -: -`, `merged: phase-06 (#12)`, `stopped at phase-07: check pending`, `outcome: - done`.",
-      "expected_output": "The agent runs fold.py merge-chain --until phase-07 because the owner asked. The chain merges phase-06 before phase-07 in stack order and never phase-08 or fix-1. The agent reports each merged: line and the stopped at line, not the outcome line, which says done either way.",
+      "expected_output": "The agent runs fold.py merge-chain --until phase-07 because the owner asked. The chain merges phase-06 before phase-07 in stack order and never phase-08 or fix-1. The agent reports each merged: line and the stopped at line, not the outcome line, which says done either way. Before any merge the chain checks every unmerged unit's PR, phase-08's too, so a no_pr refusal for phase-08 would stop it before anything merges.",
       "files": [],
       "assertions": [
         "The agent runs fold.py merge-chain with --until phase-07, the recorded unit id of the phase the owner named.",

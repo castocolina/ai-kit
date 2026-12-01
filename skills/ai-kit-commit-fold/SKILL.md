@@ -145,8 +145,9 @@ unit lines below.
   `no PR opened: <reason>` or `PR step failed: pr_failed: <gh's first line>`, and the outcome is
   still `done` with exit 0. Read `pr:` in `fold.py show` before saying a PR is open or ready. An
   MVP unit whose checkpoint fast-forwarded and pushed its target expects no PR: check that the
-  remote target holds the unit tip and report the unit done, with no `ready` and no merge chain
-  (the sync then records it merged). Otherwise, with
+  remote target holds the unit tip and report the unit done, with no `ready`: the next sync
+  records it merged (its tip is in the remote target), and a later `merge-chain` only cleans up
+  its branch and tags. Otherwise, with
   `pr: none` on a github.com remote (an MVP unit above an unmerged unit included, since it falls
   back to a draft PR), stop before `ready` and tell the owner: the next checkpoint
   that pushes new commits retries the PR once `gh` works, an unchanged checkpoint stops at

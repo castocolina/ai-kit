@@ -207,9 +207,15 @@ What the flow does at each signal:
   backup tags the flow recorded, then fast-forwards the local target. Tags of a standalone fold,
   or of earlier plans in a multi-plan checkpoint, are not recorded: list `ai-kit-fold/<unit>/*`
   tags and ask the owner before deleting any.
-- The chain merges every unmerged stacked unit below the `--until` unit first, in stack order; a
+- `--until` caps the merges, not the checks. Before anything merges, the chain checks every
+  unmerged stacked unit, those above the cutoff included: each needs a PR (`no_pr`) whose base is
+  its parent unit's branch, or the target for the bottom one (`base_mismatch`). So an upper unit
+  with no PR stops a chain `--until` a lower unit before any merge: for a stack phase-06, phase-07,
+  phase-08 where phase-08 has no PR, `merge-chain --until phase-07` refuses `no_pr` and merges
+  nothing. It then merges in stack order up to and including the `--until` unit; after each merge
+  the next unit's PR, the first one above the cutoff included, is retargeted to the target. A
   `stopped at <unit>: <reason>` line (`draft`, `check pending`, `check failing`,
-  `mergeability pending`, `conflict`) ends it early.
+  `mergeability pending`, `conflict`, `merge not confirmed`) ends it early.
 
 ## Restack
 
