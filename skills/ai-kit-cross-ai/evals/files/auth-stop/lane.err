@@ -6,8 +6,8 @@ cross-ai: setting role=review applied
 cross-ai: cli=opencode bin=<scratch>/bin/opencode mode=review attempt=1 timeout=210s
 cross-ai: argv=["run","--model","fake/auth","--agent","plan","--format","json","--standalone"]
 401 unauthorized
-cross-ai: attempt n=1 rung=first cycle=0 session=- status=auth rule=text-unauthorized pattern=verified at=2026-12-01T22:09:01.617Z took=0s
-cross-ai: report status=auth lane=opencode/fake/auth route=unknown attempts=1 cycles=0 first_failure=2026-12-01T22:09:01.617Z last_failure=2026-12-01T22:09:01.633Z due_at=- stopped=class upstream=present check=-
+cross-ai: attempt n=1 rung=first cycle=0 session=- status=auth rule=text-unauthorized pattern=verified at=2026-12-01T23:08:01.716Z took=0s
+cross-ai: report status=auth lane=opencode/fake/auth route=unknown attempts=1 cycles=0 first_failure=2026-12-01T23:08:01.716Z last_failure=2026-12-01T23:08:01.731Z due_at=- stopped=class upstream=present check=-
 cross-ai: upstream body="401 unauthorized"
 cross-ai: upstream fields=-
 AIKIT-XAI status=auth cli=opencode model=fake/auth exit=69 cli_rc=1 elapsed=0s out=0 tree=clean action=stop route=unknown rule=text-unauthorized pattern=verified attempts=1 cycles=0 session=- applied=model,provider,role ignored=- unknown=- escalate=- coverage=- findings=-

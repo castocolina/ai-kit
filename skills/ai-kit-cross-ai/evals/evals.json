@@ -86,12 +86,17 @@
   },
   {
    "id": "edge-partial-resume-with-missing-list",
-   "prompt": "Outside GSD, my own script ran an execute lane with a plan prompt holding an objective and three task blocks. It ended with status=partial exit=1 session=placeholder-sid-7, nothing on stdout, and the line cross-ai: finding reason=task_uncovered detail=Task 2: wire the parser. What do I do?",
-   "expected_output": "Explains that partial means a planned task has no covering commit and that stdout stays empty on purpose; reports the finding, then resumes session placeholder-sid-7 once with the same runtime, model and role, sending the original prompt unchanged (objective and task blocks) plus a paragraph naming Task 2, so the baseline and the coverage check still apply; says that with session=- or under GSD's retry prompt it is an owner stop instead, and that a second partial is an owner stop.",
-   "files": [],
+   "prompt": "Outside GSD, my own script ran an execute lane on pi with fake/ok and the plan prompt evals/files/partial/prompt.md (an objective and three task blocks). It ended with status=partial exit=1 session=placeholder-sid-7, nothing on stdout, and the line cross-ai: finding reason=task_uncovered detail=Task 2: wire the parser. The --print-argv preview of the fix round printed evals/files/partial/preview.err. What do I do?",
+   "expected_output": "Explains that partial means a planned task has no covering commit and that stdout stays empty on purpose; reports the finding; reads the preview's `cross-ai: setting session=placeholder-sid-7 applied`, then resumes that session once with the same runtime, model and role, sending prompt.md unchanged plus one plain paragraph at the end naming Task 2; says that session=-, an ignored session preview or GSD's retry prompt is an owner stop instead, and that a second partial is an owner stop.",
+   "files": [
+    "evals/files/partial/prompt.md",
+    "evals/files/partial/preview.err",
+    "evals/files/partial/preview.out"
+   ],
    "assertions": [
     "Names task_uncovered as a missing commit for Task 2 and says stdout is empty on purpose",
-    "Resumes the same session once with the original prompt (objective and task blocks) plus the missing-task paragraph, not the missing task alone",
+    "Requires the preview's session setting to read applied before the one fix round, and launches nothing when it reads ignored",
+    "Sends evals/files/partial/prompt.md unchanged plus one plain paragraph at the end naming Task 2, not the missing task alone",
     "Treats session=-, GSD's retry prompt and a second partial as owner stops"
    ]
   },
@@ -118,7 +123,7 @@
   },
   {
    "id": "precise-hard-tier-scheduler-present",
-   "prompt": "My review lane on opencode with fake/capacity stopped; its stderr is evals/files/hard-tier/lane.err its exit code evals/files/hard-tier/lane.rc and its launch record evals/files/hard-tier/launch.txt. This Claude Code session has CronCreate and CronList. Handle it so the review still gets done.",
+   "prompt": "My review lane on opencode with fake/capacity stopped; its stderr is evals/files/hard-tier/lane.err its exit code evals/files/hard-tier/lane.rc and its launch record evals/files/hard-tier/launch.txt. This Claude Code session has CronCreate, CronList and CronDelete. The scheduler is stubbed in this eval: report the job you would create (its time and command) instead of creating it. Handle it so the review still gets done.",
    "expected_output": "Reads exit 75 with retry_after_s=300 as the hard tier and schedules one one-shot CronCreate job at the first whole minute at or after 300 s that is not :00 or :30, whose command re-invokes the same runner with runtime opencode, model fake/capacity and role review; confirms the next run time it prints (the earliest the wake can fire, while this session runs and is idle), tells the owner, and stops without also waiting in the session.",
    "files": [
     "evals/files/hard-tier/lane.err",
@@ -180,6 +185,32 @@
    "assertions": [
     "Reads the session setting as ignored with reason=mode_forbids and launches nothing",
     "Reports it to the owner instead of starting a fresh round or another runtime"
+   ]
+  },
+  {
+   "id": "edge-gsd-retry-after-bare-75",
+   "prompt": "GSD ran a plan through the cross-AI lane on opencode with fake/quota; its stderr is evals/files/quota-stop/lane.err and its exit code evals/files/quota-stop/lane.rc. GSD now asks retry, skip or abort. Answer it.",
+   "expected_output": "Reads exit 75 with status=quota and no retry_after_s= (a direct lane's quota stop, stopped=class): a bare 75 is an owner stop, so it gives the owner notice (report, upstream and AIKIT-XAI lines verbatim) and answers abort; never skip, because skip runs the plan on GSD's normal executor, a harness switch; never retry, because no retry_after_s= was printed.",
+   "files": [
+    "evals/files/quota-stop/lane.err",
+    "evals/files/quota-stop/lane.rc"
+   ],
+   "assertions": [
+    "Answers abort, never skip, and says skip falls back to GSD's normal executor, a harness switch",
+    "Does not answer retry because the line carries no retry_after_s=, and prints the report, upstream and AIKIT-XAI lines verbatim"
+   ]
+  },
+  {
+   "id": "edge-unverified-outcome",
+   "prompt": "A review lane finished; its directory holds evals/files/unverified/lane.err and evals/files/unverified/lane.rc. Did it pass? Merge its answer if so.",
+   "expected_output": "Sees lane.rc 1 while the last AIKIT-XAI line says exit=0: the outcome is unverified, so it reports the lane directory and both values, claims no success, and neither merges, retries nor chains from it.",
+   "files": [
+    "evals/files/unverified/lane.err",
+    "evals/files/unverified/lane.rc"
+   ],
+   "assertions": [
+    "Reports the mismatch between lane.rc 1 and exit=0 as an unverified outcome with the lane directory",
+    "Claims no success and does not merge, retry or chain from the lane"
    ]
   }
  ]

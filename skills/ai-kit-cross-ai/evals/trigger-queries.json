@@ -68,7 +68,7 @@
   "should_trigger": false
  },
  {
-  "query": "Write a goal prompt that finishes phases 40 to 42 unattended",
+  "query": "Run my test suite in a background shell and tell me when it finishes",
   "should_trigger": false
  },
  {
@@ -76,7 +76,7 @@
   "should_trigger": false
  },
  {
-  "query": "Install the ai-kit skills into my Claude Code home directory",
+  "query": "Our API client in app/client.py keeps getting 429s; add exponential backoff with jitter",
   "should_trigger": false
  }
 ]

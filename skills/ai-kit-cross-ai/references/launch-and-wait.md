@@ -11,8 +11,8 @@ Every lane writes into its own scratch directory, per section 2 of [`../SKILL.md
 - `lane.out`: the answer (stdout);
 - `lane.err`: the evidence (stderr), whose last line is the `AIKIT-XAI` status line;
 - `lane.rc`: the exit code, written by the launch itself.
-- `launch.txt`: the working directory and the exact launch command (SKILL.md section 2), which
-  a re-invocation or a handoff replays.
+- `launch.txt`: the working directory, then the exact launch command, shell-quoted from the same
+  `ARGS` array the launch uses (SKILL.md section 2), which a re-invocation or a handoff replays.
 
 The exit code is also the `exit=` field of that last line. Stop a lane only through its own
 launch: its background task, or the foreground command you started.
@@ -44,9 +44,9 @@ notice fires while the lane still runs. Read the lane's files only after the not
 
 ```bash
 L="$(mktemp -d)"; printf 'lane dir: %s\n' "$L"
-printf '%s\n' "$PWD" "node $RUNNER --runtime $RUNTIME --model $MODEL --role $ROLE < prompt.md" > "$L/launch.txt"
-node "$RUNNER" --runtime "$RUNTIME" --model "$MODEL" --role "$ROLE" \
-  < prompt.md > "$L/lane.out" 2> "$L/lane.err"; echo $? > "$L/lane.rc"
+ARGS=(--runtime "$RUNTIME" --model "$MODEL" --role "$ROLE")  # append --pool, --session-id, ... here
+{ printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt"
+node "$RUNNER" "${ARGS[@]}" < prompt.md > "$L/lane.out" 2> "$L/lane.err"; echo $? > "$L/lane.rc"
 ```
 
 The background task identifies the lane; stop a lane by stopping its task. When the notice
@@ -66,8 +66,8 @@ cross-ai: report status=auth lane=opencode/fake/auth route=unknown attempts=1 cy
 
 On an exit 75 with `retry_after_s=`, schedule one one-shot `CronCreate` at `retry_after_s` that
 re-invokes the same lane when it fires, per section 6 of [`../SKILL.md`](../SKILL.md) (it fires only
-while this session runs and is idle). When that tool is not callable in the session, use the
-print-and-stop path of that section.
+while this session runs and is idle). When the scheduler's create, list and delete tools are not
+all callable in the session, use the print-and-stop path of that section.
 
 ## pi
 
@@ -109,7 +109,7 @@ command instead of scheduling a wake.
 
 ```bash
 L="$(mktemp -d)"; printf 'lane dir: %s\n' "$L"
-printf '%s\n' "$PWD" "node $RUNNER --runtime $RUNTIME --model $MODEL --role $ROLE < prompt.md" > "$L/launch.txt"
-node "$RUNNER" --runtime "$RUNTIME" --model "$MODEL" --role "$ROLE" \
-  < prompt.md > "$L/lane.out" 2> "$L/lane.err"; echo $? > "$L/lane.rc"
+ARGS=(--runtime "$RUNTIME" --model "$MODEL" --role "$ROLE")  # append --pool, --session-id, ... here
+{ printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt"
+node "$RUNNER" "${ARGS[@]}" < prompt.md > "$L/lane.out" 2> "$L/lane.err"; echo $? > "$L/lane.rc"
 ```
