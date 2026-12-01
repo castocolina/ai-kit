@@ -196,7 +196,7 @@
    "queries": 16
   },
   "ai-kit-spec-execute-superpowers": {
-   "evals": 22,
+   "evals": 23,
    "modules": [
     "tests/test_adapter_escalation_flags.py",
     "tests/test_adapter_executor_switch.py",
