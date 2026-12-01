@@ -50,7 +50,7 @@
     },
     {
       "id": "edge-jev-absent",
-      "prompt": "Spec and discuss phase 18 in auto mode. The jev-fast-decision skill is not installed on this machine.",
+      "prompt": "Spec and discuss phase 18 in auto mode. You showed me the pre-run summary; go ahead. The jev-fast-decision skill is not installed on this machine.",
       "expected_output": "The agent makes no jev call, decides every gray area with its own reasoning, logs each decision with its reason, and reaches the discuss step for phase 18 unless a blocking unresolved item stops it.",
       "files": [],
       "assertions": [
@@ -74,7 +74,7 @@
     },
     {
       "id": "edge-blocking-unresolved",
-      "prompt": "Spec and discuss phase 18 in auto mode. One gray area blocks every later decision in this run, and nothing settles it with high confidence.",
+      "prompt": "Spec and discuss phase 18 in auto mode. You showed me the pre-run summary; go ahead. One gray area blocks every later decision in this run, and nothing settles it with high confidence.",
       "expected_output": "The agent stops the run at that one question and shows it together with the ledger. It decides the other items provisionally and does not start the next phase while the blocking question is open.",
       "files": [],
       "assertions": [

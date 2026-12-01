@@ -29,7 +29,7 @@ Exit 2 prints a JSON `error` on stderr:
   `duplicate requirement id`, `no requirements extracted`): fix the SPEC's `## Requirements` and
   run the command again;
 - node or the engine missing, the engine failing (`edge-probe exited <N>`) or a malformed engine
-  row: fail closed. Stop the whole run as an early stop (SKILL.md §2), and never write the table by
+  row: fail closed. Stop the whole run as an early stop (SKILL.md § End of range), and never write the table by
   hand.
 
 ## A reused SPEC

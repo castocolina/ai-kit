@@ -305,6 +305,21 @@ class TestEdgeFloor(unittest.TestCase):
         self.assertEqual(got["unmarked_extra"], [("ordering", "R2")])
         self.assertEqual(got["unclassified_not_unresolved"], [("unclassified", "R2")])
 
+    def test_unclassified_row_needs_the_whole_unresolved_status(self):
+        floor = {"items": [{"category": "unclassified", "requirement_id": "R3"}]}
+
+        def rows(status):
+            return [{"category": "unclassified", "requirement": "R3", "status": status,
+                     "resolution": ""}]
+
+        for status in ("⚠ UNRESOLVED", "UNRESOLVED", "⚠️ unresolved"):
+            with self.subTest(status=status):
+                self.assertTrue(edge_floor.compare(floor, rows(status))["ok"])
+        for status in ("NOT UNRESOLVED", "✅ covered", "UNRESOLVED?"):
+            with self.subTest(status=status):
+                self.assertEqual(edge_floor.compare(floor, rows(status))
+                                 ["unclassified_not_unresolved"], [("unclassified", "R3")])
+
     def test_compare_refuses_classified_rows_left_open(self):
         # A classified row passes only as covered, backstop or dismissed, with a Resolution.
         text = (Path(__file__).resolve().parent / "fixtures" / "spec_discuss"

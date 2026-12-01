@@ -30,9 +30,14 @@ _REQ_RE = re.compile(r"^(\d+)\. \*\*(.+?)\*\*(.*?)(?=^\d+\. \*\*|\Z)", re.S | re
 _RESOLVED = frozenset({"covered", "backstop", "dismissed"})
 
 
+def _state(status: str) -> str:
+    """The whole status, its emoji prefix dropped, lower case."""
+    return re.sub(r"^[^A-Za-z]+", "", status).strip().lower()
+
+
 def _resolved(status: str) -> bool:
-    """The whole status, its emoji prefix dropped, is one allowed state (`not covered` is not)."""
-    return re.sub(r"^[^A-Za-z]+", "", status).strip().lower() in _RESOLVED
+    """The whole status is one allowed state (`not covered` is not)."""
+    return _state(status) in _RESOLVED
 
 
 def section(text: str, heading: str) -> str:
@@ -185,7 +190,7 @@ def compare(floor: dict[str, Any], rows: list[dict[str, str]]) -> dict[str, Any]
     unmarked = sorted(key for key in set(have) - want
                       if "(added" not in have[key]["resolution"])
     unclassified = sorted(key for key, row in have.items()
-                          if key[0] == "unclassified" and "UNRESOLVED" not in row["status"])
+                          if key[0] == "unclassified" and _state(row["status"]) != "unresolved")
     # A classified row counts only when covered, backstopped or dismissed, and its Resolution
     # says how (or why).
     unresolved = sorted(key for key, row in have.items()
