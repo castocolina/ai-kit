@@ -1,6 +1,6 @@
 ---
 name: ai-kit-spec-execute-superpowers
-description: Executes or resumes an existing superpowers implementation plan (docs/superpowers/plans/*.md) task by task under superpowers:subagent-driven-development, picking a live-quota-checked runtime and model for each task's implementer (a native subagent or an external CLI such as codex), waiting out quotas and escalating stuck fix rounds; it starts the plan's unit branch before the first task and, after the final review and the code review, folds, pushes (with push consent) and readies it through ai-kit-commit-fold. Use when ai-kit-spec-execute routes a superpowers plan here, when asked to run a checked-in plan with a fresh worker per task or to continue a run paused by a quota wait, even without naming subagent-driven-development, or to choose each task's model. Not for superpowers:executing-plans (inline, no dispatch point), writing or reviewing a plan, setting up lanes (ai-kit-spec-config) or folding a branch on its own (ai-kit-commit-fold).
+description: Executes or resumes an existing superpowers implementation plan (docs/superpowers/plans/*.md) task by task under superpowers:subagent-driven-development, picking a live-quota-checked runtime and model for each task's implementer (a native subagent or an external CLI such as codex), waiting out quotas and escalating stuck fix rounds; it starts the plan's unit branch before the first task and, after the final review and the code review, folds, pushes (with push consent) and readies it through ai-kit-commit-fold. Use when ai-kit-spec-execute routes a superpowers plan here, or when asked to execute, resume or finish a checked-in plan with a fresh worker per task, to choose each task's model for such a plan or to continue a run paused by a quota wait, even without naming subagent-driven-development. Not for superpowers:executing-plans (inline, no dispatch point), writing or reviewing a plan, setting up lanes (ai-kit-spec-config) or folding a branch outside this run (ai-kit-commit-fold).
 ---
 
 # ai-kit-spec-execute-superpowers
@@ -32,16 +32,18 @@ Each rule is stated here; other places point back to it.
   **Never re-resolve to another candidate after a failed dispatch.** Do not re-run `resolve-injection`
   to recover; re-dispatch only the persisted injection after its one-shot wait (Step 3; ai-kit-cross-ai sections 6 and 8). The one exception is a lane the owner flagged `usage_limited` that stops on quota: it moves to its configured fallback ([references/resolution-stops.md#owner-stop](references/resolution-stops.md#owner-stop)).
 - **Never** run `trust-local` without the user's explicit yes, or ask twice in one run: it makes every later run execute the project config's commands (Step 2).
+- **Never** grant push consent yourself: only the owner's yes counts (the start step).
+- **Never** run a pending or untrusted review roster on the session model: the owner decides (`references/code-review.md`).
 - **Never** run `fold.py boundary --next` during a run: it rewrites this unit's `.aikit/brief/SKILL.md` as `unit: next`, replacing the current unit's brief, with or without `--repo` (Step 1).
 
 ## Gotchas
 
 - Every `Bash` call starts a fresh shell: a scalar not appended to `$SCALARS` is gone in the next call (Step 0).
 - The `Agent` tool and the one-shot `CronCreate` at `retry_after_s` are Claude Code tools (check the host's own tool list). Another host uses its own subagent mechanism; only a host with none STOPs and tells the user to resume by hand. Without `CronCreate`, Schedule-or-stop prints the wake.
-- Codex runs under `--codex-sandbox workspace-write`: writes reach the target dir and temporary directories like `/tmp`, and the owner's codex configuration can add roots or drop the temp ones (`$TMPDIR` included), so it is not an unconditional boundary. Every other exec target has full permissions; a `claude` pair off its native route may be skipped as `no_formula`; pi exec is verified by the runner's self-test only and live verification is still open. Details and the commit check: [Exec confinement](references/dispatch-external-cli.md#exec-confinement), part of that file's mandatory read.
+- Codex runs under `--codex-sandbox workspace-write`: writes reach the target dir and temporary directories like `/tmp`, and the owner's codex configuration can add roots or drop the temp ones (`$TMPDIR` included), so it is not an unconditional boundary. Every other exec target has full permissions; a `claude` pair off its native route may be skipped as `no_formula`; pi exec is verified by the runner's self-test only and live verification is still open. [Exec confinement](references/dispatch-external-cli.md#exec-confinement), part of that file's mandatory read.
 - The runner fails closed as `dispatch_unavailable` with no `node`, no runner template, a spawn error or the lane's CLI not installed; an older Node may crash, and that crash is a `real_error` of the pair, never a reason to switch pairs.
 
-**Run order** (proof of each step in brackets):
+**Run order** (proof of each step in brackets; a quota wake or owner re-invoke enters at task paths with `RESUME_FOUND=1`, a code-review or fold re-run at its own start block):
 - [ ] Once per plan: Step 0 [`SHIM` printed], the no-config check [`CONFIG_CHECK=`], the start step [`fold.py start` exit 0]
 - [ ] Each task: task paths [`SCALARS` printed]; first task only, then `FOLD_BASE` [recorded] and the wake arm [`WAKE_OWNED`]; Step 2, Step 3, Step 4
 - [ ] After the final review: code review [`state.json` pass], Step 5 [outcome `done`], close the session wake
@@ -180,10 +182,7 @@ INJECTION_MODE="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["mo
 for n in BRIEF_FILE INJECTION_MODE; do printf '%s=%s\n' "$n" "${!n}"; done | tee -a "$SCALARS"
 ```
 
-`--excluded-reasons-json` always gets the merge of `$PRIOR_REASONS_JSON` and `$WAVE_REASONS_JSON`,
-never `$WAVE_REASONS_JSON` alone.
-
-**Non-zero exit or an untrusted-project-config line** (`resolve-injection exit 2`; stderr `ai-kit-spec: ignoring untrusted project-local config <path>; ...`): **MANDATORY: read [`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop)** for the stop, the one-per-run `trust-local` ask and the re-run. Never run `trust-local` unasked.
+**Non-zero exit or an untrusted-project-config line** (`resolve-injection exit 2`; stderr `ai-kit-spec: ignoring untrusted project-local config <path>; ...`): **MANDATORY: read [`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop)** for the stop, the one-per-run `trust-local` ask and the re-run. (NEVER index).
 
 **Restored `$FIX_ROUND >= 4` with no pinned `injection_json`, checked first:** after a zero exit and the trust handling above, this result in any mode supplies only `ladder_keys` and skips the mode branch below: go straight to `references/escalation.md`'s resolve block (Step 3's round table).
 
@@ -240,8 +239,9 @@ FIX_ROUND=$((FIX_ROUND + 1)); ESCALATION_ANCHOR_KEY="$LAST_DISPATCHED_KEY"  # ne
 printf 'FIX_ROUND=%s\nESCALATION_ANCHOR_KEY=%s\n' "$FIX_ROUND" "$ESCALATION_ANCHOR_KEY" | tee -a "$SCALARS"
 ```
 
-**Clear the resume state when a dispatch succeeds** (a native dispatch returned, or an `external_cli` one
-classified `"ok"`; never before), so a re-invoke never restores a stale round or pin. It removes only
+**Record BASE.** Before each implementer dispatch, `printf 'TASK_BASE=%s\n' "$(git -C "$CWD" rev-parse HEAD)" | tee -a "$SCALARS"` (a pinned re-dispatch keeps it); subagent-driven-development's review package uses it as BASE.
+
+**Clear the resume state when a dispatch succeeds** (a native subagent returned a report, or an `external_cli` dispatch classified `"ok"`; never before), so a re-invoke never restores a stale round or pin. It removes only
 this task's own file, never the runner's lane file:
 
 ```bash
@@ -250,14 +250,14 @@ if [ -n "$RESUME_STATE_PATH" ]; then rm -f -- "$RESUME_STATE_PATH"; fi
 
 Every implementer brief, native or `external_cli`, starts with this unit-brief line before the task text: `Unit brief: read .aikit/brief/SKILL.md in $CWD after the plan and spec; it lists the previous unit's changed files and the documents that mention them. If it is missing, says no brief, or names another unit, say so and continue.`
 
-**Gates and commit guard (both branches; the one input recipe).** At a task's first actual dispatch, that is whenever the loaded scalar `GUIDANCE_READY` is not `$TASK_N`, write `$RUN_DIR/gates.txt` with the project's gate commands and `$RUN_DIR/guard.txt` with the caller's commit-guard text, then record `GUIDANCE_READY`; later dispatches of the task reuse both files, and a fresh start of the plan clears `GUIDANCE_READY` (sources, deletes and the scalar line: [`references/state-management.md#gates-and-guard-inputs`](references/state-management.md#gates-and-guard-inputs)). Each branch passes only the files that exist: the native branch, a session-fallback dispatch included, runs the block below, launches only when that block exits 0 (a non-zero exit is an input error: stop for the owner through [`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop), naming the error line it printed) and appends `$RUN_DIR/guidance.txt` to its brief; the `external_cli` branch runs the Dispatch block of `references/dispatch-external-cli.md`.
+**Gates and commit guard (both branches; the one input recipe).** At a task's first actual dispatch, that is whenever the loaded scalar `GUIDANCE_READY` is not `$TASK_N`, write `$RUN_DIR/gates.txt` with the project's gate commands and `$RUN_DIR/guard.txt` with the caller's commit-guard text, then record `GUIDANCE_READY`; later dispatches of the task reuse both files, and a fresh start of the plan clears `GUIDANCE_READY` (sources, deletes and the scalar line: [`references/state-management.md#gates-and-guard-inputs`](references/state-management.md#gates-and-guard-inputs)). Each branch passes only the files that exist: the native branch, a session-fallback dispatch included, runs the block below, launches only when that block exits 0 (a non-zero exit is an input error: stop for the owner through [`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop), naming the error line it printed); the `external_cli` branch runs the Dispatch block of `references/dispatch-external-cli.md`.
 
-**`mode == "native"`:** this host's own subagent mechanism, unchanged. The native brief carries the same unit-brief line above. On Claude Code, pass `model` and `effort` as
-the `Agent` tool's `model` and `effort` parameters (omit each when empty) and record the returned agent identity; a nonempty `effort` that the tool's own schema lacks stops before the launch ([`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop)), never dropped.
-fix-loop rounds 1–3 resume that same agent. Its round 4/5 model bump is that skill's own, before the round's dispatch. On any other host the native case is
-only the session default, so omit `model` and let the host use its current session. Either way, after
-the dispatch run `printf 'LAST_DISPATCHED_KEY=%s\n' "$INJECTION_KEY" | tee -a "$SCALARS"` and clear the resume state, then classify the reported status: MANDATORY: read only [Native status](references/dispatch-external-cli.md#native-status) once the dispatch returns. A failed native dispatch (for example an `Agent` model error) is
-subagent-driven-development's own (NEVER index); stop for the owner when that skill has no route ([`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop)). Every native launch (the session fallback and a failed native launch included) runs one audit: before it `rm -f "$RUN_DIR/host-config-before.json"` and `python3 "$SHIM" host-config-audit --snapshot "$RUN_DIR/host-config-before.json"`, after it `python3 "$SHIM" host-config-audit --compare "$RUN_DIR/host-config-before.json"`, then `rm -f "$RUN_DIR/host-config-before.json"`; relay every `ai-kit-spec: observation:` line it prints as an observation, never a stop ([host-config audit](references/dispatch-external-cli.md#host-config-audit)). The runner's real-home guard is not applicable to a native dispatch: the subagent runs in this session's own process.
+**`mode == "native"`:** this host's own subagent mechanism, unchanged, in this order:
+1. Every native launch (the session fallback and a failed native launch included) runs one audit: before it `rm -f "$RUN_DIR/host-config-before.json"` and `python3 "$SHIM" host-config-audit --snapshot "$RUN_DIR/host-config-before.json"`, after it `python3 "$SHIM" host-config-audit --compare "$RUN_DIR/host-config-before.json"`, then `rm -f "$RUN_DIR/host-config-before.json"`; relay every `ai-kit-spec: observation:` line as an observation, never a stop ([host-config audit](references/dispatch-external-cli.md#host-config-audit)).
+2. Launch after the guidance block below. The native brief carries the same unit-brief line above, then `$RUN_DIR/guidance.txt`. On Claude Code, pass `model` and `effort` as the `Agent` tool's `model` and `effort` parameters (omit each when empty) and record the returned agent identity; a nonempty `effort` that the tool's own schema lacks stops before the launch ([`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop)), never dropped. Fix-loop rounds 1–3 resume that same agent; its round 4/5 model bump is that skill's own. On any other host omit `model` (the session default).
+3. Only when the subagent returned a report: run `printf 'LAST_DISPATCHED_KEY=%s\n' "$INJECTION_KEY" | tee -a "$SCALARS"` and clear the resume state, then classify the reported status: MANDATORY: read only [Native status](references/dispatch-external-cli.md#native-status). A failed native dispatch (for example an `Agent` model error) sets neither; it is subagent-driven-development's own (NEVER index); stop for the owner when that skill has no route ([`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop)).
+
+The runner's real-home guard is not applicable to a native dispatch: the subagent runs in this session's own process.
 
 ```bash
 GUIDE_ARGS=(--owner-config .aikit/config.toml)
@@ -277,7 +277,7 @@ into `ok`, `quota_cycle`, `quota` or `real_error`, with **Schedule-or-stop** ins
 
 ## Step 4: Task review, fix loop, final review — unaffected
 
-subagent-driven-development runs them unmodified on `$REPORT_FILE`; this skill's scope ends at Step 3 until the code review step and Step 5 and never touches review, adjudication, or the ledger. Hold its final review's Finish (the rulings list, the workspace delete, the finishing skill) until Step 5 ends: the code review's fixes reuse files in that workspace, and a stop before then keeps it.
+subagent-driven-development runs them unmodified on `$REPORT_FILE`; this skill's scope ends at Step 3 until the code review step and Step 5 and never touches review, adjudication, or the ledger. Hold its Finish (rulings, workspace delete, finishing skill) until Step 5 ends; a stop before then keeps the workspace.
 
 ## Code review (after the final review, before Step 5)
 

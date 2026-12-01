@@ -15,7 +15,7 @@ ai-kit-spec-execute-superpowers skill, then:
    WAKE_OWNED=<WAKE_OWNED>, WAKE_HOST=<WAKE_HOST>, WAKE_ID=<WAKE_ID> and REPORT_MODE=append.
 2. In this order: read that state file (JSON, at RESUME_STATE_PATH from step 1) and bind PLAN_FILE (its plan_path) and TASK_N (its
    task_index): they are not among the substituted values. Run SKILL.md's task-paths block, filling
-   its six placeholder lines from the step 1 and step 2 values of the same names. This run never
+   the six placeholders on its first two lines (SKILL_DIR, SHIM, TOOLS_PY, CWD, PLAN_FILE, TASK_N) from the step 1 and step 2 values. This run never
    executes Step 2 or the Seed block: if RESUME_FOUND is not 1 (the state file exists), stop and
    report (Seed would wipe the pin). Record the printed SCALARS path as the loader's literal. Then run
    the "Restore" script in references/state-management.md (never its Step 2 re-entry): it writes
@@ -28,7 +28,9 @@ ai-kit-spec-execute-superpowers skill, then:
    shell: open each with the scalar loader (SCALARS literal from step 2); step 1's values and the
    task-paths block's PLAN_FILE and TASK_N are then in the file too.
 5. On "ok", load superpowers:subagent-driven-development, restore its ledger for PLAN_FILE and
-   continue at "2. Handle the report" for task TASK_N. Before any later fix round or task, redo
+   continue at "2. Handle the report" for task TASK_N, with the scalar TASK_BASE (recorded before the
+   stopped dispatch) as its BASE; when the scalar file has no TASK_BASE, stop and tell the owner the
+   review package needs the pre-dispatch commit (never use HEAD~1 or the current HEAD). Before any later fix round or task, redo
    the ai-kit-spec-execute-superpowers Step 0 and take BRIEF_FILE from the restored ledger; from there a later fix round of
    this task starts at Step 3 with the restored pin, and Step 2 runs only for a later task or an
    owner-named pair.

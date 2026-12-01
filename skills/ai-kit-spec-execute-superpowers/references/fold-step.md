@@ -53,7 +53,9 @@ exit $?
   (a branch-moving, pushing step stays with the controller, never a subagent in another checkout).
 - Before the block, run the fold skill's Push consent check (its `SKILL.md`, "Push consent", item 1:
   `fold.py consent status`, `fold.py settings show`, `git remote -v`, all read-only); when the remote
-  or targets differ from what the owner approved, ask again before the block.
+  or targets differ from what the owner approved, an old grant does not cover them: run no syncing
+  command, ask, and wait for the answer. For an MVP checkpoint that can advance the target branch,
+  name that branch and wait for the owner's explicit yes.
 - Before folding, the block closes the plan's recorded lane transports (`close-transports`, see `dispatch-external-cli.md` "Lane transport"); its JSON goes to `superpowers-run-<key>-close-transports.json` and a failure is a warning, never a stop.
 - The block runs `fold.py checkpoint --plan "$PLAN_FILE" --base "$FOLD_BASE" --final`, then
   `fold.py ready --plan "$PLAN_FILE"`. The checkpoint's report is the flow report: its first line is

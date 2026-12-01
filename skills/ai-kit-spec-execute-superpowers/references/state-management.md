@@ -282,7 +282,7 @@ another key. The fix round, `$LAST_DISPATCHED_KEY` and `$ESCALATION_ANCHOR_KEY` 
 
 SKILL.md Step 3 writes these at a task's first actual dispatch: whenever the loaded scalar `GUIDANCE_READY` is not `$TASK_N`, whatever `$FIX_ROUND` and `RESUME_FOUND` say, so the first dispatch after a resume that saved no injection writes them too.
 
-- `$RUN_DIR/gates.txt`: the project's gate commands, one per line, from its instruction file (its unit and arch gate lines), else from the plan's verify lines for this task; with neither, delete an old `gates.txt` and write none.
+- `$RUN_DIR/gates.txt`: the project's gate commands, one per line, copied verbatim: the commands its instruction file names as the gates to run before a commit (a list or fenced block under a heading about tests, gates or checks), else the commands of this task's own verify or `Run:` steps in the plan; never a command from prose you would have to reword. With neither, or when unsure which lines count, delete an old `gates.txt` and write none.
 - `$RUN_DIR/guard.txt`: the caller's commit-guard text; with none, delete an old one and write none.
 - Right after, record `printf 'GUIDANCE_READY=%s\n' "$TASK_N" | tee -a "$SCALARS"`, also when neither file was written.
 

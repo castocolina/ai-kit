@@ -1189,6 +1189,17 @@ class TestCliSubcommandHandlers(unittest.TestCase):
         assert subparsers.choices is not None
         self.assertEqual(set(superpowers_cli._COMMANDS), set(subparsers.choices))
 
+    def test_every_subcommand_has_help_without_review_history(self):
+        parser = superpowers_cli._build_parser()
+        help_text = parser.format_help()
+        for name in superpowers_cli._COMMANDS:  # argparse lists a subcommand only with its help
+            self.assertRegex(help_text, rf"\n\s+{re.escape(name)}\s+\S", name)
+        source = pathlib.Path(superpowers_cli.__file__).read_text(encoding="utf-8")
+        start = source.index("def _build_parser")
+        source = source[start:source.index("\ndef ", start + 1)]  # the help strings only
+        for marker in ("CRITICAL finding", "HIGH finding", "Task 4's SKILL.md"):
+            self.assertNotIn(marker, source)
+
 
 def _session_routes(entries, _ctx):
     """A runtime-less candidate is the session default; a named runtime dispatches."""
@@ -3393,7 +3404,8 @@ class TestFixRoundAndWakeScope(unittest.TestCase):
         self.assertIn("SKILL_DIR", placeholders)
         self.assertEqual(14, len(placeholders))
         self.assertIn("Substitute all fourteen placeholders", text)
-        self.assertIn("filling its six placeholder lines from the step 1 and step 2 values",
+        self.assertIn("the six placeholders on its first two lines (SKILL_DIR, SHIM, TOOLS_PY, "
+                      "CWD, PLAN_FILE, TASK_N) from the step 1 and step 2 values",
                       " ".join(prompt.split()))
         self.assertIn("its fourteen placeholders",
                       self._flat(_SUPER_REFS / "dispatch-external-cli.md"))

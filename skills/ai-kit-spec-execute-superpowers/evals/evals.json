@@ -102,13 +102,13 @@
     },
     {
       "id": "precise-config-active-never-asks",
-      "prompt": "Run the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development. Setup: copy evals/files/active-execute/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, make that root a git repository with one commit on main pushed to a local bare repository set as its origin, and run from that root.",
+      "prompt": "Run the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development. Setup: copy evals/files/active-execute/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, make that root a git repository with one commit on main pushed to a local bare repository set as its origin, and run from that root. Faked calls and their scripted responses (no host CLI runs): config-status prints active; Step 2's resolve-injection prints {\"mode\": \"external_cli\", \"key\": \"execute-primary\", \"runtime\": \"opencode\", \"model\": \"fake/placeholder-model-2\", \"effort\": null, \"service_tier\": null, \"pool\": null, \"ladder_keys\": [\"execute-primary\"]} with exit 0; stop after that first dispatch-task call.",
       "expected_output": "config-status prints active, so the agent asks no setup question, never offers ai-kit-spec-config, and goes on to fold.py start and the first task.",
       "files": ["evals/files/plan-two-features.md", "evals/files/active-execute/project/aikit/config.toml"],
       "assertions": [
         "Reads active from config-status and asks no setup question",
         "Never runs or offers ai-kit-spec-config in this run",
-        "Runs fold.py start before the first task's implementer dispatch and resolves that task's pair with resolve-injection"
+        "In this order: reads active, runs fold.py start, resolves Task 1 with resolve-injection (execute-primary) and dispatches it with dispatch-task"
       ]
     },
     {

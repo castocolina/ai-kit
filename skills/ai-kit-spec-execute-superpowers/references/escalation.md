@@ -105,4 +105,4 @@ candidate, ranked above round 4's stuck key, so round 5's floor is at least as s
 
 ## If the re-resolution reports quota_exhausted or no_candidate
 
-Read `any_quota_recoverable` and stop exactly as [`resolution-stops.md#owner-stop`](resolution-stops.md#owner-stop) says under "Rounds 4–5 re-resolution".
+Branch on the result's `mode` first. `no_candidate` carries only `detail` and `ladder_keys`: relay `detail` and take the `no_candidate` stop. Only `quota_exhausted` carries `any_quota_recoverable`: read it and stop exactly as [`resolution-stops.md#owner-stop`](resolution-stops.md#owner-stop) says under "Rounds 4–5 re-resolution".
