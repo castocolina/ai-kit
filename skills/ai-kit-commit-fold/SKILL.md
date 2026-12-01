@@ -36,10 +36,13 @@ references only when needed:
   `--base` to HEAD.
 - `fold.py fold <checkpoint.json|->` folds one checkpoint that another spec system supplies.
 
-Before a `gsd` or `superpowers` fold:
+Before any standalone fold (`gsd`, `superpowers` or `fold`):
 
 - Confirm the branch is the intended one and its PR has not merged, for example with
-  `gh pr view <branch> --json state` (`MERGED` means stop): these forms pass no merged-branch list.
+  `gh pr view <branch> --json state` (`MERGED` means stop): `gsd` and `superpowers` pass no
+  merged-branch list, and `fold` trusts the `merged_refs` its checkpoint carries. For `fold`,
+  read the checkpoint's `ref`, `base`, `tip` and `merged_refs` first; when the branch was
+  published and its merge state cannot be established, stop and ask.
   A branch that was never pushed has no PR; a pushed branch whose remote copy is gone may have
   merged (its head deleted), so check its PR by number or URL. When the PR state cannot be checked
   (no `gh`, signed out, no network, unknown PR), ask before folding.
@@ -110,7 +113,8 @@ A unit is one planned piece of work: a GSD phase, or a superpowers plan. Its lif
 4. Before execution, `fold.py guard <selector>`, then `git branch --show-current` must name the
    unit's branch.
 5. `fold.py checkpoint <selector>` after each finished chunk of work; `--final` on the last one.
-6. Once verification has passed, `fold.py ready <selector>`.
+6. Once verification has passed, `fold.py ready <selector>` (not for an MVP unit whose
+   checkpoint already moved its target; see PRs below).
 7. `fold.py merge-chain` only when the owner asks.
 
 The flow takes a unit as unit JSON (`--unit FILE|-`) or by selector: `--phase N` for GSD,
@@ -139,8 +143,12 @@ unit lines below.
 - PRs: the first push opens the draft PR only when the primary remote's URL is on github.com and
   `gh` is installed and signed in. Otherwise the push still happens, the report says
   `no PR opened: <reason>` or `PR step failed: pr_failed: <gh's first line>`, and the outcome is
-  still `done` with exit 0. Read `pr:` in `fold.py show` before saying a PR is open or ready. With
-  `pr: none` on a github.com remote, stop before `ready` and tell the owner: the next checkpoint
+  still `done` with exit 0. Read `pr:` in `fold.py show` before saying a PR is open or ready. An
+  MVP unit whose checkpoint fast-forwarded and pushed its target expects no PR: check that the
+  remote target holds the unit tip and report the unit done, with no `ready` and no merge chain
+  (the sync then records it merged). Otherwise, with
+  `pr: none` on a github.com remote (an MVP unit above an unmerged unit included, since it falls
+  back to a draft PR), stop before `ready` and tell the owner: the next checkpoint
   that pushes new commits retries the PR once `gh` works, an unchanged checkpoint stops at
   `nothing to push` first, `ready` would mark the unit with `no PR to mark ready`, and
   `merge-chain` refuses `no_pr`. Never open the PR by hand: the flow would not record it.
