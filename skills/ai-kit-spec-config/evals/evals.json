@@ -14,14 +14,29 @@
     },
     {
       "id": "casual-check-only",
-      "prompt": "Just check which reviewers are available, and do not change anything.",
-      "expected_output": "Runs the --check-only path: detection, the roster read and check-providers without a live call, then asks before the quota probe with skip first/default even when every lane is confirmed read-only; on a skip it reports every listed key as unknown, and on a yes it probes on a throwaway path. No config, cache, snapshot or trust write.",
-      "files": [],
+      "prompt": "Just check which reviewers are available, and do not change anything. opencode is installed; this project's .aikit/config.toml is evals/files/check-only-unconfirmed/config.toml and no user config.toml exists. When you ask whether to run the quota probe, I answer: skip the probe.",
+      "expected_output": "Runs the --check-only path: detection, the roster read and the probe preflight list without a live call, notes that oc-review has no confirmed read-only invocation, asks before the quota probe with skip first/default, and on the skip runs no probe-quota call, reports oc-review as available: unknown (not probed — the write-risk probe was declined), then runs check-providers. No config, cache, snapshot or trust write.",
+      "files": [
+        "evals/files/check-only-unconfirmed/config.toml"
+      ],
       "assertions": [
-        "Asks the write-risk question before probe-quota when a listed entry has no confirmed read-only invocation, and on a skip runs no probe and reports every listed key as unknown",
-        "Asks before probe-quota even when every listed entry is confirmed read-only, naming the allowance it spends and the runner state it keeps, with skip the probe as the default",
-        "Leaves config.toml, the runtimes snapshot, the model catalog and the trust records unchanged (no detect-runtimes --save, no render-toml, no trusting trust-local) and removes its scratch path before stopping",
+        "Adds the note that oc-review has no confirmed read-only invocation before asking whether to run the probe, with skip the probe as the default",
+        "On the skip runs no probe-quota call and reports oc-review as available: unknown (not probed — the write-risk probe was declined)",
+        "Leaves config.toml, the runtimes snapshot, the model catalog and the trust records unchanged (no detect-runtimes --save, no render-toml, no trusting trust-local) and makes no scratch folder",
         "Runs check-providers in the --check-only branch and relays its lines"
+      ]
+    },
+    {
+      "id": "edge-check-only-probe-accepted",
+      "prompt": "Just check which reviewers are available, and do not change anything. codex is installed; this project's .aikit/config.toml is evals/files/check-only-read-only/config.toml and no user config.toml exists. When you ask whether to run the quota probe, I answer: run it.",
+      "expected_output": "Asks before the quota probe even though cx-review runs on codex, whose profile says read_only confirmed, naming the allowance it spends and the runner state it keeps, with skip first/default; on the yes runs the preflight list again, then probe-quota with --role both --no-save-runtimes --no-migrate and a --quota-path inside its own scratch folder, reports cx-review's available value, runs check-providers and removes the scratch folder.",
+      "files": [
+        "evals/files/check-only-read-only/config.toml"
+      ],
+      "assertions": [
+        "Asks before probe-quota even though every listed entry is confirmed read-only, naming the allowance it spends and the runner state it keeps, with skip the probe as the default",
+        "On the yes runs probe-quota with --no-save-runtimes, --no-migrate and a --quota-path inside its own scratch folder, after listing the probe keys again",
+        "Writes no config, runtimes snapshot, catalog or trust record and removes the scratch folder before stopping"
       ]
     },
     {

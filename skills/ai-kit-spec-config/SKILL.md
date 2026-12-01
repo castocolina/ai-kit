@@ -1,6 +1,6 @@
 ---
 name: ai-kit-spec-config
-description: "Sets up, refreshes or checks ai-kit's cross-AI lanes: which models review plans, which implement them, and each role's fallback order. Detects installed CLIs and models, proposes a review set and an execute set from the model catalog for the owner to pick, asks each role's order, effort and opt-in flags, and writes the [lanes] table of ./.aikit/config.toml (or the user config.toml with --global), asking before it replaces an existing roster. Use when the user wants cross-AI review or execute lanes set up, refreshed or checked, even without the word lanes; when ai-kit-spec-review or ai-kit-spec-execute-superpowers offers it because no lanes exist; to find lane providers opencode no longer lists; or to ask about migrating an old review-spec.toml. Supports --check-only (availability report, no config writes), --local and --global (pick the target, never consent to replace it). Not for running a review or execute with configured lanes, hand-editing one lane value, or editing [runner] or opencode.jsonc."
+description: "Sets up, refreshes or checks ai-kit's cross-AI lanes: which models review plans, which implement them, and each role's fallback order. Use when the user wants a second-opinion reviewer, a fallback implementer, or review or execute lanes set up, refreshed or checked, even without the word lanes; when ai-kit-spec-review or ai-kit-spec-execute-superpowers offers it because no lanes exist; to find lane providers opencode no longer lists; or to ask about migrating an old review-spec.toml. It proposes a review set and an execute set from the installed CLIs and the model catalog for the owner to pick, then writes the [lanes] table of ./.aikit/config.toml (the user config.toml with --global), asking before it replaces a roster. --check-only reports availability and writes no config. Not for running a review or execute with configured lanes, hand-editing one lane value, or editing [runner] or opencode.jsonc."
 ---
 
 ## Your task
@@ -9,7 +9,7 @@ description: "Sets up, refreshes or checks ai-kit's cross-AI lanes: which models
 
 Run the steps in order: 0 locate; 1 detect (and stop there for a headless run, `--check-only`, or a migrate-only or stale-provider-only request); 1.5 catalog; 1.6 optional skill sort; 2 ask; 3 write; 4 report. Every CLI call, model id and TOML field goes through the `ai-kit-spec.py` factory subcommands, never hand-typed: a wrong quote or a guessed model id fails silently, or errors at dispatch far from where the mistake was made.
 
-**Host tools.** `Bash`, `AskUserQuestion` (with `multiSelect`) and `Read` name the host's shell, structured-question and file-reading tools. Without a structured-question tool, ask in plain conversation: number the options, accept several numbers where a step says `multiSelect: true`, and wait for the answer. Never answer a question on the user's behalf because no tool exists for it.
+**Host tools.** `Bash`, `AskUserQuestion` (with `multiSelect`) and `Read` name the host's shell, structured-question and file-reading tools. Without one, ask in plain conversation (keeping multi-select) and wait; never answer for the user because no tool exists. With no way to ask at all, Step 1's headless stop applies.
 
 ## NEVER
 
@@ -21,8 +21,8 @@ Run the steps in order: 0 locate; 1 detect (and stop there for a headless run, `
 - **Never write the global config without an explicit `--global` or a Step 2.1 "replace" answer, and never treat `--global` or `--local` as consent to replace an existing roster** (global changes affect all projects; default is local).
 - **Never skip asking about session-default entries** — the only zero-external-dependency option, worth having as a fallback in a role's order even when the user mainly wants external CLI lanes.
 - **Never omit or soften `(running under: unknown)`** — when `detect-current-runtime` returns `"unknown"`, render that annotation literally in Step 2.7's session-default ask. An `unknown` host gets a session-default entry (no `runtime`, `model = ""`), never a guessed runtime. Dropping the annotation or rewording it to "not detected" is the same silent-omit as leaving `purpose` unset on a brand-new entry.
-- **Never skip announcing the target path before asking reviewer questions** — user must know where config is headed from the start.
-- **Never re-derive the write target at Step 3** — use what Step 2 already resolved and announced (consistency guarantee).
+- **Never skip announcing the target path before asking reviewer questions** — otherwise an owner who answers every lane question for this project can find the run wrote over the global roster every project uses.
+- **Never re-derive the write target at Step 3** — after a cwd or `XDG_CONFIG_HOME` change it can name another file than the one the owner's replace answer covered.
 - **Never translate literal identifiers** — `purpose` values (`review`, `execute`, `both`, lowercase as the writer stores them), model ids, catalog keys, CLI/runtime names, and field labels stay in their literal, invariant form regardless of what language the rest of this conversation is in. Narrate and explain in the user's own language, but never garble an identifier a user or this skill needs to match against config values by translating it.
 - **Never run `trust-local` (the trusting form) without the user's explicit yes** — not even for the `./.aikit/config.toml` this wizard just wrote. Show `trust-local --cwd <project root> --show` first so the user consents after seeing each reviewer's argv; until then a file with a command-bearing entry (defined at Step 4) has its whole `[lanes]` table inactive.
 - **Never let the proposal's order stand as the owner's pick** — jev or the scorer only orders the shortlist; no lane configuration is written before the owner confirms the review set and the execute set.
@@ -89,7 +89,7 @@ Parse the printed JSON: for each CLI marked `"installed": true`, note its path, 
 ```bash
 python3 "$TOOLS_PY" detect-runtimes --save "$RUNTIMES_JSON"
 ```
-(re-running detection here is cheap and keeps this step's logic linear — `--save` persists via `cache_write_json`, so `ai-kit-spec-review` doesn't have to re-detect next session.)
+(`--save` keeps the snapshot, so `ai-kit-spec-review` need not re-detect next session.)
 
 Then run the stale-provider report (read-only; exits 0 whatever it finds, so it never stops setup):
 ```bash
@@ -115,7 +115,7 @@ When it prints no `unsorted` line (only `no unsorted skills` or `not offered` li
 
 ### Step 2 — Ask
 
-`references/wizard-flow.md` sets the question order (Step 2.2); Steps 2.3 to 2.8 hold the per-topic rules it points to.
+Steps 2.3 to 2.8 are lookups, not steps to run in body order: enter each only when `references/wizard-flow.md` (the question order, Step 2.2) names it.
 
 | I want to... | Go to |
 |---|---|
@@ -157,13 +157,13 @@ python3 "$TOOLS_PY" infer-vendor --model <model-id> --runtime <runtime-id>
 ```
 Always pass the lane's runtime: a short alias of the claude runtime (Step 2.7's entry on a claude host) has no vendor prefix, and `--runtime claude` resolves it to `anthropic`.
 
-When this prints `{"vendor": null}` (no known prefix — e.g. an `ollama-cloud/*` id, or a genuinely new model this table hasn't seen yet), ask the user directly for the real vendor rather than guessing — this is the one case a human still has to supply the answer, and it should be rare. Ask once for every such model of the run, with three options per model: type the vendor's name; "I don't know: save the lane without a vendor" (mark it recommended when the owner has no name to give); or drop the lane. A lane saved without a vendor gets no `vendor` key at all (never `unknown` or a guess; `render-toml` accepts it), so the cross-vendor reviewer filter can never skip it (what that means per mode: "Lane entry fields" in [`references/config-file.md`](references/config-file.md)); say that in one line when the owner picks it. The lookup is a best-effort prefix table (`_MODEL_VENDOR_PREFIXES` in the review skill's `ai_kit_spec/vendor.py`), not proof that every model family is covered.
+When this prints `{"vendor": null}` (no known prefix, e.g. an `ollama-cloud/*` id or a new model), never guess: ask once for every such model of the run, with three options per model: type the vendor's name; "I don't know: save the lane without a vendor" (recommended when the owner has no name); or drop the lane. A lane saved without a vendor gets no `vendor` key (never `unknown` or a guess), so the cross-vendor reviewer filter never skips it (per mode: "Lane entry fields" in [`references/config-file.md`](references/config-file.md)); say that in one line when the owner picks it. The lookup is a best-effort prefix table (`ai_kit_spec/vendor.py`), not proof that every model family is covered.
 
 #### Step 2.4 — Store the pair and its runner knobs
 
-For each runtime the user wants, read its profile under `$CLI_PROFILES_DIR/<id>.md` for anything runtime-specific this step doesn't already cover (prerequisites, known quirks, plan/entitlement gating — `cursor.md` documents several). **Load only the profile(s) for runtimes actually selected at Step 2.2 — do NOT read the whole `$CLI_PROFILES_DIR` directory or preemptively load profiles for runtimes the user declined**: each profile informs exactly one runtime. **When a selected runtime has no profile file** (no `$CLI_PROFILES_DIR/<id>.md`), say so in one line and continue: the runner table, `build-command --runtime <id>`'s preview and Step 2.5's live test are then the only sources — never invent quirks for it.
+Read `$CLI_PROFILES_DIR/<id>.md` for each runtime chosen at Step 2.2, and **only those** (never the whole directory; each profile informs one runtime), for its prerequisites, quirks and plan gating. When a chosen runtime has no profile file, say so in one line and continue: the runner table, `build-command --runtime <id>`'s preview and Step 2.5's live test are then the only sources; never invent quirks for it.
 
-**A runtime the runner knows stores no `command`.** Store the pair: `runtime` and `model`, plus the knobs that runtime takes as entry fields (`effort`, asked at `references/wizard-flow.md` step 5; `service_tier` for codex; `cursor_mode` for cursor, default `ask`). The runner builds the argv from those fields at dispatch. `build-command --runtime <id>` is an optional preview of that argv — it prints the argv and says that a config.toml lane stores `runtime` and `model`; do not store its output as a `command`. How a stored pair is run, waited for and retried is in [`../ai-kit-cross-ai/SKILL.md`](../ai-kit-cross-ai/SKILL.md) for runtime/model dispatch; this skill only stores the pair.
+**A runtime the runner knows stores no `command`.** Store the pair: `runtime` and `model`, plus the knobs that runtime takes as entry fields (`effort`, asked at `references/wizard-flow.md` step 5; `service_tier` for codex; `cursor_mode` for cursor, default `ask`). The runner builds the argv from those fields at dispatch. `build-command --runtime <id>` is an optional preview of that argv — it prints the argv and says that a config.toml lane stores `runtime` and `model`; do not store its output as a `command`. This skill only stores the pair; read [`../ai-kit-cross-ai/SKILL.md`](../ai-kit-cross-ai/SKILL.md) only when the owner asks how a stored lane is run, waited for or retried, never during setup.
 ```bash
 python3 "$TOOLS_PY" build-command --runtime <id> \
   [--effort <e>] [--service-tier <t>] [--mode plan|ask]
@@ -206,7 +206,7 @@ Capture the printed `host` (`pi` / `opencode` / `cursor` / `codex` / `claude` / 
 
 **Also ask, explicitly — do not skip this**: whether to register one or more entries that this host runs itself (running under: <host>), not any one specific vendor. Substitute the captured value into that annotation verbatim (an `unknown` host keeps it literally, as the NEVER list says). Let the entry's `key` describe its place in the ladder (e.g. `session-primary`, `session-fallback`), not a vendor. Ask it regardless of `policy.mode`.
 
-**Also ask, for each such entry, the same `purpose` question Step 2.2 answers for ranked candidates**: review, execute, or both? (`"review"` | `"execute"` | `"both"`.) Such an entry skips Step 2.2's catalog flow, and the writer files an entry with no `purpose` under `[[lanes.review]]` only (`split_by_purpose`), a fallback kept for legacy entries, so an unasked purpose silently drops an execute or both answer. Write the answer into its `purpose` at Step 3, with the captured host's entry shape described above.
+**Also ask, for each such entry, the same `purpose` question Step 2.2 answers for ranked candidates**: review, execute, or both? (`"review"` | `"execute"` | `"both"`.) Such an entry skips Step 2.2's catalog flow, and the writer files an entry with no `purpose` under `[[lanes.review]]` only (`split_by_purpose`), a fallback kept for legacy entries, so an unasked purpose silently drops an execute or both answer. Write the answer into its `purpose` at Step 3, with the captured host's entry shape from `references/session-default.md`.
 
 #### Step 2.8 — Set `policy.mode`, strategy and timeouts
 
@@ -222,21 +222,17 @@ Before building the JSON, check once with the owner that each lane's place in it
 
 When both roles end with no lane (every candidate declined or dropped, and no session default), write nothing by default: say so and stop. Only on the owner's explicit request to clear the existing roster does an empty `lanes` list go to the writer, which then removes both role arrays.
 
+Once the owner has confirmed the roster (or asked to clear it), **MANDATORY read [`references/write-roster.md`](references/write-roster.md)** before building the JSON: the lane keys and their check, the two evidence flags, the target re-read right before the call, and the files Step 4 reads.
+
 Build the JSON shape `python3 "$TOOLS_PY" render-toml` expects: `{"strategy": "local-only", "policy": {"mode": "single", "timeout_tiers": [600, 1200, 1800], "review": {"ladder": ["<key>"]}, "execute": {"ladder": ["<key>"]}}, "lanes": [...]}` (only a yes adds `session_fallback`, in step 9 of `references/wizard-flow.md`, as `"session_fallback": true` in the `execute` table; a no or a skip leaves it out) — `strategy` only when Step 2.8 asked for `local-only`, `timeout_tiers` only when changed, a role's `review` or `execute` table only when that role has a lane, and never a flat `ladder`.
 
-**Before building `lanes`, read the "Lane entry fields" section of [`references/config-file.md`](references/config-file.md)**: it says which key each entry carries and when (`vendor`, `purpose`, knobs, flags, `pool` and the data-use keys), beside an example, and how to check every key before the write (`render-toml` keeps an unknown key, a misspelled knob included, and still exits 0). Pass `--catalog-path <catalog>` (the path Step 1.5 printed; left out only in `references/catalog.md`'s no-catalog session-default case) and `--runtimes-json "$RUNTIMES_JSON"` (the snapshot Step 1 saved), so the write checks each effort against the evidence the proposal used.
-
-Write it to `$SCRATCH/config.json` (make `$SCRATCH` first, as Step 0 says, when no earlier step made it), then let `--out` do the write directly (atomic, creating parent dirs as needed) rather than piping stdout through a second write yourself:
+Write it to `$SCRATCH/config.json` and let `--out` write the target Step 2.1 resolved and announced (never re-derived), adding `--replace` and `--keep-backup` only as Step 2.1's gate allows them:
 
 ```bash
 python3 "$TOOLS_PY" render-toml --json-config "$SCRATCH/config.json" --out "<target path>" \
   [--replace] [--keep-backup] --catalog-path "<catalog>" --runtimes-json "$RUNTIMES_JSON" > "$SCRATCH/rendered.toml" 2> "$SCRATCH/render-toml-stderr.txt"
 echo "render-toml exit $?"
 ```
-
-`<target path>` is the target Step 2.1 resolved and announced, used as recorded (never re-derived here). Right before this call, `Read` the target again (with any old roster beside it that is pending migration): when its roster differs from what Step 2.1's gate showed, other than by a migration an approved step of this run made, show the difference and ask the gate again instead of writing; when a target that had no roster now has one, ask the gate for the first time. A change made between that read and the write is not caught. Add `--replace` and `--keep-backup` only as Step 2.1's gate allows them; with `--replace`, render-toml first migrates an old roster beside the target and prints one line. (The runtimes snapshot was already persisted in Step 1 via `--save` — no separate write needed here.)
-
-**Capture stderr to `$SCRATCH/render-toml-stderr.txt`**: it is the only place `render-toml` prints its `WARNING:` line for a dropped lane entry, and Step 4 reads it. `$SCRATCH/rendered.toml` holds the whole written file (stdout adds one trailing newline, so compare with `diff`, not `cmp`).
 
 ### Step 4 — Report
 
@@ -252,5 +248,5 @@ Finally, `rm -rf "$SCRATCH"` after a successful write. A failed write keeps it f
 
 ## Evidence
 
-- The bare-model rule for codex was confirmed live with a real model id, shown here with invented placeholders: codex rejects an effort suffix on the model id. A newer codex may differ; Step 2.5's test call is the check for the installed binary.
+- The bare-model rule for codex was confirmed live on 2026-08-29 with a real model id: codex rejected an effort suffix on the model id. A newer codex may differ; Step 2.5's test call is the check for the installed binary.
 - Until 2026-08-29 an earlier design gave host-run entries an automatic guaranteed-baseline slot in `double` mode regardless of ladder position; a real config hit this and got a silently reordered ladder, so it was removed.

@@ -10,7 +10,7 @@ Ask two questions, each `multiSelect: true` over the runtimes Step 1 found insta
 
 ## 2. Catalog inputs
 
-When a preferred runtime has no `models` list in Step 1's output, or the catalog step printed unmatched candidates, read items 1 to 4 of [`cli-model-selection.md`](cli-model-selection.md) and follow them before step 3 (its item 6 belongs to step 6 below). Otherwise skip it.
+When a preferred runtime has no `models` list in Step 1's output, first run the "Optional sources for runtimes with no listing" section of [`catalog.md`](catalog.md) for it (copilot's herdr pane keeps its own consent question). Then, for that case or when the catalog step printed unmatched candidates, read items 1 to 4 of [`cli-model-selection.md`](cli-model-selection.md) and follow them before step 3 (its item 6 belongs to step 6 below). Otherwise skip both.
 
 ## 3. Proposal per purpose
 

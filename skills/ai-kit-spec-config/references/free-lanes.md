@@ -18,7 +18,7 @@ Show the note (value, line, source, read date, label) and ask: "`<key>` is a rev
 
 ## b. Pool and usage limit
 
-Once per provider with a chosen free lane, show: "Free models of <provider> appear to share one pool (reported by users, not confirmed by the vendor): another free model of <provider> is not a fallback for this one." `<provider>` is the part of the row's `pool_key` before `:free`.
+Once per provider with a chosen free lane, show: "Free models of <provider> appear to share one pool (reported by users, not confirmed by the vendor): another free model of <provider> is not a fallback for this one." `<provider>` is the part of the row's `pool_key` before `:free`. Keep that attribution as written: the line states ai-kit's fallback policy (it never takes a lane with the same `pool_key` as this lane's fallback), not the provider's quota accounting, which no vendor page cited here documents. Add a provider-specific quota claim only with its source page and read date.
 
 Then ask per lane: "Is `<key>` usage-limited (a daily or other cap)? (1) yes, with an optional one-line note, (2) no, (3) not sure." Only a yes writes `usage_limited = true`, plus `usage_limit_note` when a note was typed. A no, a not sure or a skip writes nothing. Never infer the flag from the price, the model id or a list.
 
@@ -36,7 +36,7 @@ For each usage-limited lane that has no fallback by that rule, run once, with `-
 
 - Run: `propose-lanes --purpose review --catalog-path <catalog> --detect --jev --runtime <runtime-id> --avoid-pool <pool-key> --skip <runtime-id>:<catalog-key>`
 
-Show the printed `alternative` row (when it is null, say there is no candidate outside those pools). The owner adds it (it goes through `wizard-flow.md` steps 4 to 6 like any chosen lane; that explicit add confirms it for the role's purpose), names another candidate, or says explicitly that there is none. An added lane counts as the fallback only once it is kept through those steps and is not usage-limited itself; when it leaves the set or is flagged, ask again (another candidate or an explicit none). Write the role only after one of those answers. On an explicit none the role is written as it is, and `render-toml` prints a warning line for it on this write and on every later read; show it at Step 4. Nothing refuses the role.
+Show the printed `alternative` row (when it is null, say there is no candidate outside those pools). The owner adds it (it goes through `wizard-flow.md` steps 4 to 6 like any chosen lane; that explicit add confirms it for the role's purpose), names another candidate, or says explicitly that there is none. An added lane, the printed row or one the owner named, counts as the fallback only once it passes the whole rule of section d: kept through those steps in the same role, not usage-limited itself, and outside the original lane's pool (its `pool` differs, or it has none); when it fails any of these, ask again (another candidate or an explicit none). Write the role only after one of those answers. On an explicit none the role is written as it is, and `render-toml` prints a warning line for it on this write and on every later read; show it at Step 4. Nothing refuses the role.
 
 ## f. Who asks
 

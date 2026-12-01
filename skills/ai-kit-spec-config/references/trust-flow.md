@@ -31,10 +31,12 @@ file is trusted, its whole project `[lanes]` table stays inactive for cross-AI r
    preview does not render it. An entry with no `command` of its own fills a user-config command's
    placeholders: show that user entry, every field, beside the project entry, naming its role and key. When no such user entry can be
    shown, leave the file untrusted, name the role and key that could not be shown, and stop.
-5. **Ask.** Only once every command-bearing entry has been shown, show those lines and ask whether
-   to trust the file. Without an explicit yes, run no trusting call. When an entry was shown at
-   step 4 instead of its own preview line, put "leave it untrusted" first, as the default, and say
-   that its argv was not rendered, so only step 7's field check below covers it.
+5. **Ask.** When any entry was shown at step 4 instead of its own preview line, offer no trust: the
+   owner would approve fields, not the invocation that runs. Leave the file untrusted, name each
+   such role and key, say that an execute entry sharing a review entry's key gets its own preview
+   line once it is saved under its own key (a new run of this skill), and stop. Otherwise, once
+   every command-bearing entry has its own line, show those lines and ask whether to trust the
+   file. Without an explicit yes, run no trusting call.
 6. **Trust.** Run `python3 "$TOOLS_PY" trust-local --cwd <project root>`. It prints one JSON line
    per entry for the bytes it trusts, then `trusted <path> sha256=<digest>` (or `nothing to trust:`
    for a file with no command-bearing entry).
@@ -45,8 +47,8 @@ file is trusted, its whole project `[lanes]` table stays inactive for cross-AI r
    missing (the file changed in between), run `trust-local --cwd <project root> --revoke` at once,
    show the new lines and go back to step 3. The argv lines alone do not cover fields that change
    no argv (a `vendor`, a `purpose`), so then read the file (and the user config, for an inherited
-   command) again and check that every field of every command-bearing entry, rendered or shown at
-   step 4, is unchanged since step 3 read it; on any difference, revoke at once and go back to
+   command) again and check that every field of every command-bearing entry is unchanged since step 3
+   read it; on any difference, revoke at once and go back to
    step 3 the same way. The trust digest is the file's command-bearing entries with every field
    (`trust.command_lanes_bytes`), so unchanged entries mean the trusted bytes are the approved ones; an inherited user command is outside the digest (the
    user layer needs no trust), and re-checking it only confirms the argv the owner saw. Limit: a change made and undone while the trusting call runs is not

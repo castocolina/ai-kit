@@ -1,0 +1,15 @@
+# The project's .aikit/config.toml: one review lane on opencode, whose profile says read_only: unconfirmed.
+[lanes]
+
+[[lanes.review]]
+key = "oc-review"
+runtime = "opencode"
+model = "fake/placeholder-model-1"
+vendor = "fake"
+purpose = "review"
+
+[lanes.policy]
+mode = "single"
+
+[lanes.policy.review]
+ladder = ["oc-review"]

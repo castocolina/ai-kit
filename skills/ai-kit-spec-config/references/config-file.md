@@ -1,6 +1,6 @@
 # ai-kit's config file
 
-**Read this when** a question is about where the config wizard writes, the layers, another table in the file, the migration of an old roster, or trust; at SKILL.md Step 2.1 for "Layers", at Step 2.8 for "Roles", and at Step 3 for "Lane entry fields" and the example below it.
+**Read this when** a question is about where the config wizard writes, the layers, another table in the file, the migration of an old roster, or trust; at SKILL.md Step 2.1 for "Layers", at Step 2.8 for "Roles", and at Step 3 (through `write-roster.md`) for "Lane entry fields" and the example below it.
 
 ## Layers
 
@@ -47,7 +47,7 @@ Every key is kept, `purpose` included. A lane is never shared across roles: a la
 
 ## Lane entry fields
 
-**Read this at SKILL.md Step 3, before building `lanes`.** Each object in `lanes` carries:
+**Read this at SKILL.md Step 3 (`write-roster.md` sends you here), before building `lanes`.** Each object in `lanes` carries:
 
 - `key`; `runtime` and `model` (or neither, for the session default; `command` only on a custom entry for a CLI outside the runtime table).
 - `vendor` from Step 2.3 on every entry with a `model`, the claude-host alias pair of Step 2.7 included: the `infer-vendor` value, or the owner's answer when it printed null; no `vendor` key when the owner chose to save the lane without one. The reviewer pick treats such a lane's vendor as unknown: the cross-vendor filter never skips it, so in `single` mode it can be seated as the different-vendor reviewer even when its real vendor is the document author's, and when it is the `double` primary the secondary only has to differ from the author's vendor. The session default (no `runtime`, `model = ""`) has none: its vendor is whatever the host runs, and the reviewer pick reads only the stored vendor for its cross-vendor filter.
