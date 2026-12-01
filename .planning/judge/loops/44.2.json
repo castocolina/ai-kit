@@ -1,5 +1,25 @@
 {
  "counts": {
+  "ai-kit-commit-fold": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 3,
+    "judged_at": null,
+    "percent": 85.6,
+    "source": "verdicts/44.1/ai-kit-commit-fold/r3/opencode_router-env_my-referee-one.json"
+   },
+   "reasons": [
+    "last verdict had a critical or high finding",
+    "last percent 85.6 is within 7.0 points of 80"
+   ]
+  },
   "ai-kit-gsd-spec-discuss": {
    "count": 2,
    "jev": {
@@ -74,7 +94,7 @@
    {
     "judge": "opencode:router-env/my-referee-one",
     "reason": "",
-    "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=21s out=1102 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dce6866feffeGvXodPfMY6Dp1Z applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+    "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=22s out=1105 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dce0872c3ffe3eOQWZERvR4V2v applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
     "usable": true
    }
   ],
