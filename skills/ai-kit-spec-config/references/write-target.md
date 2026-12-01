@@ -20,9 +20,9 @@ Take the first case that applies:
    exists at `<user config>` (or as an old `review-spec.toml` there that migrates into it). Write a
    per-project roster at `./.aikit/config.toml` instead (recommended — doesn't touch the global roster), or
    replace the global roster?" — with the local option first/default. When that global roster is an old
-   `review-spec.toml`, offer replace in its two forms, "replace" and "replace, and keep the old roster as
-   `review-spec.toml.migrated`". Either form is the replacement consent for the global file, and the keep
-   form is also its keep answer.
+   roster awaiting migration, offer replace in its two forms, "replace" and "replace, and keep the old
+   roster as `review-spec.toml.migrated`". Either form is the replacement consent for the global file, and
+   the keep form is also its keep answer.
 
 ## The replacement gate (every flag combination)
 
@@ -33,8 +33,8 @@ of any lane or policy table the new roster drops; other tables and their comment
 `review-spec.toml` migrates first and is deleted once the migration's value check passes), or stop and keep
 it?" — with "stop" first/default.
 
-- An old `review-spec.toml` beside a target with no `[lanes]` table adds a third answer, "replace, and keep
-  the old roster as `review-spec.toml.migrated`", which also migrates first. Beside a target that has a
+- An old roster awaiting migration beside a target with no `[lanes]` table adds a third answer, "replace,
+  and keep the old roster as `review-spec.toml.migrated`", which also migrates first. Beside a target that has a
   `[lanes]` table, the old file is never migrated or removed (the table wins): say so and leave it for the
   owner to delete.
 - `--local` and `--global` choose the target, never consent to replace it.

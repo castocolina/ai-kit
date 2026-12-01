@@ -80,18 +80,23 @@ class TestWizardLaneJson(unittest.TestCase):
         self.assertNotIn("router-env/", block)
 
     def test_example_flags_have_targets(self):
+        # Loop 44.2 (plan 05): flags sit only on execute lanes, and each one has a lane of its kind
+        # ranked above it, which is where the execute adapter's escalation gate looks.
         config = _example_config()
-        for role in ("review", "execute"):
-            by_key = {lane["key"]: lane for lane in config["lanes"] if lane["purpose"] == role}
-            ordered = [by_key[key] for key in config["policy"][role]["ladder"]]
-            for lane in ordered:
-                for kind in ("runtime", "model"):
-                    if lane.get("escalate_" + kind):
-                        target = lane_settings.escalation_target(ordered, lane["key"], kind)
-                        self.assertIsNotNone(target)
-                        if lane["key"] == "review-main":
-                            expected = "review-second" if kind == "runtime" else "review-third"
-                            self.assertEqual(target, expected)
+        review = [lane for lane in config["lanes"] if lane["purpose"] == "review"]
+        self.assertFalse(any(lane.get("escalate_runtime") or lane.get("escalate_model")
+                             for lane in review))
+        by_key = {lane["key"]: lane for lane in config["lanes"] if lane["purpose"] == "execute"}
+        ladder = config["policy"]["execute"]["ladder"]
+        flagged = [key for key in ladder
+                   if by_key[key].get("escalate_runtime") or by_key[key].get("escalate_model")]
+        self.assertEqual(flagged, ["execute-main", "execute-codex-second"])
+        for key in flagged:
+            above = ladder[:ladder.index(key)]
+            allowed = lane_settings.escalation_candidates(list(by_key.values()), key, above)
+            self.assertTrue(allowed, key)
+        self.assertEqual(lane_settings.escalation_candidates(
+            list(by_key.values()), "execute-codex-second", ladder[:2]), ["execute-main"])
 
 
 if __name__ == "__main__":

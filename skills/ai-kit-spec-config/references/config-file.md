@@ -70,9 +70,9 @@ An example only: the keys are the ones the wizard writes; the ids and values are
   "policy": {
     "mode": "single",
     "timeout_tiers": [
-      600,
-      1200,
-      1800
+      900,
+      1800,
+      2700
     ],
     "review": {
       "ladder": [
@@ -84,7 +84,8 @@ An example only: the keys are the ones the wizard writes; the ids and values are
     "execute": {
       "ladder": [
         "execute-free",
-        "execute-main"
+        "execute-main",
+        "execute-codex-second"
       ]
     }
   },
@@ -95,9 +96,7 @@ An example only: the keys are the ones the wizard writes; the ids and values are
       "model": "placeholder-model-1",
       "vendor": "fake-vendor-a",
       "purpose": "review",
-      "effort": "high",
-      "escalate_runtime": true,
-      "escalate_model": true
+      "effort": "high"
     },
     {
       "key": "review-second",
@@ -137,7 +136,16 @@ An example only: the keys are the ones the wizard writes; the ids and values are
       "runtime": "codex",
       "model": "placeholder-model-4",
       "vendor": "fake-vendor-a",
-      "purpose": "execute"
+      "purpose": "execute",
+      "escalate_runtime": true
+    },
+    {
+      "key": "execute-codex-second",
+      "runtime": "codex",
+      "model": "placeholder-model-6",
+      "vendor": "fake-vendor-a",
+      "purpose": "execute",
+      "escalate_model": true
     }
   ]
 }
