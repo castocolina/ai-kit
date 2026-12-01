@@ -1,6 +1,6 @@
 # Decision table
 
-Read before the first jev request. "High" means jev's answer is confident (`needs_fallback`
+Read before the first gray-area decision, with or without jev. "High" means jev's answer is confident (`needs_fallback`
 false); "low" means the jev-fast-decision SKILL.md counts the item as low. Which items count
 as low, and the confidence bands, are jev's to define (its SKILL.md and reference.md); this
 table does not restate them.
@@ -24,13 +24,17 @@ overrides either without that flag. A blocking item that stays unresolved still 
 1. **The item would change or contradict a user-locked decision** (a decision from an earlier
    interactive CONTEXT or one the user stated): decide provisionally, flag `needs
    confirmation`, put it on the ledger. Never a silent override, whatever jev says. An
-   answer that agrees with a user-locked decision is not flagged.
+   answer that agrees with a user-locked decision is not flagged. A confident answer that
+   contradicts the lock is handled by row 3 first (the lock is evidence): when a confident second
+   opinion sides with the lock and your decision keeps it verbatim, log **jev overridden** with
+   no flag; the flag is for a provisional decision that would change the lock, or for advice you
+   cannot settle.
 2. **jev's answer is confident and consistent with the evidence** → take it provisionally.
    Log `choice 0.NN`.
 3. **jev's answer is confident but contradicts the evidence** → ask jev for a second opinion on
    the same item (its SKILL.md says how).
    - A confident second opinion on the evidence's side → take it, log it as
-     `choice 0.NN (second opinion)`, and log that the first answer was **jev overridden** by the
+     `<first> 0.NN; second opinion <choice> 0.NN`, and log that the first answer was **jev overridden** by the
      evidence.
    - A second opinion that agrees with the first → re-check the evidence (a stale doc? a
      misread?). Still contradicted → own reasoning, ledgered.
@@ -38,7 +42,8 @@ overrides either without that flag. A blocking item that stays unresolved still 
      step's other low items; no answer → own reasoning; ledgered either way.
 4. **jev gave no confident answer** (`needs_fallback` or an item error) → the jev-fast-decision
    SKILL.md says who decides the step's low items and which item errors count as low (one that
-   does not keeps that SKILL.md's repair path). After the advisor consultation it describes, log
+   does not keeps that SKILL.md's repair path); an error item with no attempt recorded is decided
+   by your own reasoning, logged `error: <code>`. After the advisor consultation it describes, log
    `low 0.NN → advisor` (or `error: <code> → advisor`); when it leaves them to your own reasoning,
    reason against the evidence and log `low 0.NN` (or `error: <code>`). No answer at all (the call
    failed) → own reasoning against the evidence, logged `error: <code>`. The answer is one input,

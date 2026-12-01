@@ -10,7 +10,7 @@ ledger. All artifacts in English.
 - `low 0.NN` — jev answered with `needs_fallback` true: low confidence, advisory only.
 - `low 0.NN → advisor` — a low item decided after the advisor consultation (`## Deciders`); `forced → advisor` and `error: <code> → advisor` mark a forced answer and an item error decided the same way. The separator is `→`.
 - `forced` — jev's answer came back forced (its `forced` flag true); decided as decision-table row 4 says.
-- `choice 0.NN (second opinion)` — from a second-opinion request on the same item.
+- `<first> 0.NN; second opinion <choice> 0.NN` — the first answer, then a second-opinion request on the same item (a low second opinion reads `second opinion <choice> low 0.NN`).
 - `none` — jev was not asked this item.
 - `not installed` — the `jev-fast-decision` skill is not on this host.
 - `error: <code>` — the call failed (no answer at all: own reasoning decides; say what you did instead), or this item came back with an error (decided as decision-table row 4 says); ` → advisor` only after the advisor consultation.
@@ -19,7 +19,7 @@ ledger. All artifacts in English.
 
 Each decision names who decided, from one closed list. jev-fast-decision's `reference.md` keeps the list in its `### Deciders` table; this list matches it.
 
-- `jev confident` — a confident jev answer taken: `choice 0.NN`, or `choice 0.NN (second opinion)`.
+- `jev confident` — a confident jev answer taken: `choice 0.NN`, or a confident second opinion (`<first> 0.NN; second opinion <choice> 0.NN`).
 - `advisor` — a low item decided after the advisor consultation that the jev-fast-decision SKILL.md describes: `low 0.NN → advisor` in the jev column, `**Advisor:** <why>` in the Outcome.
 - `own reasoning` — `**Own reasoning:** <why>`: jev not installed, switched off, not asked or no answer, or a low item that the jev-fast-decision SKILL.md leaves to your own reasoning.
 - `default` — a script's rule-based default; this skill never writes it.
@@ -29,8 +29,8 @@ Each decision names who decided, from one closed list. jev-fast-decision's `refe
 ```markdown
 ## Interview Log
 
-<Run mode and rounds: `--auto`, one round for the auto path; `interactive`, <round count>
-rounds otherwise>. The open items went through jev: one advisory answer per item, and each
+<Run mode and rounds: `--auto`, <round count, 0 when the workflow skipped the interview> rounds
+for the auto path; `interactive`, <round count> rounds otherwise>. The open items went through jev: one advisory answer per item, and each
 `needs_fallback` item names its decider (`advisor` or `own reasoning`). Summaries only, advisory. Rule:
 <quality rule branch>.
 
@@ -55,7 +55,7 @@ the intro line.
     opinion scratch_config_dir 0.98.
 ```
 
-The attribution comes last: one `choice 0.NN` or `low 0.NN` for the jev answer taken,
+The attribution comes last: one `choice 0.NN` for a confident jev answer taken,
 `**Advisor** (jev low 0.NN): <why>. Ledger.` for a low item decided after the advisor consultation,
 or `**Own reasoning** (jev …): <why>. Ledger.`
 
@@ -78,8 +78,7 @@ requirement. Edge Coverage rows: `~~old resolution~~ *(superseded, D-NN)* new re
 ## DISCUSSION-LOG (new)
 
 ```markdown
-# Phase NN: <name> - Discussion Log (<run mode: Assumptions Mode for the auto path, standard
-# discuss mode (`--analyze --all --batch`) for the interactive path>)
+# Phase NN: <name> - Discussion Log (<run mode: Assumptions Mode for the auto path, standard discuss mode (`--analyze --all --batch`) for the interactive path>)
 
 > **Audit trail only.** Do not use as input to planning, research, or execution agents.
 > Decisions captured in CONTEXT.md — this log preserves the analysis.
@@ -94,7 +93,8 @@ standard discuss mode (`--analyze --all --batch`) with the user>, jev screening,
 ## Assumptions Presented
 
 The analyzer was `gsd-assumptions-analyzer` (<model>), with <N> tool calls. <what it ran live,
-what it did not>.
+what it did not>. (Interactive path with no analyzer run: "No analyzer ran; the user answered
+the workflow's prompts.")
 
 | Assumption | Confidence | Evidence |
 |---|---|---|

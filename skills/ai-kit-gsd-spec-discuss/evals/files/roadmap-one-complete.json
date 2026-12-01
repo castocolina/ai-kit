@@ -5,14 +5,14 @@
       "name": "Sample cache layer",
       "disk_status": "complete",
       "roadmap_complete": true,
-      "mode": "interactive"
+      "mode": null
     },
     {
       "number": "17",
       "name": "Sample export format",
       "disk_status": "not_started",
       "roadmap_complete": false,
-      "mode": "interactive"
+      "mode": null
     }
   ]
 }

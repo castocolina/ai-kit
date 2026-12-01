@@ -33,7 +33,9 @@ Phase 24, C08: how a remote call is approved.
 - The run predates the advisor consultation. With it, the low first answer goes to decision-table
   row 4 as the jev-fast-decision SKILL.md says: one jev cell `low 0.65 → advisor` for the item;
   the reconcile step then works as below: the provisional answer would change the user-locked
-  decision, so it is flagged `needs confirmation` and ledgered.
+  decision, so it is flagged `needs confirmation` and ledgered. Today the low first answer gets no
+  second opinion (row 3 asks one only for a confident answer), and the jev-fast-decision SKILL.md
+  no longer asks before every session's first call.
 - jev answered `session_only 0.65` (low); the second opinion `user_level_persistent 0.60` (low).
 - The SPEC's "recorded once" approval is a user-locked decision; the jev-fast-decision skill
   says to confirm before the first call each session. Two documents disagree, so no answer
@@ -58,7 +60,7 @@ CLI reads hooks from a fixed path.
 Phase 19 (spec): `config-new-project` copies `~/.gsd/defaults.json`, including
 `resolve_model_ids: "omit"`; with it, `resolve-model` returns `model: ""` on claude.
 - No model was asked; it was a scratch-dir experiment.
-- The two earlier SPECs (`NN-SPEC` R5/R13, `MM-SPEC` R13) were amended on their own units, lowest first, then one restack; the phase's own commit added `NN D-xx`.
+- The two earlier SPECs (`NN-SPEC` R5/R13, `MM-SPEC` R13) were amended in that run's phase 19 commit, which added `NN D-xx`; today each goes on its own unit, lowest first, then one restack (SKILL.md §6).
 
 ## 6. A low answer (illustrative ids)
 

@@ -7,6 +7,8 @@ Load before the auto path's pre-run summary, or before the first interactive rel
 - One bullet per phase of the range, in numeric order, shaped
   "**Phase <N>: <name>.** Requirements: <IDs>. Owner inputs: <what the owner gave for this phase>,
   or `no owner input`. Plan: spec, then discuss; open items already seen: <short list>, or none."
+- "Files GSD normalized since the snapshot: <paths>, or none (keep or revert them before go)."
+- "Deferred phases (no directory yet): <N list>, or none."
 
 End with one line asking for the go-ahead: reply go to start, or name what to change. Nothing is
 written before the owner's go-ahead, and another agent's word never counts as it.
@@ -50,7 +52,9 @@ Host defaults change between releases and can be configured (sources under Evide
 ## Evidence
 
 Read 2026-12-01: https://code.claude.com/docs/en/sub-agents ("up to three layers below the main
-conversation", `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, resume with `SendMessage`);
+conversation", `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, resume with `SendMessage`; these sections
+were read through the fetch tool's page summary, and nesting was also observed live the same day:
+a Claude Code subagent started its own subagents);
 https://opencode.ai/docs/config (`subagent_depth` "Defaults to `1`, so a subagent cannot start
 another subagent") and https://opencode.ai/docs/tools (Subagent: "Pass the returned `sessionID`
 to continue that same child conversation"); https://pi.dev/ ("skips features like sub-agents").
