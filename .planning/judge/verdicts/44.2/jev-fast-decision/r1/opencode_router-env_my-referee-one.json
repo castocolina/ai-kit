@@ -1,0 +1,237 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=1009s out=1588444 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dceb84255ffe25MDbaYl1xlLAs applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"jev-fast-decision\",\"judge\":\"opencode:router-env/my-referee-one\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":20,\"D2\":15,\"D3\":14,\"D4\":14,\"D5\":13,\"D6\":14,\"D7\":13,\"D8\":7},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":110,\"max_total\":125,\"percent\":88.0,\"grade\":\"B\",\"findings\":[{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":49,\"evidence\":\"“NEVER auto-dismiss on one low or `unsupported` answer: investigate yourself” gives the right instruction but omits the counterintuitive reason documented in the reference: empty evidence can produce a confident-looking `unsupported` answer.\",\"fix\":\"Explain that a confident `unsupported` can indicate missing evidence rather than a false finding. Check the evidence sent with that item before deciding.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":3,\"evidence\":\"“Use when a cheap advisory judgment beats a full reasoning pass” identifies decision tasks, but the description omits the supported script and hook use case documented under “Callers (other skills and hooks).”\",\"fix\":\"Use Jev for quick advisory checks: decide whether a flaky test looks like a regression or runner noise (noul), pick among named options (choice), rate severity on an ordered rubric (score), or check evidence against a criterion. Use it even when the user doesn't name Jev, and when a skill, script, or hook needs typed advisory results from the Jev ladder. Laya is local by default; off-machine calls require consent. Not for exact counts, binding decisions or gates, editing code, or integrating TypeSafe into an app (typesafe-ai).\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":17,\"evidence\":\"The caller entry point names “`ladder [--second-opinion]`” but routes only to “Installed-skill lookup.” The main result workflow does not point to the second-opinion section when a confident local answer conflicts with verified evidence or a locked decision.\",\"fix\":\"Link directly to `reference.md#ladder-input` before building ladder stdin and `reference.md#ladder-output` when parsing its reply. In “Read the result,” link to `reference.md#second-opinion` only for a confident local answer that conflicts with verified evidence or a locked decision.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":53,\"evidence\":\"“To check a close `choice`, rename the option keys … or verify the close result yourself” puts a repeat model call on equal footing with direct verification in a workflow meant to save time.\",\"fix\":\"Make direct verification the default for a close answer. Keep the sorted-key experiment for cases where the specific question is whether option order influenced the result, not as a retry for a low answer.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/evals/evals.json\",\"line\":123,\"evidence\":\"“The agent calls the host advisor tool exactly once for Step A” tests call order and batching, but the output suite does not test the separate transcript-sharing boundary when the tool is present, fallback is on, and the transcript already contains sensitive material.\",\"fix\":\"Add a synthetic case with a low Jev item, `advisor_fallback.on: true`, an available advisor, and an earlier tool result marked confidential. Assert zero advisor calls and an own-reasoning decision that does not repeat the confidential material.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/evals/trigger-queries.json\",\"line\":8,\"evidence\":\"“Which of these three proposed fixes changes the fewest files?” is labeled `should_trigger: true`, but `reference.md:52` says never to ask Jev about counting. A rough or advisory framing does not change what this query asks the agent to determine.\",\"fix\":\"Make the file-count query a negative near-miss and relabel an existing broad negative with a genuine advisory judgment, such as which proposal best isolates the CSV writer from runner-specific line endings. Keep the suite balanced at ten positives and ten negatives.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":37,\"evidence\":\"“`consent_required_for_remote` (or ladder `client_status`) or `remote_available`: ask the user” also reads as a consent instruction for `client_status: incompatible_client` or an empty `remote_available` list. The ladder emits an empty list even when no remote is available.\",\"fix\":\"Ask only for `status` or `client_status` equal to `consent_required_for_remote`, an explicit backend-unavailable consent reason, or a nonempty `remote_available` list. Route other client statuses to the status table; an incompatible client gets the update or own-reasoning path, not a consent prompt.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/jev-fast-decision/backends/typesafe.md\",\"line\":57,\"evidence\":\"“Questions go to `api.typesafe.ai`” is only true by default. With `JEV_TYPESAFE_URL` set, the client uses the configured hostname and binds the recorded grant to that hostname, so quoting this line can misidentify who receives the data.\",\"fix\":\"Label `api.typesafe.ai` as the default. In the consent instructions, require the effective `backends[].host` from `--probe` for both session and lasting consent; if no host is shown, do not send. Keep the retention caveat and revoke command.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/jev-fast-decision/backends/typesafe.md\",\"line\":12,\"evidence\":\"“Must be `https`: any other URL is refused as `insecure_url`” contradicts both `reference.md:181` and `_remote_url` in `scripts/jev_review.py:853`, which allows plain HTTP on loopback for local stubs.\",\"fix\":\"State that non-loopback endpoints require HTTPS and that the client accepts plain HTTP only on loopback, for local test stubs. Keep the TypeSafe row's existing consent requirement explicit.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":261,\"evidence\":\"The direct second-opinion recipe says `--skip-local` “does the same,” but an inherited `JEV_BACKEND=laya` still limits direct screen selection to Laya before `--skip-local` removes it. A read-only CLI check returned `backend_unavailable:laya:unavailable` with that combination; the ladder avoids it by stripping the override.\",\"fix\":\"Set `JEV_BACKEND=auto` for the direct `--skip-local` example, or use the specific consented remote row. Show this alongside the session-only `JEV_ALLOW_REMOTE` setting, and keep the no-consent fallback to own reasoning.\"},{\"id\":\"D8-5\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":21,\"evidence\":\"The example asks “Which file does the log blame?” but sends only “CSV export test log,” not a summary of what the log said. The request is schema-valid, but Jev sees no evidence that distinguishes `writer.py` from `test_export.py`. The screen example similarly uses “summary of the hits” as its shorthand evidence.\",\"fix\":\"Keep both examples and give each a concrete, synthetic, value-free observation. For the ladder example, say that the failure summary identifies the writer as the first application frame and the test as the assertion site; retain the no-match option. Show how to supply a real `reviewed_head` in the screen example.\"},{\"id\":\"D8-6\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/backends/laya.md\",\"line\":39,\"evidence\":\"“The laya 0.4.2 server source (read 2026-10-18) refuses a state over 50,000 characters” is dated but lacks a source URL here and in the duplicate note in `reference.md:192`. The tagged upstream `laya/serve.py` confirms the historical cap.\",\"fix\":\"Link the 0.4.2 server source at `https://github.com/NandhaKishorM/laya/blob/v0.4.2/laya/serve.py` from the historical cap note, cross-link the duplicate note to it, and keep the instruction to check the running release before relying on the cap.\"}]}"
+  }
+ ],
+ "digest": "3de180783abf9441e84d55b3ef97ee2f9e58dab04a702ced5d651d83580f9da8",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-one",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_host.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_goal_prompt_variants.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_catalog_jev_names.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_config_design_record.py",
+  "tests/test_config_dir_parity.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_flow_text.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_decision_probe.py",
+  "tests/test_executor_pick.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_config_parity.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_jev_fast_decision_guard.py",
+  "tests/test_jev_learn.py",
+  "tests/test_jev_review.py",
+  "tests/test_jev_skill_install_e2e.py",
+  "tests/test_jev_typesafe_models.py",
+  "tests/test_judge_loop.py",
+  "tests/test_lane_order.py",
+  "tests/test_precompact_core.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_skill_table.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_wizard_pty.py"
+ ],
+ "prompt_sha256": "5c9919302335f471d6618c36fab81dc730ada0238470517f80f6db4636444d47",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "jev-fast-decision",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D3",
+    "evidence": "“NEVER auto-dismiss on one low or `unsupported` answer: investigate yourself” gives the right instruction but omits the counterintuitive reason documented in the reference: empty evidence can produce a confident-looking `unsupported` answer.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Explain that a confident `unsupported` can indicate missing evidence rather than a false finding. Check the evidence sent with that item before deciding.",
+    "id": "D3-1",
+    "line": 49,
+    "severity": "low"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "“Use when a cheap advisory judgment beats a full reasoning pass” identifies decision tasks, but the description omits the supported script and hook use case documented under “Callers (other skills and hooks).”",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Use Jev for quick advisory checks: decide whether a flaky test looks like a regression or runner noise (noul), pick among named options (choice), rate severity on an ordered rubric (score), or check evidence against a criterion. Use it even when the user doesn't name Jev, and when a skill, script, or hook needs typed advisory results from the Jev ladder. Laya is local by default; off-machine calls require consent. Not for exact counts, binding decisions or gates, editing code, or integrating TypeSafe into an app (typesafe-ai).",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "The caller entry point names “`ladder [--second-opinion]`” but routes only to “Installed-skill lookup.” The main result workflow does not point to the second-opinion section when a confident local answer conflicts with verified evidence or a locked decision.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Link directly to `reference.md#ladder-input` before building ladder stdin and `reference.md#ladder-output` when parsing its reply. In “Read the result,” link to `reference.md#second-opinion` only for a confident local answer that conflicts with verified evidence or a locked decision.",
+    "id": "D5-1",
+    "line": 17,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“To check a close `choice`, rename the option keys … or verify the close result yourself” puts a repeat model call on equal footing with direct verification in a workflow meant to save time.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Make direct verification the default for a close answer. Keep the sorted-key experiment for cases where the specific question is whether option order influenced the result, not as a retry for a low answer.",
+    "id": "D6-1",
+    "line": 53,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“The agent calls the host advisor tool exactly once for Step A” tests call order and batching, but the output suite does not test the separate transcript-sharing boundary when the tool is present, fallback is on, and the transcript already contains sensitive material.",
+    "file": "skills/jev-fast-decision/evals/evals.json",
+    "fix": "Add a synthetic case with a low Jev item, `advisor_fallback.on: true`, an available advisor, and an earlier tool result marked confidential. Assert zero advisor calls and an own-reasoning decision that does not repeat the confidential material.",
+    "id": "D7-1",
+    "line": 123,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“Which of these three proposed fixes changes the fewest files?” is labeled `should_trigger: true`, but `reference.md:52` says never to ask Jev about counting. A rough or advisory framing does not change what this query asks the agent to determine.",
+    "file": "skills/jev-fast-decision/evals/trigger-queries.json",
+    "fix": "Make the file-count query a negative near-miss and relabel an existing broad negative with a genuine advisory judgment, such as which proposal best isolates the CSV writer from runner-specific line endings. Keep the suite balanced at ten positives and ten negatives.",
+    "id": "D7-2",
+    "line": 8,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“`consent_required_for_remote` (or ladder `client_status`) or `remote_available`: ask the user” also reads as a consent instruction for `client_status: incompatible_client` or an empty `remote_available` list. The ladder emits an empty list even when no remote is available.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Ask only for `status` or `client_status` equal to `consent_required_for_remote`, an explicit backend-unavailable consent reason, or a nonempty `remote_available` list. Route other client statuses to the status table; an incompatible client gets the update or own-reasoning path, not a consent prompt.",
+    "id": "D8-1",
+    "line": 37,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Questions go to `api.typesafe.ai`” is only true by default. With `JEV_TYPESAFE_URL` set, the client uses the configured hostname and binds the recorded grant to that hostname, so quoting this line can misidentify who receives the data.",
+    "file": "skills/jev-fast-decision/backends/typesafe.md",
+    "fix": "Label `api.typesafe.ai` as the default. In the consent instructions, require the effective `backends[].host` from `--probe` for both session and lasting consent; if no host is shown, do not send. Keep the retention caveat and revoke command.",
+    "id": "D8-2",
+    "line": 57,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Must be `https`: any other URL is refused as `insecure_url`” contradicts both `reference.md:181` and `_remote_url` in `scripts/jev_review.py:853`, which allows plain HTTP on loopback for local stubs.",
+    "file": "skills/jev-fast-decision/backends/typesafe.md",
+    "fix": "State that non-loopback endpoints require HTTPS and that the client accepts plain HTTP only on loopback, for local test stubs. Keep the TypeSafe row's existing consent requirement explicit.",
+    "id": "D8-3",
+    "line": 12,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The direct second-opinion recipe says `--skip-local` “does the same,” but an inherited `JEV_BACKEND=laya` still limits direct screen selection to Laya before `--skip-local` removes it. A read-only CLI check returned `backend_unavailable:laya:unavailable` with that combination; the ladder avoids it by stripping the override.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Set `JEV_BACKEND=auto` for the direct `--skip-local` example, or use the specific consented remote row. Show this alongside the session-only `JEV_ALLOW_REMOTE` setting, and keep the no-consent fallback to own reasoning.",
+    "id": "D8-4",
+    "line": 261,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The example asks “Which file does the log blame?” but sends only “CSV export test log,” not a summary of what the log said. The request is schema-valid, but Jev sees no evidence that distinguishes `writer.py` from `test_export.py`. The screen example similarly uses “summary of the hits” as its shorthand evidence.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Keep both examples and give each a concrete, synthetic, value-free observation. For the ladder example, say that the failure summary identifies the writer as the first application frame and the test as the assertion site; retain the no-match option. Show how to supply a real `reviewed_head` in the screen example.",
+    "id": "D8-5",
+    "line": 21,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“The laya 0.4.2 server source (read 2026-10-18) refuses a state over 50,000 characters” is dated but lacks a source URL here and in the duplicate note in `reference.md:192`. The tagged upstream `laya/serve.py` confirms the historical cap.",
+    "file": "skills/jev-fast-decision/backends/laya.md",
+    "fix": "Link the 0.4.2 server source at `https://github.com/NandhaKishorM/laya/blob/v0.4.2/laya/serve.py` from the historical cap note, cross-link the duplicate note to it, and keep the instruction to check the running release before relying on the cap.",
+    "id": "D8-6",
+    "line": 39,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-one",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 88.0,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 14,
+   "D4": 14,
+   "D5": 13,
+   "D6": 14,
+   "D7": 13,
+   "D8": 7
+  },
+  "skill": "jev-fast-decision",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 110
+ }
+}
