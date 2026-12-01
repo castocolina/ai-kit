@@ -913,6 +913,18 @@ class TestJevGrouping(RepoCase):
         self.assertEqual(folded, JEV_TWO_FOLDED)
 
 
+class TestHelp(unittest.TestCase):
+    """`fold.py --help` carries runnable examples and the exit-code meanings."""
+
+    def test_help_lists_examples_and_exit_codes(self):
+        proc = subprocess.run([sys.executable, str(SCRIPTS / "fold.py"), "--help"],
+                              capture_output=True, text=True, check=False)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        for needle in ("examples:", "fold.py status --phase 7", "fold.py show --all",
+                       "exit codes:", "1  refused", "2  bad input"):
+            self.assertIn(needle, proc.stdout)
+
+
 class TestFoldSkillText(unittest.TestCase):
     """SPEC R1 (the skill points to the policy and never restates it) and R6 (dispatch to a
     subagent, with a named inline fallback), pinned in the skill text itself."""

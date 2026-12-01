@@ -14,7 +14,8 @@ adapters are in `adapter-guide.md`; the folding rules are in `folding-policy.md`
 - **Checkpoint**: a point inside a unit where its work is folded into logical commits and
   pushed. A unit may have several checkpoints; its last one is marked `--final`.
 - **Target branch**: a branch units merge into. Configured per project in the settings file;
-  the default is the remote's HEAD branch, else `main`.
+  the default is the branch `refs/remotes/origin/HEAD` names (whatever the settings remote is;
+  check with `git symbolic-ref refs/remotes/origin/HEAD`), else `main`.
 - **Trunk**: the target branch a stack is based on.
 - **Stacked unit**: a unit that branches off the newest unmerged unit below it, or off the
   trunk when none is unmerged.
@@ -59,16 +60,25 @@ the newest unmerged unit in the stack record has no local branch (the report nam
 branch), and `unrecorded_head` when HEAD is a branch that is neither a recorded unit nor a target
 branch and holds commits that no remote branch, no recorded unit and the stack top hold, other than
 the plan commits `start` carries (the report lists up to ten as `<sha12> <subject>`, then how many
-more). `no_trunk` means only that the target has no remote-tracking ref to stack on; in a repository
-whose configured remote is missing, `start` refuses `no_remote` before either check. With a selector
+more). `no_trunk` means only that the target has no remote-tracking ref to stack on. `stale_parent`
+is checked first; in a repository whose configured remote is missing, `no_remote` comes before
+`unrecorded_head`. With a selector
 that a planning tool resolves, that tool's own phase query runs before either refusal and may
 rewrite the tool's own legacy config keys; that is the tool's behaviour: the refusal itself moves no
 branch, edits no stack record and writes no config.
 
-`start` on a recorded unit (a re-discuss) is safe to repeat: an open unit is reused and checked
-out, and its deleted local branch is first recreated at its recorded pending or pushed tip, before
-the sync; a `finished` or `ready` unit too while its branch still checks out, otherwise the report
-says so; a `merged` unit is only reported. A report exits 0, changes nothing and stays on HEAD.
+`start` on a recorded unit (a re-discuss) is safe to repeat:
+
+- `open`: its deleted local branch is recreated at its recorded pending or pushed tip before the
+  sync, then the unit is reused and checked out. With no recorded tip it refuses `branch_missing`;
+  a branch that left its parent tip refuses `wrong_parent`.
+- `finished` or `ready`: after the sync, a deleted branch is recreated the same way and the unit
+  is reused and checked out; when that fails (`branch_missing` or `wrong_parent`) the unit is only
+  reported.
+- `merged`: only reported.
+
+A reported unit exits 0 and HEAD stays where it was, but the sync (and, with push consent, the
+catch-up) has already run, so other units may have moved or been pushed.
 
 ## Boundary (`boundary`)
 
@@ -88,8 +98,9 @@ a name, never what a document describes. A recorded unit whose branch is not HEA
 
 Read this when writing a checkpoint file for `--checkpoint` or for `fold.py fold`. One JSON
 object; unknown keys are ignored. `fold_engine.load_checkpoint` validates it, and a bad value
-refuses `bad_checkpoint`. A checkpoint whose `ref` is not the unit's branch refuses
-`ref_mismatch`. Neither changes anything.
+refuses `bad_checkpoint`. A checkpoint whose `ref` is not the unit's branch, or a HEAD that is not
+on the unit's branch, refuses `ref_mismatch`. Both are checked after the sync and the push
+catch-up, which may already have moved or pushed other units; the fold itself changes nothing.
 
 - `schema`: the integer `1`.
 - `unit`: the id (the pattern of the unit JSON `id`); it names the backup tag.
@@ -98,7 +109,8 @@ refuses `bad_checkpoint`. A checkpoint whose `ref` is not the unit's branch refu
 - `end`: the full sha of the last commit to fold; defaults to `tip`. Commits in `end..tip` are
   replayed unchanged on top of the folded ones.
 - `tip`: the full sha of the branch tip that was tested.
-- `base_branch`: the branch never rewritten (its local and `origin/` copies).
+- `base_branch`: the branch never rewritten (its local and `origin/` copies); the unit flow
+  replaces it with the unit's target.
 - `merged_refs`: optional full ref names whose commits are never rewritten.
 - `own_merge_subjects`: optional subject prefixes of the merges that fold away; any other
   merge in the range refuses `foreign_merge`.
@@ -119,8 +131,9 @@ The adapter sends three signals, in this order. Each maps to one command:
 
 1. **Checkpoint reached**: `checkpoint --unit FILE --checkpoint FILE`. The flow folds the
    checkpoint's commits into logical commits and pushes the unit branch. A unit with no record
-   is started first, under `start`'s rules, when HEAD is already on its branch; anywhere else the
-   checkpoint refuses `not_started`.
+   is started first, under `start`'s rules, when HEAD is already on its branch (that start runs
+   no boundary, so no brief is written); anywhere else the checkpoint refuses `not_started`.
+   `--unit-id` always needs a recorded unit.
 2. **Unit finished**: `checkpoint --unit FILE --checkpoint FILE --final`. The same fold and
    push as a checkpoint; the unit is marked `finished`.
 3. **Verification passed**: `ready --unit FILE`. The flow marks the unit's draft PR ready
@@ -139,7 +152,9 @@ What the flow does at each signal:
   is finished.
 - MVP fast path (unit `mvp: true`, and no unmerged unit below it): each checkpoint
   fast-forwards the target to the unit tip and pushes the target. No PR is opened. An MVP unit
-  above an unmerged unit is refused `mvp_below_unmerged` and opens a draft PR instead.
+  above an unmerged unit is not refused: the report says `mvp_below_unmerged: ...; opening a draft
+  PR instead` and the checkpoint pushes the unit branch. A pending MVP tip that the catch-up sends
+  is pushed as the unit branch; the target moves at the unit's next checkpoint.
 - A checkpoint with no new commits makes no push. When the fold rewrote the unit and the restack of
   the units above pushed it with
   them (one atomic push), the report says `pushed <branch> at <sha12> with the units above` and the
@@ -170,8 +185,11 @@ What the flow does at each signal:
 - Without push consent a checkpoint still folds the branch locally and the report lists
   `skipped: <unit> push <branch>` and `outcome: <unit> skipped (no consent)`. The folded sha
   is kept as the unit's pending sha.
-- When push consent is granted later, the skipped checkpoints are pushed in stack order,
-  bottom up, through the normal checkpoint and cascade rules.
+- `fold.py consent grant` pushes nothing itself. The next `start`, `checkpoint` or `ready`
+  catch-up pushes the skipped tips in stack order, bottom up; an upper unit stays pending
+  (`kept <ids> pending: ...`) while a unit below it is not pushed at its local tip.
+- Without push consent `ready` reports `skipped: <unit> ready` and leaves the unit `finished`,
+  `merge-chain` refuses `no_consent`, and no sync fetches the remote.
 
 ## Restack
 
@@ -205,26 +223,70 @@ restacks any unit still left behind. `guard`, `show`, `boundary` and `merge-chai
 
 ## Report
 
-Plain text. The first line is `flow <command> <unit>: <branch>`. The last line is
-`outcome: <unit> <done | nothing to do | skipped (no consent) | refused <reason>>`. Between them
-at most six lines, plus one `skipped:` line per skipped push. Token-shaped strings are
-redacted.
+Plain text. The unit commands, `hotfix`, `restack` and `merge-chain` print a first line
+`flow <command> <unit>: <branch>` (`restack` and `merge-chain` use `-` for both) and a last line
+`outcome: <unit> <done | nothing to do | skipped (no consent) | paused | aborted | refused
+<reason>>`; `fold.py consent grant`, `fold.py consent revoke` and `settings set` end with their
+own outcome words. The lines between depend on the command (one `skipped:` line per skipped
+push, one `caught up` line per pending unit, one `merged:` line per merged unit). Other forms:
+
+- a selector that does not parse or resolve: one line, `flow <command>: refused: <reason>:
+  <detail>`;
+- `show <selector>`: `state:` and `pr:`; `show --all`: unit lines or `units: none`;
+- `settings show`: `remote:`, `targets:`, `gates:`; `fold.py consent status`: one line;
+- a command missing from this install: a line on stderr, exit 2.
+
+Redaction: PR text read back from `gh`, merge-chain forge messages and the commit subjects of an
+`unrecorded_head` refusal are redacted; git's own error lines (`git_error`, `push_failed`) are
+printed as git wrote them.
 
 ## Reason codes (refused)
 
 `missing_field`, `unknown_field`, `bad_value`, `signal_order`, `not_verified`, `wrong_parent`,
 `no_trunk`, `no_remote`, `settings_not_ignored`, `target_branch_push`, `merged_branch_push`,
 `stale_lease`, `push_failed`, `not_descendant`, `dirty_tree`, `not_started`, `ref_mismatch`,
-`branch_missing`, `mvp_below_unmerged`, `mvp_diverged`, `mvp_target_checked_out`, `no_gates`,
+`branch_missing`, `mvp_diverged`, `mvp_target_checked_out`, `no_gates`,
 `restack_pending`, `bad_resolution`, `gate_failed`, `unknown_target`, `chain_locked`,
 `base_mismatch`, `branch_in_worktree`, `unrecorded_branch`, `not_hotfix`, `bad_checkpoint`,
 `plan_not_carried`, `no_consent`, `no_pr`, `pr_failed`, `rebase_conflict`, `restack_not_paused`,
 `stale_parent`, `unrecorded_head`,
-and every fold refusal reason, passed through unchanged.
+and every fold refusal reason, passed through unchanged. A sync that pauses on a rebase conflict
+also ends `refused conflict` (below).
+
+## Next step by reason
+
+SKILL.md's tables cover the common reasons; this table covers every one:
+
+| Reason | Meaning and next step |
+|--------|-----------------------|
+| `missing_field`, `unknown_field`, `bad_value`, `bad_checkpoint` | A unit or checkpoint input, or a flag, is wrong. Fix the input. |
+| `not_started` | The unit is not recorded. Run `start` with the same selector. |
+| `ref_mismatch` | HEAD, or the checkpoint's `ref`, is not the unit branch. Switch to it or fix the file. |
+| `branch_missing` | An open unit's branch is gone and the record holds no tip. Show the owner. |
+| `wrong_parent` | A unit branch no longer holds its recorded parent tip. Show the owner. |
+| `signal_order`, `not_verified` | Finish the unit (or ready the lower unit) first; wait for verification. |
+| `no_remote`, `no_trunk`, `settings_not_ignored` | Set the remote, fetch, or ignore `.aikit/` (SKILL.md). |
+| `unrecorded_branch` | A local branch outside the record sits in the range a restack would move. Show the owner. |
+| `conflict` | A sync paused on a rebase conflict. Resolve as SKILL.md, Cascade conflicts, then re-run the command. |
+| `rebase_conflict` | A rebase failed in a way that is not a resolvable conflict; every branch was restored. Report it. |
+| `restack_pending`, `restack_not_paused` | Continue or abort the paused restack; or there is none to continue. |
+| `bad_resolution`, `gate_failed`, `no_gates` | See SKILL.md, Cascade conflicts. |
+| `stale_lease` | The remote branch moved since the flow's push. Show the owner; never force. |
+| `not_descendant` | The unit tip no longer holds its pushed tip, so the push would rewind the remote. Show the owner. |
+| `target_branch_push`, `merged_branch_push` | The push guard refused to rewrite a target or push a merged unit. Report it as a bug. |
+| `push_failed` | git push failed (its last stderr line follows); for MVP, `local <target> is ahead`. Report it. |
+| `mvp_diverged`, `mvp_target_checked_out` | The MVP target cannot fast-forward (missing, diverged, or checked out elsewhere). Show the owner. |
+| `unknown_target` | `hotfix --target` names a branch not in the targets setting. Ask the owner. |
+| `no_pr`, `pr_failed`, `base_mismatch`, `not_hotfix` | Merge-chain or `ready`: a unit has no PR, `gh` failed, a hotfix PR has another base, or the id is stacked. Show the owner. |
+| `chain_locked`, `no_consent` | Another merge chain runs (wait); push consent is missing (ask the owner). |
+| `dirty_tree`, `plan_not_carried`, `stale_parent`, `unrecorded_head`, `branch_in_worktree` | See SKILL.md, Unit flow. |
 
 ## Exit codes
 
-- `0`: done, or nothing to do.
-- `1`: refused. Steps finished before the refusal (a catch-up push, a fold, earlier merges)
-  stay done; the refusal report shows only its `refused:` line, so check them read-only.
-- `2`: bad input, or the command is not available in this install.
+- `0`: done, nothing to do, skipped (no consent), or a status-only command.
+- `1`: refused, or a restack paused. Steps finished before the refusal (a catch-up push, a fold,
+  earlier merges) stay done; the refusal report shows only its `refused:` line, so check them
+  read-only.
+- `2`: bad input found before the command runs (a unit or selector input, a flag combination), or
+  the command is not available in this install. The same reasons found later, inside a
+  checkpoint's fold step, a `hotfix` or `merge-chain --until`, exit 1.

@@ -18,7 +18,11 @@ _GITHUB = re.compile(
 
 
 def _env():
-    return {key: value for key, value in os.environ.items() if key not in _SCRUBBED}
+    """os.environ without the scrubbed git vars; an HTTPS credential prompt fails instead of
+    waiting on a terminal an agent run does not watch (a caller's own setting wins)."""
+    env = {key: value for key, value in os.environ.items() if key not in _SCRUBBED}
+    env.setdefault("GIT_TERMINAL_PROMPT", "0")
+    return env
 
 
 def _run(repo, *args, check=True):

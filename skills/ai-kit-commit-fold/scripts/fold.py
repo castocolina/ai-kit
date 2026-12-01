@@ -48,6 +48,21 @@ _UNIT_COMMANDS = ("start", "guard", "checkpoint", "ready", "show", "boundary")
 _BAD_INPUT = frozenset({"bad_value", "missing_field", "unknown_field", "bad_checkpoint"})
 
 _PHASE = re.compile(r"\d+(?:\.\d+)?")
+_EPILOG = """\
+examples:
+  fold.py status --phase 7                  which plans of phase 7 are unfolded (read-only)
+  fold.py gsd --phase 7                     fold each finished plan of phase 7 (no unit flow)
+  fold.py superpowers --plan PLAN.md --base SHA
+  fold.py show --all                        recorded units and whether their branches exist
+  fold.py checkpoint --phase 7              unit flow: fold, then push under push consent
+
+exit codes:
+  0  folded, nothing to fold, or a flow command done, skipped or with nothing to do
+     (status always exits 0; a `status:` line means it could not read the phase)
+  1  refused: the report names the reason
+  2  bad input (an unreadable checkpoint or unit file, a bad value), or a flow command
+     this install lacks
+"""
 
 
 def _phase(text):
@@ -62,7 +77,9 @@ def _add_common(parser):
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(prog="fold.py", description=(__doc__ or "").split("\n", 1)[0])
+    parser = argparse.ArgumentParser(prog="fold.py", description=(__doc__ or "").split("\n", 1)[0],
+                                     epilog=_EPILOG,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command")
     fold = sub.add_parser("fold", help="fold one checkpoint into logical commits")
     fold.add_argument("checkpoint", help="checkpoint JSON file, or - for stdin")

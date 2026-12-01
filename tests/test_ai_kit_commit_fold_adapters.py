@@ -254,6 +254,23 @@ class TestGsdAdapter(CliCase):
         self.assertEqual(after.stdout.splitlines(),
                          ["07-01: folded", "07-02: folded", "07-03: unfinished"])
 
+    def test_status_calls_a_one_commit_plan_what_the_fold_does_with_it(self):
+        # A finished plan whose only commit is its docs commit folds to nothing; status said
+        # `unfolded (1 commits)` before and after, so an agent kept folding it.
+        root = pathlib.Path(tempfile.mkdtemp(dir=self.tmp))
+        repo = make_repo(root, self.env)
+        self.git(repo, "checkout", "-q", "-b", PHASE_BRANCH)
+        commit(repo, self.env, _plan_files([{"plan": "01", "stems": ("a", "b")}]),
+               "docs(07): create phase plan")
+        commit(repo, self.env, {".planning/phases/07-demo/07-01-SUMMARY.md": b"summary\n"},
+               "docs(07-01): complete plan")
+        status = self.run_cli(root, repo, "status", "--phase", "7")
+        self.assertEqual(status.stdout.splitlines(), ["07-01: nothing to fold (1 commit)"])
+        proc = self.run_cli(root, repo, "gsd", "--phase", "7")
+        self.assertEqual(proc.returncode, 0)
+        self.assertEqual(proc.stdout.splitlines()[-1], "outcome: phase-07 nothing to fold (inline)")
+        self.assertEqual(self.run_cli(root, repo, "status", "--phase", "7").stdout, status.stdout)
+
     def _late_fix_after_fold(self, late):
         """Plan 07-01 merged back and folded, `late` fix(07-01) commits, then plan 07-02's
         worktree merged back on top: the history a wave:post checkpoint met in phase 32.4."""
@@ -311,6 +328,68 @@ class TestGsdAdapter(CliCase):
         self.assertIn("refused dirty_tree", proc.stdout)
         status = self.run_cli(root, repo, "status", "--phase", "7")
         self.assertEqual(status.stdout.splitlines(), ["07-01: unfolded (5 commits)"])
+
+
+class TestEvalRepoScript(CliCase):
+    """evals/files/make-fold-repo.sh builds the repositories the skill's evals run the fold on."""
+
+    SCRIPT = ROOT / "skills" / "ai-kit-commit-fold" / "evals" / "files" / "make-fold-repo.sh"
+
+    def build(self, kind):
+        root = pathlib.Path(tempfile.mkdtemp(dir=self.tmp))
+        proc = subprocess.run(["bash", str(self.SCRIPT), str(root / "repo"), kind],
+                              capture_output=True, text=True, env=self.env, check=False)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.splitlines()[-1], f"repo: {root / 'repo'}")
+        return root, root / "repo", proc.stdout
+
+    def test_gsd_repo_status_then_fold(self):
+        root, repo, _out = self.build("gsd")
+        log = (self.SCRIPT.parent / "git-log-07-01.txt").read_text(encoding="utf-8")
+        self.assertEqual(self.git(repo, "log", "--format=%s", "-6", "HEAD~1").splitlines()[:5],
+                         [line.split(" ", 1)[1] for line in log.splitlines()])
+        status = self.run_cli(root, repo, "status", "--phase", "7")
+        self.assertEqual(status.stdout.splitlines(),
+                         ["07-01: unfolded (5 commits)", "07-02: nothing to fold (1 commit)"])
+        proc = self.run_cli(root, repo, "gsd", "--phase", "7")
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertEqual(proc.stdout.splitlines()[1],
+                         "commits: 5 -> 2 (grouping: rules; merged t1+t2: src/parser.py with its "
+                         "test)")
+        self.assertEqual(proc.stdout.splitlines()[-1], "outcome: 07-01 folded (inline)")
+
+    def test_gsd_repo_with_a_dirty_tree_prints_the_refused_fixture(self):
+        root, repo, _out = self.build("gsd")
+        (repo / "README.md").write_text("changed\n", encoding="utf-8")
+        proc = self.run_cli(root, repo, "gsd", "--phase", "7")
+        self.assertEqual(proc.returncode, 1)
+        fixture = (self.SCRIPT.parent / "report-refused.txt").read_text(encoding="utf-8")
+        self.assertEqual(proc.stdout, fixture)
+
+    def test_docs_only_repo_has_nothing_to_fold(self):
+        root, repo, _out = self.build("docs-only")
+        head = self.git(repo, "rev-parse", "HEAD")
+        proc = self.run_cli(root, repo, "gsd", "--phase", "7")
+        self.assertEqual(proc.stdout.splitlines()[2:], [
+            "tree: not checked", "tag: none", "outcome: phase-07 nothing to fold (inline)"])
+        self.assertEqual(self.git(repo, "rev-parse", "HEAD"), head)
+
+    def test_superpowers_repo_folds_from_the_printed_base(self):
+        root, repo, out = self.build("superpowers")
+        base = next(line.split()[1] for line in out.splitlines() if line.startswith("base: "))
+        self.assertEqual(self.git(repo, "log", "-1", "--format=%s", base),
+                         "docs: add the parser design note")
+        proc = self.run_cli(root, repo, "superpowers", "--plan",
+                            "docs/superpowers/plans/line-parser.md", "--base", base)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertEqual(proc.stdout.splitlines()[1], "commits: 4 -> 1 (grouping: rules)")
+
+    def test_an_existing_directory_is_refused(self):
+        root = pathlib.Path(tempfile.mkdtemp(dir=self.tmp))
+        proc = subprocess.run(["bash", str(self.SCRIPT), str(root), "gsd"],
+                              capture_output=True, text=True, env=self.env, check=False)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("exists", proc.stderr)
 
 
 class TestParsers(unittest.TestCase):

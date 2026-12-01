@@ -299,13 +299,15 @@ def _status_line(repo, phase, unit, state, run):
         return "unfinished"
     if unit not in run.owners:
         return "folded" if f"folded:{unit}" in run.owners else "no commits"
-    checkpoint = gsd_checkpoint(repo, phase, unit)
-    return f"unfolded ({len(range_commits(repo, checkpoint))} commits)"
+    count = len(range_commits(repo, gsd_checkpoint(repo, phase, unit)))
+    if count < 2:  # the fold leaves a one-commit run as it is (fold_engine._fold)
+        return "nothing to fold (1 commit)"
+    return f"unfolded ({count} commits)"
 
 
 def phase_status(repo, phase):
-    """One line per plan of the phase: `<unit>: folded | unfolded (<n> commits) | unfinished |
-    no commits`. Read-only."""
+    """One line per plan of the phase: `<unit>: folded | unfolded (<n> commits) | nothing to
+    fold (1 commit) | unfinished | no commits`. Read-only."""
     run = _view(repo, phase)
     return [f"{unit}: {_status_line(repo, phase, unit, state, run)}"
             for unit, state in gsd_plans(repo, phase)]

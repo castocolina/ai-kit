@@ -390,9 +390,11 @@ def _checkpoint(args, unit):
 
 
 def _cascade_if_moved(repo, settings, record, unit, old_tip):
-    """A fold that rewrote this unit restacks the unmerged units above it (plan 03 fills it)."""
+    """A fold that rewrote this unit restacks the unmerged units above it (plan 03 fills it).
+    A hotfix unit has none: it never joins the stack, whatever its place in the record."""
     new_tip = flow_git.rev(repo, f"refs/heads/{unit.branch}")
-    if old_tip is None or new_tip is None or flow_git.is_ancestor(repo, old_tip, new_tip):
+    if unit.kind == "hotfix" or old_tip is None or new_tip is None or flow_git.is_ancestor(
+            repo, old_tip, new_tip):
         return
     index = next(i for i, item in enumerate(record["units"]) if item["id"] == unit.id)
     above = [item for item in record["units"][index + 1:]
@@ -462,7 +464,7 @@ def _ready(args, unit):
         return lines, "nothing to do"
     if entry["state"] != "finished":
         raise FlowError("signal_order", "checkpoint --final must come before ready")
-    below = _not_ready_below(record, entry["id"])
+    below = _not_ready_below(record, entry["id"]) if entry["kind"] == "stacked" else []
     if below:
         raise FlowError("signal_order", f"unit {below[-1]} below must be ready first")
     signals = getattr(args, "signals", (None, None))
