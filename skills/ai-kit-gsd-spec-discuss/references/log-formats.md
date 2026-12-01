@@ -24,6 +24,10 @@ Each decision names who decided, from one closed list. jev-fast-decision's `refe
 - `own reasoning` — `**Own reasoning:** <why>`: jev not installed, switched off, not asked or no answer, or a low item that the jev-fast-decision SKILL.md leaves to your own reasoning.
 - `default` — a script's rule-based default; this skill never writes it.
 
+The owner's own answer on the interactive path is not a decider row of this list: its Outcome reads
+`**Owner:** <answer> (D-<n>)`, and its jev cell reads `none` when jev screened nothing, for example
+`| B12 export format | none | **Owner:** CSV first (D-<n>) |`.
+
 ## SPEC Interview Log
 
 ```markdown

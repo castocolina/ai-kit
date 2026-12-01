@@ -303,7 +303,9 @@ After the range: the resolved GSD command `query state.record-session --stopped-
   for the top phase of the range, then render the goal file there without committing it (only
   the top unit holds every phase's documents, and goal-prompt reads them from the checkout).
 - (2) `start`, `guard` and the branch check for the lowest open unit.
-- (3) `state.record-session`. Output holding `error` (with no STATE.md `state_path` is null and GSD
+- (3) `state.record-session`, only after `git -C <REPO> status --porcelain -- <state_path file>`
+  prints nothing on this branch (unit flow off included); a pre-existing change: stop and report
+  it, writing and staging nothing. Output holding `error` (with no STATE.md `state_path` is null and GSD
   prints `{"error": "STATE.md not found"}`, exit 0): skip (4) and (5) and report the goal file
   as untracked.
 - (4) one `docs(state)` commit of the `state_path` file and the goal file. Its path list is the
