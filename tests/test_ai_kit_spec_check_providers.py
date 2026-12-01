@@ -380,7 +380,7 @@ class TestSpecConfigStep(unittest.TestCase):
         for index in auth_lines:
             self.assertTrue(never < index < section_end, lines[index])
 
-    def test_skill_evals_have_the_twenty_two_cases(self):
+    def test_skill_evals_have_the_twenty_five_cases(self):
         with open(EVALS_JSON, encoding="utf-8") as handle:
             data = json.load(handle)
         self.assertEqual(
@@ -393,6 +393,7 @@ class TestSpecConfigStep(unittest.TestCase):
                 "precise-stale-opencode-provider-warning",
                 "edge-opencode-not-installed-config-fallback",
                 "edge-existing-local-config-replace",
+                "edge-existing-local-config-stop",
                 "edge-old-roster-migration-pending",
                 "edge-unconfirmed-read-only-asks-before-test",
                 "edge-catalog-stale-report-and-usability",
@@ -408,6 +409,8 @@ class TestSpecConfigStep(unittest.TestCase):
                 "edge-migration-deleted-unless-keep-backup",
                 "edge-sort-skills-jev-absent",
                 "edge-sort-proposal-is-advisory",
+                "edge-custom-command-trust-asked",
+                "edge-render-warning-not-plain-success",
             ],
         )
 

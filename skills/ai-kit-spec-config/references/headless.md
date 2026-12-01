@@ -14,7 +14,7 @@ Print this block, filling `<runtime-id>` and `<n>` from the `detect-runtimes` ou
       5. For each chosen lane: its vendor when no prefix gives it, whether to run its live test call, its effort and an optional strength tag.
       6. Whether to register a session-default lane, and for which role.
       7. The priority order of the review lanes and of the execute lanes, and whether a task may run on this session's own model when no execute lane is available.
-      8. The escalation flags, for a role with two or more lanes.
+      8. The escalation flags, for each execute lane that has a lane ranked above it.
       9. The mode, the strategy of a local config and the timeout tiers.
      10. Whether to sort installed skills that have no role yet.
     A person must run ai-kit-spec-config.

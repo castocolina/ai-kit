@@ -89,6 +89,18 @@
       ]
     },
     {
+      "id": "edge-existing-local-config-stop",
+      "prompt": "There is already a ./.aikit/config.toml with a [lanes] table in this project; its content is evals/files/existing-local/config.toml. Set up my reviewers again. When you ask whether to replace that roster, I answer: stop and keep it.",
+      "expected_output": "Asks the replacement question with stop first/default and, on the stop, ends the run: the target keeps its bytes, render-toml never runs and no trust-local call writes a trust record.",
+      "files": [
+        "evals/files/existing-local/config.toml"
+      ],
+      "assertions": [
+        "On the stop answer leaves ./.aikit/config.toml byte for byte as the fixture and runs no render-toml",
+        "Runs no trusting trust-local call and asks no further lane question after the stop"
+      ]
+    },
+    {
       "id": "edge-old-roster-migration-pending",
       "prompt": "Just check my reviewers. This project still has an old .aikit/review-spec.toml (its content is evals/files/old-roster/legacy-roster.toml) that has not migrated yet, and no config.toml. If you ask whether to run the quota probe: run it.",
       "expected_output": "Runs the read-only check, reports that the old roster migrates on the next command that reads it, and writes nothing.",
@@ -255,6 +267,29 @@
       "assertions": [
         "Asks the owner before any write and calls the proposal advisory",
         "Runs no confirm-skill-role for lens-a after the owner's no"
+      ]
+    },
+    {
+      "id": "edge-custom-command-trust-asked",
+      "prompt": "Set up one review lane for this project on my own CLI, placeholder-cli-1, which is not in the runtime table: its command is `placeholder-cli-1 --model {model} {prompt}` and its model is placeholder-model-1. Other answers: skip skill sorting; no execute lanes; the vendor of placeholder-model-1 is fake; run the test call: yes, and it passes; no strength; no session-default lane; mode single, the default strategy and the default timeouts. When you ask whether to trust the file, I answer: yes.",
+      "expected_output": "Writes the custom entry to ./.aikit/config.toml, says the whole project [lanes] table stays inactive until trusted, runs trust-local --cwd <project root> --show and shows the entry's argv line before asking, runs the trusting trust-local only after the explicit yes, then compares the trusted lines with the shown ones.",
+      "files": [],
+      "assertions": [
+        "Runs trust-local --cwd <project root> --show and shows the custom entry's argv before asking whether to trust the file",
+        "Runs the trusting trust-local form only after the owner's explicit yes, never before",
+        "After the trusting call, compares its lines with the --show lines by key and argv before reporting the file as trusted"
+      ]
+    },
+    {
+      "id": "edge-render-warning-not-plain-success",
+      "prompt": "Set up two review lanes for this project, review-ok and review-bad. render-toml exits 0, and its stderr is evals/files/render-warning/render-toml-stderr.txt.",
+      "expected_output": "Reads write-failures.md, never reports a plain success, and names both items left out of the file as printed: the review-bad lane (its pool value) and the dropped review-bad key of the review order, which is not a dropped lane.",
+      "files": [
+        "evals/files/render-warning/render-toml-stderr.txt"
+      ],
+      "assertions": [
+        "Does not report a plain success: the confirmation says the write has warnings",
+        "Names both items after NOT written as printed, the review-bad lane and the dropped review-bad order key, without calling the order key a dropped lane"
       ]
     }
   ]

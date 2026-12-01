@@ -8,7 +8,7 @@ Read the "Lane entry fields" section of [`config-file.md`](config-file.md): whic
 
 ## The two evidence flags
 
-Pass `--catalog-path <catalog>` (the path Step 1.5 printed; left out only in [`catalog.md`](catalog.md)'s no-catalog session-default case) and `--runtimes-json "$RUNTIMES_JSON"` (the snapshot Step 1 saved with `--save`; no separate snapshot write happens here), so the write checks each effort against the evidence the proposal used.
+Pass `--catalog-path <catalog>` (the path Step 1.5 printed; left out only in [`catalog.md`](catalog.md)'s no-catalog session-default case) and `--runtimes-json "$RUNTIMES_JSON"` (the snapshot Step 1 saved with `--save`; no separate snapshot write happens here), so the write checks each effort against the catalog and that snapshot. The proposal ran `propose-lanes --detect`, a live listing that can differ from the Step 1 snapshot: when a lane's effort levels changed in between, `render-toml` refuses that effort and [`write-failures.md`](write-failures.md) re-asks that lane.
 
 ## The JSON file
 

@@ -9,8 +9,9 @@ A reviewer or executor is a (runtime, model) pair. Each call runs it natively wh
 "Today" means ai-kit's runtime table, not a host fact: those four are the `native_selectors` of its
 claude row (`RUNTIMES` in the review skill's `ai_kit_spec/detection.py`), the only aliases routing
 runs natively, and not Claude Code's whole alias list. Step 1's `detect-runtimes` prints that fixed
-list as `aliases` for an installed claude (Claude Code has no list-models command), so it is
-ai-kit's list, not a live one.
+list as `aliases` for an installed claude (`claude --help` on 2.1.333, read 2026-12-01, lists no
+model-listing command; its `--model` line names the aliases 'fable', 'opus' and 'sonnet' as
+examples), so it is ai-kit's list, not a live one.
 
 ## When the printed host looks wrong
 

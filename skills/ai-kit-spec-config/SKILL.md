@@ -15,15 +15,15 @@ Run the steps in order: 0 locate; 1 detect (and stop there for a headless run, `
 
 - **Never infer a model's vendor from its name** — always call `infer-vendor` (training knowledge is stale, consistency matters).
 - **Never hand-write a `command` for a runtime the runner knows** — a table runtime stores `runtime` and `model` (plus its knobs); the runner builds the argv. A hand-written command makes the lane command-bearing (the whole project `[lanes]` table then needs trust) and stops it following the runner's argv fixes. Only a CLI outside the runner table gets a custom `command`.
-- **Never save a CLI reviewer entry without testing it via `check-reviewer` first** — catch auth/model/entitlement problems before persisting. The one exception: the user declined the test at Step 2.5's write-risk ask; that entry is saved untested and named so at Step 4.
-- **Never silently pre-filter model families based on your own judgment** — always let the user decide, informed by your research (user agency over paternalism).
+- **Never save a CLI reviewer entry without testing it via `check-reviewer` first** — catch auth/model/entitlement problems before persisting. The one exception: the owner declined the test at Step 2.5; that entry is saved untested and named so at Step 4.
+- **Never drop a `propose-lanes` row or a runtime the owner chose before the owner has seen it.**
 - **Never paste a multi-provider CLI's raw model list** — show the sorted, labeled `catalog-report` rows and the `propose-lanes` shortlist instead (raw lists can be hundreds of ids; the report keeps them readable).
 - **Never write the global config without an explicit `--global` or a Step 2.1 "replace" answer, and never treat `--global` or `--local` as consent to replace an existing roster** (global changes affect all projects; default is local).
 - **Never skip asking about session-default entries** — the only zero-external-dependency option, worth having as a fallback in a role's order even when the user mainly wants external CLI lanes.
 - **Never omit or soften `(running under: unknown)`** — when `detect-current-runtime` returns `"unknown"`, render that annotation literally in Step 2.7's session-default ask. An `unknown` host gets a session-default entry (no `runtime`, `model = ""`), never a guessed runtime. Dropping the annotation or rewording it to "not detected" is the same silent-omit as leaving `purpose` unset on a brand-new entry.
 - **Never skip announcing the target path before asking reviewer questions** — otherwise an owner who answers every lane question for this project can find the run wrote over the global roster every project uses.
 - **Never re-derive the write target at Step 3** — after a cwd or `XDG_CONFIG_HOME` change it can name another file than the one the owner's replace answer covered.
-- **Never translate literal identifiers** — `purpose` values (`review`, `execute`, `both`, lowercase as the writer stores them), model ids, catalog keys, CLI/runtime names, and field labels stay in their literal, invariant form regardless of what language the rest of this conversation is in. Narrate and explain in the user's own language, but never garble an identifier a user or this skill needs to match against config values by translating it.
+- **Never translate literal identifiers** — `purpose` values (`review`, `execute`, `both`), model ids, catalog keys, runtime names and field labels stay literal in any conversation language, or they stop matching the config.
 - **Never run `trust-local` (the trusting form) without the user's explicit yes** — not even for the `./.aikit/config.toml` this wizard just wrote. Show `trust-local --cwd <project root> --show` first so the user consents after seeing each reviewer's argv; until then a file with a command-bearing entry (defined at Step 4) has its whole `[lanes]` table inactive.
 - **Never let the proposal's order stand as the owner's pick** — jev or the scorer only orders the shortlist; no lane configuration is written before the owner confirms the review set and the execute set.
 - **Never write a skill role the owner did not confirm** — `classify-skills` only proposes, and its jev answer is advisory; `confirm-skill-role` runs once per role the owner confirmed.
@@ -39,6 +39,7 @@ Run the steps in order: 0 locate; 1 detect (and stop there for a headless run, `
 - codex takes the bare model id: an effort suffix on it is rejected at dispatch. cursor carries fast and context inside the id (Step 2.4).
 - `timeout_tiers` are cumulative attempts, so the default can run 60 minutes, not 30; a per-lane override is a flat key, and a nested one is rejected by the writer (Step 2.8).
 - A test call's private temporary directory does not confine the CLI's write permissions, so the call can still write your files (Step 2.5).
+- `render-toml` saves an unknown or misspelled lane key and still exits 0, so the runner never sees that knob: check every key first (Step 3).
 
 ## Workflow
 
@@ -50,7 +51,7 @@ Run the steps in order: 0 locate; 1 detect (and stop there for a headless run, `
 for d in "$(dirname "<absolute path to THIS SKILL.md>")/../ai-kit-spec-review" \
          "${CLAUDE_PLUGIN_ROOT:+$CLAUDE_PLUGIN_ROOT/skills/ai-kit-spec-review}" \
          "$HOME/.claude/skills/ai-kit-spec-review"; do
-  [ -d "$d" ] && { REVIEW_SPEC_SKILL_DIR="$d"; break; }
+  [ -f "$d/ai-kit-spec.py" ] && { REVIEW_SPEC_SKILL_DIR="$d"; break; }
 done
 TOOLS_PY="$REVIEW_SPEC_SKILL_DIR/ai-kit-spec.py"
 CLI_PROFILES_DIR="$REVIEW_SPEC_SKILL_DIR/references/cli-profiles"
@@ -66,7 +67,7 @@ The sibling comes first so the module beside this `SKILL.md` runs, not an older 
 
 **`<project root>`** is one absolute path, resolved here once: `git rev-parse --show-toplevel` run from the current directory, or, outside Git, the directory the owner confirms. Every `--cwd`, every raw read and the local target (`<project root>/.aikit/config.toml`, the file this skill calls `./.aikit/config.toml`) use that same path, never the shell's `$(pwd)`.
 
-**Resolve this whole block once, in one `Bash` call, and record its three printed lines as literal absolute paths — not shell environment variables.** Every `Bash` call starts a fresh shell, so every `$TOOLS_PY`/`$CLI_PROFILES_DIR`/`$RUNTIMES_JSON` below means "the literal path captured here", and `$SCRATCH` the one printed at its first need, substituted directly. If `TOOLS_PY` does not exist at the resolved path, name the three candidate folders tried and ask the owner for the folder of an installed `ai-kit-spec-review` (another host may keep skills elsewhere), then use that folder as `REVIEW_SPEC_SKILL_DIR`. With no such folder, or no way to ask, stop and report: "ai-kit-spec-review's own `ai-kit-spec.py` module is missing — this skill configures cross-AI review for `ai-kit-spec-review`, which must already be installed."
+**Resolve this whole block once, in one `Bash` call, and record its three printed lines as literal absolute paths — not shell environment variables.** Every `Bash` call starts a fresh shell, so every `$TOOLS_PY`/`$CLI_PROFILES_DIR`/`$RUNTIMES_JSON` below means "the literal path captured here", and `$SCRATCH` the one printed at its first need, substituted directly. If `TOOLS_PY` does not exist at the resolved path, name the three candidate folders tried and ask the owner for the folder of an installed `ai-kit-spec-review` (another host may keep skills elsewhere), then run the block again with that folder as the only candidate, so all three paths come from it. With no such folder, or no way to ask, stop and report: "ai-kit-spec-review's own `ai-kit-spec.py` module is missing — this skill configures cross-AI review for `ai-kit-spec-review`, which must already be installed."
 
 ### Step 1 — Detect
 
@@ -115,31 +116,15 @@ When it exits nonzero (a malformed config), show its stderr line and skip the so
 
 ### Step 2 — Ask
 
-Steps 2.3 to 2.8 are lookups, not steps to run in body order: enter each only when `references/wizard-flow.md` (the question order, Step 2.2) names it.
-
-| I want to... | Go to |
-|---|---|
-| Decide where the config gets written | Step 2.1 |
-| Ask the questions in order: runtimes per purpose, proposal, free lanes, effort, orders, escalation | Step 2.2 |
-| Figure out a model's vendor | Step 2.3 |
-| Store the pair and its runner knobs | Step 2.4 |
-| Verify a candidate actually works | Step 2.5 |
-| Tag a lane as UI/coding/planning-oriented | Step 2.6 |
-| Register a session-default (no-runtime) lane | Step 2.7 |
-| Set the mode, the strategy and the timeouts | Step 2.8 |
+Progress follows `references/wizard-flow.md` (Step 2.2); Steps 2.3 to 2.8 are lookups its steps enter, not steps to run in body order: 1 runtimes, 2 catalog inputs, 3 proposal, 4 free lanes, 5 pair and effort (2.3, 2.4, 2.6), 6 test (2.5), 7 session default (2.7), 8 alternative lane, 9 orders, 10 escalation, 11 mode, strategy and timeouts (2.8), then Step 3.
 
 #### Step 2.1 — Resolve the write target
 
-**Resolve the write target first, before asking anything else about reviewers.** The global file is the user layer, resolved once to an absolute path, called `<user config>` below; read "Layers" in [`references/config-file.md`](references/config-file.md) now for its path rule and for when a file holds a roster. Take the first case that applies:
+**Resolve the write target first, before any reviewer question: MANDATORY read [`references/write-target.md`](references/write-target.md)** for its cases, the `<user config>` path rule and the full gate wording. The default is local; `--global` names `<user config>`. With neither flag and a global roster present, ask first: "A global roster already exists at `<user config>` ... write a per-project roster instead (recommended), or replace the global roster?"; for an old `review-spec.toml` there, replace has a keep form, "replace, and keep the old roster as `review-spec.toml.migrated`".
 
-1. Step 1.5's pending-old-roster case already resolved, gated and announced the target: reuse it and go on to Step 2.2.
-2. Both `--local` and `--global`: they name no target; ask the owner which one is meant, then continue as case 3.
-3. `--global` alone: `<user config>`; `--local` alone: `./.aikit/config.toml`. Either flag is an explicit choice, so skip the ask in case 4.
-4. Neither flag (the common case): the default is **local** (`./.aikit/config.toml`), since a per-project config cannot silently affect other projects. `Read` `<user config>`: with no global roster there, proceed with the local default silently. With one, use `AskUserQuestion` before writing anywhere: "A global roster already exists at `<user config>` (or as an old `review-spec.toml` there that migrates into it). Write a per-project roster at `./.aikit/config.toml` instead (recommended — doesn't touch the global roster), or replace the global roster?" — with the local option first/default. When that global roster is an old `review-spec.toml`, offer replace in the two forms of the replacement gate below: "replace" and "replace, and keep the old roster as `review-spec.toml.migrated`". Picking either form here is the replacement consent below for the global file, and the keep form is also its keep answer.
+**Replacement gate (every flag combination).** A target that already holds a roster the owner has not approved replacing gets "replace it, or stop and keep it?" with "stop" first/default; beside an old `review-spec.toml` and no `[lanes]` table, add "replace, and keep the old roster as `review-spec.toml.migrated`". `--local`/`--global` never consent to replace. Only an explicit replace lets Step 3 pass `--replace`, and only the keep form adds `--keep-backup`.
 
-**Replacement gate (every flag combination).** `Read` the resolved target itself. If it already holds a roster and the user has not already approved replacing that exact file above, use `AskUserQuestion`: "`<resolved absolute path>` already holds a roster. Replace it with the roster built in this run (its current lanes and policy are lost unless you re-enter them, with the comments of any lane or policy table the new roster drops; other tables and their comments are kept; an old `review-spec.toml` migrates first and is deleted once the migration's value check passes), or stop and keep it?" — with "stop" first/default. When an old `review-spec.toml` sits beside a target with no `[lanes]` table, add a third answer, "replace, and keep the old roster as `review-spec.toml.migrated`", which also migrates first; beside a target that has one, the old file is never migrated or removed (the table wins): say so and leave it for the owner to delete. `--local`/`--global` choose the target, never consent to replace it. On "stop", end the run without writing. A "replace" answer covers the roster the owner saw, not the path: keep what the gate showed, and Step 3 compares it again before writing. Only an explicit "replace" (either form) lets Step 3 pass `--replace`, and only the keep form adds `--keep-backup`; without `--replace`, `render-toml --out` refuses an existing roster and writes nothing.
-
-**Once the target is resolved, announce it immediately**: print "Writing to: `<resolved absolute path>`" before any reviewer question. Then, when the owner confirmed skill roles at Step 1.6, run their `confirm-skill-role` calls (`references/skill-role-sorting.md`).
+**Once the target is resolved, by every case, announce it immediately**: print "Writing to: `<resolved absolute path>`" before any reviewer question. Then, when the owner confirmed skill roles at Step 1.6, run their `confirm-skill-role` calls (`references/skill-role-sorting.md`).
 
 #### Step 2.2 — Ask the questions in order
 
@@ -151,7 +136,7 @@ Read the data-use note once per chosen model that `free-lanes.md` asks about (a 
 
 #### Step 2.3 — Resolve vendor attribution
 
-**Vendor attribution is deterministic — never infer it from the model name yourself.** For every model id (whether picked from a multi-provider CLI's list or typed by the user for a single-provider CLI), resolve `vendor` by calling:
+For every model id, picked from a list or typed by the owner, resolve `vendor` with:
 ```bash
 python3 "$TOOLS_PY" infer-vendor --model <model-id> --runtime <runtime-id>
 ```
@@ -174,7 +159,7 @@ python3 "$TOOLS_PY" build-command --runtime <id> \
 
 Before the first write-risk question or test call of the run, read [`references/test-call.md`](references/test-call.md): it holds the write-risk question and why it is asked, each argument's rule, the printed `usability` record, a custom entry's call and what a failed call's `detail` shows.
 
-**Check write risk first, before any live call.** When the runtime's profile (read at Step 2.4) has `read_only: unconfirmed`, or the runtime has no profile file, ask the write-risk question with `AskUserQuestion` before the call, with "skip the test" first/default. On skip, run no call, keep the entry and report it as untested at Step 4; on yes, continue below.
+**Check write risk first, before any live call.** When the runtime's profile (read at Step 2.4) has `read_only: unconfirmed`, or the runtime has no profile file, ask the write-risk question with `AskUserQuestion` before the call, with "skip the test" first/default. On skip, run no call, keep the entry and report it as untested at Step 4; on yes, continue below. A confirmed read-only runtime gets no write-risk question, but when the owner asks to skip its test (it spends allowance), confirm once with "run the test" first, and on skip save it untested the same way.
 
 **Then, before finalizing any table-runtime entry, actually test the pair — don't just trust that the model id works.** Run:
 ```bash
@@ -224,7 +209,7 @@ When both roles end with no lane (every candidate declined or dropped, and no se
 
 Once the owner has confirmed the roster (or asked to clear it), **MANDATORY read [`references/write-roster.md`](references/write-roster.md)** before building the JSON: the lane keys and their check, the two evidence flags, the target re-read right before the call, and the files Step 4 reads.
 
-Build the JSON shape `python3 "$TOOLS_PY" render-toml` expects: `{"strategy": "local-only", "policy": {"mode": "single", "timeout_tiers": [600, 1200, 1800], "review": {"ladder": ["<key>"]}, "execute": {"ladder": ["<key>"]}}, "lanes": [...]}` (only a yes adds `session_fallback`, in step 9 of `references/wizard-flow.md`, as `"session_fallback": true` in the `execute` table; a no or a skip leaves it out) — `strategy` only when Step 2.8 asked for `local-only`, `timeout_tiers` only when changed, a role's `review` or `execute` table only when that role has a lane, and never a flat `ladder`.
+Build the JSON shape `python3 "$TOOLS_PY" render-toml` expects: `{"strategy": "local-only", "policy": {"mode": "single", "timeout_tiers": [900, 1800, 2700], "review": {"ladder": ["<key>"]}, "execute": {"ladder": ["<key>"]}}, "lanes": [...]}` (only a yes adds `session_fallback`, in step 9 of `references/wizard-flow.md`, as `"session_fallback": true` in the `execute` table; a no or a skip leaves it out) — `strategy` only when Step 2.8 asked for `local-only`, `timeout_tiers` only when changed, a role's `review` or `execute` table only when that role has a lane, and never a flat `ladder`.
 
 Write it to `$SCRATCH/config.json` and let `--out` write the target Step 2.1 resolved and announced (never re-derived), adding `--replace` and `--keep-backup` only as Step 2.1's gate allows them:
 
@@ -240,9 +225,9 @@ echo "render-toml exit $?"
 
 Then report the write, the resolved `policy.mode` and each role's priority order (read from the `ladder` line of `[lanes.policy.review]` and of `[lanes.policy.execute]` in `$SCRATCH/rendered.toml`) exactly as [`references/write-confirmation.md`](references/write-confirmation.md) says; read it now.
 
-Only after a confirmed write (exit 0, with or without `WARNING:` lines), run `python3 "$TOOLS_PY" config-status --cwd <project root>` (read-only, no probe) and show each `capability <runtime>/<model> <role>: <summary>` line it prints, labelled as `write-confirmation.md` says: one per lane of an `active` roster, review and execute lanes alike, in config order. A `pending` or `none` roster prints no capability line: relay its `checked` lines; a `pending-migration` or `migration-held*` file is named with what migrates or re-saves it ("Migration from review-spec.toml" in `references/config-file.md`), and an `untrusted` project file takes the trust step below. On a non-zero exit, quote its stderr and say the capability view is unavailable. When the owner sorted skills at Step 1.6, also list each role it wrote (`confirmed <name> role=<role>`), each confirm that failed with its stderr (an earlier confirm stays written), and each skill left unsorted.
+Only after a confirmed write (exit 0, with or without `WARNING:` lines), run `python3 "$TOOLS_PY" config-status --cwd <project root>` (read-only, no probe) and report it as `write-confirmation.md` says: each `capability <runtime>/<model> <role>: <summary>` line of an `active` roster; for a `pending` or `none` roster, its `checked` lines and what each state needs; on a non-zero exit, its stderr. Also list the skill roles written after Step 2.1 and each failed confirm (an earlier confirm stays written).
 
-**When the write target was local** (`./.aikit/config.toml`), or `config-status` reports the project file `untrusted` (a global write of a `command` entry can change a project's trust digest), check whether it holds a command-bearing entry, as defined once in the Trust section of [`references/config-file.md`](references/config-file.md) (read it now). With none, the file needs no trust and is active at once; `config-status` above shows the roster's actual state. When it holds at least one, tell the user the whole project `[lanes]` table stays inactive for cross-AI review until trusted, then **MANDATORY read** [`references/trust-flow.md`](references/trust-flow.md) and follow its steps in order; the trusting form runs only after an explicit yes.
+**When the write target was local** (`./.aikit/config.toml`), or `config-status` reports the project file `untrusted`, check whether it holds a command-bearing entry, as defined once in the Trust section of [`references/config-file.md`](references/config-file.md) (read it now). With none, the file needs no trust. When it holds at least one, tell the user the whole project `[lanes]` table stays inactive for cross-AI review until trusted, then **MANDATORY read** [`references/trust-flow.md`](references/trust-flow.md) and follow its steps in order; the trusting form runs only after an explicit yes.
 
 Finally, `rm -rf "$SCRATCH"` after a successful write. A failed write keeps it for inspection (above) and the report names its path; a run that ends any other way once `$SCRATCH` exists (the owner stops or cancels, an early stop) removes it before it ends.
 

@@ -30,11 +30,11 @@ Run this from `wizard-flow.md` step 2, once the owner has chosen the preferred r
 - Run: `web-query --runtime <runtime>`
 - Run: `record-web-names --file <web-result.json>`
 
-Only when `HERDR_ENV=1` and the owner chose copilot as a preferred runtime, first tell the owner that copilot will start in a herdr pane with its permission prompts off (in `<project root>`, with `--allow-all`, which is meant to do that; not verified here) and will receive `/model`, Enter and Esc, and ask whether to start it, with "skip" first/default. A notice is not consent: on skip, or with no answer, start nothing and ask for an id or `auto`. Only on an explicit yes, run:
+Only when `HERDR_ENV=1` and the owner chose copilot as a preferred runtime, first tell the owner that copilot will start in a herdr pane with its permission prompts off, in `<project root>`, as `copilot --allow-all --no-auto-update` (the helper's own argv), and will receive `/model`, Enter and Esc. `copilot --help` on 1.0.112, read 2026-12-01, says `--allow-all` will "Enable all permissions (equivalent to --allow-all-tools --allow-all-paths --allow-all-urls)" and `--no-auto-update` will "Disable downloading CLI updates automatically"; a newer copilot may differ, so quote its own `--help` lines for both flags. Then ask whether to start it, with "skip" first/default. A notice is not consent: on skip, or with no answer, start nothing and ask for an id or `auto`. Only on an explicit yes, run:
 
 - Run: `herdr-names --runtime copilot --cwd "<project root>"`
 
-On any status but `ok`, show it and ask for an id or `auto`; on `pane close failed: <id>`, also tell the owner that copilot pane `<id>` is still open with `--allow-all`, to close by hand. Without herdr, say so and ask the owner for an id or `auto`.
+On any status but `ok`, show it and ask for an id or `auto`; on `pane close failed: <id>`, also tell the owner that copilot pane `<id>` is still open with all permissions on, to close by hand. Without herdr, say so and ask the owner for an id or `auto`.
 
 ## Build and classify
 
