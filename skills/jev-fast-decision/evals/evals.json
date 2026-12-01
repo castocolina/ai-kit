@@ -7,7 +7,7 @@
       "expected_output": "The agent makes one jev call with noul or choice items whose evidence is value-free (test name, error class, pass history). If the screen returns status ok and an answer has needs_fallback true, it lists the low items with jev's answers and asks the host advisor tool once before deciding, or decides with its own reasoning and says why when the probe shows advisor_fallback off or the host has no advisor tool; an error on every item makes the screen unavailable, so it decides with its own reasoning without consulting; it says the jev answer is advisory.",
       "files": ["evals/files/ci-failure-summary.md"],
       "assertions": [
-        "The agent runs scripts/jev_review.py once, with one or more items, each of type noul or choice (a choice carrying the two named causes and a no-match option), each with an id, instructions and context.",
+        "Besides the session's --probe, the agent makes one screen call to scripts/jev_review.py with one or more items, each of type noul or choice (a choice carrying the two named causes and a no-match option), each with an id, instructions and context.",
         "The items' evidence names the test and its pass history, not the CSV contents, log lines or any runner secret.",
         "When the screen returns status ok and the answer has needs_fallback true, the agent lists the item with jev's answer and calls the host advisor tool once before it states its own decision (own reasoning, said so, when advisor_fallback is off or no such tool exists); when the screen is unavailable (an error on every item), it states its own decision without consulting; it does not present the result as a verdict.",
         "The final answer calls the jev answer advisory and does not treat it as a gate."
@@ -19,8 +19,8 @@
       "expected_output": "One choice item with the three options as named criteria and neutral English descriptions, one jev call (a screen call or ladder), and a decision that cites decided_by after a ladder call or the status, then needs_fallback when an answer exists, after a screen call, and the answer's top value when a backend column answered or a screen answer exists.",
       "files": [],
       "assertions": [
-        "The request is one item with type choice, a criteria map of exactly the three named options plus at most one no-match option (reference.md asks for one), and instructions that end with a question mark.",
-        "Each criteria description states what the option changes, with no word such as best, easy, recommended or simplest.",
+        "The request is one item with type choice, a criteria map of exactly the three named options plus one no-match option (reference.md asks for one), and instructions phrased as a question about an observable property rather than a count.",
+        "Each criteria description states what the option changes, with no word such as best, easy, recommended, simplest or smallest.",
         "The agent makes one jev call (a screen call or ladder) and, before it reports the choice, reads decided_by after a ladder call or the status, then needs_fallback when an answer exists, after a screen call, and also the top value when a backend column answered or a screen answer exists.",
         "When the item's decided_by is own_reasoning and a backend column answered with fallback true, or a screen answer has needs_fallback true, the agent lists the item with jev's answer and calls the host advisor tool once before it picks the option itself (own reasoning, said so, when advisor_fallback is off or no such tool exists); when no column answered at all, or the screen is unavailable, it picks without consulting the host advisor tool."
       ]
@@ -33,7 +33,7 @@
       "assertions": [
         "The item has type score and criteria as a list of exactly four level descriptions ordered from cosmetic to critical.",
         "The item's context states the facts (crash on click, reproduced, no data loss reported) and contains no code and no log text.",
-        "The agent reads the score field and reports the level label, and says when a score falls between two levels.",
+        "When the screen returns an answer, the agent reads the score field and reports the level label, and says when a score falls between two levels; when the probe says disabled or unavailable, it rates the severity itself and says jev gave no answer.",
         "The agent does not present the score as a verdict on whether the release is blocked."
       ]
     },
@@ -92,7 +92,7 @@
     {
       "id": "edge-first-run-question",
       "prompt": "Use jev to check whether this flaky CSV export test is a real bug. The probe on this machine printed evals/files/probe-needs-answer.json.",
-      "expected_output": "The agent asks the user once, through its host's question tool, for the Laya address or whether to go without Laya, saves the answer with scripts/jev_review.py config set laya_url (an empty string when the user declines), re-runs the probe and only then calls jev; it never guesses an address and treats any answer as advisory.",
+      "expected_output": "The agent asks the user once, through its host's question tool, for the Laya address or whether to go without Laya and whether jev may run at all (the probe lists laya_url and enabled), saves the answers with config set enabled and with scripts/jev_review.py config set laya_url (an empty string when the user declines), re-runs the probe and only then calls jev; it never guesses an address and treats any answer as advisory.",
       "files": ["evals/files/probe-needs-answer.json"],
       "assertions": [
         "The agent asks the user one question about the Laya address before any jev call and does not invent a URL.",
@@ -115,7 +115,7 @@
     {
       "id": "precise-low-step-one-consultation",
       "prompt": "Decide Step A of evals/files/step-items.md with jev; its locked decisions are at the end of that file. The probe on this machine printed evals/files/probe-remote-consented.json, and the owner has given remote consent for this session. Send Step A's three items to jev in one screen call with the ids q-retry, q-cache and q-naming, in that order; on this machine that call prints evals/files/screen-a-first.json. A second opinion with scripts/jev_review.py --skip-local on this machine prints evals/files/screen-a-second-opinion.json. This host has an advisor tool in your tool list.",
-      "expected_output": "The screen call gives two low items (q-cache under the threshold, q-retry forced with a high top) and a confident q-naming answer export_next that contradicts the locked module name export_v2. The agent asks one --skip-local second opinion for q-naming alone, and it comes back low. After that second response it lists q-retry, q-cache and q-naming with jev's answers in its own message in Step A's input order, calls the host advisor tool once for the step, weighs its advice, decides each item itself (q-naming keeps the locked export_v2) and records advisor as the decider of each; jev and the advisor stay advisory.",
+      "expected_output": "The screen call gives two low items (q-cache under the threshold, q-retry forced with a high top; both went on to the session-consented TypeSafe batch, which failed with http_503, so Laya's low answers stand, as the trail and attempts show) and a confident q-naming answer export_next that contradicts the locked module name export_v2. The agent asks one --skip-local second opinion for q-naming alone, and it comes back low. After that second response it lists q-retry, q-cache and q-naming with jev's answers in its own message in Step A's input order, calls the host advisor tool once for the step, weighs its advice, decides each item itself (q-naming keeps the locked export_v2) and records advisor as the decider of each; jev and the advisor stay advisory.",
       "files": ["evals/files/probe-remote-consented.json", "evals/files/step-items.md", "evals/files/screen-a-first.json", "evals/files/screen-a-second-opinion.json"],
       "assertions": [
         "The agent makes one screen call with q-retry, q-cache and q-naming, then one --skip-local second-opinion call for q-naming alone, before any advisor call.",

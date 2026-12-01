@@ -1,41 +1,58 @@
 {
-  "status": "consent_required_for_remote",
-  "selected": null,
-  "candidates": [],
-  "unavailable": {
-    "laya": "network_error",
-    "typesafe": "consent_required_for_remote"
+  "advisor_fallback": {
+    "on": true,
+    "source": "default"
   },
-  "remote_available": ["typesafe"],
   "backends": [
     {
-      "name": "laya",
-      "remote": false,
       "batch": false,
+      "fingerprint": null,
       "host": "127.0.0.1",
-      "usable": false,
       "key_source": null,
-      "reason": "network_error"
+      "name": "laya",
+      "reason": "unreachable",
+      "record": "unknown",
+      "remote": false,
+      "url_source": "config",
+      "usable": false,
+      "version": null,
+      "version_source": "unreachable"
     },
     {
-      "name": "typesafe",
-      "remote": true,
       "batch": true,
-      "host": "api.typesafe.ai",
-      "usable": false,
-      "key_source": "env",
       "consent": null,
-      "reason": "consent_required_for_remote"
+      "host": "api.typesafe.ai",
+      "key_check": "documented",
+      "key_expected": [
+        "env:TYPESAFE_API_KEY",
+        "env:JEV_API_KEY",
+        "file:secrets.env",
+        "state",
+        "file:.mycreds"
+      ],
+      "key_source": "env:TYPESAFE_API_KEY",
+      "model_id": null,
+      "model_record": "none",
+      "name": "typesafe",
+      "reason": "consent_required_for_remote",
+      "remote": true,
+      "usable": false
     }
   ],
+  "candidates": [],
   "leftover": [],
   "needs_answer": [],
+  "remote_available": [
+    "typesafe"
+  ],
+  "selected": null,
   "settings": {
     "enabled": true,
     "enabled_source": "config"
   },
-  "advisor_fallback": {
-    "on": true,
-    "source": "default"
+  "status": "consent_required_for_remote",
+  "unavailable": {
+    "laya": "unreachable",
+    "typesafe": "consent_required_for_remote"
   }
 }

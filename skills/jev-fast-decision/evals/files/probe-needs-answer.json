@@ -1,4 +1,8 @@
 {
+ "advisor_fallback": {
+  "on": true,
+  "source": "default"
+ },
  "backends": [
   {
    "batch": false,

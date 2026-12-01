@@ -1,4 +1,5 @@
 {
+ "advisory": true,
  "answers": {
   "q-cache": {
    "backend": "laya",
@@ -11,6 +12,7 @@
     "drop": 0.42,
     "keep": 0.58
    },
+   "request_sha256": "88f2fb165be2cb82e5512af9e264a192237d97a33beadb3b89adc6404cc91389",
    "top": 0.58,
    "type": "choice"
   },
@@ -25,6 +27,7 @@
     "export_next": 0.39,
     "export_v2": 0.61
    },
+   "request_sha256": "0b47abcbcedc39be3924c8197f6e40df60dcc8774ee12d9b16b7731ac9d3ca6d",
    "top": 0.61,
    "type": "choice"
   },
@@ -39,11 +42,104 @@
     "five": 0.07,
     "three": 0.93
    },
+   "request_sha256": "d475c0141c5b645c090c7c983761d2b3b9058c52698b7ee41bc2a0552b23e5ff",
    "top": 0.93,
    "type": "choice"
   }
  },
+ "attempts": [],
  "backend": "laya",
+ "backends": [
+  {
+   "batch": false,
+   "host": "127.0.0.1",
+   "key_source": null,
+   "name": "laya",
+   "remote": false,
+   "usable": true
+  },
+  {
+   "batch": true,
+   "consent": null,
+   "host": "api.typesafe.ai",
+   "key_check": "documented",
+   "key_expected": [
+    "env:TYPESAFE_API_KEY",
+    "env:JEV_API_KEY",
+    "file:secrets.env",
+    "state",
+    "file:.mycreds"
+   ],
+   "key_hint": "the key is not in this process's environment: a terminal multiplexer server keeps the environment it started with, so export TYPESAFE_API_KEY in a fresh shell and restart the multiplexer server, or keep the key in a 0600 key file",
+   "key_source": "missing_file",
+   "name": "typesafe",
+   "reason": "missing_api_key",
+   "remote": true,
+   "usable": false
+  }
+ ],
  "model": "fake-1",
- "status": "ok"
+ "request_sha256": "6aebf6deab5a1e3fde00cd0c23f724bc58cb813466eb6b71cf1b37728e39342b",
+ "reviewed_head": "0000000000000000000000000000000000000000",
+ "status": "ok",
+ "trail": {
+  "q-cache": [
+   {
+    "backend": "laya",
+    "choice": "keep",
+    "confidence": 0.58,
+    "forced": false,
+    "model": "fake-1",
+    "needs_fallback": true,
+    "probabilities": {
+     "drop": 0.42,
+     "keep": 0.58
+    },
+    "request_sha256": "88f2fb165be2cb82e5512af9e264a192237d97a33beadb3b89adc6404cc91389",
+    "top": 0.58,
+    "type": "choice"
+   }
+  ],
+  "q-naming": [
+   {
+    "backend": "laya",
+    "choice": "export_v2",
+    "confidence": 0.61,
+    "forced": false,
+    "model": "fake-1",
+    "needs_fallback": true,
+    "probabilities": {
+     "export_next": 0.39,
+     "export_v2": 0.61
+    },
+    "request_sha256": "0b47abcbcedc39be3924c8197f6e40df60dcc8774ee12d9b16b7731ac9d3ca6d",
+    "top": 0.61,
+    "type": "choice"
+   }
+  ],
+  "q-retry": [
+   {
+    "backend": "laya",
+    "choice": "three",
+    "confidence": 0.93,
+    "forced": true,
+    "model": "fake-1",
+    "needs_fallback": true,
+    "probabilities": {
+     "five": 0.07,
+     "three": 0.93
+    },
+    "request_sha256": "d475c0141c5b645c090c7c983761d2b3b9058c52698b7ee41bc2a0552b23e5ff",
+    "top": 0.93,
+    "type": "choice"
+   }
+  ]
+ },
+ "unavailable": {
+  "typesafe": "missing_api_key"
+ },
+ "usage": {
+  "input_tokens": 240,
+  "output_tokens": 0
+ }
 }

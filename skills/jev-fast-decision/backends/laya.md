@@ -5,11 +5,11 @@ the ladder's first rung; on loopback no consent is needed and no data leaves the
 
 ## Endpoint and activation
 
-- Default `http://127.0.0.1:8010/v1/systemone`; the probe is `GET /health` on the same origin, then `GET /openapi.json` for the version and fingerprint (`reference.md`, `## Records and learning`).
+- Default `http://127.0.0.1:8010/v1/systemone`; the probe is `GET /health` on the same origin, whose body also gives the version when the server exposes one, then `GET /openapi.json` for the fingerprint (`reference.md`, `## Records and learning`).
 - The address comes from `[jev] laya_url` in ai-kit's `config.toml` (project over user; `reference.md`, `## Settings`), with `JEV_LAYA_URL` / `AI_KIT_LAYA_URL` as session overrides; any host and port. A host off loopback counts as remote: `consent grant laya` records that host before anything is sent. The legacy `JEV_API_URL` counts only when it is itself loopback.
 - Activation line:
   `JEV_BACKEND=laya JEV_LAYA_URL=http://127.0.0.1:<port> GSD_PATH_JEV_TIMEOUT_SECONDS=20`
-- `LAYA_API_KEY` is an optional bearer; Laya needs no auth today. It never crosses plain http to a host off loopback: such a row reports `insecure_url` until the address uses https.
+- `LAYA_API_KEY` is an optional bearer; Laya needed no auth in the 0.4.2 server source (read 2026-10-18). It never crosses plain http to a host off loopback: such a row reports `insecure_url` until the address uses https.
 - `JEV_LAYA_MODEL` pins the request model (default `jev-1`; responses fullmatch `laya-*`).
 
 ## One item per request
@@ -30,8 +30,9 @@ client already sends one request per item on this row and puts only that item in
   without a request being trusted. Inside Laya's own limits, the checkpoint's token window
   truncates the state silently unless the server reports `usage.truncated`;
   `LAYA_JEV_STRICT=1` hides those fields, which is why the client keeps its own size guard.
-  The window depends on the checkpoint and the server's settings, so this skill states no
-  figure for it: the laya README on PyPI (laya 0.5.10, read 2026-12-01) says the multilingual
+  The window depends on the checkpoint and the server's settings, so this skill relies on no
+  figure for it (the capability matrix keeps "512/1024 tokens" only as its 2026-10-18 source
+  note): the laya README on PyPI (laya 0.5.10, read 2026-12-01) says the multilingual
   checkpoint "ships with a 1,024-token limit" that `max_len` can raise. Read the running
   server's configuration, or `usage` in a response, before relying on a size. The 2,000-character
   guard is ai-kit's own and does not depend on that window.
@@ -48,6 +49,7 @@ client already sends one request per item on this row and puts only that item in
 | 400 / 413 / 422 | final `caller_error:http_<code>` for that item — a caller bug fails remotely too, so it never escalates |
 | any other status (401/403, 404, 429, other 4xx, other 5xx) | escalate with `http_<code>` to the next rung, or the item error on an explicit backend |
 | network failure | escalate with `network_error`, the same way |
+| an answer that fails validation | escalate with `invalid_response`, the same way |
 
 Never retry blindly: fix the cause (input, timeout, server down) or reason the item yourself.
 
@@ -82,7 +84,7 @@ Laya's official MCP server stays outside jev's decision path: it would bypass th
 ## Laya eval object (live, 2026-10-23)
 
 32 labelled cases through `screen()` on this machine (each saved case carrying its own
-`needs_fallback` and `backend`): metrics line
+`needs_fallback` and `backend`; the `forced` flag was added later): metrics line
 `{"accuracy": 0.5555555555555556, "accuracy_when_not_fallback": 0.5, "backend": "laya",
 "fallback_rate": 0.6875, "n": 32}`; `repeat_max_prob_diff` 0.0, `vague_alone_top` 0.4624.
 `--calibrate` proposed **null**: no threshold in 0.50–0.95 keeps >= 0.95 accuracy on
@@ -92,5 +94,6 @@ from synthetic rows, not from these measurements.
 
 ## Starting it
 
-`make start` in the llm-env repo with `system_one.enabled: true` in `models.yml` (provisioning
-plan); check with `curl -sf http://127.0.0.1:8010/health`.
+On the owner's machine (llm-env stack, as set up by 2026-10-12): `make start` in the llm-env repo
+with `system_one.enabled: true` in `models.yml`; another setup starts Laya its own way. Check
+with `curl -sf http://127.0.0.1:8010/health`.

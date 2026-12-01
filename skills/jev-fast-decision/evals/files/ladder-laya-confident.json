@@ -14,7 +14,8 @@
    "batch": true,
    "consent": null,
    "host": "api.typesafe.ai",
-   "key_source": "env",
+   "key_check": "documented",
+   "key_source": "env:TYPESAFE_API_KEY",
    "name": "typesafe",
    "reason": "consent_required_for_remote",
    "remote": true,
@@ -42,7 +43,5 @@
  "order": [
   "q-naming"
  ],
- "remote_available": [
-  "typesafe"
- ]
+ "remote_available": []
 }

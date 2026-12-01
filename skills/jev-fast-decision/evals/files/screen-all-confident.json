@@ -1,4 +1,5 @@
 {
+ "advisory": true,
  "answers": {
   "c1": {
    "backend": "laya",
@@ -11,6 +12,7 @@
     "link": 0.88,
     "skip": 0.12
    },
+   "request_sha256": "9399cd62f785520d22f517931113cf2d6b77620f730598c2ca5bd8170489085c",
    "top": 0.88,
    "type": "choice"
   },
@@ -20,11 +22,82 @@
    "model": "fake-1",
    "needs_fallback": false,
    "noul": 0.9,
+   "request_sha256": "a1bbd0b54962edfaa337b72d4c3ca0bacae9dbd59e001ccd86b1892fc144d8c1",
    "top": 0.9,
    "type": "noul"
   }
  },
+ "attempts": [],
  "backend": "laya",
+ "backends": [
+  {
+   "batch": false,
+   "host": "127.0.0.1",
+   "key_source": null,
+   "name": "laya",
+   "remote": false,
+   "usable": true
+  },
+  {
+   "batch": true,
+   "consent": null,
+   "host": "api.typesafe.ai",
+   "key_check": "documented",
+   "key_expected": [
+    "env:TYPESAFE_API_KEY",
+    "env:JEV_API_KEY",
+    "file:secrets.env",
+    "state",
+    "file:.mycreds"
+   ],
+   "key_hint": "the key is not in this process's environment: a terminal multiplexer server keeps the environment it started with, so export TYPESAFE_API_KEY in a fresh shell and restart the multiplexer server, or keep the key in a 0600 key file",
+   "key_source": "missing_file",
+   "name": "typesafe",
+   "reason": "missing_api_key",
+   "remote": true,
+   "usable": false
+  }
+ ],
  "model": "fake-1",
- "status": "ok"
+ "request_sha256": "d9b2470d5e247745005d4a8c18708faa1fb596acc640a06940f11200f2d4ceca",
+ "reviewed_head": "0000000000000000000000000000000000000000",
+ "status": "ok",
+ "trail": {
+  "c1": [
+   {
+    "backend": "laya",
+    "choice": "link",
+    "confidence": 0.88,
+    "forced": false,
+    "model": "fake-1",
+    "needs_fallback": false,
+    "probabilities": {
+     "link": 0.88,
+     "skip": 0.12
+    },
+    "request_sha256": "9399cd62f785520d22f517931113cf2d6b77620f730598c2ca5bd8170489085c",
+    "top": 0.88,
+    "type": "choice"
+   }
+  ],
+  "c2": [
+   {
+    "backend": "laya",
+    "forced": false,
+    "model": "fake-1",
+    "needs_fallback": false,
+    "noul": 0.9,
+    "request_sha256": "a1bbd0b54962edfaa337b72d4c3ca0bacae9dbd59e001ccd86b1892fc144d8c1",
+    "top": 0.9,
+    "type": "noul"
+   }
+  ]
+ },
+ "unavailable": {
+  "typesafe": "missing_api_key"
+ },
+ "usage": {
+  "input_tokens": 180,
+  "output_tokens": 0
+ }
 }
