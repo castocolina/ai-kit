@@ -650,28 +650,67 @@ class TestCli(unittest.TestCase):
         autonomous, plain = other["strategies"]
         self.assertEqual((autonomous["id"], autonomous["label"]), ("autonomous", "unverified"))
         self.assertIn(goal_prompt.AUTONOMOUS_TARGET, autonomous["reason"])
-        self.assertEqual((plain["id"], plain["primitive"]), ("plain", None))
+        # The added plain block names the same primitive as the shared QUOTA A wake line.
+        self.assertEqual((plain["id"], plain["primitive"]), ("plain", other["wake"]["primitive"]))
         self.assertTrue(autonomous["recommended"])
         code, out, err = self.render(other, answers(target_host="codex"))
         self.assertEqual(code, 0, err)
         payload = json.loads(out)
-        self.assertEqual([s["label"] for s in payload["strategies"]], ["unverified", ""])
+        self.assertEqual(payload["strategies"][0]["label"], "unverified")
         text = (self.repo / payload["path"]).read_text(encoding="utf-8")
         self.assertIn(gp_render.WRAPPER_TARGET, text)
         self.assertNotIn(gp_render.WRAPPER_OPENGSD, text)
-        self.assertIn("resume this session by hand", text)
+        timer = other["wake"]["primitive"]
+        self.assertIn(f"The OS-timer wake of QUOTA A ({timer})" if timer
+                      else "resume this session by hand", text)
+
+    def test_gsd_unproven_keeps_the_cross_ai_stop_line(self):
+        fx.opengsd_project(self.repo, PHASES)
+        detect_doc = self.detect(*self.captures(opengsd=False))
+        self.assertEqual(detect_doc["scope"]["kind"], "gsd-unproven")
+        code, out, err = self.render(detect_doc, answers())
+        self.assertEqual(code, 0, err)
+        text = (self.repo / json.loads(out)["path"]).read_text(encoding="utf-8")
+        self.assertIn("- Every cross-AI candidate for a role is unusable.", text)
+
+    def test_an_unverified_pointer_line_ends_its_sentence_before_the_note(self):
+        view = gp_render.BlockView(path="p.md", objective="Finish.", first_line="", rails="",
+                                   goal_style="pointer")
+        strategy = {"id": "goal", "label": "unverified", "primitive": "/goal"}
+        block = gp_render._one_block(strategy, "## Strategy 1: goal", view)
+        line = next(x for x in block.text.split("\n") if x.startswith("/goal "))
+        self.assertIn("DONE WHEN conditions hold. Primitive unverified on this host: /goal.", line)
+
+    def test_render_warns_when_answers_name_another_target(self):
+        fx.opengsd_project(self.repo, PHASES)
+        detect_doc = self.detect(*self.captures())
+        code, out, err = self.render(detect_doc, answers(target_host="codex"))
+        self.assertEqual(code, 0, err)
+        warning = goal_prompt.TARGET_MISMATCH.format(
+            wanted="codex", target=detect_doc["host"]["target"])
+        self.assertIn(warning, json.loads(out)["warnings"])
 
     def test_an_unknown_current_host_never_verifies_autonomous(self):
         # The spec CLI prints "unknown" with no host signal; null means it is missing.
         auto = {"id": "autonomous", "rank": 1, "recommended": True, "reason": "OpenGSD scope",
                 "primitive": None, "label": "", "row": "M01"}
+        timer = {"primitive": "systemd user timer", "kind": "os-timer", "availability":
+                 "unverified", "rank": 3}
         for current, target in ((None, "unknown"), ("unknown", "unknown"), ("claude", "codex")):
             with self.subTest(current=current, target=target):
-                marked = goal_prompt._for_target([auto], {"current": current, "target": target})
+                marked = goal_prompt._for_target([auto], {"current": current, "target": target},
+                                                 [timer])
                 self.assertEqual([(s["id"], s["label"]) for s in marked],
-                                 [("autonomous", "unverified"), ("plain", "")])
-        same = goal_prompt._for_target([auto], {"current": "claude", "target": "claude"})
+                                 [("autonomous", "unverified"), ("plain", "unverified")])
+                # The added plain block names the same OS timer as the QUOTA A wake line.
+                self.assertEqual(marked[1]["primitive"], "systemd user timer")
+        same = goal_prompt._for_target([auto], {"current": "claude", "target": "claude"}, [timer])
         self.assertEqual(same, [auto])
+        # Every strategy unverified on the current host (M08 alone) also gets the plain block.
+        m08 = {**auto, "label": "unverified", "row": "M08"}
+        alone = goal_prompt._for_target([m08], {"current": "pi", "target": "pi"}, [])
+        self.assertEqual([(s["id"], s["primitive"]) for s in alone],
+                         [("autonomous", None), ("plain", None)])
 
     def test_render_reports_the_derived_flags_it_selected_with(self):
         # detect derives with zero mockups; a supplied mockup makes render's provable false.

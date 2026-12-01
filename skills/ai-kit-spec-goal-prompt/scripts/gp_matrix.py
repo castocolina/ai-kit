@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-__all__ = ["MAX_STRATEGIES", "RULES", "MatrixInputs", "derive", "manual_plain", "select",
+__all__ = ["MAX_STRATEGIES", "RULES", "MatrixInputs", "derive", "fallback_plain", "select",
            "wake_primitive"]
 
 OPENGSD = ("opengsd",)
@@ -224,9 +224,23 @@ def _reason(row: dict[str, Any], prim: dict[str, Any] | None) -> str:
     return "; ".join(parts)
 
 
+def _loop_primitive(primitives: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The loop block's primitive: the `/loop` row first, then a schedule or wake tool, then an
+    OS timer. Ranking all loop kinds by survival alone would always pick the OS timer, so the
+    `/loop` command could never be typed."""
+    for kinds in (("loop",), ("schedule", "wake"), ("os-timer",)):
+        prim = _best(primitives, kinds)
+        if prim is not None:
+            return prim
+    return None
+
+
 def _strategy(row: dict[str, Any], inputs: MatrixInputs) -> dict[str, Any]:
     kinds = PRIMITIVE_KINDS.get(row["strategy"])
-    prim = _best(inputs.primitives, kinds) if kinds else None
+    if row["strategy"] == "loop":
+        prim = _loop_primitive(inputs.primitives)
+    else:
+        prim = _best(inputs.primitives, kinds) if kinds else None
     label = row["label"] if "label" in row else _label_for(prim)
     return {
         "id": row["strategy"],
@@ -276,10 +290,11 @@ def select(inputs: MatrixInputs) -> dict[str, Any]:
     return {"strategies": strategies, "dropped": _dropped(inputs)}
 
 
-def manual_plain() -> dict[str, Any]:
-    """The M09 plain strategy with no wake primitive: a block the user resumes by hand."""
+def fallback_plain(primitives: list[dict[str, Any]]) -> dict[str, Any]:
+    """The M09 plain strategy for this primitive table: it names the same OS-timer row that the
+    shared QUOTA A wake line names (flagged with its label), or says to resume by hand."""
     row = next(row for row in RULES if row.get("fallback"))
-    return _strategy(row, MatrixInputs("none", None, [], False, False))
+    return _strategy(row, MatrixInputs("none", None, primitives, False, False))
 
 
 def wake_primitive(primitives: list[dict[str, Any]]) -> dict[str, Any]:

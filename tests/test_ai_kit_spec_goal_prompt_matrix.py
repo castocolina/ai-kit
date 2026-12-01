@@ -107,7 +107,8 @@ class TestRows(unittest.TestCase):
         self.assertEqual(ids(result), ["loop", "autonomous"])
         self.assertEqual(rows(result), ["M03", "M02b"])
         self.assertEqual(recommended(result), [True, False])
-        self.assertEqual(result["strategies"][0]["primitive"], "systemd user timer")
+        # The loop block types the /loop row when the host has one (never the OS timer first).
+        self.assertEqual(result["strategies"][0]["primitive"], "/loop")
         self.assertEqual(result["dropped"], [])
 
     def test_M04_goal_when_provable(self):
@@ -349,13 +350,21 @@ class TestProperties(unittest.TestCase):
                 self.assertEqual(ids(result), expected)
                 self.assertEqual(recommended(result), [True, False, False])
 
-    def test_loop_primitive_follows_survival_rank(self):
+    def test_loop_primitive_prefers_the_loop_row_then_tools_then_the_os_timer(self):
+        # Ranking every loop kind by survival alone always picked the OS timer (rank 3), so the
+        # /loop branch of loop_block was never reached on a real host.
+        loop = select_for("superpowers", None, CLAUDE_LIKE, outlive=True)["strategies"]
+        self.assertEqual([(s["id"], s["primitive"]) for s in loop if s["id"] == "loop"],
+                         [("loop", "/loop")])
         timer_and_cron = [
             prim("CronCreate recurring", "schedule", rank=1, surface="tool"),
             prim("systemd user timer", "os-timer", rank=3, surface="cli"),
         ]
         loop = select_for("superpowers", None, timer_and_cron, outlive=True)["strategies"][0]
-        self.assertEqual((loop["id"], loop["primitive"]), ("loop", "systemd user timer"))
+        self.assertEqual((loop["id"], loop["primitive"]), ("loop", "CronCreate recurring"))
+        timer_only = select_for("superpowers", None, OPENCODE_LIKE, outlive=True)["strategies"][0]
+        self.assertEqual((timer_only["id"], timer_only["primitive"]),
+                         ("loop", "systemd user timer"))
         session_only = [prim("/loop", "loop", rank=0)]
         loop = select_for("superpowers", None, session_only, outlive=True)["strategies"][0]
         self.assertIn("dies with the session", loop["reason"])

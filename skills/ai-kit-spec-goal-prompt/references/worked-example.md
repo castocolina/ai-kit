@@ -63,7 +63,7 @@ RULES FOR EVERY PLAN
 - Reviewers come from .planning/config.json. Probe each one once before the first review. Record any failure; never substitute a model.
 - Read AGENTS.md first, then each phase SPEC and CONTEXT. Their decisions are locked; never re-discuss them.
 - Read a skill only when the task needs it. Candidate skills: ai-kit-gsd-spec-discuss, ai-kit-session-wake.
-- Go back to an earlier phase with fold.py start --phase <N>, then fold.py guard --phase <N>, before planning or executing it; never move a branch or edit the stack record by hand.
+- With ai-kit-commit-fold, reopen an earlier phase via fold.py start --phase <N>, then fold.py guard --phase <N>, before planning or executing it; never move a branch or edit the stack record by hand.
 ```
 
 ## Render relay
@@ -96,14 +96,15 @@ two named files and ordered by their dependencies.
 
 - If the user asks for `autonomous`, the request is dropped with the reason that `/gsd-autonomous`
   needs a GSD phases work set. Nothing is emitted for it.
-- If the host has a `goal` primitive that reads `available`, and the work is provable, row M04 fires
+- If the host has a `goal` primitive that is not `absent`, and the work is provable, row M04 fires
   and the file gets a `/goal` block. Render prints the condition's length in characters and
   `goal_form`. An inline condition over 1,800 characters or 4,000 code points is refused; a
   condition over 1,000 characters becomes the pointer form instead (see the strategy matrix).
-- If the work must outlive the session and a loop primitive is available, M06 fires when the work
-  is not provable. When it is provable and both primitives are available, M04 and M07 both fire:
-  the file holds a `/goal` block (rank 1, recommended) and a loop block (rank 2), each labelled as
-  the primitive table says. Name the recommended strategy from render's `strategies`, call the other
+- If the work must outlive the session and a loop primitive is not `absent`, M06 fires when the
+  work is not provable. When it is provable and both primitives are not `absent`, M04 and M07 both
+  fire: the file holds a `/goal` block (rank 1, recommended) and a loop block (rank 2, the `/loop`
+  row when the host has one), each labelled as the primitive table says (an `unverified` or
+  `not seen` row still fires, with that label). Name the recommended strategy from render's `strategies`, call the other
   an alternative, and tell the user to paste only the chosen fenced block and keep the file at its
   printed path.
 

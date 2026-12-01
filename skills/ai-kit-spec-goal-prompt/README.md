@@ -1,6 +1,6 @@
 # ai-kit-spec-goal-prompt
 
-Builds one committable Markdown file that holds a ready-to-paste prompt for a SEPARATE agent session. You name a set of GSD or OpenGSD phases, or superpowers plans; the skill detects the host's goal, loop and schedule primitives, picks one to three strategies (`/goal`, `/loop`, `/gsd-autonomous --converge`) and writes the prompt with rails, quota directives and a definition of done that needs real end-to-end evidence. It never runs the prompt.
+Builds one Markdown file that holds a ready-to-paste prompt for a SEPARATE agent session. You name a set of GSD or OpenGSD phases, superpowers plans, or a free-text task; the skill detects the host's goal, loop and schedule primitives, picks one to three strategies (`/goal`, a loop block that types `/loop` when the host has that row and otherwise names a schedule tool or an OS timer, `/gsd-autonomous --converge`, or a plain block) and writes the prompt with rails, quota directives and a definition of done that needs real end-to-end evidence. The goals folders are committable; a free-text file goes to `tmp/` by default and is scratch (`committable` false). It never runs the prompt.
 
 ## What it is
 

@@ -37,13 +37,16 @@ Detect's target is one of `claude`, `codex`, `opencode`, `pi`, `cursor`. Facts p
   the introduction version, not the number detect uses: detect labels `/goal` `available` only from
   the `version_floor` of the session-wake matrix row (`matrix --json`), which is higher, so a host
   between the two reads `unverified`. Read the live floor from `matrix --json`, never from this
-  page. One installed binary held the `/goal`, `/loop`, `CronCreate`, `ScheduleWakeup` and
-  `RemoteTrigger` strings (binary strings, version in [evidence](evidence.md)). Tool rows
-  (`CronCreate`, `ScheduleWakeup`, `Monitor`, `RemoteTrigger`, `PushNotification`) are `available`
-  only when their names are in `--tools`, else `not seen`. `/loop` is a bundled skill (the
+  page. An earlier research run found the `/goal`, `/loop`, `CronCreate`, `ScheduleWakeup` and
+  `RemoteTrigger` strings in one installed binary (binary strings; version and date not recorded).
+  The matrix tool rows are `CronCreate one-shot`, `CronCreate recurring` and `ScheduleWakeup`:
+  `available` only when their names are in `--tools`, else `not seen`. `Monitor`, `RemoteTrigger`
+  and `PushNotification` get no row; naming them only keeps them out of `unrecognized_tools`.
+  `/loop` is a bundled skill (the
   scheduled-task page calls it one) and its row carries no version floor, so it reads `unverified`.
 - `codex`: `/goal [<objective>|clear|edit|pause|resume]`, from the CLI source's usage string (URL
-  and date in [evidence](evidence.md)). An earlier research run's `codex features list` printed
+  and date in [evidence](evidence.md)); detect's row still names its older source, `usage_source`
+  `binary strings`, which lags this reference. An earlier research run's `codex features list` printed
   `goals stable true` (version and date not recorded); that says nothing about the user's install,
   so check it there. Detect labels codex rows `unverified` whenever codex is not the current host.
   No schedule or loop keyword was found in its help.
@@ -59,7 +62,7 @@ Detect's target is one of `claude`, `codex`, `opencode`, `pi`, `cursor`. Facts p
   the binary name, so check the binary name before you cite it.
 
 A non-current target host is `unverified` in every row, and so is its `/gsd-autonomous` command:
-detect labels that strategy `unverified` and adds a plain block resumed by hand (see the strategy
+detect labels that strategy `unverified` and adds a plain block for the same wake row (see the strategy
 matrix). That is a rule of the detect code, not a finding about the host.
 
 ## How `--tools` is built

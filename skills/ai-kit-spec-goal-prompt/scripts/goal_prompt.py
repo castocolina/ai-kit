@@ -47,6 +47,10 @@ AUTONOMOUS_DROPPED = "/gsd-autonomous needs a GSD phases work set on this scope"
 AUTONOMOUS_TARGET = (
     "the target host is not the current host, so its /gsd-autonomous command is unverified"
 )
+TARGET_MISMATCH = (
+    "answers target_host {wanted} differs from detect's host.target {target}: the labels are for "
+    "{target}; rerun detect with --target-host {wanted} for that host"
+)
 SKILL_NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 OWNER_FIELDS = (
     "push_after_fold",
@@ -433,22 +437,23 @@ def _derived(count: int, e2e_none: bool, mockups: int) -> dict[str, bool]:
     return gp_matrix.derive(count, unattended=False, e2e_none=e2e_none, mockups=mockups)
 
 
-def _for_target(strategies: list[dict[str, Any]], host: Mapping[str, Any]) -> list[dict[str, Any]]:
+def _for_target(strategies: list[dict[str, Any]], host: Mapping[str, Any],
+                primitives: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """/gsd-autonomous is a slash command of the target host, not of the project: unverified
-    unless the target is the known current host, with a manual plain block as the alternative."""
+    unless the target is the known current host. When every strategy is then unverified, a plain
+    block for the same primitive table is added, so the file never offers only unverified ones."""
     current = host.get("current")
     # The spec CLI prints "unknown" when no host signal matches: not a known current host.
-    if current in gp_host.HOST_BINARY and host.get("target") == current:
-        return strategies
+    known = current in gp_host.HOST_BINARY and host.get("target") == current
     marked = [
         {**s, "label": "unverified", "reason": f"{s['reason']}; {AUTONOMOUS_TARGET}"}
-        if s["id"] == "autonomous" and s.get("label") != "unverified" else s
+        if not known and s["id"] == "autonomous" and s.get("label") != "unverified" else s
         for s in strategies
     ]
-    if (any(s["id"] == "autonomous" for s in marked)
+    if (marked and all(s.get("label") == "unverified" for s in marked)
             and all(s["id"] != "plain" for s in marked)
             and len(marked) < gp_matrix.MAX_STRATEGIES):
-        marked.append(gp_matrix.manual_plain())
+        marked.append(gp_matrix.fallback_plain(primitives))
     return marked
 
 
@@ -464,7 +469,7 @@ def _strategies(scope: Mapping[str, Any], primitives: list[dict[str, Any]],
     dropped = list(chosen["dropped"])
     if request == "autonomous" and not any(s["id"] == "autonomous" for s in chosen["strategies"]):
         dropped.append({"id": "autonomous", "reason": AUTONOMOUS_DROPPED})
-    strategies = [] if scope.get("ask") else _for_target(chosen["strategies"], host)
+    strategies = [] if scope.get("ask") else _for_target(chosen["strategies"], host, primitives)
     return strategies, dropped
 
 
@@ -694,6 +699,10 @@ def run_render(args: argparse.Namespace, seams: CliSeams) -> dict[str, Any]:
     )
     result = gp_render.render(detect, answers, ctx)
     result["dropped"] = dropped
+    # The labels come from detect's target; an answers file naming another host is warned about.
+    wanted, target = answers.get("target_host"), detect["host"].get("target")
+    if wanted is not None and wanted != target:
+        result["warnings"].append(TARGET_MISMATCH.format(wanted=wanted, target=target))
     # detect derives with zero mockups; these are the flags the strategies were selected with.
     result["derived"] = derived
     return result

@@ -452,7 +452,9 @@ def _one_block(strategy: Mapping[str, Any], heading: str, view: BlockView) -> Bl
     full_goal = ""
     if kind == "goal" and _use_pointer(view.goal_style, condition):
         full_goal = condition
-        lines = [POINTER_LINE.format(path=view.path) + _unverified_note(strategy)]
+        # POINTER_LINE has no closing period; a label note starts its own sentence after one.
+        note = _unverified_note(strategy)
+        lines = [POINTER_LINE.format(path=view.path) + ("." + note if note else "")]
         condition = lines[0][len(GOAL_PREFIX) :]
     text = fill("BLOCK_PLAIN", {"BODY": "\n".join(lines)})
     return Block(heading, text, condition, False, full_goal)

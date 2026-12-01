@@ -77,9 +77,11 @@ RAIL_WAIT = (
 RAIL_PING = (
     "In every progress or resume ping give the local time, the running step and when it started."
 )
+# fold.py belongs to ai-kit-commit-fold; the rail names that condition instead of assuming it.
 RAIL_BACK = (
-    "Go back to an earlier phase with fold.py start --phase <N>, then fold.py guard --phase <N>, "
-    "before planning or executing it; never move a branch or edit the stack record by hand."
+    "With ai-kit-commit-fold, reopen an earlier phase via fold.py start --phase <N>, then fold.py "
+    "guard --phase <N>, before planning or executing it; never move a branch or edit the stack "
+    "record by hand."
 )
 OBJECTIVE_TAIL = ", each verified. Then leave the repository clean."
 OBJECTIVE_POINTER = " (full text: {path}section Full objective)"
@@ -141,13 +143,19 @@ MOCKUP_REVIEW = (
     "Mockup fidelity: capture e2e screenshots or TUI text snapshots, print their paths, and list "
     "them for human review against {mockups}. No automated judge decides it."
 )
-DONE_TAIL = (
+PROCESS_GROUPS = (
     "Start each long-lived e2e process in its own process group and record its group id in "
     "tmp/. After the run kill those groups and print a process listing (ps) that shows none "
-    "remain.",
-    "Phase status: VERIFICATION shows passed for every phase in scope, or the item is listed as "
-    "human verification with its reason. " + UNIT_CLAUSE,
+    "remain."
 )
+# The status line follows the work family: plans and free text have no phase VERIFICATION.
+STATUS_BY_FAMILY = {
+    "opengsd": "Phase status: VERIFICATION shows passed for every phase in scope",
+    "gsd-unproven": "Phase status: VERIFICATION shows passed for every phase in scope",
+    "superpowers": "Plan status: every plan's own checks pass and its tasks are done",
+    "none": "Task status: the task's own checks pass",
+}
+STATUS_TAIL = ", or the item is listed as human verification with its reason. " + UNIT_CLAUSE
 
 
 def turn_cap(items: int) -> int:
@@ -338,8 +346,9 @@ def goal_block(
 ) -> list[str]:
     """One `/goal` line: the objective, the rails section and DONE WHEN, evidence, a turn cap
     (no cap when `cap` is None)."""
+    # No cap: keep going until it holds; never "stop" while it does not hold yet.
     tail = (
-        "If it does not hold, stop and report."
+        "Keep working until it holds; stop and report early only when a STOP IF applies."
         if cap is None
         else f"If it does not hold, stop and report after {cap} turns."
     )
@@ -520,9 +529,11 @@ def safety_lines(push: bool = False) -> list[str]:
     ]
 
 
+# The working branch survives when it waits for a merge (reserved main): only other worktrees go.
 ARCHIVE_ALL = (
-    "Archive the unmerged work of each worktree this run created as a tag, then remove that "
-    "worktree and its branch; remove this worktree last."
+    "Archive the unmerged work of each other worktree this run created as a tag, then remove it "
+    "and its branch; keep the working branch while it waits for a merge, else remove this "
+    "worktree last."
 )
 
 
@@ -671,9 +682,11 @@ def _e2e_lines(commands: Sequence[Mapping[str, str]]) -> list[str]:
     return lines
 
 
-def done_lines(e2e: Mapping[str, Any], mockups: Sequence[Any]) -> list[str]:
+def done_lines(
+    e2e: Mapping[str, Any], mockups: Sequence[Any], family: str = "opengsd"
+) -> list[str]:
     """DONE WHEN: the create-first task when no e2e suite exists, the detected e2e commands
-    otherwise, and a human-review line when mockups are given. Free text collapses to one line."""
+    otherwise, a human-review line when mockups are given, and a status line for the family."""
     gates = list(e2e.get("gates") or [])
     fallback = ["the project's lint and unit commands (none detected: find them)"]
     none = bool(e2e.get("none"))
@@ -685,7 +698,8 @@ def done_lines(e2e: Mapping[str, Any], mockups: Sequence[Any]) -> list[str]:
         head, _, tail = MOCKUP_REVIEW.partition("{mockups}")
         mockup_names = [_one_line(mockup) for mockup in mockups]
         lines += wrap_items(head, mockup_names, tail, section="DONE WHEN")
-    lines += list(DONE_TAIL)
+    status = STATUS_BY_FAMILY.get(family, STATUS_BY_FAMILY["none"])
+    lines += [PROCESS_GROUPS, status + STATUS_TAIL]
     return lines
 
 
@@ -734,11 +748,11 @@ def rail_sections(
         ("QUOTA", quota_lines(detect["wake"], detect["runner"])),
         ("DECISIONS", decision_lines()),
         ("SAFETY", safety_lines(push)),
-        ("DONE WHEN", done_lines(detect["e2e"], answers.get("mockups") or [])),
+        ("DONE WHEN", done_lines(detect["e2e"], answers.get("mockups") or [], work.family)),
         ("CLEANUP", cleanup_lines(push, answers.get("leave_main") is True)),
         (
             "STOP IF",
-            stop_lines(resolve_turn_cap(answers, work), work.family == "opengsd"),
+            stop_lines(resolve_turn_cap(answers, work), work.family in GSD_FAMILIES),
         ),
         (
             "REPORT",

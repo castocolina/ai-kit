@@ -38,7 +38,8 @@ Load when: before overriding or explaining a strategy (SKILL.md §2), or when de
 - M07: as M06, provable. Strategy `loop`, rank 2.
 - M08: scope `gsd-unproven` only. Strategy `autonomous`, rank 3, labelled `unverified`: whether
   the workflow exists on that install is unverified.
-- M09: fallback, used only when no other row fires. Strategy `plain`, rank 9. With an OS-timer
+- M09: fallback, used when no other row fires (and added after the fact when every strategy is
+  `unverified`, see below). Strategy `plain`, rank 9. With an OS-timer
   row the plain prompt relies on that wake, flagged with the row's availability; without one the
   reason, the wrapper and the block all say the session is resumed by hand.
 - M11g: a non-OpenGSD scope, user asked for `goal`. Strategy `goal`, rank 0.
@@ -53,9 +54,13 @@ workflow greps all of its arguments.
 
 The OpenGSD identity proves the project, not the target host's slash command. When the target is
 not the current host, or the current host is unknown, every `autonomous` strategy is labelled
-`unverified` (its reason says why), the wrapper says so, and a plain strategy resumed by hand is
-added as the alternative (row M09 with no wake primitive), so the user is never left with only an
-unverified command.
+`unverified` (its reason says why); the wrapper says so when autonomous is the recommended block,
+otherwise only its heading label does. Whenever every strategy is then `unverified` (this case, or
+M08 alone on a host with no goal primitive), a plain strategy is added as the alternative: row M09
+for the same primitive table, so it names the same OS-timer row as the shared QUOTA A wake line
+(flagged with that row's label) or, with none, says to resume by hand. The user is never left with
+only an unverified command. With the target equal to the known current host, an OpenGSD file holds
+the autonomous block alone; SKILL.md §4 has the agent check that the session lists the command.
 
 ## Superpowers scope
 
@@ -86,15 +91,32 @@ Only the `goal` strategy has two forms; loop, autonomous and plain blocks never 
 
 ## The loop block
 
-Only a `loop` strategy whose primitive is the `/loop` row is typed as `/loop 30m ...`; its label is
-that row's own availability. Stopping the work or pressing Esc does not cancel a fixed-interval
+A `loop` strategy takes the host's `/loop` row first, then a schedule or wake tool, then an OS
+timer, each when not `absent` (ranking them all by survival would always pick the OS timer).
+Only the `/loop` row is typed as `/loop 30m ...`; its label is that row's own availability.
+Stopping the work or pressing Esc does not cancel a fixed-interval
 loop: Claude cancels it on request, and the host expires a recurring task on its own 30 days after
 it was created (https://code.claude.com/docs/en/scheduled-tasks, sections "Stop a loop" and
 "Recurring task expiry", checked 2026-11-30). So the line tells the run to cancel the loop once DONE
 WHEN holds or a STOP IF ends the run, then stop and report; a run longer than 30 days would also
-lose its loop to that expiry. A schedule or wake tool (`CronCreate one-shot`, `CronCreate recurring`,
+lose its loop to that expiry. The session-wake matrix note "recurring jobs expire after 7 days
+(claude 2.1.299)" is the older limit: the same page says the limit was 7 days before v2.1.330. A schedule or wake tool (`CronCreate one-shot`, `CronCreate recurring`,
 `ScheduleWakeup`) renders a plain paragraph that names the tool as the QUOTA A wake, never an
 interval loop. An OS timer or no primitive renders the plain paragraph.
+
+## What render refuses
+
+Render exits 2, writes nothing, and names the cap, section or field. Besides the length caps in
+SKILL.md §3:
+
+- A flag-like token (`--x`) after the first line of a `/gsd-autonomous` block, named by its
+  section: reword the owner text (objective, phase-end step, lens) without `--`. A workflow
+  `cross_ai_command` with flags trips it in QUOTA; no answers field fixes that: report it and
+  offer a `goal` or `loop` strategy, whose blocks do not carry the rails inline.
+- The skip-hook flag anywhere, a sentence that skips a test tier, or jev in DONE WHEN or STOP IF,
+  or named without "advisory": these come only from owner text; reword it.
+- A secret or a home path in the text: remove it from the answers.
+- An inline `/goal` condition over 1,800 characters or 4,000 code points: `goal_style` `auto`.
 
 ## A long objective
 

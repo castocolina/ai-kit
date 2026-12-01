@@ -327,6 +327,25 @@ class TestTemplateAndSections(unittest.TestCase):
         self.assertFalse(any("turns" in line for line in uncapped))
         self.assertTrue(all(len(line) <= gp_sections.LINE_CAP for line in capped))
 
+    def test_done_status_line_follows_the_work_family(self):
+        e2e = make_detect()["e2e"]
+        for family, head in (("opengsd", "Phase status: VERIFICATION shows passed"),
+                             ("gsd-unproven", "Phase status: VERIFICATION shows passed"),
+                             ("superpowers", "Plan status: every plan's own checks pass"),
+                             ("none", "Task status: the task's own checks pass")):
+            with self.subTest(family=family):
+                last = gp_sections.done_lines(e2e, [], family)[-1]
+                self.assertTrue(last.startswith(head), last)
+                self.assertTrue(last.endswith("Unit tests alone never count as done."))
+        self.assertNotIn("VERIFICATION", gp_sections.done_lines(e2e, [], "superpowers")[-1])
+
+    def test_default_cleanup_keeps_a_working_branch_that_waits_for_a_merge(self):
+        lines = gp_sections.cleanup_lines()
+        self.assertEqual(lines[-1], gp_sections.ARCHIVE_ALL)
+        self.assertIn("each other worktree", lines[-1])
+        self.assertIn("keep the working branch while it waits for a merge", lines[-1])
+        self.assertLessEqual(len(lines[-1]), gp_sections.LINE_CAP)
+
     def test_leave_main_cleanup_never_merges_and_keeps_the_branch(self):
         for push in (False, True):
             with self.subTest(push=push):
@@ -930,7 +949,10 @@ class TestOwnerRunRules(unittest.TestCase):
         self.assertIn("stop and report after 7 turns.", text)
         text = self._text(goal, turn_cap=None)
         self.assertNotIn("turns and report", text)
-        self.assertIn("If it does not hold, stop and report.", text)
+        # No cap never tells the goal evaluator to stop while the condition does not hold yet.
+        self.assertNotIn("If it does not hold, stop and report.", text)
+        self.assertIn("Keep working until it holds; stop and report early only when a STOP IF "
+                      "applies.", text)
         self.assertIn("- Stop after 120 turns and report.", self._text(goal))
 
     def test_models_set_and_absent(self):

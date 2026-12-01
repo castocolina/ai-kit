@@ -27,7 +27,9 @@ own tool list) instead of citing it.
 ## A pasted multi-line block
 
 - Claim: a pasted multi-line `/gsd-autonomous` block arrives whole as `ARGUMENTS`.
-- Source: observed in two real past sessions of the owner.
+- Source: observed in two real past sessions of the owner on Claude Code (dates and versions not
+  recorded). To check a host live, paste a two-line `/gsd-autonomous` block into a scratch
+  workflow that prints `$ARGUMENTS` and compare.
 - Flag parse: the OpenGSD workflow greps `$ARGUMENTS` for `--from N`, `--to N`, `--only N`,
   `--interactive`, `--converge`/`--cross-ai`, reviewer selector flags and `--max-cycles N`:
   https://github.com/open-gsd/gsd-core/blob/v1.22.0/gsd-core/workflows/autonomous.md (tag v1.22.0,
@@ -69,8 +71,12 @@ own tool list) instead of citing it.
 ## GSD queries and the template delimiter
 
 - `runtime-identity` and `init.phase-op` answered in other OpenGSD projects (gsd-tools 1.17.0 and
-  1.16.0). Original GSD stays `unverified`.
-- The `§§` template delimiter works under Python 3.12.12: the goal-prompt tests pass there.
+  1.16.0; dates not recorded) and again on gsd-core 1.22.0 in this repository on 2026-12-01
+  (`runtime-identity` printed `packageName` `@opengsd/gsd-core`; `init.phase-op` printed
+  `has_verification` and `plan_count`). Original GSD's `/gsd-autonomous`, `runtime-identity` and
+  phase-op `has_verification` stay `unverified`.
+- The `§§` template delimiter works under Python 3.12.12 (date not recorded) and 3.15.2 (the
+  goal-prompt tests pass there on 2026-12-01).
 
 ## The pointer form
 

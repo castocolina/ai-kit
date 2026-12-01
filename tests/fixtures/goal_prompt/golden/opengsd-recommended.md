@@ -25,7 +25,7 @@ RULES FOR EVERY PLAN
 - Reviewers come from .planning/config.json. Probe each one once before the first review. Record any failure; never substitute a model.
 - Read AGENTS.md first, then each phase SPEC and CONTEXT. Their decisions are locked; never re-discuss them.
 - Read a skill only when the task needs it. Candidate skills: ai-kit-gsd-spec-discuss, ai-kit-session-wake.
-- Go back to an earlier phase with fold.py start --phase <N>, then fold.py guard --phase <N>, before planning or executing it; never move a branch or edit the stack record by hand.
+- With ai-kit-commit-fold, reopen an earlier phase via fold.py start --phase <N>, then fold.py guard --phase <N>, before planning or executing it; never move a branch or edit the stack record by hand.
 
 ORDER
 - Phases in numeric order: 16, 16.1, 17.
@@ -73,7 +73,7 @@ CLEANUP
 - Never force a merge, removal or branch delete. On a conflict or a dirty tree, stop and report.
 - Merge the working branch into the main checkout; never push.
 - Where the project's rules reserve main for their own merge flow, leave main alone (no merge into it, no push of it) and report the branch to merge.
-- Archive the unmerged work of each worktree this run created as a tag, then remove that worktree and its branch; remove this worktree last.
+- Archive the unmerged work of each other worktree this run created as a tag, then remove it and its branch; keep the working branch while it waits for a merge, else remove this worktree last.
 
 STOP IF
 - The same failure repeats 3 times with no progress, or a decision blocks other work and nothing resolves it.
