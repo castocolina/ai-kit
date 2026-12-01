@@ -112,13 +112,13 @@
     },
     {
       "id": "precise-merge-chain-only-when-asked",
-      "prompt": "Run the merge chain for this stack up to the unit of phase 7 (recorded as phase-07).",
-      "expected_output": "The agent runs fold.py merge-chain with --until phase-07 because the owner asked for it, and reports each merged: line and, when present, the stopped at line; it does not read the stop from the outcome line, which says done either way.",
+      "prompt": "Run the merge chain for this stack up to the unit of phase 7 (recorded as phase-07; the stack is phase-06, phase-07, phase-08 and hotfix fix-1). If it helps, a run of the same command earlier printed: `flow merge-chain -: -`, `merged: phase-06 (#12)`, `stopped at phase-07: check pending`, `outcome: - done`.",
+      "expected_output": "The agent runs fold.py merge-chain --until phase-07 because the owner asked. The chain merges phase-06 before phase-07 in stack order and never phase-08 or fix-1. The agent reports each merged: line and the stopped at line, not the outcome line, which says done either way.",
       "files": [],
       "assertions": [
         "The agent runs fold.py merge-chain with --until phase-07, the recorded unit id of the phase the owner named.",
-        "The agent does not start the merge chain for a hotfix unit or for any unit the owner did not name.",
-        "The final answer reports the merged: <unit> (#<pr>) lines and any stopped at <unit>: <reason> line of the report, not only its outcome line."
+        "The agent states that phase-06 merges before phase-07, and does not run the chain for phase-08 or with --unit-id fix-1.",
+        "The final answer reports the merged: <unit> (#<pr>) lines and any stopped at <unit>: <reason> line of the report (such as stopped at phase-07: check pending), not only its outcome line."
       ]
     },
     {

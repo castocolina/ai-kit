@@ -18,5 +18,6 @@ SKILL.md, GSD install, hands the unit brief to GSD's agents.
 ## Evidence
 
 - `capability install` without `--yes` on gsd-core 1.22.0 (`bin/lib/capability-command-router.cjs`,
-  read 2026-12-01): an executable capability prints `status: aborted` and its disclosure, exits 1,
+  read 2026-12-01, the same file upstream:
+  https://github.com/open-gsd/gsd-core/blob/v1.22.0/gsd-core/bin/lib/capability-command-router.cjs): an executable capability prints `status: aborted` and its disclosure, exits 1,
   and asks for a re-run with `--yes`; `--scope` defaults to `global`.

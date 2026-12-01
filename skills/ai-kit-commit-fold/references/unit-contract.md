@@ -191,6 +191,26 @@ What the flow does at each signal:
 - Without push consent `ready` reports `skipped: <unit> ready` and leaves the unit `finished`,
   `merge-chain` refuses `no_consent`, and no sync fetches the remote.
 
+## Hotfix and merge chain
+
+- Hotfix targets come from the settings (`fold.py settings show`). `fold.py hotfix --target BRANCH
+  --name SLUG` creates branch `hotfix/<SLUG>` with unit id `<SLUG>` off the target. A phase or
+  plan started while HEAD is on that branch joins it (`joins hotfix unit <id>`) and records no unit
+  of its own. Push the hotfix with `fold.py checkpoint --unit-id <SLUG> --checkpoint FILE` on its
+  branch; pass `--final` on the last checkpoint (the `--unit-id` selector gives no finish signal),
+  then, once its verification has passed, `fold.py ready --unit-id <SLUG>`.
+- `fold.py merge-chain` (or `--unit-id <hotfix id>` for one hotfix) merges PRs. Run it only when the
+  owner asks. Its report lists `merged: <unit> (#<pr>)` per merged unit and, when it stops early,
+  `stopped at <unit>: <reason>`; its outcome line says `done` either way, so report those lines.
+  After each merge it deletes the unit's remote branch, its local branch when the target holds it
+  and no other worktree has it checked out (`kept local <branch>: ...` names that case), and the
+  backup tags the flow recorded, then fast-forwards the local target. Tags of a standalone fold,
+  or of earlier plans in a multi-plan checkpoint, are not recorded: list `ai-kit-fold/<unit>/*`
+  tags and ask the owner before deleting any.
+- The chain merges every unmerged stacked unit below the `--until` unit first, in stack order; a
+  `stopped at <unit>: <reason>` line (`draft`, `check pending`, `check failing`,
+  `mergeability pending`, `conflict`) ends it early.
+
 ## Restack
 
 `restack` and every command that syncs first (`start`, `checkpoint`, `ready` and `hotfix`) reconcile
@@ -260,16 +280,18 @@ SKILL.md's tables cover the common reasons; this table covers every one:
 | Reason | Meaning and next step |
 |--------|-----------------------|
 | `missing_field`, `unknown_field`, `bad_value`, `bad_checkpoint` | A unit or checkpoint input, or a flag, is wrong. Fix the input. |
-| `not_started` | The unit is not recorded. Run `start` with the same selector. |
+| `not_started` | The unit is not recorded. Run `fold.py start` with the same selector, then re-run. |
 | `ref_mismatch` | HEAD, or the checkpoint's `ref`, is not the unit branch. Switch to it or fix the file. |
-| `branch_missing` | An open unit's branch is gone and the record holds no tip. Show the owner. |
+| `branch_missing` | An open unit's branch is gone. With a pushed or pending tip in the record, `fold.py start --unit-id <that unit>` recreates it (owner's go-ahead); with none, show the owner. |
 | `wrong_parent` | A unit branch no longer holds its recorded parent tip. Show the owner. |
-| `signal_order`, `not_verified` | Finish the unit (or ready the lower unit) first; wait for verification. |
-| `no_remote`, `no_trunk`, `settings_not_ignored` | Set the remote, fetch, or ignore `.aikit/` (SKILL.md). |
+| `signal_order`, `not_verified` | The unit is not finished (`checkpoint --final`) or a lower unit is not ready; or the verification the selector reads has not passed (wait for it). |
+| `no_remote` | The settings remote is not configured. Ask which remote (`fold.py settings set --remote NAME`), or work on without the flow. |
+| `no_trunk` | The target has no remote-tracking ref. `git fetch` the remote, then re-run. |
+| `settings_not_ignored` | `.aikit/flow.json` is not ignored. Ask the owner: `fold.py consent grant --add-exclude`, or `.aikit/` in `.gitignore`. |
 | `unrecorded_branch` | A local branch outside the record sits in the range a restack would move. Show the owner. |
 | `conflict` | A sync paused on a rebase conflict. Resolve as SKILL.md, Cascade conflicts, then re-run the command. |
 | `rebase_conflict` | A rebase failed in a way that is not a resolvable conflict; every branch was restored. Report it. |
-| `restack_pending`, `restack_not_paused` | Continue or abort the paused restack; or there is none to continue. |
+| `restack_pending`, `restack_not_paused` | Run `fold.py restack --continue` or `--abort` first; or there is no paused restack to continue. |
 | `bad_resolution`, `gate_failed`, `no_gates` | See SKILL.md, Cascade conflicts. |
 | `stale_lease` | The remote branch moved since the flow's push. Show the owner; never force. |
 | `not_descendant` | The unit tip no longer holds its pushed tip, so the push would rewind the remote. Show the owner. |
@@ -279,7 +301,9 @@ SKILL.md's tables cover the common reasons; this table covers every one:
 | `unknown_target` | `hotfix --target` names a branch not in the targets setting. Ask the owner. |
 | `no_pr`, `pr_failed`, `base_mismatch`, `not_hotfix` | Merge-chain or `ready`: a unit has no PR, `gh` failed, a hotfix PR has another base, or the id is stacked. Show the owner. |
 | `chain_locked`, `no_consent` | Another merge chain runs (wait); push consent is missing (ask the owner). |
-| `dirty_tree`, `plan_not_carried`, `stale_parent`, `unrecorded_head`, `branch_in_worktree` | See SKILL.md, Unit flow. |
+| `branch_in_worktree` | Another worktree holds that branch. Ask the owner to switch it away. |
+| `dirty_tree` | Tracked files have uncommitted changes. Ask the owner to commit or discard them, then re-run. |
+| `plan_not_carried`, `stale_parent`, `unrecorded_head` | See SKILL.md, Unit flow. |
 
 ## Exit codes
 
