@@ -44,7 +44,7 @@ Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-spec-review-checklist | 32.2 | 39.1 | 1 | 1 | 2 | 2: no rubric-v4 verdict | 88.8 | B | 0 | 1 | 0 | met: grade B or better | 8.0 | 5cc8b3f6a14f |
 | ai-kit-cross-ai | 32.3 | 41 | 1 | 1 | 3 | 2: last verdict had a critical or high finding; last percent 84.8 is within 7.0 points of 80 | 85.6 | B | 0 | 3 | 0 | met: grade B or better; lowest percent 85.6, loop 40 base 84.8 | - | 8b02a887a04e |
 | ai-kit-session-wake | 32.3 | 32 | 1 | 1 | 2 | 2: no rubric-v4 verdict | 87.2 | B | 0 | 1 | 0 | met: grade B or better | 5.6 | 7168e10acb80 |
-| ai-kit-spec-execute-superpowers | 32.3 | 42 | 1 | 1 | 2 | 2: last verdict had a critical or high finding; last percent 84.0 is within 7.0 points of 80 | 84.0 | B | 0 | 3 | 0 | met: grade B or better; lowest percent 84.0, loop 41 base 84.0 | 3.2 | f631d8d57b4d |
+| ai-kit-spec-execute-superpowers | 32.3 | 44.2 | 1 | 1 | 2 | 2: last verdict had a critical or high finding; last percent 84.0 is within 7.0 points of 80 | 88.8 | B | 0 | 4 | 0 | met: grade B or better; lowest percent 88.8, loop 42 base 84.0 | 0.0 | 29d7ca678c2b |
 | ai-kit-gsd-curated-config | 32.4 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 84.0 is within 7.0 points of 80 | 91.2 | A | 0 | 2 | 0 | met: grade B or better; lowest percent 91.2, loop 44 base 84.0 | 0.8 | d60221450bef |
 | ai-kit-gsd-spec-discuss | 32.4 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 89.6 | B | 0 | 2 | 0 | met: grade B or better; lowest percent 89.6, loop 44.1 base 85.6 | 3.2 | f3b29fea1283 |
 | ai-kit-spec-goal-prompt | 32.4 | 44.2 | 4 | 4 | 2 | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 89.6 | B | 0 | 4 | 0 | met: grade B or better; lowest percent 89.6, loop 44.1 base 85.6 | 4.8 | 8b9c08594dfd |
@@ -79,8 +79,8 @@ Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-cross-ai | 41 | 1 | native:opus-high | native Opus high, substitute for referee-three | replaces opencode:router-env/my-referee-three: referee-three failed after its one retry: ingest refused both attempts (verdict judge with a zero-width joiner) | 108/125 | 86.4 | B | 0 | 0 |
 | ai-kit-session-wake | 32 | 1 | opencode:router-env/my-referee-two | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-two exit=0 cli_rc=0 elapsed=38s out=148825 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 | - | 109/125 | 87.2 | B | 0 | 1 |
 | ai-kit-session-wake | 32 | 1 | native:opus-xhigh | native, xhigh (frontmatter, documented; not observed) | replaces opencode:router-env/my-referee-three: failed: ingest refused: judge-loop: verdict judge 'o\u200dpencode:router-env/my-referee-three' is not the lane's judge 'opencode:router-env/my-referee-three' | 102/125 | 81.6 | B | 0 | 0 |
-| ai-kit-spec-execute-superpowers | 42 | 1 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=546s out=1498646 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_de0fd94abffeJNGAT2KXpeOXzR applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 105/125 | 84.0 | B | 0 | 3 |
-| ai-kit-spec-execute-superpowers | 42 | 1 | opencode:router-env/my-referee-three | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=51s out=122190 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_de0fd94b1ffePQLSZ4yH2JGELh applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 109/125 | 87.2 | B | 0 | 0 |
+| ai-kit-spec-execute-superpowers | 44.2 | 1 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=848s out=1656128 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcc9518d3ffeXPWVdXvbBCNECX applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 111/125 | 88.8 | B | 0 | 4 |
+| ai-kit-spec-execute-superpowers | 44.2 | 1 | native:opus-high | native Opus high (owner D-01) | - | 111/125 | 88.8 | B | 0 | 0 |
 | ai-kit-gsd-curated-config | 44.2 | 3 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=1134s out=1680486 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dccdcc11affedhbAu6AHNZn0Gc applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 114/125 | 91.2 | A | 0 | 2 |
 | ai-kit-gsd-curated-config | 44.2 | 3 | native:opus-high | native Opus high (owner D-01) | - | 115/125 | 92.0 | A | 0 | 0 |
 | ai-kit-gsd-spec-discuss | 44.2 | 3 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=648s out=1566683 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dce2e5983ffeHWUCSPsKXWgz3t applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 112/125 | 89.6 | B | 0 | 2 |
@@ -104,7 +104,7 @@ Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-spec-review-checklist | 39.1 | - | - | - | - | - | not asked (deterministic two) | 2 | no rubric-v4 verdict |
 | ai-kit-cross-ai | 41 | 84.8 | 0 | 3 | - | verdicts/40/ai-kit-cross-ai/r2/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 84.8 is within 7.0 points of 80 |
 | ai-kit-session-wake | 32 | - | - | - | - | - | not asked (deterministic two) | 2 | no rubric-v4 verdict |
-| ai-kit-spec-execute-superpowers | 42 | 84.0 | 0 | 3 | - | verdicts/41/ai-kit-spec-execute-superpowers/r2/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 84.0 is within 7.0 points of 80 |
+| ai-kit-spec-execute-superpowers | 44.2 | 84.0 | 0 | 3 | - | verdicts/42/ai-kit-spec-execute-superpowers/r1/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 84.0 is within 7.0 points of 80 |
 | ai-kit-gsd-curated-config | 44.2 | 84.0 | 0 | 2 | - | verdicts/44/ai-kit-gsd-curated-config/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 84.0 is within 7.0 points of 80 |
 | ai-kit-gsd-spec-discuss | 44.2 | 85.6 | 0 | 3 | - | verdicts/44.1/ai-kit-gsd-spec-discuss/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 |
 | ai-kit-spec-goal-prompt | 44.2 | 85.6 | 0 | 2 | - | verdicts/44.1/ai-kit-spec-goal-prompt/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 |
@@ -124,7 +124,7 @@ Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-spec-review-checklist | 9 evals | 20 | 10 | 6 | - |
 | ai-kit-cross-ai | 11 evals | 20 | 10 | 16 | - |
 | ai-kit-session-wake | none | none | none | 16 | the phase that next materially changes its SKILL.md |
-| ai-kit-spec-execute-superpowers | 22 evals | 22 | 12 | 32 | - |
+| ai-kit-spec-execute-superpowers | 23 evals | 22 | 12 | 32 | - |
 | ai-kit-gsd-curated-config | 12 evals | 21 | 10 | 42 | - |
 | ai-kit-gsd-spec-discuss | 24 evals | 21 | 11 | 14 | - |
 | ai-kit-spec-goal-prompt | 16 evals | 20 | 10 | 53 | - |
@@ -395,7 +395,7 @@ Substitutes: none
 
 | Judge | Probe | Status line | Reason |
 |---|---|---|---|
-| opencode:router-env/my-referee-one | usable | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=13s out=1105 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcd15dc42ffe9BtImvEcgAdOus applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - |
+| opencode:router-env/my-referee-one | usable | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=24s out=1102 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dccae0aefffevUQAOVyWG1CUmM applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - |
 
 Members: opencode:router-env/my-referee-one, native:opus-high
 Substitutes: native:opus-high: only one configured judge passed its probe
