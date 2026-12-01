@@ -1,6 +1,6 @@
 ---
 name: ai-kit-commit-fold
-description: "Folds a finished GSD or superpowers plan's task commits into one commit per logical feature (backup tag, tree-equality check), reports which plans are still unfolded, and runs ai-kit's stacked unit flow: start or brief a unit branch, check it before execution, fold and push checkpoints under push consent, mark the draft PR ready, restack after a lower unit moves, start a hotfix unit, run the owner's merge chain, list recorded units, install the GSD hooks. Use when a plan's task commits should become feature commits, when asked which plans are unfolded or which units and branches exist, before GSD plan-phase or execute-phase in a unit-flow repo, or when a phase or superpowers plan's branch needs starting, pushing, readying, restacking or merging, even without the word fold. Not for squashing a branch, interactive rebases, a plain git push or gh pr create outside a recorded unit, a bare index refresh, or an ordinary hotfix commit."
+description: "Folds a finished GSD or superpowers plan's task commits into one commit per logical feature (backup tag, tree-equality check), reports which plans are still unfolded, and runs ai-kit's stacked-PR unit flow: start or brief a unit branch, check it before execution, fold and push checkpoints under push consent, mark the draft PR ready, restack after a lower unit moves, start a hotfix unit, run the owner's merge chain, list recorded units, install the GSD hooks. Use when a plan's task commits should become feature commits, when asked which plans are unfolded or which units and branches exist, before GSD plan-phase or execute-phase in a unit-flow repo, or when a phase or superpowers plan's branch or stacked PR needs starting, pushing, readying, restacking or merging, even without the word fold. Not for squashing a branch, interactive rebases, a plain git push or gh pr create outside a recorded unit, a bare index refresh, or an ordinary hotfix commit."
 ---
 
 # ai-kit-commit-fold
@@ -20,9 +20,10 @@ references only when needed:
 
 1. A question (which plans are unfolded, which units exist, which branches are gone) gets a
    read-only command: `fold.py status --phase N` or `fold.py show --all`. Never fold to answer it.
-2. When `fold.py show --all` lists the unit, fold through `fold.py checkpoint` (Unit flow), never
-   through the standalone forms.
-3. Otherwise run the standalone fold below.
+2. In a repository that uses the unit flow (`fold.py show --all` lists units), fold through
+   `fold.py checkpoint` (Unit flow), never through the standalone forms; with HEAD on the phase or
+   plan branch it also starts a unit that was never recorded.
+3. Only in a repository without the unit flow, run the standalone fold below.
 
 ## Run the fold
 
@@ -35,6 +36,8 @@ Before a `gsd` or `superpowers` fold:
 
 - Confirm the branch is the intended one and its PR has not merged, for example with
   `gh pr view <branch> --json state` (`MERGED` means stop): these forms pass no merged-branch list.
+  A branch with no remote copy has no PR. When the PR state cannot be checked (no `gh`, signed
+  out, no network), ask before folding.
 - `gsd --phase N` rewrites every finished plan of the phase. When the user named one plan, run
   `fold.py status --phase N` first; if another plan shows `unfolded`, ask whether to fold the whole
   phase. Never narrow or widen the rewrite by hand.
@@ -66,7 +69,10 @@ outcome: 07-01 folded (inline)
 
 With nothing to fold (fewer than two commits in the range) the report shows `tree: not checked`,
 `tag: none` and `outcome: <unit> nothing to fold (<mode>)`; a refusal ends
-`outcome: <unit> refused <reason> (<mode>)`. `fold.py fold` with an unreadable checkpoint prints
+`outcome: <unit> refused <reason> (<mode>)`. `tree: equal` proves the folded tip only: when one
+feature uses a file that a later feature adds, an earlier folded commit may not build on its own.
+Say so when you relay a fold of such a plan, and build each folded commit before calling the
+history buildable (the policy's grouping limit). `fold.py fold` with an unreadable checkpoint prints
 `fold: cannot read checkpoint: ...` and exits 2. A refusal changes nothing in the fold that
 refused. `fold.py gsd --phase N` folds plan by plan: plans before the refused one may already be
 folded, each with its own report printed before the refusal. Relay every report in order, name the
@@ -110,13 +116,10 @@ selector that does not parse or resolve prints the one line `flow <command>: ref
 <detail>` (exit 2 for bad input, else 1); `show` prints `state:` and `pr:`; `show --all` prints the
 unit lines below.
 
-- `fold.py start <selector>`: create the unit's branch on the stack top and check it out. Re-run on
-  a recorded unit (a re-discuss), it reuses an open, finished or ready unit, recreating a deleted
-  branch at its recorded tip. A merged unit, or a finished or ready one whose branch cannot be
-  reused, is only reported (exit 0, HEAD stays), though the sync and push catch-up that run first
-  may have moved other units: to only look, use `fold.py show`. An open unit that cannot be reused
-  refuses `wrong_parent` or `branch_missing`; a new unit can refuse `stale_parent` or
-  `unrecorded_head` before anything moves. Details: `references/unit-contract.md`, "Start and local
+- `fold.py start <selector>`: create the unit's branch on the stack top and check it out. On a
+  recorded unit (a re-discuss) it reuses the branch or only reports the unit (exit 0, HEAD stays),
+  but its sync may have moved other units first: to only look, use `fold.py show`. Its refusals
+  are in the table below; per-state detail: `references/unit-contract.md`, "Start and local
   planning commits".
 - `fold.py guard <selector>`: read-only for the flow (with `--phase`, GSD's own phase query runs
   first, as for every `--phase` command). It refuses `wrong_parent` when the unit's recorded parent
@@ -208,7 +211,9 @@ and covers every later push the flow makes there: a `start`, `checkpoint`, `read
 onto a moved trunk) through its sync and catch-up.
 
 1. Before the first command that can push, run `fold.py consent status` (read-only).
-   Without push consent, ask the owner once. Name what is pushed (the unit branches, to the remote, with their
+   Without push consent, ask the owner once, then go on: a `start`, `checkpoint` or `ready` still
+   works locally and lists what it skipped (item 3). Wait for the answer only before
+   `merge-chain` or an MVP checkpoint. Name what is pushed (the unit branches, to the remote, with their
    PRs) and the revoke command, `fold.py consent revoke`. A unit with `mvp: true` and no unmerged
    unit below differs: its checkpoint fast-forwards the unit's target branch and pushes it, and no
    PR is expected (a checkpoint skipped without push consent is caught up as a unit-branch push
@@ -239,7 +244,9 @@ where the host has one, otherwise do it yourself:
    file outside the conflict list, undo your change to it), then rerun `--continue`. One that
    names a branch which moved after the resolution was saved has
    already restored every branch and cleared the paused state: report the restore to the owner and
-   ask before a new `restack`; never rerun `--continue` on the cleared state.
+   ask before a new `restack`; never rerun `--continue` on the cleared state. When `--continue`
+   itself ends `paused` with a new conflict list (a later commit conflicts), repeat step 1 for
+   the newly listed files and run `--continue` again with their notes.
 3. `--continue` runs the project's gates before any push and the report's `gates:` line names each
    one (a GSD project adds `gsd-tools validate health`). A `gate_failed` refusal has restored every
    branch: report the failing gate to the owner.
@@ -257,52 +264,36 @@ where the host has one, otherwise do it yourself:
 - `fold.py merge-chain` (or `--unit-id <hotfix id>` for one hotfix) merges PRs. Run it only when the
   owner asks. Its report lists `merged: <unit> (#<pr>)` per merged unit and, when it stops early,
   `stopped at <unit>: <reason>`; its outcome line says `done` either way, so report those lines.
-  After each merge it deletes that unit's remote and local branch and its backup tags (the policy's
-  FOLD-6) and fast-forwards the local target.
+  After each merge it deletes the unit's remote branch, its local branch when the target holds it
+  and no other worktree has it checked out (`kept local <branch>: ...` names that case), and the
+  backup tags the flow recorded, then fast-forwards the local target. Tags of a standalone fold,
+  or of earlier plans in a multi-plan checkpoint, are not recorded: list `ai-kit-fold/<unit>/*`
+  tags and ask the owner before deleting any.
 
 ## GSD install
 
-Install the fold into a GSD project with the project's own gsd-tools. Below, `gsd-tools` means
-`node .claude/gsd-core/bin/gsd-tools.cjs` run from the project root.
+Before installing the capability into a GSD project, read `references/gsd-install.md` (project
+scope only, the owner's approval before `--yes`, ignored install paths). Below, `gsd-tools`
+means `node .claude/gsd-core/bin/gsd-tools.cjs` run from the project root. After the install:
 
-1. `gsd-tools capability install <this skill>/gsd/ai-kit-commit-fold --scope project`.
-   The path must start with `./`, `../` or `/`: gsd-tools reads a bare relative path as a registry
-   name and refuses it. Without `--yes` it installs nothing: it prints `"status": "aborted"` and
-   what the capability adds (a command module the GSD CLI loads) and exits 1. Show that to the
-   owner and ask.
-2. After a yes, run the same command with `--yes`. Treat `.gsd/capabilities/ai-kit-commit-fold/` and
-   `.gsd-capabilities.json` as the repository's ignore rules say: where they are ignored (ai-kit
-   keeps both local), never force-add them, and each fresh clone repeats `--yes` after the owner
-   approves. Never use `--scope global`, and never leave `--scope` out (it defaults to global):
-   a user-level install loads the module into every GSD project on the machine.
-3. Hand the unit brief to GSD's agents: for each of gsd-phase-researcher, gsd-planner and gsd-executor,
-   read `gsd-tools config-get agent_skills.<agent>` without `--raw` (raw prints a one-entry list as a
-   bare string; a missing key fails or prints nothing, so count it as `[]`), append `".aikit/brief"`
-   when it is absent, and write the whole list back with
-   `gsd-tools config-set agent_skills.<agent> '<json list>'`. config-set replaces the array, so keep
-   every existing entry in order.
+hand the unit brief to GSD's agents. For each of gsd-phase-researcher, gsd-planner and
+gsd-executor, read `gsd-tools config-get agent_skills.<agent>` without `--raw` (raw prints a
+one-entry list as a bare string; a missing key fails or prints nothing, so count it as `[]`),
+append `".aikit/brief"` when it is absent, and write the whole list back with
+`gsd-tools config-set agent_skills.<agent> '<json list>'`. config-set replaces the array, so keep
+every existing entry in order.
 
 ## GSD hooks
 
-The installed capability registers these GSD hook points:
-
-- `discuss:pre` step: `ai-kit-fold start`. It creates the unit's branch before the phase's first
-  commit, then runs the boundary (index refresh and brief) for the unit's start; with
-  `workflow.use_worktrees` on it first runs `gsd-tools worktree set-baseref`. GSD runs this hook
-  before it creates a missing phase directory, so for a new phase it prints
-  `flow start: refused: bad_checkpoint: phase dir not found ...`: run
-  `gsd-tools ai-kit-fold start --phase N` yourself once the directory exists, before its first commit.
-- `plan:pre` contribution: text the planner acts on; this capability registers no command step
-  there. It tells the planner to run `gsd-tools ai-kit-fold boundary-plan --phase N` first, and to
-  put the `Unit brief:` line in every plan's `<objective>`.
-- `execute:wave:pre` step: `ai-kit-fold boundary-wave`. It runs the boundary before the first
-  execution wave and skips once wave 1 is finished.
-- `execute:wave:post` step: `ai-kit-fold checkpoint`. After each wave's merge-back it folds the
-  finished plans and pushes the branch, under push consent.
-- `ship:pre` gate (blocking): `ai-kit-fold ship`. It always refuses GSD's own ship: `not_ready`
-  until the unit is ready or merged, then `ship_redirect`, which sends the owner to
-  `fold.py merge-chain`. The
-  install prompt does not show gates, so this one is named here.
+The capability registers a `discuss:pre` step (`ai-kit-fold start`), a `plan:pre` planner
+contribution (run `gsd-tools ai-kit-fold boundary-plan --phase N` first, and put the
+`Unit brief:` line in every plan's `<objective>`), an `execute:wave:pre` step
+(`ai-kit-fold boundary-wave`), an `execute:wave:post` step (`ai-kit-fold checkpoint`, pushing
+under push consent) and a blocking `ship:pre` gate (`ai-kit-fold ship`: it refuses GSD's own ship and sends
+the owner to `fold.py merge-chain`; the install prompt does not show gates). Each one's detail,
+including the new-phase case where the `discuss:pre` start refuses `bad_checkpoint` and you run
+`gsd-tools ai-kit-fold start --phase N` once the phase directory exists, is in
+`references/adapter-guide.md`, GSD adapter.
 
 This capability registers no step for three commands, so run these yourself, as numbered
 instructions:
@@ -347,10 +338,9 @@ no agent decides this choice, so jev-fast-decision's low-answer rule does not ap
 - Never push without push consent. The owner's approval is the only record that pushes are wanted.
 - Never force-push by hand; the flow pushes with an explicit lease.
 - Never merge a PR outside the owner-started merge chain, and never squash or rebase-merge: either rewrites the commits whose tips the stack record holds, so the units above cannot restack.
-- Never set gates yourself unless the owner asks, and never install the capability at global scope.
+- Never set gates yourself unless the owner asks: gates decide what `--continue` checks before a push. Never install the capability at global scope: it would load into every GSD project on the machine.
 - Never remove the `Ai-Kit-Fold:` trailer from a folded commit: `fold.py status` and later folds read it to tell a folded plan from an unfolded one, so a stripped trailer gets the plan folded again.
 
 ## Evidence
 
 - `gh pr view [<number> | <url> | <branch>] --json state` exists in gh 2.101.0 (`gh pr view --help`, checked 2026-12-01); the merge chain itself treats a `MERGED` state as merged.
-- `capability install` without `--yes` on gsd-core 1.22.0 (`bin/lib/capability-command-router.cjs`, read 2026-12-01): an executable capability prints `status: aborted` and its disclosure, exits 1, and asks for a re-run with `--yes`.

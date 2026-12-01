@@ -21,7 +21,10 @@ declares `gsd >=1.6.0`):
 1. `discuss:pre` step: `ai-kit-fold start --phase N`. It creates the unit's branch on the
    stack top and checks it out before the phase's first commit. Phase-directory commits made
    only locally before it stay on the unit branch (`unit-contract.md`, "Start and local
-   planning commits"). Before `fold.py start`, the command module runs
+   planning commits"). GSD runs this hook before it creates a missing phase directory, so for a
+   new phase the step prints `flow start: refused: bad_checkpoint: phase dir not found ...`:
+   run `gsd-tools ai-kit-fold start --phase N` yourself once the directory exists, before its
+   first commit. Before `fold.py start`, the command module runs
    `gsd-tools worktree set-baseref` when `config-get workflow.use_worktrees --raw` prints `true`,
    so executor worktrees fork from the live HEAD; it runs even when `start` then refuses.
 2. `execute:wave:post` step: `ai-kit-fold checkpoint --phase N`. After each wave it folds the

@@ -1,23 +1,25 @@
 #!/usr/bin/env bash
 # Builds a disposable git repository for the ai-kit-commit-fold evals.
-# usage: make-fold-repo.sh <new directory> gsd|docs-only|superpowers
+# usage: make-fold-repo.sh <new directory> gsd|docs-only|superpowers|unit
 #   gsd          branch gsd/phase-07-sample-parser: plan 07-01 (gsd-plan/07-01-PLAN.md, finished,
 #                with the five commits of git-log-07-01.txt) and plan 07-02 (finished, only its
 #                docs commit)
 #   docs-only    the same phase branch with plan 07-02 only
+#   unit         the gsd repository plus a local bare remote `<directory>.remote.git` with main
+#                pushed (no unit recorded, no push consent); prints `remote: <path>`
 #   superpowers  branch feature/line-parser: a pre-plan commit, then four task commits of
 #                superpowers-plan.md (committed as docs/superpowers/plans/line-parser.md);
 #                prints `base: <sha>`, the commit below the plan's first task
-# Run it outside any real checkout; it prints `repo: <directory>` last. No remote is added.
+# Run it outside any real checkout; it prints `repo: <directory>` last. Only `unit` adds a remote.
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
-  echo "usage: make-fold-repo.sh <new directory> gsd|docs-only|superpowers" >&2
+  echo "usage: make-fold-repo.sh <new directory> gsd|docs-only|superpowers|unit" >&2
   exit 2
 fi
 dest=$1
 kind=$2
-case "$kind" in gsd|docs-only|superpowers) ;; *) echo "unknown kind: $kind" >&2; exit 2 ;; esac
+case "$kind" in gsd|docs-only|superpowers|unit) ;; *) echo "unknown kind: $kind" >&2; exit 2 ;; esac
 if [ -e "$dest" ]; then
   echo "refusing: $dest exists" >&2
   exit 2
@@ -69,13 +71,13 @@ fi
 
 g checkout -q -b gsd/phase-07-sample-parser
 mkdir -p "$dest/$phase_dir"
-if [ "$kind" = gsd ]; then
+if [ "$kind" != docs-only ]; then
   cp "$here/gsd-plan/07-01-PLAN.md" "$dest/$phase_dir/07-01-PLAN.md"
 fi
 printf '# Phase 07 Plan 02\n\n<tasks>\n</tasks>\n' > "$dest/$phase_dir/07-02-PLAN.md"
 g add -- "$phase_dir"
 g commit -q -m "docs(07): create phase plan"
-if [ "$kind" = gsd ]; then  # the subjects of git-log-07-01.txt, oldest first
+if [ "$kind" != docs-only ]; then  # the subjects of git-log-07-01.txt, oldest first
   commit "chore(07-01): scaffold the parser module" src/parser.py="# parser"
   commit "test(07-01): add the parser test fixture" tests/test_parser.py="# parser tests"
   commit "feat(07-01): add the line parser" src/parser.py="def parse_line"
@@ -83,4 +85,10 @@ if [ "$kind" = gsd ]; then  # the subjects of git-log-07-01.txt, oldest first
   commit "docs(07-01): complete the line parser plan summary" "$phase_dir/07-01-SUMMARY.md=summary 07-01"
 fi
 commit "docs(07-02): complete plan" "$phase_dir/07-02-SUMMARY.md=summary 07-02"
+if [ "$kind" = unit ]; then  # a local bare remote with main pushed: the unit flow can run
+  git init -q --bare -b main "$dest.remote.git"
+  g remote add origin "$dest.remote.git"
+  g push -q -u origin main
+  echo "remote: $dest.remote.git"
+fi
 echo "repo: $dest"

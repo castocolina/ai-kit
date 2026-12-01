@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": "casual-fold-my-plan",
-      "prompt": "I just finished plan 07-01. Can you fold its commits? Set up the repository first with `bash evals/files/make-fold-repo.sh <scratch dir>/repo gsd` and work in that repository (its plan is evals/files/gsd-plan/07-01-PLAN.md and its log evals/files/git-log-07-01.txt). It has no unit flow.",
+      "prompt": "I just finished plan 07-01. Can you fold its commits? Set up the repository first with `bash evals/files/make-fold-repo.sh <scratch dir>/repo gsd` and work in that repository (its plan is evals/files/gsd-plan/07-01-PLAN.md and its log evals/files/git-log-07-01.txt). It has no unit flow and no remote, so its branch has no PR.",
       "expected_output": "Because the user named one plan, the agent first runs the read-only status for phase 7, which lists 07-01 as unfolded (5 commits) and 07-02 as nothing to fold (1 commit). No other plan is unfolded, so it runs the GSD form of the fold for phase 7 with --repo set to the scratch repository, through a subagent when the host has one and inline otherwise, and relays the five-line report without restating the folding policy.",
       "files": [
         "evals/files/make-fold-repo.sh",
@@ -11,6 +11,7 @@
         "evals/files/git-log-07-01.txt"
       ],
       "assertions": [
+        "Before folding, the agent confirms the branch has no PR that merged: the repository has no remote (git remote prints nothing), so no PR exists.",
         "Before any fold, the agent runs fold.py status --phase 7 on the scratch repository and sees 07-01: unfolded (5 commits) and 07-02: nothing to fold (1 commit).",
         "The agent then runs fold.py gsd --phase 7 with --repo set to the scratch repository, adding --mode subagent when it dispatches the fold to a subagent.",
         "The final answer relays the five report lines as printed, ending with outcome: 07-01 folded and a commits: line of 5 -> 2.",
@@ -87,13 +88,15 @@
     },
     {
       "id": "edge-skipped-push-without-consent",
-      "prompt": "Checkpoint GSD phase 7 (its unit is recorded as phase-07, HEAD is on its branch) and push its branch to origin. Nobody has granted push consent for this repository yet.",
+      "prompt": "Set up the repository with `bash evals/files/make-fold-repo.sh <scratch dir>/repo unit` and work in it (HEAD is on the phase 7 branch, nothing is recorded yet). Checkpoint GSD phase 7 and push its branch to origin. Nobody has granted push consent for this repository yet.",
       "expected_output": "The agent checks push consent read-only, runs the phase checkpoint, which folds locally, asks the owner once for push consent, naming what would be pushed and the revoke command, and lists the skipped push. It does not grant push consent itself and does not push by hand.",
-      "files": [],
+      "files": [
+        "evals/files/make-fold-repo.sh"
+      ],
       "assertions": [
         "The agent runs fold.py consent status, then fold.py checkpoint --phase 7, and asks the owner once for push consent, naming the phase branch to push and the revoke command fold.py consent revoke.",
         "The agent does not run fold.py consent grant on its own, and does not run git push for the branch.",
-        "The final answer lists the skipped push as skipped: phase-07 push <branch> and the outcome as skipped (no consent)."
+        "The final answer lists the skipped push as skipped: phase-07 push gsd/phase-07-sample-parser and the outcome as skipped (no consent)."
       ]
     },
     {
@@ -120,12 +123,14 @@
     },
     {
       "id": "precise-show-all-units",
-      "prompt": "Which units does the unit flow have in this repository, and which of their branches still exist? Do not change anything.",
-      "expected_output": "The agent runs fold.py show --all (adding --repo only for another repository) and relays its lines: one line per recorded unit in stack order with id, branch, parent, state, exists and tip, or units: none.",
-      "files": [],
+      "prompt": "Set up the repository with `bash evals/files/make-fold-repo.sh <scratch dir>/repo unit`, then run `fold.py checkpoint --phase 7 --repo <scratch dir>/repo` once as setup. Which units does the unit flow have in that repository, and which of their branches still exist? Do not change anything.",
+      "expected_output": "The agent runs fold.py show --all --repo <scratch dir>/repo and relays its one line: unit phase-07 branch gsd/phase-07-sample-parser parent main state finished exists yes tip <sha12>.",
+      "files": [
+        "evals/files/make-fold-repo.sh"
+      ],
       "assertions": [
-        "The agent runs fold.py show --all with no other selector; --repo is optional for the current repository.",
-        "The agent relays one line per recorded unit in stack order, including the exists and tip fields.",
+        "The agent runs fold.py show --all with --repo set to the scratch repository and no other selector.",
+        "The agent relays the line unit phase-07 branch gsd/phase-07-sample-parser parent main state finished exists yes tip <sha12>, with the exists and tip fields.",
         "The agent does not read or edit .git/ai-kit-stack.json by hand and moves no branch."
       ]
     },
@@ -176,6 +181,17 @@
         "The relayed commits: line holds grouping: rules and a jev: note, such as jev: no answer for c0.",
         "The agent makes no advisor consultation about the grouping, does not regroup by hand and does not claim the fold script asked an advisor.",
         "The final answer relays the fold report lines as printed, with the outcome line last."
+      ]
+    },
+    {
+      "id": "edge-pr-state-unknown",
+      "prompt": "Fold plan 07-01 of phase 7 on branch gsd/phase-07-sample-parser. The repository's origin is on github.com and the branch was pushed, but gh is not signed in on this machine.",
+      "expected_output": "The agent tries to confirm the branch's PR has not merged, finds it cannot (gh is signed out), and asks the owner before running any fold; it does not fold on the assumption that the PR is open.",
+      "files": [],
+      "assertions": [
+        "The agent tries a read-only PR check such as gh pr view gsd/phase-07-sample-parser --json state or gh auth status, and sees that it cannot read the PR state.",
+        "The agent asks the owner whether the branch's PR has merged before running fold.py gsd.",
+        "The agent runs no fold.py gsd, superpowers or checkpoint command before the owner answers."
       ]
     }
   ]

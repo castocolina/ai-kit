@@ -384,6 +384,18 @@ class TestEvalRepoScript(CliCase):
         self.assertEqual(proc.returncode, 0, proc.stdout)
         self.assertEqual(proc.stdout.splitlines()[1], "commits: 4 -> 1 (grouping: rules)")
 
+    def test_unit_repo_checkpoint_without_push_consent_skips_the_push(self):
+        root, repo, out = self.build("unit")
+        self.assertIn(f"remote: {repo}.remote.git", out)
+        proc = self.run_cli(root, repo, "checkpoint", "--phase", "7")
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("skipped: phase-07 push gsd/phase-07-sample-parser", proc.stdout)
+        self.assertEqual(proc.stdout.splitlines()[-1], "outcome: phase-07 skipped (no consent)")
+        shown = self.run_cli(root, repo, "show", "--all")
+        self.assertRegex(shown.stdout,
+                         r"^unit phase-07 branch gsd/phase-07-sample-parser parent main "
+                         r"state finished exists yes tip [0-9a-f]{12}\n$")
+
     def test_an_existing_directory_is_refused(self):
         root = pathlib.Path(tempfile.mkdtemp(dir=self.tmp))
         proc = subprocess.run(["bash", str(self.SCRIPT), str(root), "gsd"],
