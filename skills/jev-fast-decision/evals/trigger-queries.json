@@ -5,7 +5,7 @@
   {"query": "Screen this finding against the criterion that it breaks the export path, and tell me what jev answers for it.", "should_trigger": true},
   {"query": "Run a quick typed judgment through the local Laya backend on whether the migration note is accurate: yes or no.", "should_trigger": true},
   {"query": "Ask TypeSafe to pick between the two naming options for this helper, and ask me for consent first if it needs it.", "should_trigger": true},
-  {"query": "Before I spend time on it, a cheap quick pick please: which of these three proposed fixes changes the fewest files? Just a rough advisory answer.", "should_trigger": true},
+  {"query": "Cheap quick pick before I dig in: which of these three proposed fixes best keeps the CSV writer independent of the runner's line endings? A rough advisory answer is fine.", "should_trigger": true},
   {"query": "Get a rubric score from jev for how risky this schema change is: low, medium, high, or unknown.", "should_trigger": true},
   {"query": "Quick sanity screen before I decide: does this flaky test summary look like an environment problem? Advisory is fine, no deep analysis.", "should_trigger": true},
   {"query": "Can jev tell me which of these four error messages is the real root cause? Pick one of the named options.", "should_trigger": true},
@@ -18,5 +18,5 @@
   {"query": "Read the Laya server source and explain how its HTTP handler validates a request body, for my own notes.", "should_trigger": false},
   {"query": "Add a new endpoint to the TypeSafe SDK wrapper in my backend, with request validation and a unit test for it.", "should_trigger": false},
   {"query": "Fix the off-by-one bug in the pagination helper and add a regression test that covers the last page.", "should_trigger": false},
-  {"query": "Summarize what changed in the last three commits on this branch for the release notes I am drafting.", "should_trigger": false}
+  {"query": "Quick count please: which of these three proposed fixes changes the fewest files? Give me the exact number for each.", "should_trigger": false}
 ]

@@ -2807,14 +2807,17 @@ class TestDocs(unittest.TestCase):
         evals_dir = self.SKILL_MD.parent / "evals"
         data = json.loads((evals_dir / "evals.json").read_text(encoding="utf-8"))
         by_id = {item["id"]: item for item in data["evals"]}
-        self.assertEqual(len(data["evals"]), 17)
+        self.assertEqual(len(data["evals"]), 18)
         for name, fixtures in (("edge-first-run-question", ["probe-needs-answer.json"]),
                                ("edge-laya-notes-new", ["probe-record-new.json",
                                                         "laya-capabilities-record.json"]),
                                ("edge-old-copy", ["fold-plan-item.md"]),
                                ("edge-second-opinion-session-consent",
                                 ["step-items.md", "ladder-laya-confident.json",
-                                 "probe-laya-ok-typesafe-consent.json"])):
+                                 "probe-laya-ok-typesafe-consent.json"]),
+                               ("edge-sensitive-transcript-no-advisor",
+                                ["probe-ok-fallback-on.json", "step-items.md",
+                                 "screen-three-low.json", "confidential-tool-result.md"])):
             self.assertIn(name, by_id)
             self.assertEqual(by_id[name]["files"], [f"evals/files/{f}" for f in fixtures])
             for fixture in fixtures:

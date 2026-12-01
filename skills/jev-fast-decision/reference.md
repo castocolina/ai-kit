@@ -19,7 +19,7 @@ Pages the skill cites:
 {"reviewed_head": "<40-hex-char string>", "items": [ ... ]}
 ```
 
-`reviewed_head` is a 40-character lowercase hex string, `items` is non-empty, and `GSD_PATH_JEV_TIMEOUT_SECONDS` must be set to a positive number (else `invalid_timeout`). Each item needs a unique, non-empty `id` plus one of:
+`reviewed_head` is a 40-character lowercase hex string (the client checks the shape, not a real commit: send `git rev-parse HEAD`, or forty zeros outside a git repository or with no reviewed commit, as `ladder` does), `items` is non-empty, and `GSD_PATH_JEV_TIMEOUT_SECONDS` must be set to a positive number (else `invalid_timeout`). Each item needs a unique, non-empty `id` plus one of:
 
 | Shape | Keys | Produces |
 | --- | --- | --- |
@@ -37,9 +37,11 @@ Pick the call: one-off advisory items from you go through a screen call (it hono
 ```bash
 GSD_PATH_JEV_TIMEOUT_SECONDS=20 \
 python3 -B <skill-dir>/scripts/jev_review.py <<'JSON'
-{"reviewed_head": "<40-hex commit sha of the reviewed HEAD>", "items": [
- {"id": "F1", "criterion": "This finding is a real bug.", "evidence": "summary of the hits"},
- {"id": "sev", "type": "score", "instructions": "How severe?", "context": "crash on launch",
+{"reviewed_head": "<output of git rev-parse HEAD, or forty zeros>", "items": [
+ {"id": "F1", "criterion": "The export test fails because the CSV writer drops quoted newlines.",
+  "evidence": "test_export fails only on rows with a quoted newline; first app frame: writer.py"},
+ {"id": "sev", "type": "score", "instructions": "How severe is this crash?",
+  "context": "the app crashes on launch for every user; no data loss reported",
   "criteria": ["cosmetic","minor","major","critical"]}]}
 JSON
 ```
@@ -50,7 +52,7 @@ JSON
 - Pick the type by the question: a proposition → `noul`; named alternatives → `choice`; ordered levels → `score`; evidence against a criterion → shorthand. A question that weighs several independent considerations is split into items, or you reason it yourself.
 - Leave `JEV_BACKEND` unset (auto): the client picks the row; set it only when the user names a backend, since an explicit backend never falls back.
 - Never ask about arithmetic, counting, dates or durations, and never with a double negative.
-- Treat `choice` as possibly leaning toward the first option (not measured here; the dated spike below could not rule it out), and note that the client sends `choice` options in sorted key order, so a re-ask with the options reordered in the map sends the same order and tests nothing. To check a close `choice`, rename the option keys so their sorted order changes, keep the old-to-new key mapping, and compare the mapped answers; or verify the close result yourself.
+- Treat `choice` as possibly leaning toward the first option (not measured here; the dated spike below could not rule it out), and note that the client sends `choice` options in sorted key order, so a re-ask with the options reordered in the map sends the same order and tests nothing. Verify a close `choice` yourself; only when the question is whether option order swayed the answer, rename the option keys so their sorted order changes, keep the old-to-new key mapping, and compare the mapped answers.
 - Give a `choice` a no-match option (for example `none of these`).
 - Describe each `choice` option by what it is or changes; an option description never restates the judged attribute or a ranking word (best, easy, simplest, smallest, recommended).
 - Run a cheap `noul` screen before an expensive step.
@@ -189,7 +191,7 @@ Run it on the Laya at the configured address, on the version the owner runs ther
 
 ## Laya notes and error taxonomy
 
-One item per request: Laya reads the whole `state` for every question, so batching bleeds one item's context into another (a pricing question's winning option flipped 0.46 → 0.86 when a billing item rode along; measured 2026-10-10). Probabilities are rounded to 4 decimals (a 3-way sum can be 0.9999). `answer_confidence` summarizes spread, like `confidence` elsewhere; it is not calibrated. A state above the row's 2000-character guard is force-flagged, and a server under `LAYA_JEV_STRICT=1` hides `usage.truncated` — the size guard is what protects you there. Laya's own HTTP cap was a 50,000-character state (`413`) in the laya 0.4.2 server source (read 2026-10-18); the token window behind `usage.truncated` depends on the checkpoint and server settings (`backends/laya.md`).
+One item per request: Laya reads the whole `state` for every question, so batching bleeds one item's context into another (a pricing question's winning option flipped 0.46 → 0.86 when a billing item rode along; measured 2026-10-10). Probabilities are rounded to 4 decimals (a 3-way sum can be 0.9999). `answer_confidence` summarizes spread, like `confidence` elsewhere; it is not calibrated. A state above the row's 2000-character guard is force-flagged, and a server under `LAYA_JEV_STRICT=1` hides `usage.truncated` — the size guard is what protects you there. Laya's own HTTP cap was a 50,000-character state (`413`) in the laya 0.4.2 server source (`backends/laya.md` links it); the token window behind `usage.truncated` depends on the checkpoint and server settings (`backends/laya.md`).
 
 | Failure | Client action | Result `reason` |
 | --- | --- | --- |
@@ -258,7 +260,7 @@ For a caller that an agent runs, the advisor fallback for low items depends on t
 
 ## Second opinion
 
-`ladder --second-opinion` skips the local rungs: every valid item goes to the remote rung only. A direct screen call does the same with `python3 -B <skill-dir>/scripts/jev_review.py --skip-local` (the screen payload on stdin). Use either once, when a confident local answer contradicts verified evidence or a locked decision, and keep the locked decision or the evidence unless you verify otherwise. The remote rung needs the same consent as any remote call: `ladder` only on a recorded grant, the screen also on a session `JEV_ALLOW_REMOTE` naming it. Without consent, ask (SKILL.md `## Consent`); on no, decide yourself and flag the item "needs confirmation".
+`ladder --second-opinion` skips the local rungs: every valid item goes to the remote rung only. A direct screen call does the same with `JEV_BACKEND=auto python3 -B <skill-dir>/scripts/jev_review.py --skip-local` (the screen payload on stdin; with session-only consent add `JEV_ALLOW_REMOTE=<backend>`). Set `JEV_BACKEND=auto` there: an inherited `JEV_BACKEND=laya` would leave no row once `--skip-local` drops Laya (`backend_unavailable:laya:...`); `ladder` strips that variable itself. Use either once, when a confident local answer contradicts verified evidence or a locked decision, and keep the locked decision or the evidence unless you verify otherwise. The remote rung needs the same consent as any remote call: `ladder` only on a recorded grant, the screen also on a session `JEV_ALLOW_REMOTE` naming it. Without consent, ask (SKILL.md `## Consent`); on no, decide yourself and flag the item "needs confirmation".
 
 ## Low answers and the host advisor tool
 

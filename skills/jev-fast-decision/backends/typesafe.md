@@ -10,7 +10,8 @@ yourself.
 ## Endpoint, models, keys
 
 - URL: `POST https://api.typesafe.ai/v1/systemone` (override `JEV_TYPESAFE_URL`, which must be
-  `https`: any other URL is refused as `insecure_url`); the probe is a bearer `GET /v1/models`
+  `https`, or plain http to a loopback host only, as for a local test stub; anything else is
+  refused as `insecure_url`); the probe is a bearer `GET /v1/models`
   on the same origin — it checks the key before any question is sent.
 - Request model: `jev-latest`. **The alias moves** when a new release ships:
   `jev-latest` and `jev-preview` both point to `jev-1.14.0` (docs.typesafe.ai/models.md, checked
@@ -54,8 +55,11 @@ already holds a low Laya answer keeps it (still `needs_fallback`) instead of the
 
 ## Consent
 
-Questions go to `api.typesafe.ai`; **retention terms unverified** — the grant announcement says
-exactly that and promises nothing about deletion or storage. Revoke any time with
+Questions go to the row's host: `api.typesafe.ai` by default, or the host of `JEV_TYPESAFE_URL`
+when it is set (a grant binds to that host). Name the host `--probe` prints in that row's `host`
+when you ask, for session and lasting consent alike; with no host shown, send nothing.
+**Retention terms unverified** — the grant announcement says exactly that and promises nothing
+about deletion or storage. Revoke any time with
 `consent revoke typesafe`.
 
 ## New model ids

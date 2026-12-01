@@ -36,8 +36,10 @@ client already sends one request per item on this row and puts only that item in
   checkpoint "ships with a 1,024-token limit" that `max_len` can raise. Read the running
   server's configuration, or `usage` in a response, before relying on a size. The 2,000-character
   guard is ai-kit's own and does not depend on that window.
-  The laya 0.4.2 server source (read 2026-10-18) refuses a state over 50,000 characters with
-  `413`; check the running release before relying on that cap.
+  The laya 0.4.2 server source refuses a state over 50,000 characters with `413`
+  (`MAX_STATE_CHARS = 50000` in
+  `https://github.com/NandhaKishorM/laya/blob/v0.4.2/laya/serve.py`, read 2026-12-01); check the
+  running release before relying on that cap.
 - Threshold: the row's `min_confidence` is a conservative retained default, kept by the 32-case
   calibration (`## Calibration record (2026-11-15, ...)`); `JEV_MIN_CONFIDENCE` overrides it for one call.
 
