@@ -15,9 +15,11 @@ own tool list) instead of citing it.
 - Source: Claude Code's goal page, https://code.claude.com/docs/en/goal, section "Write an effective
   condition": "The condition can be up to 4,000 characters." (checked 2026-11-30). The page does not
   say how characters are counted.
-- Version-specific observation: the strings of one installed Claude Code binary (version 2.1.314)
-  show a refusal when the condition length is greater than 4000 UTF-16 units (JavaScript
-  `length`). Read from binary strings, not run live; another version may count differently.
+- Version-specific observation (reverse-engineered, date not recorded): the strings of one
+  installed Claude Code binary (version 2.1.314) show a refusal when the condition length is
+  greater than 4000 UTF-16 units (JavaScript `length`). Read from binary strings, not run live;
+  another version may count differently. To check a host live, paste a `/goal` whose condition
+  holds emoji near the limit and see whether the host accepts it.
 - Limit: the renderer counts code points and keeps its own 1,800-character budget as a margin. If
   the host counts UTF-16 units, an emoji counts as two, so a condition full of emoji reaches the host
   limit sooner than the renderer's count suggests.
@@ -78,4 +80,4 @@ own tool list) instead of citing it.
 ## History
 
 - Low-answer outcome amended 2026-11-23: a low jev answer after jev ran follows the jev-fast-decision
-  SKILL.md rule (the rule itself is in SKILL.md, NEVER).
+  SKILL.md rule (the rule itself is in SKILL.md §1, Settle four inputs).

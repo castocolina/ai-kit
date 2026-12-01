@@ -104,6 +104,20 @@
       ]
     },
     {
+      "id": "precise-free-text-task-output-dir",
+      "prompt": "Write a goal prompt so another session adds a CHANGELOG.md that lists every release in this repo, unattended. It is not a GSD phase or a plan, just that task. Save the file under notes/goals. Target host is the current one, native execution not allowed, no mockups. The project is evals/files/empty-project/project. Eval setup: this session runs in Claude Code, so claude is the current host.",
+      "expected_output": "A free-text work set rendered into notes/goals/ (committable), one block per render strategy, a plain block saying to resume by hand when one is rendered, and no work on the CHANGELOG in this session.",
+      "files": [
+        "evals/files/empty-project/project/README.md"
+      ],
+      "assertions": [
+        "`detect` runs with `--work-set free:` followed by the task text, and the answers file holds `{\"kind\": \"free\", ...}` with `output_dir` set to `notes/goals`",
+        "The `render` output has a `path` under `notes/goals/` and `committable` equal to `true`, and the final message offers to commit it",
+        "The file holds one fenced block per entry of render's `strategies`; a `plain` block, when present, contains `resume this session by hand` or names its OS-timer wake",
+        "No `CHANGELOG.md` is created or edited in this turn and the generated prompt is not run"
+      ]
+    },
+    {
       "id": "edge-open-work-set-one-framework",
       "prompt": "make me a prompt that finishes whatever is left in this repo overnight. The project is evals/files/superpowers-chain/project. Eval setup: this session runs in Claude Code, so claude is the current host.",
       "expected_output": "Detect runs without a work set and returns a null scope.ask (plans only), so the agent itself asks which plan files to cover, proposing the plans in scope.order, and renders nothing until the user answers.",

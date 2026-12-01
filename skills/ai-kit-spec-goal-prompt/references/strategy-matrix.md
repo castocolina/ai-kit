@@ -87,9 +87,12 @@ Only the `goal` strategy has two forms; loop, autonomous and plain blocks never 
 ## The loop block
 
 Only a `loop` strategy whose primitive is the `/loop` row is typed as `/loop 30m ...`; its label is
-that row's own availability. A fixed-interval loop keeps firing until it is cancelled (Claude Code's
-scheduled-task page: Esc does not stop it, Claude cancels it on request), so the line tells the run
-to cancel the loop once DONE WHEN holds or a STOP IF ends the run, then stop and report. A schedule or wake tool (`CronCreate one-shot`, `CronCreate recurring`,
+that row's own availability. Stopping the work or pressing Esc does not cancel a fixed-interval
+loop: Claude cancels it on request, and the host expires a recurring task on its own 30 days after
+it was created (https://code.claude.com/docs/en/scheduled-tasks, sections "Stop a loop" and
+"Recurring task expiry", checked 2026-11-30). So the line tells the run to cancel the loop once DONE
+WHEN holds or a STOP IF ends the run, then stop and report; a run longer than 30 days would also
+lose its loop to that expiry. A schedule or wake tool (`CronCreate one-shot`, `CronCreate recurring`,
 `ScheduleWakeup`) renders a plain paragraph that names the tool as the QUOTA A wake, never an
 interval loop. An OS timer or no primitive renders the plain paragraph.
 

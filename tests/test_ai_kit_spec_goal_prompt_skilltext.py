@@ -289,6 +289,42 @@ class TestSkillText(unittest.TestCase):
             self.assertEqual(path, "tmp/2026-01-02-x.md")
         self.assertIn(str(caught.exception), skill)
 
+    def test_an_explicit_tmp_output_dir_needs_tmp_git_ignored_too(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "init", "-q", tmp], check=True, timeout=30)
+            for out_dir in ("tmp/goals", "./tmp", "tmp"):
+                with self.subTest(out_dir=out_dir), self.assertRaises(gp_common.GuardError):
+                    gp_render.choose_path(tmp, "superpowers", "2026-01-02", "x", out_dir)
+            self.assertEqual(gp_render.choose_path(tmp, "superpowers", "2026-01-02", "x",
+                                                   "notes/goals"), "notes/goals/2026-01-02-x.md")
+            Path(tmp, ".gitignore").write_text("tmp/\n", encoding="utf-8")
+            self.assertEqual(gp_render.choose_path(tmp, "superpowers", "2026-01-02", "x",
+                                                   "tmp/goals"), "tmp/goals/2026-01-02-x.md")
+        self.assertIn("under `tmp/` (default or explicit)", SKILL_MD.read_text(encoding="utf-8"))
+
+    def test_loop_prose_names_the_cancel_and_the_thirty_day_expiry(self):
+        flat = " ".join("\n".join(_section((REFS / "strategy-matrix.md").read_text(
+            encoding="utf-8"), "The loop block")).split())
+        for needle in ("30 days", "https://code.claude.com/docs/en/scheduled-tasks",
+                       "Recurring task expiry", "checked 2026-11-30", "cancel the loop"):
+            self.assertIn(needle, flat)
+        (line,) = gp_sections.loop_block("p.md", "/loop")
+        self.assertIn("cancel this loop", line)
+
+    def test_skill_md_section_pointers_in_references_resolve(self):
+        """A reference that points to `SKILL.md §N` names a section SKILL.md has; the low-answer
+        History note points to the section that holds the jev ladder."""
+        skill = SKILL_MD.read_text(encoding="utf-8")
+        headings = set(re.findall(r"(?m)^## (\d)\. ", skill))
+        for ref in sorted(REFS.glob("*.md")):
+            for number in re.findall(r"SKILL\.md §(\d)", ref.read_text(encoding="utf-8")):
+                self.assertIn(number, headings, f"{ref.name} points to a missing §{number}")
+        evidence = (REFS / "evidence.md").read_text(encoding="utf-8")
+        self.assertIn("the rule itself is in SKILL.md §1", evidence)
+        self.assertNotIn("SKILL.md, NEVER", evidence)
+        ladder = "\n".join(_section(skill, "1."))
+        self.assertIn("`needs_fallback` or an item error", ladder)
+
     def test_full_objective_prose_matches_the_code(self):
         skill = SKILL_MD.read_text(encoding="utf-8")
         matrix = (REFS / "strategy-matrix.md").read_text(encoding="utf-8")

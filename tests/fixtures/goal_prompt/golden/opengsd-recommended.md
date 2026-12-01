@@ -80,7 +80,7 @@ STOP IF
 - Stop after 120 turns and report.
 - A step needs a real config write, a login or sudo.
 - Every cross-AI candidate for a role is unusable.
-- In each case park the item, continue independent work, then report.
+- In every case but the turn cap, which ends the whole run: park the item, continue independent work, then report.
 
 REPORT
 - Per item: status, verification, the evidence printed, the cross-AI CLI used.

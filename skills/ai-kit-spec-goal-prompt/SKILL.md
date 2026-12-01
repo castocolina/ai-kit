@@ -1,6 +1,6 @@
 ---
 name: ai-kit-spec-goal-prompt
-description: "Writes a ready-to-paste /goal, /loop or /gsd-autonomous prompt file (one-shot goal, unattended or autonomous run), or a plain fallback resumed by hand, that a separate agent session runs to finish GSD or OpenGSD phases, superpowers plans or a named repository task, with rails, quota directives and an e2e-based definition of done. Use when the user wants a goal prompt, a loop prompt, an autonomous or overnight run prompt, or something to paste into another session so it finishes phases N-M, these plans or a task while they are away, even without the word goal. Checks which goal, loop and schedule commands the target host offers and writes one committable file. Not for executing, planning or reviewing the work in this session, /loop or cron pacing syntax alone, explaining a slash command, or writing general-purpose prompts. Never runs the prompt."
+description: "Writes a ready-to-paste /goal, /loop or /gsd-autonomous prompt file (one-shot goal, unattended or autonomous run), or a plain fallback resumed by hand, that a separate agent session runs to finish GSD or OpenGSD phases, superpowers plans or a named repository task, with rails, quota directives and an e2e-based definition of done. Use when the user wants something to paste into another session so it finishes phases N-M, these plans or a task overnight or while they are away, even without the words goal or loop. Checks which goal, loop and schedule commands the target host offers. Not for executing, planning or reviewing the work in this session, /loop or cron pacing syntax alone, explaining a slash command, or writing general-purpose prompts. Never runs the prompt."
 ---
 
 # ai-kit-spec-goal-prompt
@@ -35,7 +35,9 @@ Progress: set up (§0) → settle the four inputs (§1) → detect, rerun on `ne
 3. **Build the `--tools` list** from the tool names you can see in your own tool list. When your
    host has a `ToolSearch` tool, run one keyword query (`cron schedule wakeup loop`) and add each
    returned tool name exactly as shown; add nothing when it returns nothing. A name you did not
-   see is reported as `not seen`, never `absent`.
+   see is reported as `not seen`, never `absent`. What a host offers comes from this list and
+   detect's rows, never a host-wide claim; a listed scheduling tool counts even without a matrix
+   row ([host primitives](references/host-primitives.md)).
 
 ## 1. Settle four inputs, asking only what is open
 
@@ -50,10 +52,13 @@ and follow its SKILL.md: jev not installed, switched off or no answer → you de
    files. When it is open, settle inputs 2-4 first and run detect (§2) without `--work-set`. A
    mixed or empty checkout sets `scope.ask`: ask it (never merge phases and plans). Otherwise ask
    for the phases or plan files yourself, proposing the unfinished `scope.phases` or the
-   `scope.order` plans; never pick silently. Ask about dependencies between plans here too.
+   `scope.order` plans; never pick silently. Ask about dependencies between plans here too. A
+  free-text task (`free:<text>`) needs no detect question; its file goes to `tmp/` unless the user
+  names an `output_dir`.
 2. **Target host:** default is the host this session runs in; detect confirms it as `host.current`.
 3. **Native execution allowed?** Default no; it becomes the answers field `native_execution`.
-4. **Mockups:** repository-relative paths, or none.
+4. **Mockups:** repository-relative paths; default none (`"mockups": []`), so an unstated one is
+   settled, not asked.
 
 Never ask a fifth question. "Must outlive" and "provable" are derived (`derived` in detect) and
 shown, never asked.
@@ -92,7 +97,10 @@ Read the result back in four lines:
    mockups its `provable` is preliminary: relay the `derived` that render prints instead.
 
 If `needs` is non-empty, supply the capture and rerun: `--identity <file>` for `identity`,
-`--phase-op <dir>` holding `<number>.json` files for `phase_op`. If `scope.ask` is set, ask it
+`--phase-op <dir>` holding `<number>.json` files for `phase_op`. When the GSD install cannot answer
+that query (original GSD), stop retrying and relay what stays unknown: without `identity` the scope
+stays `gsd-unproven` (its `/gsd-autonomous` labelled `unverified`); without `phase_op` those
+phases' plan counts and states are unknown. Then render with that result. If `scope.ask` is set, ask it
 (it replaces question 1, it is not a fifth) and rerun detect with the answer; never render before
 the work set is settled and detect returns strategies.
 
@@ -127,17 +135,17 @@ Write `tmp/goal-answers.json`. Use repository-relative paths only:
   one; otherwise `null`.
 - `output_dir`: `null` (default: `.planning/goals` for OpenGSD, `docs/superpowers/goals` for
   superpowers plans, and `tmp/` for a free-text work set), or a repository-relative directory
-  with no `..`. Render creates the folder; for `tmp/` it does so only when git ignores `tmp/`,
-  otherwise it exits 2 with `tmp/ is not git-ignored: add it to .gitignore or pass output_dir`.
+  with no `..`. Render creates the folder; under `tmp/` (default or explicit) it does so only when
+  git ignores `tmp/`, otherwise it exits 2 with `tmp/ is not git-ignored: add it to .gitignore or pass output_dir`.
 - `objective`: the user's own words for the OBJECTIVE lines, or `""`; one longer than a rule line
   is cut there and kept whole in a `## Full objective` section. `skills`: extra skill names.
 - `goal_style`: `auto` (default), `inline` or `pointer`; it only changes a `/goal` block. `auto`
   keeps the condition on the `/goal` line up to 1,000 characters; a longer one becomes a pointer
   line and the condition moves to a `## Full goal` section at the bottom of the file. Set
   `inline` or `pointer` only when the user asks for that form.
-- Owner run rules: six optional fields, `push_after_fold`, `turn_cap` (absent means 40 turns per
-  work item, never below 60 in total), `models`, `review_lens`, `phase_end` and
-  `report_language`; an absent field leaves the default wording. Fill an owner field only when a source states it: the user's request, the project's agent-rules file (`AGENTS.md`) or a rails file the user names; never ask a fifth question for one. When one is set, read
+- Owner run rules: seven optional fields, `push_after_fold`, `leave_main` (no merge into main this
+  run), `turn_cap` (absent means 40 turns per work item, never below 60 in total), `models`,
+  `review_lens`, `phase_end` and `report_language`; an absent field leaves the default wording. Fill an owner field only when a source states it: the user's request, the project's agent-rules file (`AGENTS.md`) or a rails file the user names; never ask a fifth question for one. When one is set, read
   [references/owner-run-rules.md](references/owner-run-rules.md) and relay which source set it.
 - Long lists (phases, plans, skills, gates, mockups, dependents) and long commands wrap onto three-space continuation lines; render refuses only past 60 rule lines or 7,000 block characters, or for one item longer than a line, and its message names the cap or the section.
 - A cross-AI (not native) GSD render already uses most of the 60 rule lines, so two or three owner fields can pass it and every owner field set usually does; render then refuses with `more than 60 rule lines`. Shorten the wording without changing any rule and render again; if it still does not fit, report the cap and leave the file unwritten.
@@ -148,7 +156,8 @@ python3 "$S/goal_prompt.py" render --repo . --detect tmp/goal-detect.json --answ
 ```
 Relay from the render stdout (read [references/worked-example.md](references/worked-example.md)
 only when a key is unclear or before quoting the golden excerpt):
-- `path`, and each `strategies` entry with its `reason` and `label`; explain the choice from this
+- `path` and `committable` (false for a git-ignored path such as `tmp/`), and each `strategies`
+  entry with its `reason` and `label`; explain the choice from this
   list, not detect's (render re-selects with the answers' `strategy` and mockups).
 - `derived`: the `must_outlive` and `provable` flags the strategies were selected with.
 - `goal_form` (`inline`, `pointer` or `null`) and each `conditions` entry. An inline condition
@@ -172,11 +181,15 @@ off only the new path.
   the pointer form, say the file must stay at its printed path and that the host following the
   pointer is `unverified`. A `/gsd-autonomous` first line keeps its ASCII `--`, never a typographic
   dash.
+- An unlabelled `/gsd-autonomous` strategy means only that the target is the current host and the
+  project is OpenGSD. Before handing it off, check that this session lists `/gsd-autonomous` among
+  its commands or skills; if it does not, say the command is not seen and point to the plain
+  alternative, or let the user check the target install first.
 - Say what the cleanup rail does: a local merge into the main checkout, never a push
-  (`push_after_fold` pushes both), unless the project's rules reserve main; then it reports the
-  branch instead. The answers cannot turn the merge off: if the user wants none, stop before the
-  hand-off, or let them add a main-reserving project rule (the rail honours it) and render again.
-- Offer to commit the file; the goals folder is committable.
+  (`push_after_fold` pushes both), unless the project's rules reserve main or `leave_main` is set;
+  then it reports the branch instead. A user who wants no merge sets `leave_main` and you render
+  again.
+- Offer to commit the file only when `committable` is true; a `tmp/` file is scratch.
 - Stop. Never run the prompt and never start the phases yourself.
 
 ## NEVER
@@ -189,7 +202,6 @@ off only the new path.
 - Never treat jev as a gate or as a UI or mockup judge — its answers are advisory and it has no say over the file (§1 says when to ask it).
 - Never put anything but `--from`, `--to`, `--only` or `--converge` on the `/gsd-autonomous` line — the workflow greps all of its arguments, so any other token changes the run.
 - Never write the rationale for missing tooling into the file — the paste block must hold the run's instructions only.
-- Never import another skill's Python into this skill's scripts — sibling skills are reached only through their CLIs, as the detect step does.
 - Never write a DONE WHEN that accepts unit tests alone — the generated prompt's done rule is e2e-based, with the count printed.
 - Never advise skipping a pre-commit hook — a failing hook is fixed at its root.
 - Never drop or weaken an owner rule to get under a cap — the owner stated it; shorten its wording or report the cap.
@@ -199,8 +211,10 @@ off only the new path.
 - The host's documented `/goal` limit is 4,000 characters; the renderer keeps a 1,800-character
   budget counted in code points, so an emoji-heavy condition can reach the host limit sooner
   ([evidence](references/evidence.md)).
-- The other traps sit where they bite: the `-2` file (NEVER), the git-ignored `tmp/` (§3),
-  `not seen` (§0), detect's preliminary `provable` (§2), plan dependencies (§2), the ASCII `--` (§4).
+- Render never overwrites: a second render writes a `-2` file (NEVER). Output under `tmp/` needs
+  `tmp/` git-ignored (§3). `not seen` is not `absent` (§0). Detect's `provable` ignores mockups
+  (§2). Plan order follows only the first `**Depends on:**` line (§2). A typographic dash is no
+  flag on the `/gsd-autonomous` line (§4).
 
 ## Do NOT load
 
@@ -222,9 +236,6 @@ Each item stays `unverified` until observed; the linked reference says why.
 - Whether the rendered wording changes with `native_execution` in a live run.
 
 ## Evidence and limits
-
-- What a host offers comes from this session's tool list and detect's rows, never a host-wide
-  claim; a listed scheduling tool counts even without a matrix row ([host primitives](references/host-primitives.md)).
 
 Load [references/evidence.md](references/evidence.md) when a rule looks arbitrary or you must re-verify a claim.
 

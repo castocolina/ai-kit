@@ -315,6 +315,37 @@ class TestTemplateAndSections(unittest.TestCase):
         self.assertNotIn("Every cross-AI candidate for a role is unusable.", other)
         self.assertIn("Stop after 200 turns and report.", other)
 
+    def test_stop_lines_never_let_the_turn_cap_park_and_continue(self):
+        # The turn cap ends the whole run; only the item-local stops park and continue.
+        capped = gp_sections.stop_lines(200, True)
+        self.assertEqual(capped[-1], "In every case but the turn cap, which ends the whole run: "
+                                     "park the item, continue independent work, then report.")
+        self.assertNotIn("In each case park the item", " ".join(capped))
+        uncapped = gp_sections.stop_lines(None, False)
+        self.assertEqual(uncapped[-1],
+                         "In each case park the item, continue independent work, then report.")
+        self.assertFalse(any("turns" in line for line in uncapped))
+        self.assertTrue(all(len(line) <= gp_sections.LINE_CAP for line in capped))
+
+    def test_leave_main_cleanup_never_merges_and_keeps_the_branch(self):
+        for push in (False, True):
+            with self.subTest(push=push):
+                lines = gp_sections.cleanup_lines(push=push, leave_main=True)
+                text = " ".join(lines)
+                self.assertNotIn("merge it into the main checkout", text)
+                self.assertNotIn("Merge the working branch", text)
+                self.assertIn("leave main alone", text.lower())
+                self.assertIn("Report the working branch to merge; keep it and its worktree.",
+                              lines)
+                self.assertNotIn("remove this worktree last", text)
+                self.assertEqual(len(lines), len(gp_sections.cleanup_lines(push=push)))
+                self.assertTrue(all(len(line) <= gp_sections.LINE_CAP and "--" not in line
+                                    for line in lines))
+        self.assertIn("push the working branch",
+                      " ".join(gp_sections.cleanup_lines(push=True, leave_main=True)))
+        self.assertIn("no push of anything",
+                      " ".join(gp_sections.cleanup_lines(leave_main=True)))
+
     def test_report_lines_name_jev_only_with_advisory(self):
         usable = gp_sections.report_lines({"usable": True, "reason": ""})
         self.assertIn(
@@ -664,8 +695,10 @@ class TestPlacement(unittest.TestCase):
             gp_render.choose_path(self.repo, "none", "2026-10-31", "x", None)
 
     def test_explicit_out_dir_is_used_when_repo_relative(self):
-        path = gp_render.choose_path(self.repo, "none", "2026-10-31", "x", "tmp/goals")
-        self.assertEqual(path, "tmp/goals/2026-10-31-x.md")
+        # An explicit tmp/ directory is held to the git-ignore guard (skilltext test), so this
+        # uses a committable folder.
+        path = gp_render.choose_path(self.repo, "none", "2026-10-31", "x", "notes/goals")
+        self.assertEqual(path, "notes/goals/2026-10-31-x.md")
 
     def test_collisions_get_suffixes_and_never_an_existing_path(self):
         goals = Path(self.repo, ".planning", "goals")

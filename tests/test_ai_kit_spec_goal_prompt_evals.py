@@ -414,6 +414,30 @@ class TestFixtureDetect(unittest.TestCase):
             commands = [c["command"] for c in result["e2e"]["commands"]]
             self.assertIn("make e2e-test", commands)
 
+    def test_free_text_output_dir_is_committable_and_tmp_is_not(self):
+        """`precise-free-text-task-output-dir`: an explicit output_dir renders a committable file;
+        an ignored tmp/ output is reported as not committable."""
+        task = "add a CHANGELOG.md that lists every release"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "home").mkdir()
+            repo = stage_project("empty-project", root / "repo")
+            fx.git_init(repo)
+            (repo / ".gitignore").write_text("tmp/\n", encoding="utf-8")
+            detect = run_cli("detect", "--repo", str(repo), "--work-set", f"free:{task}",
+                             "--tools", "", home=str(root / "home"))
+            results = {}
+            for out_dir in ("notes/goals", "tmp/goals"):
+                result, text = self._render(root, repo, detect, {
+                    "work_set": {"kind": "free", "text": task}, "target_host": "claude",
+                    "native_execution": False, "mockups": [], "strategy": None,
+                    "objective": "", "output_dir": out_dir})
+                results[out_dir] = result
+                self.assertEqual(text.count("````") // 2, len(result["strategies"]))
+        self.assertTrue(results["notes/goals"]["path"].startswith("notes/goals/"))
+        self.assertTrue(results["notes/goals"]["committable"])
+        self.assertFalse(results["tmp/goals"]["committable"])
+
     def test_open_work_set_in_a_plans_only_checkout_has_no_scope_ask(self):
         """`edge-open-work-set-one-framework`: a one-framework checkout returns a null scope.ask,
         so SKILL.md tells the agent to ask for the plan files itself, from scope.order."""

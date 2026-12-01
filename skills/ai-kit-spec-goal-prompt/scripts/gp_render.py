@@ -492,11 +492,13 @@ def choose_path(repo: str, kind: str, today: str, slug: str, out_dir: str | None
     elif kind == "superpowers":
         directory = "docs/superpowers/goals"
     elif kind == "none":
-        if not _ignored(repo, "tmp/x"):
-            raise GuardError("tmp/ is not git-ignored: add it to .gitignore or pass output_dir")
         directory = "tmp"
     else:
         raise GuardError(f"unknown goal kind: {kind}")
+    # tmp/ is scratch whether it is the free-text default or an explicit output_dir.
+    top = os.path.normpath(directory.replace("\\", "/")).replace(os.sep, "/").split("/")[0]
+    if top == "tmp" and not _ignored(repo, "tmp/x"):
+        raise GuardError("tmp/ is not git-ignored: add it to .gitignore or pass output_dir")
     _require_inside(repo, os.path.join(repo, directory))
     path = unique_path(os.path.join(repo, directory), f"{today}-{slug}.md")
     return os.path.relpath(path, repo).replace(os.sep, "/")
@@ -719,6 +721,8 @@ def render(
     goal_blocks = [block for block in blocks if block.condition]
     return {
         "path": relpath,
+        # an ignored path (tmp/ scratch) is not offered for commit
+        "committable": not _ignored(ctx.repo, relpath),
         "strategies": [
             {
                 "id": s["id"],

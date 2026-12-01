@@ -7,6 +7,7 @@ Builds one committable Markdown file that holds a ready-to-paste prompt for a SE
 - A skill (`SKILL.md`) plus a stdlib-only generator, `scripts/goal_prompt.py`, with two subcommands: `detect` and `render`.
 - Every host primitive carries two labels (availability here, usage source). Anything not observed is labelled `unverified`; a non-current target host is unverified everywhere.
 - jev, when usable, is advisory and text-only: never a gate, never a judge of UI or mockups.
+- Maintainer rule: the scripts never import another skill's Python; sibling skills are reached only through their CLIs, as `detect` does.
 
 ## When to use
 
@@ -37,7 +38,7 @@ python3 skills/ai-kit-spec-goal-prompt/scripts/goal_prompt.py render --repo . --
 
 `tmp/answers.json` holds `{"work_set": {"kind": "phases", "numbers": ["16", "17", "18"]}, "target_host": "claude", "native_execution": false, "mockups": [], "strategy": null, "objective": "one plain sentence", "goal_style": "auto", "output_dir": null}`.
 
-The answers file may also carry six optional owner run-rule fields: `push_after_fold`, `turn_cap`, `models`, `review_lens`, `phase_end` and `report_language` ([references/owner-run-rules.md](references/owner-run-rules.md)). Each one set changes its rails lines; an absent one leaves the default wording. Long lists and commands wrap onto continuation lines instead of being refused for length; the 60-line and 7,000-character caps still apply, and a render over them is refused rather than shortened by dropping an owner rule. `render` also prints `derived`, the must-outlive and provable flags it selected the strategies with (detect counts no mockups).
+The answers file may also carry seven optional owner run-rule fields: `push_after_fold`, `leave_main`, `turn_cap`, `models`, `review_lens`, `phase_end` and `report_language` ([references/owner-run-rules.md](references/owner-run-rules.md)). Each one set changes its rails lines; an absent one leaves the default wording. Long lists and commands wrap onto continuation lines instead of being refused for length; the 60-line and 7,000-character caps still apply, and a render over them is refused rather than shortened by dropping an owner rule. `render` also prints `derived`, the must-outlive and provable flags it selected the strategies with (detect counts no mockups).
 
 A `/goal` condition over 1,000 characters does not go on the `/goal` line. The first block line is then a short pointer (`/goal read document <this file> at section Full goal ...`) and the file ends with a `## Full goal` section that holds the condition. `goal_style` is `auto` (default), `inline` or `pointer`; `render` prints the chosen `goal_form`. That the host follows the pointer is unverified. An objective longer than one rule line is cut there and kept whole in a `## Full objective` section (`full_objective` in the render output).
 

@@ -520,20 +520,40 @@ def safety_lines(push: bool = False) -> list[str]:
     ]
 
 
-def cleanup_lines(push: bool = False) -> list[str]:
+ARCHIVE_ALL = (
+    "Archive the unmerged work of each worktree this run created as a tag, then remove that "
+    "worktree and its branch; remove this worktree last."
+)
+
+
+def cleanup_lines(push: bool = False, leave_main: bool = False) -> list[str]:
     # Each rule is its own line under LINE_CAP. No flag-like token: the OpenGSD block refuses one
     # after line 1 (the workflow greps it), so the porcelain and force rules use words.
-    merge = (
-        "Fold the commits, push the working branch, then merge it into the main checkout and "
-        "push that."
-        if push
-        else "Merge the working branch into the main checkout; never push."
-    )
-    # A project whose rules keep main for its own merge flow (stacked PRs, a merge chain) wins.
-    defer = (
-        "Where the project's rules reserve main for their own merge flow, leave main alone (no "
-        "merge into it, no push of it) and report the branch to merge."
-    )
+    if leave_main:
+        # The owner asked for this run to leave main alone: no merge line, the branch is kept.
+        merge = (
+            "Fold the commits and push the working branch; leave main alone (no merge into it, no "
+            "push of it)."
+            if push
+            else "Leave main alone: no merge into it and no push of anything."
+        )
+        defer = "Report the working branch to merge; keep it and its worktree."
+        archive = ("Archive the unmerged work of each other worktree this run created as a tag, "
+                   "then remove that worktree and its branch.")
+        tail = [merge, defer, archive]
+    else:
+        merge = (
+            "Fold the commits, push the working branch, then merge it into the main checkout and "
+            "push that."
+            if push
+            else "Merge the working branch into the main checkout; never push."
+        )
+        # A project whose rules keep main for its own merge flow (stacked PRs, a merge chain) wins.
+        defer = (
+            "Where the project's rules reserve main for their own merge flow, leave main alone (no "
+            "merge into it, no push of it) and report the branch to merge."
+        )
+        tail = [merge, defer, ARCHIVE_ALL]
     return [
         "Leave no stray files: commit, ignore or remove each.",
         "Act only on worktrees, branches and tags this run created and recorded in a run ledger "
@@ -544,10 +564,7 @@ def cleanup_lines(push: bool = False) -> list[str]:
         "worktree and in the main checkout.",
         "Never force a merge, removal or branch delete. On a conflict or a dirty tree, stop and "
         "report.",
-        merge,
-        defer,
-        "Archive the unmerged work of each worktree this run created as a tag, then remove that "
-        "worktree and its branch; remove this worktree last.",
+        *tail,
     ]
 
 
@@ -561,7 +578,13 @@ def stop_lines(cap: int | None, opengsd: bool) -> list[str]:
     lines.append("A step needs a real config write, a login or sudo.")
     if opengsd:
         lines.append("Every cross-AI candidate for a role is unusable.")
-    lines.append("In each case park the item, continue independent work, then report.")
+    # The turn cap ends the whole run; only the item-local stops park and continue.
+    lines.append(
+        "In every case but the turn cap, which ends the whole run: park the item, continue "
+        "independent work, then report."
+        if cap is not None
+        else "In each case park the item, continue independent work, then report."
+    )
     return lines
 
 
@@ -712,7 +735,7 @@ def rail_sections(
         ("DECISIONS", decision_lines()),
         ("SAFETY", safety_lines(push)),
         ("DONE WHEN", done_lines(detect["e2e"], answers.get("mockups") or [])),
-        ("CLEANUP", cleanup_lines(push)),
+        ("CLEANUP", cleanup_lines(push, answers.get("leave_main") is True)),
         (
             "STOP IF",
             stop_lines(resolve_turn_cap(answers, work), work.family == "opengsd"),

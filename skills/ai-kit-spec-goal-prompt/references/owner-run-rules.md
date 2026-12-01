@@ -1,6 +1,6 @@
 # Owner run rules
 
-The six optional answers fields of an owner's run rules, and what to do on a length refusal.
+The seven optional answers fields of an owner's run rules, and what to do on a length refusal.
 
 Load when: a source states an owner field (the user's request, the project's `AGENTS.md`, or a rails
 file the user names) at SKILL.md §3, or render refuses with `more than 60 rule lines`.
@@ -15,6 +15,10 @@ wording. A wrong type or an empty value exits 2 naming the field, never its valu
   the next rail line says that where the project's rules reserve main for their own merge flow,
   the run leaves main alone (no merge into it, no push of it) and reports the branch to merge.
   Name both lines when you relay the flag.
+- `leave_main`: `true` makes this run leave main alone whatever the project's rules say: the
+  cleanup rail merges nothing into main, pushes nothing (with `push_after_fold`, it folds and
+  pushes the working branch only), reports the working branch to merge and keeps it and its
+  worktree. Set it when the user asks that this run not merge.
 - `turn_cap`: a whole number from 1, used exactly in STOP IF and in every `/goal` condition.
   `null` means no turn cap anywhere. Absent means 40 turns per work item with a total of never
   below 60: `max(60, 40 × items)`, where items are the phases, else the plans, else one free-text

@@ -50,6 +50,7 @@ AUTONOMOUS_TARGET = (
 SKILL_NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 OWNER_FIELDS = (
     "push_after_fold",
+    "leave_main",
     "turn_cap",
     "models",
     "review_lens",
@@ -600,9 +601,10 @@ def _lens_ok(value: Any) -> bool:
 
 
 def _check_owner_fields(answers: dict[str, Any]) -> None:
-    """The six optional owner run rules. A wrong type is refused by field name, never by value."""
-    push = answers.get("push_after_fold")
-    _require(push is None or isinstance(push, bool), "push_after_fold", "true or false")
+    """The seven optional owner run rules. A wrong type is refused by field name, never by value."""
+    for flag in ("push_after_fold", "leave_main"):
+        value = answers.get(flag)
+        _require(value is None or isinstance(value, bool), flag, "true or false")
     cap = answers.get("turn_cap")
     _require(
         "turn_cap" not in answers or cap is None or _turn_cap_ok(cap),
