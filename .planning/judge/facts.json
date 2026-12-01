@@ -162,7 +162,7 @@
    "queries": null
   },
   "ai-kit-spec-config": {
-   "evals": 25,
+   "evals": 27,
    "modules": [
     "tests/test_adapter_session_fallback.py",
     "tests/test_ai_kit_spec_check_providers.py",

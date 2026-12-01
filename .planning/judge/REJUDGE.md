@@ -118,7 +118,7 @@ Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | cst-refactor | 6 evals | 20 | 10 | 8 | - |
 | jev-fast-decision | 18 evals | 20 | 10 | 39 | - |
 | markdown-to-pdf | 6 evals | 20 | 10 | 7 | - |
-| ai-kit-spec-config | 25 evals | 20 | 10 | 14 | - |
+| ai-kit-spec-config | 27 evals | 20 | 10 | 14 | - |
 | ai-kit-spec-execute | 6 evals | 16 | 8 | 6 | - |
 | ai-kit-spec-review | 19 evals | 20 | 10 | 177 | - |
 | ai-kit-spec-review-checklist | 9 evals | 20 | 10 | 6 | - |
