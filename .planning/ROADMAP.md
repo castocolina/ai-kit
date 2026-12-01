@@ -2024,6 +2024,16 @@ Plans:
 
 - [ ] TBD (promote with /gsd-review-backlog when ready)
 
+### Phase 999.60: curated-config binds the real apply to the approved dry run in code (BACKLOG)
+
+**Goal:** [Captured for future planning] Today the agent compares a second dry run with the approved rows by eye, `apply` replaces an existing `cross-ai.mjs.new` without checking it, a created config's own built-in keys (gsd-core 1.22.0: `plan_review.source_grounding_authority`) are removed with no row, and an `effort_sync` row's `<local-gsd-tools>` placeholder is fingerprinted before it resolves. Give `apply --dry-run` a fingerprint of its rows, `config_path`, artifacts and the active and `.new` runner digests, have `apply --expect-fingerprint` refuse on any difference, predict a new config's removals by running `config-new-project` in a scratch project, and let `followups --approve` take the installer alone and re-list. Raised by the loop 44.2 judges (round 2, referee-one D8-1 and D8-4, native D6-1; 2026-12-01).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
 ### Absorbed into v2.0 phases
 
 Each entry below is now a v2.0 requirement of a planned phase, which tracks it from here; it is not delivered yet. It moves to Done when its phase ships.

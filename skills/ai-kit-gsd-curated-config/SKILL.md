@@ -1,6 +1,6 @@
 ---
 name: ai-kit-gsd-curated-config
-description: "Curated GSD `.planning/config.json` setup for a target project, with a dry-run preview before v2 config writes: picks models per tier, wires installed skills to GSD agents, sets up cross-AI plan review and the cross-AI execution runner (renders `cross-ai.mjs`, `ensure-runner`, merges a `cross-ai.mjs.new`), and checks the installed gsd-core release and its docs. Use when asked to configure or migrate a GSD project's config fast (including from the v1 flow, which asks only `model_profile`), pick GSD models or efforts, wire skills to GSD agents, add a second model to review plans, check the installed gsd-core version or its docs, or set up or upgrade a cross-AI runner, even without naming config.json. Not for the full `gsd-settings`/`gsd-config` interrogation or advanced and integration knobs, nor for running, retrying or reviewing with an already configured lane (`ai-kit-cross-ai`)."
+description: "Curated GSD `.planning/config.json` setup for a target project, with a dry-run preview before v2 config writes: picks models per tier, wires installed skills to GSD agents, sets up cross-AI plan review and the cross-AI execution runner (renders `cross-ai.mjs`, `ensure-runner`, merges a `cross-ai.mjs.new`), and checks the installed gsd-core release and its docs. Use when asked to configure or migrate a GSD project's config fast (including from the v1 flow, which asks only `model_profile`), pick GSD models or efforts, wire skills to GSD agents, add a second model to review plans, check the installed gsd-core version or its docs, or set up or upgrade a cross-AI runner, even without naming config.json. Not for the full `gsd-settings`/`gsd-config` interrogation or advanced and integration knobs, nor for user-level GSD defaults shared by every project, nor for running, retrying or reviewing with an already configured lane (`ai-kit-cross-ai`)."
 ---
 
 # ai-kit-gsd-curated-config
@@ -12,7 +12,7 @@ This skill wraps `ai-kit-gsd-curated-config.py`. Pick the path from the request:
 | Request | Path |
 |---|---|
 | project settings, models, skills, cross-AI review or execution, a v1-to-v2 move | **v2** (primary): `gsd-docs` → `inventory` → `cascade` → `recommend` → `plan-set`/`plan-unset` → `apply` → follow-up approval |
-| the legacy setup, asked for by name, on a project v2 has never configured | **v1** (secondary, one `model_profile` question plus fixed presets): read [`references/v1-path.md`](references/v1-path.md) only then |
+| the legacy setup, asked for by name, on a project with no config yet or that the user confirms v2 never configured (unknown: v2) | **v1** (secondary, one `model_profile` question plus fixed presets): read [`references/v1-path.md`](references/v1-path.md) only then |
 | a runner render, upgrade or `.new` merge only | resolve the entrypoint, then [`references/runner.md`](references/runner.md) ("Runner upgrade": show the write, wait for a yes); no config cascade |
 | only the installed gsd-core version or its docs | Step 0 alone |
 
@@ -20,7 +20,7 @@ Config keys are written only through gsd-tools `config-set`/`config-new-project`
 shared `ai_kit_spec.gsd_tools` wrappers). Other writes: the runner script, the backup bytes
 restored after a failed apply, the `.aikit/gsd-docs` cache, an accepted skill sort in
 `.aikit/config.toml`, and ai-kit's own caches (`inventory`). The `ai-kit-spec-review`
-and `ai-kit-cross-ai` skills must be installed beside this one; `node` and a resolvable gsd-core are required.
+skill must be installed beside this one (`ai-kit-cross-ai`'s SKILL.md is read on a runner stop); `node` and a resolvable gsd-core are required.
 
 ## Prerequisites and trust model
 
@@ -138,7 +138,7 @@ python3 "$ENTRYPOINT" plan-set granularity <granularity> --plan "$WORK/plan.json
 python3 "$ENTRYPOINT" plan-set git.base_branch <branch> --plan "$WORK/plan.json"
 ```
 
-3. **Review the plan with the user**: first the header `recommend` printed (`profile`, `rigor`
+3. **Review the plan with the user**: (3a, header) first the header `recommend` printed (`profile`, `rigor`
    and each `cross_ai` answer with `defaulted`). Before any other Step 3 edit, ask one yes/no
    confirming cross-AI execution, showing the header's execution answer, `defaulted` and that a yes
    runs every exec target with full permissions (Step 4 repeats it), and record it with
@@ -148,7 +148,7 @@ python3 "$ENTRYPOINT" plan-set git.base_branch <branch> --plan "$WORK/plan.json"
    `n`, `default`; `plan:cross-ai.exec y` turns execution on where it defaults off). Each
    rebuilds the plan; relay its kept and dropped `warnings`, and re-run every edit they name as
    dropped; relay a `replaced your decision for <key>` line and never re-run it (the header
-   edit decides that entry). Then every `needs_choice` entry, note, warning and
+   edit decides that entry). (3b, choices) Then every `needs_choice` entry, note, warning and
    `effect`/unverified flag, and the plan's `router_backed` value per runner. `router_backed` is
    what authorizes a router lane's quota cycles, and a name-only guess does not. `recommend` sets
    it from the inventory: a candidate whose `is_router` and `router_confirmed` are both true (and
@@ -188,20 +188,16 @@ python3 "$ENTRYPOINT" plan-unset <key> --plan "$WORK/plan.json"
      project's pi session; with no candidate, have the pi agent test `[ -n "$PI_PROVIDER" ]` in its
      own bash tool (never print the value; source in `references/sources.md`), then re-run inventory
      there or decline it with `plan-unset`.
-   - **Trusted roots** (`agent_skills_security.trusted_global_roots`): the one candidate's
-     `value` is the whole list — already-configured roots first, then the new `~/` roots.
-     Approve it with that list, or decline with `plan-unset` (`apply` refuses the plan while
-     agents still hold the skills it covers — the full rule is in Skills). The new root is the
-     machine-specific skills dir of the ai-kit install. A list that drops an already-configured
-     root is refused; the refusal prints the merged list — re-run `plan-set` with it (entrypoint
-     and `--plan` included).
+   - **Trusted roots** (`agent_skills_security.trusted_global_roots`): approve the one candidate's
+     whole list or decline with `plan-unset`; read [`references/skills.md`](references/skills.md)
+     ("Trusted roots") first.
    - `workflow.cross_ai_command` and the runner artifact stay open until the selected runtime
      has a model (`plan-unset` is refused while execution is on, unless the config already holds
      the v2 command). To drop execution,
      `plan-set workflow.cross_ai_execution false`.
    - A refused value outside the candidates takes `--force` **only** when the user explicitly
      chose that value; say what it bypasses before using it.
-   - **Removals:** every `unset` entry is a planned removal of a key the project has now; name
+   - **Removals** (3c): every `unset` entry is a planned removal of a key the project has now; name
      each one with its `existing` value. v2 manages whole key families (`models.*`,
      `model_overrides.*`, `effort.agent_overrides.*`, `effort.routing_tier_defaults.*`,
      `dynamic_routing.*`, `review.models.*`, `review.effort.*`, plus `model_profile` and every single
@@ -220,7 +216,8 @@ python3 "$ENTRYPOINT" plan-unset <key> --plan "$WORK/plan.json"
    with the dotted key written out whole, never a `family.*` line or heading with the agents listed under
    it, even when many keys share a value: a v1 migration is a long list, and that list is what the user
    approves, with `config_path` and each `artifacts` row (`path`, `kind`, `note`; `new-as-.new` writes
-   only `.new`, the active runner stays, and any existing `.new` is replaced for good, so ask first when one exists; `unreadable` stops for a fresh preview), and with execution on,
+   only `.new`, the active runner stays, and any existing `.new` is replaced for good, so ask first when one exists, and since `apply` does
+   not check it, re-ask if a `.new` appeared or changed after the dry run; `unreadable` stops for a fresh preview), and with execution on,
    Step 3's full-permissions line again (writes.md), and each `keep` row that carries a `why` (a
    planned write that will not happen). Then end the turn and apply only after the user
    answers. A "go ahead" given before those rows were shown does not approve them: the plan review
@@ -253,8 +250,11 @@ python3 "$ENTRYPOINT" apply --plan "$WORK/plan.json" --inventory "$WORK/inventor
    recovery first (Failure states). If `required` is empty, ask nothing and skip
    approval. Always relay `recommended` items as suggestions. The installer follow-up notes list
    GSD-generated paths to gitignore by prefix; this skill reports them and never edits `.gitignore`.
-   If the report has no `followups` block (warning "follow-ups could not be listed"), run the listing command below; after a created config, add `--require` for the ids the report's
-   `reconciled` `effort.*` or `model_overrides.*` keys imply, which the listing does not derive.
+   If the report has no `followups` block (warning "follow-ups could not be listed"), run the listing command below; after a created config, add `--require effort_sync` for a
+   `reconciled` `effort.*` key and `--require installer` for a reconciled `model_overrides.*` key on
+   codex (the listing does not derive them). An `effort_sync` row naming `<local-gsd-tools>` waits for
+   the installer row: the fingerprint binds that placeholder, not the gsd-tools it resolves to after
+   the install, so say so in the question (the row does not run when no project-local gsd-core exists).
    In a linked worktree a plan writing `effort.*` keys lists two `effort_sync` rows: the checkout,
    then the launch directory; no `--apply` runs before the approval, and the one approval runs both.
    Relay every `stale_agents` row and each directory's `verification` status (`ok`, `stale`,
@@ -266,24 +266,7 @@ python3 "$ENTRYPOINT" followups --plan "$WORK/plan.json" --inventory "$WORK/inve
 python3 "$ENTRYPOINT" followups --plan "$WORK/plan.json" --inventory "$WORK/inventory.json" --project-dir "<target>" --approve --require <ids from approve_with> --fingerprint <fingerprint from approve_with>
 ```
 
-**Failure states to report as such:**
-
-- **`restore_error` (exit 1):** rollback failed — marker, config backup and runner snapshot
-  stay. Do not delete the marker. The next `apply` refuses and prints the recovery steps
-  recorded in the marker; follow them.
-- **Exit 0 with cleanup warnings:** the apply **committed** — config and runner hold the
-  applied state; **never** restore its backup. Delete only the leftovers the warning names.
-  If a marker remains, the next `apply` refuses (exit 2) and prints the recovery steps
-  recorded in it (the dry run does not check the marker).
-- **Runner `git_timeout` or `git_error` status** (git could not read the work tree): the call
-  ends there, exit 1, with `tree=unknown`. Claim nothing about the tree, and report the
-  `cross-ai: report`, `cross-ai: upstream` and `AIKIT-XAI` lines only. Nothing proves the CLI wrote nothing, and a
-  template 9 runner never runs a second CLI, whatever the outcome. **`tree=unknown`** on a run
-  outside any git work tree means the CLI ran without the check: report that, and do not read
-  it as a clean or dirty tree.
-- **Effort sync** is not offered on claude and opencode when the inventory points at a workstream
-  config (ai-kit's reading: gsd-core sync reads only the root config; check live). A codex workstream
-  still gets the rows.
+**Failure states to report as such:** Read [`references/commands.md`](references/commands.md#failure-states) when `apply` exits 1 (`restore_error`), exits 0 with cleanup warnings, or a runner status is `git_timeout` or `git_error`; never restore a committed apply's backup.
 
 ## Cross-AI execution
 
@@ -411,7 +394,8 @@ The cursor host is validated headless only. Read [`references/skills.md`](refere
   command (`workflow.cross_ai_command`, `plan_bounce_script`, `code_review_command`,
   `test_command`, `build_command`); use it only for a value the user explicitly chose.
 - **Never run v1 `apply-execution`/`apply-review` on a project v2 `apply` configured.**
-  Why, and what it drops, is in [`references/v1-path.md`](references/v1-path.md).
+  `apply-execution` overwrites `workflow.cross_ai_command` with a single-runtime command, dropping
+  v2's runtime and model menu ([`references/v1-path.md`](references/v1-path.md)).
 - **Never delete an apply marker** without following the recovery text apply prints: it holds the
   only recorded recovery steps, and without it the next apply runs over a half-restored config.
 - **Never write `workflow.use_worktrees` or `git.phase_branch_template`:** GSD's worktree default

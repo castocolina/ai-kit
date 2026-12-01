@@ -26,6 +26,15 @@ trusted root, then re-run inventory and recommend).
 it stays an explicit approval, and the path is wherever ai-kit is installed (gsd-core drops it where
 it does not exist).
 
+## Trusted roots
+
+The plan's `agent_skills_security.trusted_global_roots` entry has one candidate whose `value` is the
+whole list — already-configured roots first, then the new `~/` roots. Approve it with that list, or
+decline with `plan-unset` (`apply` refuses the plan while agents still hold the skills it covers — see
+below). The new root is the machine-specific skills dir of the ai-kit install. A list that drops an
+already-configured root is refused; the refusal prints the merged list — re-run `plan-set` with it
+(entrypoint and `--plan` included).
+
 ## Refusal → action
 
 Each refusal prints its fix; re-run it with the entrypoint and `--plan`:

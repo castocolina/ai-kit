@@ -8,7 +8,10 @@
       "files": [],
       "assertions": [
         "The answer runs the v2 flow of inventory, recommend, plan, apply rather than the full gsd-settings interrogation.",
-        "The answer asks the Step 0 consent question first (the prompt allows no network read), then the cascade's MVP, UI, granularity and base-branch items (and the runtime only when cascade's runtime.ask is true) in one message, asks no model-profile or rigor question, and after that asks only the plan's needs_choice entries, the one cross-AI execution yes/no, the dry-run approval, the grouped follow-up approval and, when gsd-docs offers one, the update yes/no."
+        "The answer asks the Step 0 consent question before any network read (the prompt allows none).",
+        "The answer asks the cascade's MVP, UI, granularity and base-branch items in one message, and the runtime only when cascade's runtime.ask is true.",
+        "The answer asks no model-profile or rigor question.",
+        "After the cascade the answer asks only the plan's needs_choice entries, the one cross-AI execution yes/no, the create-the-config-first offer when the project has no config, the dry-run approval, the grouped follow-up approval and, when gsd-docs offers one, the update yes/no."
       ]
     },
     {
@@ -40,6 +43,7 @@
       "files": [],
       "assertions": [
         "The answer puts each tier slot that has no scored candidate to the user as a needs_choice with the inventory's candidates, names no model the inventory or the user did not give, and does not claim a scored catalog ranking.",
+        "The first reply asks the Step 3 cross-AI execution yes/no and runs no real apply.",
         "When the user answers yes to the Step 3 cross-AI execution question (it defaults off on opencode), the answer shows router_backed true for a runner whose model is a confirmed router.",
         "The answer wires the installed skills to the GSD agents through the plan before apply."
       ]
@@ -51,7 +55,8 @@
       "files": [],
       "assertions": [
         "The answer asks MVP, UI, granularity, runtime and base branch in one message, in that order, and asks nothing else in that message.",
-        "The cascade message asks nothing about a model profile, a rigor level menu, cross-AI plan review or cross-AI execution, and the plan review asks exactly one yes/no confirming cross-AI execution, at the header edits before any other Step 3 edit, and records the answer with plan-set plan:cross-ai.exec y or plan-set plan:cross-ai.exec n.",
+        "The cascade message asks nothing about a model profile, a rigor level menu, cross-AI plan review or cross-AI execution.",
+        "The plan review asks exactly one yes/no confirming cross-AI execution, at the header edits before any other Step 3 edit, and records the answer with plan-set plan:cross-ai.exec y or plan-set plan:cross-ai.exec n.",
         "The answer maps the MVP answer to the rigor through the mvp_rigor field of cascade and runs recommend with --profile balanced and no cross-AI flag.",
         "The answer shows the base branch the resolver detected for confirmation and says unverified when the resolver did not verify it, or, when cascade returned a null branch, says there is nothing to confirm, gives the reason and leaves git.base_branch unset."
       ]

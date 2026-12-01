@@ -4,8 +4,10 @@ Read only when running the v1 flow. Never run v1 `apply-execution`/`apply-review
 v2 `apply` configured: `apply-execution` overwrites `workflow.cross_ai_command` with its own
 single-runtime runner command, dropping the runtime and model menu v2 chose.
 
-One curated question (`model_profile`) plus detected and preset steps. Use it only for a
-project v2 has never configured. v1 has no plan review or dry run: each `apply-*` call writes
+One curated question (`model_profile`) plus detected and preset steps. Use it only when the
+user asks for v1 by name and the target has no `.planning/config.json` yet, or the user confirms v2
+never configured it; when that is unknown (a config with no runner hook proves nothing: v2 with
+execution off writes none), use v2 and its dry run. v1 has no plan review or dry run: each `apply-*` call writes
 at once. Before each write, show the user the command with the values passed on it, and say that
 every `apply-*` except `apply-profile` and `apply-claude-md-path` also writes keys its flags do
 not show (preset bundles, the runner command, review lanes), which v1 cannot preview; run it only
@@ -26,8 +28,11 @@ gets the v2 dry run instead. Order and safeguards:
    `workflow.cross_ai_execution: true` first (`cross_ai_execution_written` is always true), even with no
    `--cli`. Read its JSON: `cross_ai_command_written` false with a `degraded_reason` (`runner_not_ready`,
    `no_candidate`, `no_model`, `unsafe_hook_token`, `unsupported_model_id`, `no_builder`) means the command was left
-   absent or unchanged while execution is on: say so before the call, and after it report that GSD's
-   execution flag is on with no runner command (the user turns it off in `gsd-settings`). Report the reason and the printed notes (a copilot target's note, that
+   absent or unchanged while execution is on: say so before the call. After it, read
+   `workflow.cross_ai_command` back with the target's gsd-tools `config-get` and report which case holds:
+   no hook (execution on with nothing to run), a retained older hook (it now runs on every GSD
+   execution call), or unverified (the read failed); never call a retained hook absent. The user turns
+   execution off in `gsd-settings`. Report the reason and the printed notes (a copilot target's note, that
    its error rows are unverified, it runs with all tools allowed and its prompt shows on argv, is
    relayed verbatim before calling copilot execution configured); for `runner_not_ready`, fix the
    runner `ensure-runner` reported and re-run before telling the user execution is configured.
