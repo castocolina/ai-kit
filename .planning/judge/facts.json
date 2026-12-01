@@ -114,8 +114,8 @@
     "tests/test_sibling_resolution.py",
     "tests/test_skill_text_history.py"
    ],
-   "near_misses": 8,
-   "queries": 16
+   "near_misses": 10,
+   "queries": 20
   },
   "ai-kit-gsd-spec-discuss": {
    "evals": 24,
