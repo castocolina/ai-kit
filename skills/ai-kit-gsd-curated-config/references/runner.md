@@ -29,9 +29,10 @@ watchdog); 127 `not_installed` (the runner's stop, not a missing shell command);
 Three hook-control flags matter here (since template 3; the runner has others, such as `--no-preamble`
 and `--print-argv`, used below). Whether a run gets them depends on who
 builds the argv (see SKILL.md): v2's bare hook passes none of them. Template 4 also runs every
-opencode target as `opencode run --standalone` (accepted by opencode v2.0.31; running on a
-private server rather than the user's shared opencode service is the flag's stated purpose, not
-observed beyond the absence of a port conflict); the `opencode models` check before each run is
+opencode target as `opencode run --standalone`. opencode's CLI page says `--standalone` runs with a
+private server instead of the shared background service and names no version (`sources.md`); that
+purpose was not observed beyond the absence of a port conflict, so check `opencode --help` on the
+installed build before claiming it takes the flag. The `opencode models` check before each run is
 read-only and still reaches that shared service.
 
 - `--outer-timeout <s>` replaces the GSD config lookup and the CONFIG cap as the outer deadline.
@@ -39,10 +40,12 @@ read-only and still reaches that shared service.
 - `--prepend-file <path>` puts that file, minus its leading `<!-- … -->` stamp lines, before
   the prompt.
 - `--codex-sandbox workspace-write` asks Codex for its `workspace-write` sandbox, not a fixed
-  path allowlist: by default it allows writes in the project dir plus `/tmp` and `$TMPDIR`, but
-  the owner's Codex config can add writable roots or exclude both temp locations (its
-  `sandbox_workspace_write` settings; not verified here). Check the effective writable roots
-  before promising a boundary. Whether `.git` is writable under it is unverified. Without the flag, codex exec runs with
+  path allowlist. Codex's docs say the workspace includes the current directory and temporary
+  directories like `/tmp`, that `sandbox_workspace_write.writable_roots` adds roots,
+  `exclude_tmpdir_env_var` and `exclude_slash_tmp` drop `$TMPDIR` and `/tmp`, and that
+  `<writable_root>/.git` stays read-only (`sources.md`). Read the owner's `[sandbox_workspace_write]`
+  table in the Codex config before naming the effective roots; a root you did not read stays
+  unverified. Without the flag, codex exec runs with
   `--dangerously-bypass-approvals-and-sandbox`; every other exec target always runs with full
   permissions (no sandbox, no ask mode), and any guidance it receives is prose, not a boundary.
 
@@ -61,8 +64,9 @@ The soft retry series and one session reset plus second soft series run inside a
 ai-kit's `config.toml` table `[runner.retry]` (the project `.aikit/config.toml` over the user
 `${XDG_CONFIG_HOME:-~/.config}/ai-kit/config.toml`, per key; a GSD scope's own values under
 `[runner.retry.scopes."<scope>"]`). The owner edits that table; this skill never writes it. The runner
-migrates an old `workflow.cross_ai_retry` block and the old user `cross-ai.json` into it once (see the
-policy reference). CONFIG also keeps a `retry`
+migrates an old `workflow.cross_ai_retry` block and the old user `cross-ai.json` into it once (read
+[`../../ai-kit-cross-ai/references/subprocess-quota-policy.md`](../../ai-kit-cross-ai/references/subprocess-quota-policy.md#configuration)
+only when explaining that migration or the retry precedence). CONFIG also keeps a `retry`
 object, the fallback below those two (the built-in defaults come after it, per key; a copy whose CONFIG `retry` predates `hard_every_s` takes that key from the defaults, so an upgraded copy keeps its own `hard_waits_s` list, such as 600, 900, 1800 s, and then checks every 600 s until the cap; set `hard_waits_s = [60, 300]` in `[runner.retry]` for the shipped schedule): do not tune it there, because CONFIG edits only
 receive `.new` upgrades. The caller owns the hard waits and notice. CONFIG retains `capS` (at most 14400), `attemptTimeoutS`, `routerBacked`, `runtime` and `idleTimeoutS`; a copy whose CONFIG predates `idleTimeoutS` reads the watchdog as off. `forbiddenPaths` and `admissionPhrases` are optional CONFIG keys, absent from the shipped block: without them the template's seed lists apply, and a value that is not a list of strings keeps the seed with a note. For caller actions on any non-ok
 status, see [`../../ai-kit-cross-ai/SKILL.md`](../../ai-kit-cross-ai/SKILL.md).
@@ -84,7 +88,9 @@ So only a newly rendered or successfully upgraded active copy carries the ladder
 see what a project actually runs is the active runner's line-2 `template=<n>` header, never the
 `.new` file.
 
-`ensure-runner` renders or upgrades the project runner. It never overwrites a user-edited runner, and readiness
+`ensure-runner` renders or upgrades the project runner with no dry run. It never overwrites a user-edited
+runner, but it replaces an existing `cross-ai.mjs.new` with its fresh render: when a `.new` exists, say so
+and ask before running it (the owner may be merging that file). Readiness
 comes from the JSON it prints (`ready`, `runner`, `notes`), not from whether a `.new` file
 exists. A user-edited runner already on the current template is kept as-is and reported ready,
 with no `.new` file. An edited runner on an older template gets a `.new` file plus the printed

@@ -1894,6 +1894,8 @@ class TestRoleAssignments(unittest.TestCase):
         self.assertEqual(note, [{"kind": "classify_offer", "key": "classify-skills",
                                  "text": skill_wiring.CLASSIFY_TEXT.format(names="lens-x")}])
         self.assertIn('classify-skills --cwd "<target>"', note[0]["text"])
+        # Backlog 999.51: the note carries Step 0's consent condition, as writes.md does.
+        self.assertIn("so run it only after Step 0's yes", note[0]["text"])
 
     def test_unscreened_unsorted_skill_gets_a_count_note(self):
         result = _assign([_wrow("local-x", "unsorted", "project", "skills/local-x")])

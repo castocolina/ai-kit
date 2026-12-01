@@ -436,7 +436,7 @@
     {
       "key": "classify-skills",
       "kind": "classify_offer",
-      "text": "unsorted skills are never assigned by guess: react-dev; sort them with classify-skills --cwd \"<target>\" (advisory proposals when jev is installed, none without it)"
+      "text": "unsorted skills are never assigned by guess: react-dev; sort them with classify-skills --cwd \"<target>\" (advisory proposals when jev is installed, none without it; with jev it sends each unsorted skill's name and redacted description to jev, so run it only after Step 0's yes, else sort them by hand)"
     },
     {
       "key": null,

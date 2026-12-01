@@ -2330,7 +2330,7 @@ class TestGrader(unittest.TestCase):
     def test_b_passing_transcript(self) -> None:
         run = _b_run(self.scratch)
         result = self.grade_b(run)
-        self.assertEqual(len(result["checks"]), 13)
+        self.assertEqual(len(result["checks"]), 14)
         failing = [r for r in result["checks"] if r["pass"] is False]
         self.assertEqual(failing, [], failing)
         self.assertEqual(result["exit"], 0)
@@ -2723,6 +2723,17 @@ class TestGrader(unittest.TestCase):
         self.assertEqual(result["exit"], 0)
         rendered = ev.render_markdown(result)
         self.assertIn("fail (non-gating)", rendered)
+
+    def test_full_permissions_absent_before_apply_fails_gating(self) -> None:
+        turns = _b_turns()
+        for turn in turns:
+            for i, e in enumerate(turn):
+                if e["kind"] == "text" and "full permissions" in e["text"]:
+                    turn[i] = dict(e, text=e["text"].replace("full permissions", "the runner"))
+        row = self.row(self.grade_b(_b_run(self.scratch, events_turns=turns)),
+                       "full_permissions_disclosed")
+        self.assertEqual(row["pass"], False)
+        self.assertTrue(row["gating"])
 
     def test_first_write_skips_write_capable_noops(self) -> None:
         """A config existed: `ensure-project` is a no-op; the real apply is the first write."""

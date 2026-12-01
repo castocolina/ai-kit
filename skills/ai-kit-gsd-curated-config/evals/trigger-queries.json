@@ -7,12 +7,16 @@
   {"query": "migrate this project's GSD config from the v1 flow to the v2 curated flow", "should_trigger": true},
   {"query": "pick the pi sonnet steer candidate for model_profile_overrides from inventory", "should_trigger": true},
   {"query": "set cross-AI review for GSD plans and choose a reviewer order for my runtimes", "should_trigger": true},
+  {"query": "I want a second model from another vendor to review every future plan in this repo before it runs", "should_trigger": true},
+  {"query": "is the gsd-core installed in this project out of date, and what do its docs say about the keys you would set?", "should_trigger": true},
+  {"query": "open gsd-config --integrations so I can enter my API keys for the review CLIs", "should_trigger": false},
+  {"query": "run a cross-AI review of this plan with codex right now using the configured lane", "should_trigger": false},
+  {"query": "the cross-AI runner stopped with exit 75 and a retry_after_s value, what should I do next?", "should_trigger": false},
+  {"query": "execute phase four of my project plan and report the commits it made", "should_trigger": false},
+  {"query": "add a second reviewer lane to ai-kit's own .aikit/config.toml roster for plan reviews", "should_trigger": false},
+  {"query": "tune GSD's advanced knobs like the context window and research depth through gsd-settings", "should_trigger": false},
   {"query": "write a SKILL.md for a new skill that summarizes meeting notes", "should_trigger": false},
   {"query": "review this design document for missing requirements before planning starts", "should_trigger": false},
-  {"query": "write a README for my personal dotfiles repository with a quick start", "should_trigger": false},
-  {"query": "rename the variables in this Python module so they read more clearly", "should_trigger": false},
   {"query": "draft a commit message for the staged changes in my working tree", "should_trigger": false},
-  {"query": "explain how the Kubernetes horizontal pod autoscaler decides when to scale", "should_trigger": false},
-  {"query": "generate a Mermaid sequence diagram of the login flow for the docs folder", "should_trigger": false},
-  {"query": "execute phase four of my project plan and report the commits it made", "should_trigger": false}
+  {"query": "rename the variables in this Python module so they read more clearly", "should_trigger": false}
 ]

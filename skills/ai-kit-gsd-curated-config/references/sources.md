@@ -1,0 +1,14 @@
+# Sources of the vendor and host facts
+
+Read when you relay one of these facts or a user questions one. Each row names the page read and the
+date it was read; a fact the page does not state is marked check live, and stays unverified until you
+check it on the target machine.
+
+| Fact (where it is used) | Source, checked 2026-12-01 | Check live |
+|---|---|---|
+| pi injects `PI_PROVIDER` and `PI_MODEL` into its LLM-callable `bash` and `powershell` tools, not into user-entered `!` or `!!` commands (SKILL.md Step 3, pi session steer) | pi coding-agent `docs/environment-variables.md` and `src/core/tools/bash.ts` (github.com/earendil-works/pi, main; no release named) | RPC-mode bash is not on that page (the "not for RPC bash" part comes from the phase 31 static check of pi 1.3.0): test `[ -n "$PI_PROVIDER" ]` in the agent's own bash tool, never printing the value |
+| Codex `workspace-write`: the workspace includes the current directory and temporary directories like `/tmp`; `sandbox_workspace_write.writable_roots` adds roots; `exclude_tmpdir_env_var` and `exclude_slash_tmp` drop `$TMPDIR` and `/tmp`; `<writable_root>/.git` is read-only; `--dangerously-bypass-approvals-and-sandbox` runs without approvals or sandbox (runner.md "Template flags") | OpenAI Codex docs: config reference, sandboxing, agent approvals and security, and CLI commands pages (developers.openai.com/codex, served from learn.chatgpt.com) | `$TMPDIR` as a default root is not stated there: read the owner's `[sandbox_workspace_write]` table before naming roots |
+| opencode loads skills from `~/.config/opencode/skills`, `~/.claude/skills`, `~/.agents/skills`, `.opencode/skills`, `.claude/skills` and `.agents/skills` (SKILL.md, bare profile) | opencode.ai/docs/skills | `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS`, which the runner sets, is not on that page: call skill isolation unverified |
+| `opencode --standalone` runs with a private server instead of the shared background service (runner.md "Template flags") | opencode.ai/docs/cli ("Background service"; no version named) | `opencode --help` on the installed build |
+| `gsd-config --advanced` (planning tuning, timeouts, branch templates, cross-AI execution) and `--integrations` (third-party API keys, code-review CLI routing, agent-skill injection) (SKILL.md NEVER) | the installed gsd-core 1.22.0 command file `commands/gsd-config.md` of this repository's project-local install; the public v1.22.0 `docs/COMMANDS.md` and `docs/USER-GUIDE.md` do not list either flag | the target's own `commands/gsd-config.md` (its host's commands folder) |
+| gsd-core 1.22.0: `resolve_model_ids: "omit"` no longer strips profile routing on Claude Code; `resolve-model` returns the profile tier alias; every other runtime keeps the blank (SKILL.md Step 3, Removals) | raw.githubusercontent.com/open-gsd/gsd-core/v1.22.0/CHANGELOG.md, `## [1.22.0] - 2026-11-19`, `### Changed` | the target's own `resolve-model` |

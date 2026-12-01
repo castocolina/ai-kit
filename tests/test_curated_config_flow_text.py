@@ -534,6 +534,17 @@ class TestWritesReference(unittest.TestCase):
                 text = flat(read(WRITES)).replace(flat(item), "")
                 self.assertIn(f"missing {item}", missing_items(text, EXCEPTIONS))
 
+    def test_reference_routes_review_on_with_no_lane(self) -> None:
+        """Backlog 999.49: review on and no lane proposed has a stated rule, in the code's words."""
+        section = flat(between(read(WRITES), "## Cross-AI review with no lane proposed", "\n## "))
+        source = (CODE / "recommend.py").read_text(encoding="utf-8")
+        for phrase in ("no eligible review lane", "re-enable with plan-set",
+                       "no installed non-host lane CLI", "planner vendor is unknown"):
+            self.assertIn(phrase, source)
+            self.assertIn(phrase, section)
+        for phrase in ("wanted 2", "never add a lane yourself", "review.default_reviewers"):
+            self.assertIn(phrase, section)
+
     def test_reference_names_the_installed_version(self) -> None:
         self.assertIsNotNone(re.search(
             r"read from the installed gsd-core `[0-9]+\.[0-9]+\.[0-9]+`; "

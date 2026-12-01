@@ -7,7 +7,8 @@ NO_AGENT_TEXT = "{name}: role {role} maps to no GSD agent; not assigned"
 NO_SKILLS_TEXT = "no host skills found on {host}: no role assignment"
 CLASSIFY_TEXT = ('unsorted skills are never assigned by guess: {names}; sort them with '
                  'classify-skills --cwd "<target>" (advisory proposals when jev is installed, '
-                 'none without it)')
+                 "none without it; with jev it sends each unsorted skill's name and redacted "
+                 "description to jev, so run it only after Step 0's yes, else sort them by hand)")
 UNSCREENED_TEXT = ("{count} unsorted skills are not offered to classify-skills (a project skills "
                    "folder the shared skill table does not scan, or a name it does not show); "
                    "they are never assigned by guess")

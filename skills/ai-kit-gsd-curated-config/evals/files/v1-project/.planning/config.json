@@ -1,8 +1,17 @@
 {
   "model_profile": "balanced",
+  "model_overrides": {
+    "gsd-planner": "opus"
+  },
+  "effort": {
+    "agent_overrides": {
+      "gsd-executor": "high"
+    }
+  },
   "workflow": {
     "research": true,
-    "plan_check": true
+    "plan_check": true,
+    "skip_discuss": true
   },
   "note": "synthetic fixture written by the v1 flow"
 }

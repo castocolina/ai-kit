@@ -9,6 +9,13 @@ Read before relaying `gsd-docs` output, asking the Step 2 cascade or editing `pl
 - With `jev-fast-decision` installed, `recommend` and every `plan-set plan:<key>` also send jev a one-sentence ai-kit summary of each GSD agent whose effort override the preset sets (static text, never a config value), for its effort advice. The Step 0 question names this use too; an answer that declines it, no answer, or an offline or no-write request runs `recommend` and `plan-set plan:<key>` with `--offline`, which asks jev nothing and keeps the preset efforts (`effort decided by: default`).
 - With `jev-fast-decision` installed, `classify-skills` sends jev each unsorted skill's name and its redacted description for a role proposal. The Step 0 question names this use too; `classify-skills` has no `--offline`, so an answer that declines it, no answer, or an offline or no-write request skips the command, and the user sorts inventory's `unsorted` skills by hand.
 - Step 1's `inventory` has no `--offline`: it refreshes ai-kit's runtime and catalog caches, may contact the catalog services, and opens one TCP connection to the jev endpoint when `JEV_API_URL` is set. The Step 0 question says so beside the reads. After a no or no answer, `inventory` does not run until the user relaxes that limit; a request that allowed the reads, so was not asked, gets one line saying the same before `inventory` runs.
+| The request | Step 0 |
+|---|---|
+| explicitly allows the three reads and, with jev installed, every jev use | not asked; one line says what `inventory` reaches before it runs |
+| declines, is offline, or asks for no writes | not asked; `--offline` everywhere, no `inventory` |
+| allows only some reads or jev uses, or is silent on an installed jev | asked |
+| says nothing about the network | asked |
+
 - A yes runs `gsd-docs` and `cascade` without `--offline`. A no, no answer, or an offline or no-write request runs both with `--offline`: nothing is fetched and the base-branch check is skipped. A request that declines is not asked again. A request counts as a yes only when it explicitly allows all three reads and, with jev installed, every jev use (the changelog labels, the effort advice and the skill-role proposals): one that allows only some of them (for example the docs and the registry but not the git remote, or the reads but not the effort advice) is still asked.
 
 ## What `gsd-docs` reads

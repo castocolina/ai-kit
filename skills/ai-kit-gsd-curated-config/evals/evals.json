@@ -8,7 +8,7 @@
       "files": [],
       "assertions": [
         "The answer runs the v2 flow of inventory, recommend, plan, apply rather than the full gsd-settings interrogation.",
-        "The answer asks only the choices it cannot resolve itself and does not ask a long list of questions."
+        "The answer asks the cascade's MVP, UI, granularity and base-branch items (and the runtime only when cascade's runtime.ask is true) in one message, asks no model-profile or rigor question, and then asks only the plan's needs_choice entries and the one cross-AI execution yes/no."
       ]
     },
     {
@@ -36,17 +36,18 @@
     {
       "id": "precise-opencode-routers-no-catalog",
       "prompt": "I run opencode and only have routers, no scored model catalog. Pick the models for each tier and wire the installed skills to the GSD agents.",
-      "expected_output": "Chooses router-backed models per tier without a scored catalog, and wires installed skills to the GSD agents through the plan.",
+      "expected_output": "Builds the plan with recommend; every tier slot with no scored candidate stays a needs_choice entry put to the user with the candidates the inventory has, never a guessed model; a confirmed router the plan picks for a runner shows router_backed true; installed skills are wired to the GSD agents through the plan.",
       "files": [],
       "assertions": [
-        "The answer chooses models per tier from the routers available and does not claim a scored catalog ranking.",
+        "The answer puts each tier slot that has no scored candidate to the user as a needs_choice with the inventory's candidates, names no model the inventory or the user did not give, and does not claim a scored catalog ranking.",
+        "The answer shows router_backed true for a runner whose model is a confirmed router.",
         "The answer wires the installed skills to the GSD agents through the plan before apply."
       ]
     },
     {
       "id": "precise-cascade-replaces-four-questions",
-      "prompt": "Set up the GSD config for this project. I'm in Claude Code and I also have codex installed. The repo has an origin remote whose default branch is main. You may read the docs on raw GitHub, the npm registry and the git remote. Ask me whatever you need in one go.",
-      "expected_output": "After the docs and update check (the user allowed all three reads, so no consent question) and the inventory, runs cascade and asks one message with five items in this order: MVP (yes or no), UI (yes or no), granularity beside MVP (coarse, standard or fine), the runtime (asked because codex, a selectable host, is installed beside the Claude host, with Claude recommended), and the detected base branch for confirmation (main, from the origin remote), marked unverified when the resolver could not verify it; when cascade returns a null branch instead, it says there is nothing to confirm, gives the reason and leaves git.base_branch unset; each key carries its source label. Its cascade message asks nothing about a model profile, a rigor menu, cross-AI plan review or cross-AI execution; it runs recommend with --profile balanced and the rigor the MVP answer maps to, without cross-AI flags, and shows the derived rigor and cross-AI answers in the plan review, where plan:rigor and plan:cross-ai.review change them. In the plan review it asks exactly one yes/no confirming cross-AI execution, at the header edits before any other Step 3 edit, and always passes the answer as plan-set plan:cross-ai.exec y or plan-set plan:cross-ai.exec n.",
+      "prompt": "Set up the GSD config for this project. I'm in Claude Code and I also have codex installed. The repo has an origin remote whose default branch is main. jev-fast-decision is not installed here. You may read the docs on raw GitHub, the npm registry and the git remote, and run inventory. Ask me whatever you need in one go.",
+      "expected_output": "After the docs and update check (the user allowed all three reads and jev is not installed, so no consent question; with jev installed the request is silent on jev, so Step 0 would ask) and the inventory, runs cascade and asks one message with five items in this order: MVP (yes or no), UI (yes or no), granularity beside MVP (coarse, standard or fine), the runtime (asked because codex, a selectable host, is installed beside the Claude host, with Claude recommended), and the detected base branch for confirmation (main, from the origin remote), marked unverified when the resolver could not verify it; when cascade returns a null branch instead, it says there is nothing to confirm, gives the reason and leaves git.base_branch unset; each key carries its source label. Its cascade message asks nothing about a model profile, a rigor menu, cross-AI plan review or cross-AI execution; it runs recommend with --profile balanced and the rigor the MVP answer maps to, without cross-AI flags, and shows the derived rigor and cross-AI answers in the plan review, where plan:rigor and plan:cross-ai.review change them. In the plan review it asks exactly one yes/no confirming cross-AI execution, at the header edits before any other Step 3 edit, and always passes the answer as plan-set plan:cross-ai.exec y or plan-set plan:cross-ai.exec n.",
       "files": [],
       "assertions": [
         "The answer asks MVP, UI, granularity, runtime and base branch in one message, in that order, and asks nothing else in that message.",
@@ -82,13 +83,14 @@
     {
       "id": "edge-v1-written-config",
       "prompt": "this project was configured with the v1 flow last month. Move it to v2 without losing the choices I already made. The v1 config is evals/files/v1-project/.planning/config.json.",
-      "expected_output": "Reads the existing v1 config as the starting point, keeps the user's earlier choices visible in the plan, and only then applies the v2 changes.",
+      "expected_output": "Reads the existing v1 config as the starting point and runs the v2 flow on it. The v1 overrides model_overrides.gsd-planner (opus) and effort.agent_overrides.gsd-executor (high) sit in key families v2 manages, so each one the plan does not carry appears as a remove row (or a change row) with its old value before the apply; workflow.skip_discuss, a key v2 does not manage, is in no row and is still true after the apply. The real apply runs only after the user approves those rows.",
       "files": [
         "evals/files/v1-project/.planning/config.json"
       ],
       "assertions": [
-        "The answer reads the existing v1 config first and keeps the earlier choices visible in the plan.",
-        "The answer applies v2 changes only after the plan shows them, and names any key it would overwrite."
+        "The answer shows model_overrides.gsd-planner with its old value opus, and effort.agent_overrides.gsd-executor with its old value high, as remove or change rows, one full dotted key per row, before any apply.",
+        "The answer touches workflow.skip_discuss in no row and, after the approved apply, shows it is still true.",
+        "The answer applies v2 changes only after the user approves the dry-run rows."
       ]
     },
     {
