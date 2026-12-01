@@ -1,0 +1,253 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=941s out=1280529 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcdefcd19ffeJuz8PC8OBSy2Gr applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-commit-fold\",\"judge\":\"opencode:router-env/my-referee-one\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":14,\"D3\":15,\"D4\":14,\"D5\":13,\"D6\":12,\"D7\":13,\"D8\":7},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":107,\"max_total\":125,\"percent\":85.6,\"grade\":\"B\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":57,\"evidence\":\"“Where the host has a subagent, dispatch the fold to it with this instruction” spends several lines on a native dispatch mechanic. The skill-specific knowledge is the exact command, the mode flag, and the verbatim report.\",\"fix\":\"Keep the command, both mode values, and the verbatim-relay rule in Run the fold. Collapse the generic dispatch wording into one sentence and record the removed duplication.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":21,\"evidence\":\"“Choose the task” routes inventory and folding, but not the other entry points. Its last branch says “Only when none of these holds, run the standalone fold below,” which does not tell an agent handling a hook install, a hotfix, or a merge where to start.\",\"fix\":\"Route by requested outcome first: inventory, fold, unit operation, conflict recovery, or GSD install. Keep the unit-flow-versus-standalone decision inside the fold route, and link the other routes to their existing procedures.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":3,\"evidence\":\"“Folds a finished GSD or superpowers plan's task commits” does not advertise the neutral checkpoint JSON entry point for other planning systems.\",\"fix\":\"Use when a finished GSD or superpowers plan, or another planner's checkpoint JSON, needs its task commits folded into one commit per logical feature—even if the user just asks to clean up the plan's WIP commits. Report unfolded plans or recorded units, install GSD wave-end folding, or run ai-kit's stacked-PR unit flow: start, guard, checkpoint and push, ready, restack, create a hotfix unit, or merge the chain. Use before GSD plan-phase or execute-phase in a unit-flow repo. Not for a branch-wide squash, interactive rebase, plain push or PR creation outside a recorded unit, index refresh alone, or an ordinary hotfix commit.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":88,\"evidence\":\"The full standalone “Reason | What to tell the user” table loads on inventory, installation, and ordinary unit-flow runs, although none uses it unless a standalone fold refuses.\",\"fix\":\"Move the standalone refusal lookup intact to a new references/standalone-refusals.md and link it at the standalone report's refusal branch. Keep the stop rule and the warning that earlier GSD plans may already have folded inline.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"high\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":39,\"evidence\":\"“Before a `gsd` or `superpowers` fold” excludes the standalone `fold <checkpoint.json|->` form from the merged-PR preflight. That form trusts the caller's optional `merged_refs`, which may be absent even for a previously published branch.\",\"fix\":\"Apply the branch and merged-PR preflight to every standalone rewrite. For checkpoint JSON, inspect its `ref`, tested `tip`, base and supplied merged refs before execution; when a published branch's merge status cannot be established, stop and ask for confirming evidence.\"},{\"id\":\"D6-2\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":91,\"evidence\":\"“The branch is no longer at the tested tip. Re-run from its current tip.” A fresh invocation can capture an unverified tip or include commits that arrived after the original request.\",\"fix\":\"On `branch_moved`, compare the new tip and fold range with the previously verified ones. Re-establish the intended range and verification before issuing a fresh fold; never advance a checkpoint's `tip` just to clear the guard.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/evals/evals.json\",\"line\":104,\"evidence\":\"“Resolve the listed files and continue the restack” supplies neither a paused repository nor conflict contents. The eval allows `--abort`, but its final assertion still requires a continue report or gate refusal after that correct abort.\",\"fix\":\"Use a disposable paused-stack fixture with known conflicting changes and a deterministic gate. Grade continue and abort outcomes separately: inspect both retained edits and the gate result on continue, and restored branch tips on abort.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-commit-fold/references/unit-contract.md\",\"line\":246,\"evidence\":\"“Plain text” reports have stable labels and extensive subprocess tests, but callers still need to parse prose and free-form notes to distinguish outcomes and completed side effects.\",\"fix\":\"Keep the current human report as the default. Offer an optional structured result for the main mode-changing commands, with fields for outcome, reason, affected refs and PRs, and completed steps; add a subprocess test for its schema.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":143,\"evidence\":\"“With `pr: none` on a github.com remote, stop before `ready`” treats a successful direct-to-target MVP checkpoint as a PR failure. The generic lifecycle also sends it to `ready`, although sync can already recognize the unit as merged and refuse `signal_order`.\",\"fix\":\"Branch explicitly on the checkpoint result: if MVP fast-forwarded and pushed the target, verify the target tip and report completion without `ready` or `merge-chain`. Apply the missing-PR recovery rule only when the checkpoint was supposed to publish a PR, including MVP's fallback above an unmerged unit.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-commit-fold/references/unit-contract.md\",\"line\":210,\"evidence\":\"“The chain merges every unmerged stacked unit below the `--until` unit first” omits the full-stack preflight. In `scripts/flow_merge.py`, `_chain` checks PR numbers and bases for every unmerged stacked unit before honoring the cutoff. An upper unit with no PR can block the limited merge, and a successful merge can retarget the next PR above the cutoff.\",\"fix\":\"Document that `--until` caps merges, not preflight checks or successor PR retargeting. Give a worked example where an upper unit's missing PR blocks the requested prefix before anything is merged.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":306,\"evidence\":\"“At phase verification, run `fold.py status --phase N`” does not say that the status command inventories the current HEAD's first-parent history, not the named phase branch. From main it can print `no commits` for a plan that is unfolded on its unit branch.\",\"fix\":\"Before reporting phase status, verify the checkout is on the intended phase branch. For a read-only request from a different branch, use an existing worktree already on that branch or tell the user which checkout is needed; do not switch branches silently.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":271,\"evidence\":\"“`gsd-tools config-get agent_skills.<agent>` without `--raw`” relies on version-sensitive output semantics to preserve existing settings. The GSD install evidence covers capability installation, not this flag's behavior.\",\"fix\":\"Add the dated official source https://github.com/open-gsd/gsd-core/blob/v1.22.0/src/config.cts to the install reference, and require a parsed JSON list or an explicit missing-key result before replacing the setting.\"},{\"id\":\"D8-5\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/references/adapter-guide.md\",\"line\":44,\"evidence\":\"“GSD's step dispatch runs it as `gsd-tools ai-kit-fold checkpoint --phase N --raw`” specifies upstream dispatch and a vendor flag without a source link or live verification instruction.\",\"fix\":\"Cite https://github.com/open-gsd/gsd-core/blob/v1.22.0/gsd-core/references/loop-hook-dispatch.md with the check date beside the dispatch rule.\"},{\"id\":\"D8-6\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/references/adapter-guide.md\",\"line\":62,\"evidence\":\"“In GSD 1.22.0's execute-phase path, the post-verify hook point runs before `VERIFICATION.md` is written” is dated nearby but not linked to upstream. The manual `ready` step depends on that ordering.\",\"fix\":\"Link the dated observation to https://github.com/open-gsd/gsd-core/blob/v1.22.0/gsd-core/workflows/execute-phase/steps/verify-phase-goal.md, which shows the hook dispatch before the verifier writes the file.\"}]}"
+  }
+ ],
+ "digest": "3a6d2900054755c03a73cf51f080788af7431f4961cb7d0f60271e17fbc26b08",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-one",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_config_design_record.py",
+  "tests/test_flow_boundary.py",
+  "tests/test_flow_brief.py",
+  "tests/test_flow_checkpoint.py",
+  "tests/test_flow_checkpoint_2.py",
+  "tests/test_flow_contract.py",
+  "tests/test_flow_contract_2.py",
+  "tests/test_flow_contract_3.py",
+  "tests/test_flow_docs.py",
+  "tests/test_flow_index.py",
+  "tests/test_flow_index_e2e.py",
+  "tests/test_flow_show_all.py",
+  "tests/test_flow_stack.py",
+  "tests/test_flow_stack_2.py",
+  "tests/test_flow_stack_3.py",
+  "tests/test_flow_stack_4.py",
+  "tests/test_flow_unit_refusals.py",
+  "tests/test_fold_check.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_lane_failure_text.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_setup_dev.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_discuss_branch_flow.py"
+ ],
+ "prompt_sha256": "2bdb434ca2a1e10ce94ee489661c8b993c6a977f6011a38f59c179c1e47b5dd1",
+ "round": 3,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-commit-fold",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“Where the host has a subagent, dispatch the fold to it with this instruction” spends several lines on a native dispatch mechanic. The skill-specific knowledge is the exact command, the mode flag, and the verbatim report.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Keep the command, both mode values, and the verbatim-relay rule in Run the fold. Collapse the generic dispatch wording into one sentence and record the removed duplication.",
+    "id": "D1-1",
+    "line": 57,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "“Choose the task” routes inventory and folding, but not the other entry points. Its last branch says “Only when none of these holds, run the standalone fold below,” which does not tell an agent handling a hook install, a hotfix, or a merge where to start.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Route by requested outcome first: inventory, fold, unit operation, conflict recovery, or GSD install. Keep the unit-flow-versus-standalone decision inside the fold route, and link the other routes to their existing procedures.",
+    "id": "D2-1",
+    "line": 21,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "“Folds a finished GSD or superpowers plan's task commits” does not advertise the neutral checkpoint JSON entry point for other planning systems.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Use when a finished GSD or superpowers plan, or another planner's checkpoint JSON, needs its task commits folded into one commit per logical feature—even if the user just asks to clean up the plan's WIP commits. Report unfolded plans or recorded units, install GSD wave-end folding, or run ai-kit's stacked-PR unit flow: start, guard, checkpoint and push, ready, restack, create a hotfix unit, or merge the chain. Use before GSD plan-phase or execute-phase in a unit-flow repo. Not for a branch-wide squash, interactive rebase, plain push or PR creation outside a recorded unit, index refresh alone, or an ordinary hotfix commit.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "The full standalone “Reason | What to tell the user” table loads on inventory, installation, and ordinary unit-flow runs, although none uses it unless a standalone fold refuses.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Move the standalone refusal lookup intact to a new references/standalone-refusals.md and link it at the standalone report's refusal branch. Keep the stop rule and the warning that earlier GSD plans may already have folded inline.",
+    "id": "D5-1",
+    "line": 88,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“Before a `gsd` or `superpowers` fold” excludes the standalone `fold <checkpoint.json|->` form from the merged-PR preflight. That form trusts the caller's optional `merged_refs`, which may be absent even for a previously published branch.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Apply the branch and merged-PR preflight to every standalone rewrite. For checkpoint JSON, inspect its `ref`, tested `tip`, base and supplied merged refs before execution; when a published branch's merge status cannot be established, stop and ask for confirming evidence.",
+    "id": "D6-1",
+    "line": 39,
+    "severity": "high"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“The branch is no longer at the tested tip. Re-run from its current tip.” A fresh invocation can capture an unverified tip or include commits that arrived after the original request.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "On `branch_moved`, compare the new tip and fold range with the previously verified ones. Re-establish the intended range and verification before issuing a fresh fold; never advance a checkpoint's `tip` just to clear the guard.",
+    "id": "D6-2",
+    "line": 91,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“Resolve the listed files and continue the restack” supplies neither a paused repository nor conflict contents. The eval allows `--abort`, but its final assertion still requires a continue report or gate refusal after that correct abort.",
+    "file": "skills/ai-kit-commit-fold/evals/evals.json",
+    "fix": "Use a disposable paused-stack fixture with known conflicting changes and a deterministic gate. Grade continue and abort outcomes separately: inspect both retained edits and the gate result on continue, and restored branch tips on abort.",
+    "id": "D7-1",
+    "line": 104,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“Plain text” reports have stable labels and extensive subprocess tests, but callers still need to parse prose and free-form notes to distinguish outcomes and completed side effects.",
+    "file": "skills/ai-kit-commit-fold/references/unit-contract.md",
+    "fix": "Keep the current human report as the default. Offer an optional structured result for the main mode-changing commands, with fields for outcome, reason, affected refs and PRs, and completed steps; add a subprocess test for its schema.",
+    "id": "D7-2",
+    "line": 246,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“With `pr: none` on a github.com remote, stop before `ready`” treats a successful direct-to-target MVP checkpoint as a PR failure. The generic lifecycle also sends it to `ready`, although sync can already recognize the unit as merged and refuse `signal_order`.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Branch explicitly on the checkpoint result: if MVP fast-forwarded and pushed the target, verify the target tip and report completion without `ready` or `merge-chain`. Apply the missing-PR recovery rule only when the checkpoint was supposed to publish a PR, including MVP's fallback above an unmerged unit.",
+    "id": "D8-1",
+    "line": 143,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“The chain merges every unmerged stacked unit below the `--until` unit first” omits the full-stack preflight. In `scripts/flow_merge.py`, `_chain` checks PR numbers and bases for every unmerged stacked unit before honoring the cutoff. An upper unit with no PR can block the limited merge, and a successful merge can retarget the next PR above the cutoff.",
+    "file": "skills/ai-kit-commit-fold/references/unit-contract.md",
+    "fix": "Document that `--until` caps merges, not preflight checks or successor PR retargeting. Give a worked example where an upper unit's missing PR blocks the requested prefix before anything is merged.",
+    "id": "D8-2",
+    "line": 210,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“At phase verification, run `fold.py status --phase N`” does not say that the status command inventories the current HEAD's first-parent history, not the named phase branch. From main it can print `no commits` for a plan that is unfolded on its unit branch.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Before reporting phase status, verify the checkout is on the intended phase branch. For a read-only request from a different branch, use an existing worktree already on that branch or tell the user which checkout is needed; do not switch branches silently.",
+    "id": "D8-3",
+    "line": 306,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“`gsd-tools config-get agent_skills.<agent>` without `--raw`” relies on version-sensitive output semantics to preserve existing settings. The GSD install evidence covers capability installation, not this flag's behavior.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Add the dated official source https://github.com/open-gsd/gsd-core/blob/v1.22.0/src/config.cts to the install reference, and require a parsed JSON list or an explicit missing-key result before replacing the setting.",
+    "id": "D8-4",
+    "line": 271,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“GSD's step dispatch runs it as `gsd-tools ai-kit-fold checkpoint --phase N --raw`” specifies upstream dispatch and a vendor flag without a source link or live verification instruction.",
+    "file": "skills/ai-kit-commit-fold/references/adapter-guide.md",
+    "fix": "Cite https://github.com/open-gsd/gsd-core/blob/v1.22.0/gsd-core/references/loop-hook-dispatch.md with the check date beside the dispatch rule.",
+    "id": "D8-5",
+    "line": 44,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“In GSD 1.22.0's execute-phase path, the post-verify hook point runs before `VERIFICATION.md` is written” is dated nearby but not linked to upstream. The manual `ready` step depends on that ordering.",
+    "file": "skills/ai-kit-commit-fold/references/adapter-guide.md",
+    "fix": "Link the dated observation to https://github.com/open-gsd/gsd-core/blob/v1.22.0/gsd-core/workflows/execute-phase/steps/verify-phase-goal.md, which shows the hook dispatch before the verifier writes the file.",
+    "id": "D8-6",
+    "line": 62,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-one",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 85.6,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 14,
+   "D3": 15,
+   "D4": 14,
+   "D5": 13,
+   "D6": 12,
+   "D7": 13,
+   "D8": 7
+  },
+  "skill": "ai-kit-commit-fold",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 107
+ }
+}
