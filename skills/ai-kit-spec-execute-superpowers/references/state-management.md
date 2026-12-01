@@ -125,9 +125,10 @@ stop before any dispatch, where selection along the ladder is still pre-dispatch
 `retry_after_s=` and `cycle=` (router quota or a spent transient ladder) and an owner's plain
 "resume" re-dispatch that object unchanged through Step 3's `dispatch-task` and skip
 `resolve-injection`, so no recovered or different candidate replaces the lane. Only an owner
-who names a replacement pair re-enters Step 2, with that choice ("Owner-named replacement pair"). After the 4-hour cap the
-pinned lane refuses with exit 69 until its last attempt is about 4 hours old or the owner
-deletes the state file the refusal names; report that instead of re-resolving. A pinned `native` injection with `"fallback": "session"` instead keeps the saved injection and goes through Step 3's native branch with its session-fallback exception, with no `resolve-injection` and no jev.
+who names a replacement pair re-enters Step 2, with that choice ("Owner-named replacement pair"). After the runner's cap
+(its effective cap, 4 hours at most) the pinned lane refuses with exit 69 until its last attempt is
+older than that cap or the owner deletes the state file the refusal names; relay the refusal's own
+evidence, guess no retry time, and never re-resolve. A pinned `native` injection with `"fallback": "session"` instead keeps the saved injection and goes through Step 3's native branch with its session-fallback exception, with no `resolve-injection` and no jev.
 
 ## Resumable state: writing it
 

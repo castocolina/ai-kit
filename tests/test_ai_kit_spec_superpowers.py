@@ -2783,7 +2783,7 @@ class TestSessionWakeStep(unittest.TestCase):
             filled = self._fill_task_paths(block, self.super_skill, "shim", tools, task_n)
             proc = self._run(filled)
             self.assertEqual(0, proc.returncode, proc.stderr)
-        loader = _super_block("while IFS== read").replace(
+        loader = _super_block("while IFS= read -r l").replace(
             "<the path the task-paths block printed>", self._value(proc.stdout, "SCALARS"))
         later = self._run(loader + '\nprintf "%s\\n" "$RESUME_STATE_PATH" "$RUN_DIR"')
         key = hashlib.sha256(f"{self.cwd}\n{self.plan}".encode()).hexdigest()[:12]
@@ -2914,7 +2914,7 @@ class TestSessionWakeStep(unittest.TestCase):
             self.assertEqual("WAKE_OWNED=0", handle.read().splitlines()[-1])
 
     def _loader(self) -> str:
-        return _super_block("while IFS== read").replace(
+        return _super_block("while IFS= read -r l").replace(
             "<the path the task-paths block printed>", self.scalars)
 
     def test_arm_block_runs_once_per_plan_when_run_twice(self):
@@ -3937,7 +3937,7 @@ class TestScalarFile(unittest.TestCase):
             env={**os.environ, "SCALARS": self.scalars, **env}, timeout=60, check=False)
 
     def _loader(self):
-        block = _super_block("IFS== read")
+        block = _super_block("while IFS= read -r l")
         return block.replace("<the path the task-paths block printed>", self.scalars)
 
     def test_a_persisted_hostile_value_round_trips_and_stays_inert(self):
@@ -3951,6 +3951,14 @@ class TestScalarFile(unittest.TestCase):
         self.assertEqual(0, read.returncode, read.stderr)
         self.assertEqual(self.HOSTILE + "|4", read.stdout)
         self.assertFalse(os.path.exists(os.path.join(self.root, "pwned")))
+
+    def test_a_value_with_equals_signs_round_trips(self):
+        # IFS='=' read drops a trailing '=' of the last field; the loader splits on the first only
+        with open(self.scalars, "w", encoding="utf-8") as handle:
+            handle.write("CWD=/home/repo=\nNOTE=a=b==\n")
+        read = self._bash(self._loader() + '\nprintf "%s|%s" "$CWD" "$NOTE"')
+        self.assertEqual(0, read.returncode, read.stderr)
+        self.assertEqual("/home/repo=|a=b==", read.stdout)
 
     def test_the_last_line_wins_and_odd_names_are_skipped(self):
         with open(self.scalars, "w", encoding="utf-8") as handle:

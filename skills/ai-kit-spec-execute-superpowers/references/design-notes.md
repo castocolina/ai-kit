@@ -5,7 +5,7 @@ you are tempted to bend it.
 
 ## Why `superpowers:executing-plans` is out of scope
 
-Its own SKILL.md (superpowers 7.0.2) says "Execute the plan yourself, task by task, in this session: no
+Its own SKILL.md (superpowers 7.0.2, read from the installed plugin on 2026-12-01) says "Execute the plan yourself, task by task, in this session: no
 implementer subagent per task", so there is no implementer dispatch point to inject a resolution into.
 
 ## Why the Step 0 resolution has git-toplevel and cwd candidates

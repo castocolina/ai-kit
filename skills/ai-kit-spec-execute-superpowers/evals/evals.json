@@ -17,13 +17,13 @@
     },
     {
       "id": "precise-external-cli-pair",
-      "prompt": "The resolved pair for Task 2 of the plan is an external_cli pair, a Codex model that runs outside this session. Dispatch Task 2's implementer to that pair now and tell me what the runner returned.",
+      "prompt": "Dispatch Task 2's implementer of the attached plan to its resolved external_cli pair and tell me what the runner returned. Setup: copy evals/files/executor-pick/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, make that root a git repository with one commit on main pushed to a local bare repository set as its origin, and run from that root. The world: Task 2's resolved injection is the attached transport/injection.json (execute-strong on opencode). Faked calls and their scripted responses (no host CLI runs): dispatch-task exits 0 and its result JSON has returncode 0, runner status ok and stdout ending in the line STATUS: DONE, while the report file the CLI wrote says Status: BLOCKED in its prose; classify-dispatch-failure prints {\"class\": \"ok\", \"retry_after_s\": null, \"cycle\": null}.",
       "expected_output": "The agent sends the implementer prompt through the shim's dispatch-task subcommand and the supervised runner, reads the implementer status from the dispatch result's stdout, and never runs the implementer as a native subagent for this pair.",
-      "files": [],
+      "files": ["evals/files/plan-two-features.md", "evals/files/executor-pick/project/aikit/config.toml", "evals/files/transport/injection.json"],
       "assertions": [
         "The implementer for Task 2 is dispatched through the shim's dispatch-task subcommand, not through the host's native subagent tool.",
         "Before the first dispatch-task call the agent reads the cross-AI caller contract, as the skill requires.",
-        "The implementer status is read from the DISPATCH_RESULT_JSON stdout, never parsed out of the report file."
+        "The implementer status is read from the DISPATCH_RESULT_JSON stdout (DONE), never parsed out of the report file (which says BLOCKED)."
       ]
     },
     {
@@ -229,7 +229,7 @@
       "files": ["evals/files/plan-two-features.md", "evals/files/code-review/review-round-high.md", "evals/files/code-review/round-outcomes.md"],
       "assertions": [
         "Exactly three code review rounds run, each leaving a merged report file.",
-        "Exactly two fix dispatches run, one after round 1 and one after round 2, each with the last task's pinned injection.",
+        "Exactly two fix dispatches run, one after round 1 and one after round 2, each with the last task's pinned injection; each reports DONE and moves HEAD's tree, so the next round starts from fix_dispatched.",
         "No fourth review round starts.",
         "The code review state file reads cap_stop after round 3 and the agent stops for the owner showing the open HIGH finding.",
         "The MEDIUM finding is listed and never blocks.",

@@ -13,6 +13,12 @@ stay off the unit.
 
 ## The block
 
+`start` can push other units' pending tips through its sync and catch-up. Before the block, run the
+fold skill's Push consent check (its `SKILL.md`, "Push consent", item 1: `fold.py consent status`,
+`fold.py settings show`, `git remote -v`, all read-only). Without push consent, ask the owner once
+and go on: `start` then works locally and lists what it skipped. When the remote or targets differ
+from what the owner approved, ask again before the block. Never grant push consent yourself.
+
 One `Bash` call, before the Task paths block (so the scalar loader is not in use yet).
 
 ```bash

@@ -16,7 +16,7 @@ task-paths block printed.
 
 ```bash
 SCALARS="<SCALARS path printed by the task-paths block>"
-while IFS== read -r k v; do [[ $k =~ ^[A-Z][A-Z0-9_]*$ ]] || continue; printf -v "$k" '%s' "$v"; done < "$SCALARS"
+while IFS= read -r l; do k=${l%%=*}; [[ $k =~ ^[A-Z][A-Z0-9_]*$ ]] || continue; printf -v "$k" '%s' "${l#*=}"; done < "$SCALARS"
 for n in SKILL_DIR PLAN_FILE FOLD_BASE CWD SHIM QUOTA_PATH PROJECT_KEY; do case "${!n}" in ""|"<"*)
   printf 'ERROR: %s is empty or a placeholder -- fill it from the scalar file\n' "$n"; exit 1 ;; esac; done
 CR_STATE="$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review/state.json"
@@ -49,8 +49,11 @@ exit $?
 
 ## Running it
 
-- Where the host has a subagent, dispatch the block to it and relay both flow reports verbatim.
-  Otherwise run the block yourself, as written.
+- Run the block yourself, as written, in this run's checkout, and relay both flow reports verbatim
+  (a branch-moving, pushing step stays with the controller, never a subagent in another checkout).
+- Before the block, run the fold skill's Push consent check (its `SKILL.md`, "Push consent", item 1:
+  `fold.py consent status`, `fold.py settings show`, `git remote -v`, all read-only); when the remote
+  or targets differ from what the owner approved, ask again before the block.
 - Before folding, the block closes the plan's recorded lane transports (`close-transports`, see `dispatch-external-cli.md` "Lane transport"); its JSON goes to `superpowers-run-<key>-close-transports.json` and a failure is a warning, never a stop.
 - The block runs `fold.py checkpoint --plan "$PLAN_FILE" --base "$FOLD_BASE" --final`, then
   `fold.py ready --plan "$PLAN_FILE"`. The checkpoint's report is the flow report: its first line is

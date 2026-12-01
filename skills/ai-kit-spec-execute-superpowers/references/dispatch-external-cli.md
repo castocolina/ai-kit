@@ -43,8 +43,8 @@ holds it from Step 1's loaded skill; brief path, context, report-file path, the 
 only a short status line. Put everything the implementer is asked to do inside one
 `<objective>…</objective>` block, and keep the WRITE/APPEND report sentence below outside it:
 the runner's task digest hashes only the objective text, so a quota wake that changes WRITE to
-APPEND keeps the same task (whether the CLI session continues depends on the runtime: sandboxed
-codex has no resume form and starts a fresh one). List the task's repo-relative paths in one comma-separated
+APPEND keeps the same task (whether the CLI session continues depends on the runtime: the
+runner's codex row refuses a resume for a sandboxed exec, so codex starts a fresh one). List the task's repo-relative paths in one comma-separated
 `<files>…</files>` block: the runner retries in a new session over a changed tree only when
 every changed path is listed there. The first dispatch says WRITE `$REPORT_FILE`; every later
 one says "APPEND your detailed report to the end of `$REPORT_FILE` — do not overwrite its
@@ -53,8 +53,20 @@ stdout fallback, never what the CLI does to the file.) On a fix round, also appe
 findings verbatim inside the `<objective>` (the digest hashes only the objective, so a changed
 finding set is a new task; the round start in `SKILL.md` Step 3 has already run).
 
-Block order: `<objective>…</objective>`, then `<files>…</files>`, then a blank line and the WRITE/APPEND
-sentence as the last block, `<report>…</report>`. The runner is called with `--no-preamble`, yet it
+Write `$PROMPT_FILE` from this template; fill the `{…}` slots and change nothing else:
+
+```text
+<objective>
+{the unit-brief line from SKILL.md Step 3}
+{the implementer-prompt.md text for this task}
+{fix rounds only: the open findings, verbatim}
+</objective>
+<files>{the task's repo-relative paths, comma-separated}</files>
+
+<report>{first dispatch: WRITE your detailed report to <REPORT_FILE>. Later: the APPEND sentence above}</report>
+```
+
+The `<report>` block comes last, after one blank line. The runner is called with `--no-preamble`, yet it
 still cuts the prompt at its last blank line followed by `<` (where its own preamble would start)
 before it hashes the objective and before the dirty-tree gate reads `<files>` (`taskDigest` and
 `runCli` in `cross-ai.mjs`). The `<report>` trailer is what that cut removes; without it the cut can
@@ -80,7 +92,11 @@ runner. `--timeout 1800` is a fixed constant and the budget for the whole call, 
 included (`references/design-notes.md`). **Hard rule:** run this call in the background (the
 Bash tool's `run_in_background`, or `&` plus a poll loop on a host without it), never under a
 foreground tool timeout, which kills it and loses the evidence lines. It is finished only when
-the `.exit` file exists; poll for it in a later call.
+the `.exit` file exists; poll for it in a later call. The host's background job must outlive the
+runner's 1800 s plus its wrapper (check the host's own limit). When the host reports the job ended
+or killed and no `.exit` file exists, the dispatch was interrupted: relay the tail of
+`$DISPATCH_BASE.err` and stop as the `real_error` branch does (its fold block and pinned state
+write), with no wait, no switch and no re-resolve.
 
 ```bash
 mkdir -p "$(dirname "$DISPATCH_BASE")"  # a long wait may outlive the temp dir

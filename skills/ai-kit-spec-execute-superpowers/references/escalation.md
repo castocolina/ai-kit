@@ -20,7 +20,8 @@ own Model Selection judgment (the `Agent` tool's `model`), with no ladder. A cus
 otherwise the execute screen drops it with a `custom entries run only as reviewers` warning, so it is never a `no_formula` route), so it never reaches this rule. A task whose injection carries `"fallback": "session"` runs rounds 4 and 5 like session-model mode: no ladder escalation and no empty-anchor stop; the round dispatches natively on the same injection again (`SKILL.md` Step 3).
 
 subagent-driven-development requires rounds 4–5 to "dispatch a fresh implementer on a more capable
-model" (superpowers 7.0.2 `references/fix-loop.md`). Excluding the stuck key and re-walking the ladder does not guarantee that — the next
+model" (superpowers 7.0.2 `skills/subagent-driven-development/references/fix-loop.md`, read from the
+installed plugin on 2026-12-01; on another version, read the loaded skill's own file). Excluding the stuck key and re-walking the ladder does not guarantee that — the next
 survivor may be weaker. The config has no capability-tier field (`strength` is free text, read by
 no resolution logic), so the execute order (`ladder_keys`: the `[lanes.policy.execute]` ladder,
 most-preferred first, then any unlisted execute lane, the same order `resolve-injection` walks) is
