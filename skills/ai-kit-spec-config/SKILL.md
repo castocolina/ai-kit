@@ -1,15 +1,15 @@
 ---
 name: ai-kit-spec-config
-description: "Sets up, refreshes or checks ai-kit's cross-AI lanes: which models review plans, which implement them, and each role's fallback order. Use when the user wants a second-opinion reviewer, a fallback implementer, or review or execute lanes set up, refreshed or checked, even without the word lanes; when ai-kit-spec-review or ai-kit-spec-execute-superpowers offers it because no lanes exist; to find lane providers opencode no longer lists; or to ask about migrating an old review-spec.toml. It proposes a review set and an execute set from the installed CLIs and the model catalog for the owner to pick, then writes the [lanes] table of ./.aikit/config.toml (the user config.toml with --global), asking before it replaces a roster. --check-only reports availability and writes no config. Not for running a review or execute with configured lanes, hand-editing one lane value, or editing [runner] or opencode.jsonc."
+description: "Sets up, refreshes or checks ai-kit's cross-AI lanes: which models review plans, which implement them, and each role's fallback order. Use when the user wants a second-opinion reviewer, a fallback implementer, or review or execute lanes set up, refreshed or checked, even without the word lanes; when ai-kit-spec-review or ai-kit-spec-execute-superpowers offers it because no lanes exist; to find lane providers opencode no longer lists; to explain where the roster lives, its layers or lane trust; or to ask about migrating an old review-spec.toml. It proposes a review set and an execute set from the installed CLIs and the model catalog for the owner to pick, then writes the [lanes] table of ./.aikit/config.toml (the user config.toml with --global), asking before it replaces a roster. --check-only reports availability and writes no config. Not for running a review or execute with configured lanes, hand-editing one lane value, or editing [runner] or opencode.jsonc."
 ---
 
 ## Your task
 
-**Read [`references/config-file.md`](references/config-file.md) when** the user asks where the config lives, about another table in the file, the migration of an old `review-spec.toml`, or trust.
+**Read one section of [`references/config-file.md`](references/config-file.md) when** the user asks where the config lives ("Layers"), about another table ("Tables"), the migration of an old `review-spec.toml` ("Migration from review-spec.toml"), or trust ("Trust").
 
 Run the steps in order: 0 locate; 1 detect (and stop there for a headless run, `--check-only`, or a migrate-only or stale-provider-only request); 1.5 catalog; 1.6 optional skill sort; 2 ask; 3 write; 4 report. Every CLI call, model id and TOML field goes through the `ai-kit-spec.py` factory subcommands, never hand-typed: a wrong quote or a guessed model id fails silently, or errors at dispatch far from where the mistake was made.
 
-**Host tools.** `Bash`, `AskUserQuestion` (with `multiSelect`) and `Read` name the host's shell, structured-question and file-reading tools. Without one, ask in plain conversation (keeping multi-select) and wait; never answer for the user because no tool exists. With no way to ask at all, Step 1's headless stop applies.
+**Asking.** Ask with the host's structured-question tool (`AskUserQuestion`, with `multiSelect`) or in plain conversation, keeping multi-select, and wait; never answer for the owner because no tool exists. With no way to ask at all, Step 1's headless stop applies.
 
 ## NEVER
 
@@ -134,7 +134,7 @@ Progress follows `references/wizard-flow.md` (Step 2.2); Steps 2.3 to 2.8 are lo
 
 Read the data-use note once per chosen model that `free-lanes.md` asks about (a zero-price lane; no other lane gets the note), from that model's own vendor page; never reuse a page read for another model as its source.
 
-#### Step 2.3 — Resolve vendor attribution
+#### Step 2.3 — Resolve vendor attribution (wizard step 5)
 
 For every model id, picked from a list or typed by the owner, resolve `vendor` with:
 ```bash
@@ -144,22 +144,22 @@ Always pass the lane's runtime: a short alias of the claude runtime (Step 2.7's 
 
 When this prints `{"vendor": null}` (no known prefix: expected for most `<provider>/<model>` ids of opencode or pi), never guess: ask once for every such model of the run, with three options per model: type the vendor's name; "I don't know: save the lane without a vendor" (recommended when the owner has no name); or drop the lane. A lane saved without a vendor gets no `vendor` key (never `unknown` or a guess), so the cross-vendor reviewer filter never skips it (per mode: "Lane entry fields" in [`references/config-file.md`](references/config-file.md)); say that in one line when the owner picks it. The lookup is a best-effort prefix table (`ai_kit_spec/vendor.py`), not proof that every model family is covered.
 
-#### Step 2.4 — Store the pair and its runner knobs
+#### Step 2.4 — Store the pair and its runner knobs (wizard step 5)
 
 Read `$CLI_PROFILES_DIR/<id>.md` for each runtime chosen at Step 2.2, and **only those** (never the whole directory; each profile informs one runtime), for its prerequisites, quirks and plan gating. When a chosen runtime has no profile file, say so in one line and continue: the runner table, `build-command --runtime <id>`'s preview and Step 2.5's live test are then the only sources; never invent quirks for it.
 
-**A runtime the runner knows stores no `command`.** Store the pair: `runtime` and `model`, plus the knobs that runtime takes as entry fields (`effort`, asked at `references/wizard-flow.md` step 5; `service_tier` for codex; `cursor_mode` for cursor, default `ask`). The runner builds the argv from those fields at dispatch; `build-command --runtime <id>` only previews it, never store its output as a `command`. This skill only stores the pair; read [`../ai-kit-cross-ai/SKILL.md`](../ai-kit-cross-ai/SKILL.md) only when the owner asks how a stored lane is run, waited for or retried, never during setup.
+**A runtime the runner knows stores no `command`.** Store the pair: `runtime` and `model`, plus the knobs that runtime takes as entry fields (`effort`, asked at `references/wizard-flow.md` step 5; `service_tier` for codex; `cursor_mode` for cursor, default `ask`). The runner builds the argv from those fields at dispatch; `build-command --runtime <id>` only previews it (pass `--role execute` for an execute lane; the default is the review argv), never store its output as a `command`. This skill only stores the pair; read [`../ai-kit-cross-ai/SKILL.md`](../ai-kit-cross-ai/SKILL.md) only when the owner asks how a stored lane is run, waited for or retried, never during setup.
 ```bash
-python3 "$TOOLS_PY" build-command --runtime <id> \
+python3 "$TOOLS_PY" build-command --runtime <id> [--role execute] \
   [--effort <e>] [--service-tier <t>] [--mode plan|ask]
 ```
 **codex, cursor and custom entries:** read [`references/runtime-ids.md`](references/runtime-ids.md) when a chosen lane is on codex or cursor, or is a custom entry for a CLI outside the runtime table.
 
-#### Step 2.5 — Test the pair before saving
+#### Step 2.5 — Test the pair before saving (wizard steps 5 and 6)
 
 Before the first write-risk question or test call of the run, read [`references/test-call.md`](references/test-call.md): it holds the write-risk question and why it is asked, each argument's rule, the printed `usability` record, a custom entry's call and what a failed call's `detail` shows.
 
-**Check write risk first, before any live call.** When the runtime's profile (read at Step 2.4) has `read_only: unconfirmed`, or the runtime has no profile file, ask the write-risk question with `AskUserQuestion` before the call, with "skip the test" first/default. On skip, run no call, keep the entry and report it as untested at Step 4; on yes, continue below. A confirmed read-only runtime gets no write-risk question, but when the owner asks to skip its test (it spends allowance), confirm once with "run the test" first, and on skip save it untested the same way.
+**Check write risk first, before any live call.** When the runtime's profile (read at Step 2.4) has `read_only: unconfirmed`, or the runtime has no profile file, ask the write-risk question once per lane, before its first call, naming both calls when its effort is also tested (wizard step 5), with "skip the test" first/default; the answer covers both. On skip, run no call, keep the entry and report it as untested at Step 4; on yes, continue below. A confirmed read-only runtime gets no write-risk question, but when the owner asks to skip its test (it spends allowance), confirm once with "run the test" first, and on skip save it untested the same way.
 
 **Then, before finalizing any table-runtime entry, actually test the pair — don't just trust that the model id works.** Run:
 ```bash
@@ -171,15 +171,13 @@ For a review lane, show its `capability` string beside the result: what that lan
 
 For a lane whose proposal row shows a zero price, say in one line before the call: "This test call spends part of the lane's allowance."
 
-The write-risk answer is about the test call only: saving the entry stays the user's choice, because every later dispatch accepts that CLI's default risk the same way.
-
-#### Step 2.6 — Ask about the optional strength attribute; `purpose` comes from Step 2.2
+#### Step 2.6 — Ask about the optional strength attribute; `purpose` comes from Step 2.2 (wizard step 5)
 
 **Offer an optional `strength` once for the run** (which entries, pairs or session default, to tag, if any; the default is none): `"ui"`, `"coding"`, `"planning"`, or free text (not validated). It is informational only: saved for a human to read, **not consumed by any resolution logic** (`resolve_reviewers`/`resolve_ladder_pick` ignore it); say so in the offer.
 
 **`purpose` is NOT asked here** — the set the lane was confirmed in at Step 2.2 gives it: `review`, `execute`, or `both` for a pair kept in both sets. Carry it forward unchanged; do not re-ask, and do not silently drop it.
 
-#### Step 2.7 — Ask about the session default
+#### Step 2.7 — Ask about the session default (wizard step 7)
 
 **MANDATORY read [`references/session-default.md`](references/session-default.md)** before this ask: it holds when a lane runs natively, what to do when the printed host looks wrong, each host's entry shape, and why the entry is always offered and how its place in its role's order sets its priority.
 
@@ -191,15 +189,15 @@ Capture the printed `host` (`pi` / `opencode` / `cursor` / `codex` / `claude` / 
 
 **Also ask, explicitly — do not skip this**: whether to register one or more entries that this host runs itself (running under: <host>), not any one specific vendor. Substitute the captured value into that annotation verbatim (an `unknown` host keeps it literally, as the NEVER list says). Let the entry's `key` describe its place in the ladder (e.g. `session-primary`, `session-fallback`), not a vendor. Ask it regardless of `policy.mode`.
 
-**Also ask, for each such entry, the same `purpose` question Step 2.2 answers for ranked candidates**: review, execute, or both? (`"review"` | `"execute"` | `"both"`.) Such an entry skips Step 2.2's catalog flow, and the writer files an entry with no `purpose` under `[[lanes.review]]` only (`split_by_purpose`), a fallback kept for legacy entries, so an unasked purpose silently drops an execute or both answer. Write the answer into its `purpose` at Step 3, with the captured host's entry shape from `references/session-default.md`.
+**Also ask, for each such entry, the same `purpose` question Step 2.2 answers for ranked candidates**: review, execute, or both? (`"review"` | `"execute"` | `"both"`.) The writer files an entry with no `purpose` under `[[lanes.review]]` only (`split_by_purpose`), so an unasked purpose drops an execute or both answer. Write the answer into its `purpose` at Step 3, with the captured host's entry shape from `references/session-default.md`.
 
-#### Step 2.8 — Set `policy.mode`, strategy and timeouts
+#### Step 2.8 — Set `policy.mode`, strategy and timeouts (wizard step 11)
 
 Then ask `policy.mode`, with `single` first/default (one review call per document) and `double` as the choice when the owner wants a second opinion from another vendor and a second-vendor lane exists (what each mode seats: "Roles" in [`references/config-file.md`](references/config-file.md)). Each role's order was already asked at `references/wizard-flow.md` step 9.
 
-If the resolved write target (above) is **local**, also ask whether this local config should be `local-only` or the default `global-merge` — set the JSON config's top-level `strategy` key to `"local-only"` if so (`render-toml` writes it as `strategy = "..."` under `[lanes]`); omit the key entirely for the default (global-merge applies, no line needed). The `strategy` question does not apply when the resolved target is global — `strategy` only ever describes how a *local* config relates to the global one.
+If the resolved write target (above) is **local**, also ask whether it should be `local-only` or the default `global-merge`: only `local-only` sets the top-level `strategy` key. A global target gets no `strategy` question.
 
-**When at least one subprocess reviewer is being registered** (a session-default-only config has no subprocess to time out), offer, without requiring an answer, to change `policy.timeout_tiers` from its default `[600, 1200, 1800]`; most users keep the default. Its worst case is the tiers' **sum** (Gotchas). Different tiers for one lane (e.g. a known-slow `effort=high` pair) go in a **flat** `timeout_tiers = [900, 1800]` key on that lane entry, never in a nested `extra = { timeout_tiers = [...] }`.
+**When at least one subprocess reviewer is being registered** (a session-default-only config has no subprocess to time out), offer, without requiring an answer, to change `policy.timeout_tiers` from its default `[600, 1200, 1800]` (worst case: their **sum**, Gotchas). One lane's own tiers go in a **flat** `timeout_tiers` key on that entry ("Lane settings" in `references/config-file.md`).
 
 ### Step 3 — Write
 

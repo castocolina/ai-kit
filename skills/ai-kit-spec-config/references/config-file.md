@@ -156,6 +156,10 @@ These keys sit flat on one lane entry. A project entry that sets a user lane's `
 - `escalate_runtime`, `escalate_model`: booleans, written only when `true`; at fix rounds 4 and 5 of a stuck task the target is a more capable lane of the same role, ranked above it in that role's order, with another runtime or with the same runtime and another model. The superpowers execute adapter reads them at fix rounds 4 and 5; dispatch also passes them to the runner (`--escalate-runtime`, `--escalate-model`), which reports them as ignored (`recorded_only`) and never starts another lane from them.
 - `usage_limited` (written only as `true`, on the owner's yes) and `usage_limit_note` (display text, never parsed). The review run and the execute adapter read `usage_limited` after that lane's quota stop; `usage_limit_note` stays display text.
 - `interactive` (written only as `true`, for a lane the owner named in the wizard): the lane may run in a herdr pane the owner can watch when it executes a task or reviews code (spec review never uses one), once a recorded run verifies panes; until then it runs like any other lane. Unlike the keys above, a project entry that changes the lane's pair keeps it.
+- `timeout_tiers`: one lane's own tiers (for example a known-slow `effort=high` pair), as a flat
+  `timeout_tiers = [900, 1800]` key on that entry; the writer rejects a nested
+  `extra = { timeout_tiers = [...] }`. `strategy = "local-only"` (SKILL.md Step 2.8) only ever
+  describes how a local file relates to the user file; `render-toml` writes it under `[lanes]`.
 - `pool`: `<provider>:free`, written on every zero-price lane. A usage-limited lane's fallback is the first lane of the same role, in that role's order, that is neither usage-limited nor in the same pool.
 - The data-use record of a zero-price lane, written only on the owner's yes: `data_use` (`zero_retention`, `may_be_kept_or_trained` or `unknown`), `data_use_line`, `data_use_source`, `data_use_read`, `data_use_label` (`verified` or `reported`, absent for `unknown`) and `data_use_confirmed` (`true`). A declined or skipped confirmation writes no lane.
 

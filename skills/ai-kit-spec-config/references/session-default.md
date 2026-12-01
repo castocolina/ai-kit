@@ -34,6 +34,9 @@ and offer a session-default entry without a host-specific alias.
   Step 4 names it.
 - **Any other host, or `unknown`:** the entry is the session default (no `runtime`, `model = ""`),
   because only Claude Code's aliases are verified per-call selectable.
+- **Its `purpose` is always asked.** The entry skips Step 2.2's catalog flow, and `split_by_purpose`
+  files an entry with no `purpose` under `[[lanes.review]]` only (a fallback kept for legacy
+  entries), so an unasked purpose silently drops an execute or both answer.
 
 ## Why it is always offered
 

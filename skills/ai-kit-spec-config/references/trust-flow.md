@@ -40,7 +40,10 @@ file is trusted, its whole project `[lanes]` table stays inactive for cross-AI r
 6. **Trust.** Run `python3 "$TOOLS_PY" trust-local --cwd <project root>`. It prints one JSON line
    per entry for the bytes it trusts, then `trusted <path> sha256=<digest>` (or `nothing to trust:`
    for a file with no command-bearing entry).
-7. **Confirm the trusted bytes are the approved ones.** Parse each JSON line of steps 2 and 6 and
+7. **Confirm the trusted bytes are the approved ones.** First require exit 0 and the final
+   `trusted <path> sha256=<digest>` line: without both, report the trust as unconfirmed, run
+   `--show` again to read its `trusted` field, and never retry the trusting call without a new
+   explicit yes. Then parse each JSON line of steps 2 and 6 and
    compare them by their shared fields only: `key` with `argv`, or `key` with `error`. The trusting
    call omits `--show`'s `trusted` and `path` fields, and the final `trusted ...` line is a status
    line, not an entry; neither counts as a difference. When an entry differs, is added or is

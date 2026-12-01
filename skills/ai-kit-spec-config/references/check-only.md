@@ -44,7 +44,8 @@ those permissions to it; the throwaway paths below keep ai-kit's caches clean, n
 
 Whenever the printed list is not empty, use `AskUserQuestion` before any live call, even when every
 entry is confirmed read-only, because the probe is never side-effect free: "The quota probe makes
-one live call per lane below, spending part of each lane's allowance; it runs through the cross-AI
+one live review-mode call per lane below, execute lanes included, spending part of each lane's
+allowance (a pass shows quota and auth for a review call, not execute access); it runs through the cross-AI
 runner, which keeps run state under `${XDG_STATE_HOME:-~/.local/state}/ai-kit/`, and each CLI
 keeps its own side effects. Run the probe now, or skip it?" — with "skip the probe" first/default.
 List every printed entry with its runtime, model and command, and every field the preflight printed
@@ -71,7 +72,9 @@ SCRATCH="$(mktemp -d -t ai-kit-spec-config-XXXXXX)"; printf '%s\n' "$SCRATCH"
 python3 "$TOOLS_PY" probe-quota --cwd "<project root>" --role both --no-save-runtimes --no-migrate --quota-path "$SCRATCH/quota.json"
 ```
 
-`probe-quota` makes live probe calls to each configured CLI (same mechanism as dispatch time),
+`probe-quota` makes one live review-mode call per probed lane (the review invocation, even for an
+execute lane; report an execute lane's `available` as a review-mode quota result, never as proof
+that it can execute),
 but "no writes" means nothing is persisted to ai-kit's caches or config: the throwaway
 `--quota-path` keeps quota rows out of the real `quota.json`, and `--no-save-runtimes` keeps
 `probe-quota`'s routing step from writing the runtimes cache (a cold or stale cache is rebuilt in

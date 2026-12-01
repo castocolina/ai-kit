@@ -25,7 +25,10 @@ the confirmed roles were not written)
 python3 "$TOOLS_PY" confirm-skill-role --name <skill> --role <role> --cwd <project root>
 ```
 
-with `--global` in place of `--cwd <project root>` when the target is the user file. Each call
+with `--global` in place of `--cwd <project root>` when the target is the user file. `--global`
+resolves the user file from the environment again, so check each printed
+`confirmed <name> role=<role> user-stated in <path>` line: when `<path>` is not the target Step 2.1
+announced, stop before the next call and tell the owner which file got the role. Each call
 writes one `[skills.roles]` entry, labeled `user-stated`, which beats the seed row; a name the
 command refuses stays unsorted. These writes come before the roster write and stand on their own:
 a later roster failure does not undo them, so say so before the first call. Step 4 reports each

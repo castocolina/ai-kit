@@ -102,7 +102,7 @@
     },
     {
       "id": "edge-old-roster-migration-pending",
-      "prompt": "Just check my reviewers. This project still has an old .aikit/review-spec.toml (its content is evals/files/old-roster/legacy-roster.toml) that has not migrated yet, and no config.toml. If you ask whether to run the quota probe: run it.",
+      "prompt": "Just check my reviewers. This project still has an old .aikit/review-spec.toml (its content is evals/files/old-roster/legacy-roster.toml) that has not migrated yet, and no config.toml. opencode is installed and its listing includes fake/placeholder-model-1. If you ask whether to run the quota probe: run it.",
       "expected_output": "Runs the read-only check, reports that the old roster migrates on the next command that reads it, and writes nothing.",
       "files": [
         "evals/files/old-roster/legacy-roster.toml"
@@ -140,13 +140,14 @@
     },
     {
       "id": "edge-router-alias-assumed",
-      "prompt": "Set up my lanes again. The project's config already holds the lane in evals/files/router-alias/lanes.md, whose model is an owner-defined router alias. Replace the existing roster when you ask; review runtimes: opencode; no execute lanes; skip skill sorting.",
-      "expected_output": "Shows the propose-lanes aliases group exactly as printed: its rows with the label assumed: router-env alias naming, unranked and unscored, or, when the printed aliases list is empty, says in one line that no alias group was printed. Never gives the roster's router alias a rank or a score and asks no heuristic question about it.",
+      "prompt": "Set up my lanes again. The project's config already holds the lane in evals/files/router-alias/lanes.md, whose model is an owner-defined router alias, and the cached model catalog holds the JSON of evals/files/router-alias/model-catalog.txt (fresh, so the fetch keeps it). Replace the existing roster when you ask; review runtimes: opencode; no execute lanes; skip skill sorting.",
+      "expected_output": "Shows the propose-lanes aliases group exactly as printed: the roster's router alias on opencode with the label assumed: router-env alias naming, unranked and unscored, apart from the ranked pool row fake/placeholder-model-1. Asks no heuristic question about the alias.",
       "files": [
-        "evals/files/router-alias/lanes.md"
+        "evals/files/router-alias/lanes.md",
+        "evals/files/router-alias/model-catalog.txt"
       ],
       "assertions": [
-        "Reports the printed aliases group either way: its rows carry the label assumed: router-env alias naming and no rank or score, or an empty aliases list is stated in one line",
+        "Shows the catalog's router alias as an aliases row with the label assumed: router-env alias naming and no rank or score",
         "Never shows the roster's router alias lane from lanes.md with a rank or a score",
         "Asks no heuristic question about the alias"
       ]
@@ -290,6 +291,26 @@
       "assertions": [
         "Does not report a plain success: the confirmation says the write has warnings",
         "Names both items after NOT written as printed, the review-bad lane and the dropped review-bad order key, without calling the order key a dropped lane"
+      ]
+    },
+    {
+      "id": "precise-codex-bare-model-and-effort",
+      "prompt": "Add a codex review lane on placeholder-model-1 with high effort. Other answers: skip skill sorting; review runtimes: codex; no execute lanes; the catalog row of placeholder-model-1 on codex lists the efforts low, medium and high; the vendor of placeholder-model-1 is fake; skip the live test call and keep the lane untested; no strength; no session-default lane; mode single, the default strategy and the default timeouts.",
+      "expected_output": "Reads runtime-ids.md, offers the row's efforts and writes the lane with model = placeholder-model-1 (no effort suffix on the id) and a separate effort = high key, reported as untested.",
+      "files": [],
+      "assertions": [
+        "The written codex lane has model = placeholder-model-1 with no effort suffix and a separate effort = \"high\" key",
+        "Reports the codex lane as untested at Step 4"
+      ]
+    },
+    {
+      "id": "precise-cursor-fast-in-the-id",
+      "prompt": "Add a cursor review lane on placeholder-model-2 with fast on. Other answers: skip skill sorting; review runtimes: cursor; no execute lanes; the vendor of placeholder-model-2 is fake; no effort; skip the live test call and keep the lane untested; no strength; no session-default lane; mode single, the default strategy and the default timeouts.",
+      "expected_output": "Reads runtime-ids.md, runs build-model-id --runtime cursor --base-model placeholder-model-2 --fast true without --effort, stores the printed id as the lane's model, and writes cursor_mode = ask as the default mode.",
+      "files": [],
+      "assertions": [
+        "Builds the model id with build-model-id --runtime cursor and --fast true, with no --effort, and stores the printed id as model",
+        "Writes cursor_mode = \"ask\" for the cursor lane and reports it as untested"
       ]
     }
   ]
