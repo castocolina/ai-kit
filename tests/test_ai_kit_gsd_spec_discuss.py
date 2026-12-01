@@ -1124,6 +1124,19 @@ class TestBranchPreflight(_TmpHome):
             self.assertTrue(
                 out.stderr.startswith("preflight: cannot check:"), out.stderr)
 
+    def test_help_states_the_inputs_and_the_exit_codes(self):
+        out = subprocess.run(
+            [sys.executable, str(SCRIPTS / "branch_preflight.py"), "--help"],
+            capture_output=True, text=True, check=False, timeout=60, env=self.env)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        for needle in ("fold.py show --all --repo <repo>", "the resolved GSD command",
+                       "0  proceed: prints `preflight: ok`",
+                       "1  refused: one `refused <reason>: <detail>` line",
+                       "2 cannot check", "deferred <N>: no phase directory yet"):
+            self.assertIn(" ".join(needle.split()), _flat(out.stdout))
+        # The help's deferred wording is the line the script prints.
+        self.assertIn(branch_preflight._deferred("7"), "deferred 7: no phase directory yet")
+
     def test_no_configured_remote_skips_the_head_check(self):
         repo = self._repo(remote=False)
         gsd = self._stub_gsd({"git.branching_strategy": "none"})

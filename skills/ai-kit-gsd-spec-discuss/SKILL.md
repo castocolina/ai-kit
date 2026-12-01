@@ -1,6 +1,6 @@
 ---
 name: ai-kit-gsd-spec-discuss
-description: "Chains GSD /gsd-spec-phase then /gsd-discuss-phase over a range of phases (SPEC.md, then CONTEXT.md + DISCUSSION-LOG.md). Use when asked to spec and discuss several GSD phases unattended or in one run (\"spec/discuss phases 17-24\", \"run spec-phase and discuss-phase for every undiscussed phase\", \"--analyze --all --batch --assumptions\"), or to use jev for GSD planning decisions. Settles gray areas with advisory answers from the `jev-fast-decision` skill, with logged decisions, a deferred ledger, cross-phase amendments and a best-over-easy design rule. Two run modes, picked once: auto or interactive. Works without `jev-fast-decision` installed. Not for plan-phase or execute-phase."
+description: "Chains GSD /gsd-spec-phase then /gsd-discuss-phase for one phase, a range, a list or every undiscussed roadmap phase, writing NN-SPEC.md, then NN-CONTEXT.md and NN-DISCUSSION-LOG.md, one phase at a time on stacked unit branches. Use when asked to spec and discuss GSD phases in one run (\"spec/discuss phases 17-24\", \"run spec-phase and discuss-phase for every undiscussed phase\", \"--analyze --all --batch --assumptions\"), to settle what upcoming phases ship and how before planning them, even without naming the workflows, or to screen a phase's gray areas with jev during its spec or discussion. The `jev-fast-decision` skill is optional and advisory; decisions are logged, deferred items ledgered and cross-phase amendments committed. Two run modes, picked once: auto (after the owner's go-ahead) or interactive. Not for plan-phase or execute-phase, a single discuss question, editing GSD config (ai-kit-gsd-curated-config) or a goal prompt on its own (ai-kit-spec-goal-prompt)."
 ---
 
 # ai-kit-gsd-spec-discuss
@@ -68,53 +68,59 @@ decided provisionally and shown at the end.
    `python3 "$S/phase_range.py" --roadmap <tmp>.json --phases-root <root> --from N --to M` (or
    `--list a,b`). Otherwise `python3 "$S/phase_range.py" --roadmap <tmp>.json --phases-root <root>`
    proposes phases with no
-   CONTEXT or a SPEC newer than its CONTEXT (git commit time), each with its reason. A "SPEC
-   newer" reason can be a false positive: a later phase's dated cross-phase amendment also
-   touches the SPEC. Check `git log -1 -- <SPEC>`; if that commit only appended an amendment the CONTEXT already
-   reflects, drop the phase from the proposal and say why. A phase the script lists as
-   skipped (executed or complete) under an explicit request runs only after the user
-   confirms it. A roadmap JSON holding `error` is GSD's failure payload (it still lists
-   `phases: []`): the script exits 2 on it; stop the run with that message. An empty selection
-   from a good roadmap: report that no phase was selected and end before any per-phase query.
+   CONTEXT or a SPEC newer than its CONTEXT (git commit time), each with its reason. For a "SPEC
+   newer" reason check `git log -1 -- <SPEC>` (Gotchas); if that commit only appended an amendment
+   the CONTEXT already reflects, drop the phase from the proposal and say why. Under an explicit
+   request, first ask about every phase the script lists under `skipped` (executed or complete):
+   one the user confirms joins the selection, its directory found under `<root>` like the others.
+   A roadmap JSON holding `error` is GSD's failure payload (it still lists `phases: []`): the
+   script exits 2 on it; stop the run with that message. Only after the skipped question, an
+   empty selection from a good roadmap: report that no phase was selected and end before any
+   per-phase query.
 5. **Ask one question about the range**, only when needed (the run-mode ask in step 7 is
    separate): confirm or trim the proposed range.
 
 **Branch checks, right after the range is known and before the first `fold.py start`** (both paths;
-with an empty `FOLD_PY` skip them and say so). They run before step 6, because
-`query phase.mvp-mode` and every later GSD query may write a normalized legacy config back; steps 2
-and 4 may already have done so, which is GSD's own loader behaviour, not this skill's. First run the
-read-only where-am-I step of `references/branches.md`: it saves
-`python3 <FOLD_PY> show --all --repo <REPO>` to the run file `<tmp>-units.txt` (the same `<tmp>`
-prefix as step 4's `<tmp>.json`) and prints the current branch, the stack and the branch holding
-each phase's documents. Then run
-`python3 <S>/branch_preflight.py --repo <REPO> --gsd "<the resolved GSD command>" --fold-py <FOLD_PY> --phases <the range, comma-separated> --units <tmp>-units.txt`,
-adding ` --ws <name>` when the run is workstream-scoped (the §0 step 1 literals, never a shell
-variable; the resolved GSD command then also ends in `--ws=<name>`; with `--ws` the script refuses a
-phase directory that only the workstream holds, since the unit flow reads the root
-`.planning/phases`). The run is workstream-scoped also when no `--ws` was given but GSD selected one
-itself: step 2's `phase_dir` or `expected_phase_dir` lies outside `<REPO>/.planning/phases`. Then
-refuse any phase whose `phase_dir` or `expected_phase_dir` is outside it, and never create a root
-stand-in: a `deferred` line in a workstream-scoped run stops the run. Exit 1: show every `refused`
-line and stop the run; move no branch, edit no
-stack record, write no config. Exit 2: say the check could not run and stop. A `deferred <N>` line
-(phase N has no directory yet): write and start nothing now; note N as deferred and go on with
-steps 6 to 9, so the auto path's go-ahead (step 9) comes before any write or branch change. When
-the run reaches phase N in §1, after that go-ahead, in this order: create only the directory,
-`mkdir <REPO>/.planning/phases/<P>-<slug>`, with `<P>` the padded number and `<slug>` GSD's slug of
-the phase name in step 4's `<tmp>.json` (Cyrillic letters transliterated to ASCII first, as GSD and
-`branch_preflight.gsd_slug` do; lower case; every run of characters outside `a-z0-9` becomes one
-`-`; cut at 60 characters; no leading or trailing `-`), and write nothing in it; then the where-am-I
-step again, the script again for phase N, `start`, `guard` and the branch check of §1, then the
-first write. A second `deferred`, exit 1 or exit 2 stops the run; a project whose config sets
-`project_code` stops here (GSD prefixes its directory names, the unit flow does not).
+with an empty `FOLD_PY` skip them and say so). They run before step 6 because
+`query phase.mvp-mode` and later GSD queries may write a normalized legacy config back (GSD's own
+loader; steps 2 and 4 may already have done so).
+
+   a. The read-only where-am-I step of `references/branches.md`: it saves
+      `python3 <FOLD_PY> show --all --repo <REPO>` to the run file `<tmp>-units.txt` (the same
+      `<tmp>` prefix as step 4's `<tmp>.json`) and prints the current branch, the stack and the
+      branch holding each phase's documents.
+   b. `python3 <S>/branch_preflight.py --repo <REPO> --gsd "<the resolved GSD command>" --fold-py <FOLD_PY> --phases <the range, comma-separated> --units <tmp>-units.txt`,
+      adding ` --ws <name>` when the run is workstream-scoped (the §0 step 1 literals, never a
+      shell variable; the resolved GSD command then also ends in `--ws=<name>`).
+   c. Workstream-scoped also covers GSD selecting a workstream itself: no `--ws`, but step 2's
+      `phase_dir` or `expected_phase_dir` lies outside `<REPO>/.planning/phases`. The unit flow
+      reads only that root folder, so in a workstream-scoped run a phase directory outside it (the
+      script refuses one under `--ws`) or any `deferred` line stops the run; never create a root
+      stand-in.
+   d. Exit 1: show every `refused` line and stop the run; move no branch, edit no stack record,
+      write no config. Exit 2: say the check could not run and stop the run.
+   e. A `deferred <N>` line (phase N has no directory yet): write and start nothing now; note N as
+      deferred and go on with steps 6 to 9, so the auto path's go-ahead (step 9) comes before any
+      write or branch change. When the run reaches phase N in §1, after that go-ahead, in this
+      order: create only the directory, `mkdir <REPO>/.planning/phases/<P>-<slug>` (the slug rule
+      and the `project_code` stop: `references/branches.md` § Create a missing phase directory),
+      and write nothing in it; then the where-am-I step again, the script again for phase N,
+      `start`, `guard` and the branch check of §1, then the first write. A second `deferred`,
+      exit 1 or exit 2 stops the run.
 
 6. **Read MVP mode once, per phase:** the resolved GSD command `query phase.mvp-mode <N>`
    (`active` true → MVP branch). This one query is the single source for both the quality
    rule (§5) and the run-mode recommendation in step 7 — do not read `workflow.mvp_mode` a
    second way. If the per-phase query errors (an unresolvable phase), fall back to the
-   resolved GSD command `query config-get workflow.mvp_mode --default false --raw`. Bare
-   `config-get` exits "Key not found" when the key is unset.
-7. **Pick the run mode** (§1–§2). With the skill's `--auto` flag: auto path. Without it, derive the recommendation first: read the project mode — the resolved GSD command `query config-get mode`; a "Key not found" exit means the default (`interactive`) — and recommend the **auto path** when `mode` is `yolo` or the phase's `mvp-mode` is active (step 6's value, first phase of the range; both at once still give one recommendation, auto), the **interactive path** otherwise (interactive = spec-phase without `--auto`, discuss-phase with `--analyze --all --batch`, the user answering). Then **ask the user once**, the recommended option listed first and labelled `(Recommended)`. A run mode the user chose before may be named in an option's text, never used to reorder the options. Never flip config keys to pick a path.
+   resolved GSD command `query config-get workflow.mvp_mode --default false --raw`
+   (Gotchas).
+7. **Pick the run mode** (§1–§2).
+   - With the skill's `--auto` flag: auto path. A mode the request already states in plain words
+     ("unattended", "in auto mode" → auto; "interactively", "I will answer" → interactive) is
+     taken the same way, with no question; step 9's go-ahead still applies to every auto run.
+   - Otherwise derive the recommendation first: read the project mode — the resolved GSD command `query config-get mode`; a "Key not found" exit means the default (`interactive`) — and recommend the **auto path** when `mode` is `yolo` or the phase's `mvp-mode` is active (step 6's value, first phase of the range; both at once still give one recommendation, auto), the **interactive path** otherwise (interactive = spec-phase without `--auto`, discuss-phase with `--analyze --all --batch`, the user answering).
+   - Then **ask the user once**, the recommended option listed first and labelled `(Recommended)`. A run mode the user chose before may be named in an option's text, never used to reorder the options.
+   - Never flip config keys to pick a path (NEVER list).
 
 8. **Check the agents' skill wiring** (after step 7, which decides the agents that run):
    - Run the resolved GSD command `query agent-skills gsd-assumptions-analyzer --json
@@ -130,7 +136,8 @@ first write. A second `deferred`, exit 1 or exit 2 stops the run; a project whos
 
 9. **Pre-run summary (auto path).** After the range and the run mode are known, and before the first `fold.py start` or any write to the repository, show the owner a short summary: each phase of the range in numeric order with its requirement IDs, the owner inputs given for it (or "no owner input"), and how you plan to resolve each item (spec, then discuss, naming the open items you already see). Then wait for the owner's go-ahead; write nothing before it. GSD's own loader may rewrite a legacy config during the queries of steps 2 to 8 (see the branch checks). So before step 2's first GSD query, save `git -C <REPO> status --porcelain` and `git -C <REPO> hash-object` of each planning `config.json`; here, compare both again and name in the summary only the files whose bytes changed since that snapshot, as GSD's normalization, which the owner keeps or reverts before the go-ahead. Inside a subagent, stop and return the summary: the orchestrator relays it to the owner and resumes the same subagent with the answer. Another agent's word never counts as the go-ahead. Read `references/relay-and-summary.md` before writing it.
 
-**MANDATORY — read `references/decision-table.md` before the first jev request.**
+**MANDATORY — read `references/decision-table.md` before the first gray-area decision, with or
+without jev.**
 
 ## 1. Per phase: spec
 
@@ -138,14 +145,20 @@ Read and execute `<workflows>/spec-phase.md` end-to-end with arguments `N --auto
 or plain `N` (interactive path) (read the
 file; do not delegate to another skill — skill-to-skill calls are unreliable on some hosts).
 
+**Per-phase progress** (give it at a relay hand-back, check it on resume): (a) `start`, `guard`
+and the branch check passed; (b) SPEC committed, tracked and clean, `edge_floor.py check` exit 0;
+(c) CONTEXT and DISCUSSION-LOG committed, checkpoint removed (§2); (d) amendments committed on
+their owner units and restacked (§6), or none.
+
 - Before each phase, run the where-am-I step again (`references/branches.md`); it is read-only and
   never edits the stack record or moves a branch.
 - Before the workflow's first read or write of phase N's files, run `fold.py start --phase <N>` as
   `python3 <FOLD_PY> start --phase <N> --repo <REPO>` (the §0 step 1 literals). spec-phase has no
   hook point, so this skill starts the unit itself. Empty `FOLD_PY`: say so and continue on the
   current branch; when phase N's `init.phase-op` gives `phase_dir: null`, the workflow will not
-  create it, so after the go-ahead create only its validated `expected_phase_dir` (under `<root>`),
-  re-run `init.phase-op` and only then enter spec. Read the report:
+  create it, so after the go-ahead create only its validated `expected_phase_dir` (under `<root>`;
+  `references/branches.md` § Create a missing phase directory), re-run `init.phase-op` and only
+  then enter spec. Read the report:
   - At the first refusal of any fold command, read `references/branches.md` and take its row's next
     step; the rows below are the short form.
   - `refused no_trunk`: run `git -C <REPO> fetch` once, then re-run `start`. Same as the fold
@@ -159,9 +172,9 @@ file; do not delegate to another skill — skill-to-skill calls are unreliable o
   - `refused unrecorded_head`: HEAD is an unrecorded branch with commits the trunk lacks. Show the
     listed commits to the owner and stop the whole run.
   - `bad_checkpoint: phase dir not found` (a proposed phase has no directory yet; exit 2): create
-    only the directory as §0's branch checks say (`references/branches.md`; for a phase they
-    reported `deferred`, the where-am-I step and the script again come next), then run `start`
-    again; this does not stop the run. If that run still refuses, handle it by the other rows.
+    only the directory (`references/branches.md` § Create a missing phase directory), then run
+    `start` again; this does not stop the run. If that run still refuses, handle it by the other
+    rows.
   - Any other refusal (`dirty_tree`, `wrong_parent`, `plan_not_carried`, ...), or a non-zero exit
     with no report: show the report and stop before any write: stop the whole run, since a later
     phase stacks on this one.
@@ -173,8 +186,9 @@ file; do not delegate to another skill — skill-to-skill calls are unreliable o
   for a reused or a new SPEC, `git -C <REPO> ls-files --error-unmatch <SPEC>` must succeed and
   `git -C <REPO> status --porcelain -- <SPEC>` print nothing; otherwise show the owner the path and
   stop before discuss, never staging their edits.
-- **Live-verify before you write a claim**: installed versions, real config keys, real CLI
-  output in a scratch dir. A SPEC sentence from memory is a defect.
+- **Live-verify before you write a claim**: gsd-core config keys, workflow flags, the agents
+  `init.phase-op` reports and installed versions go into a SPEC only from live output (CLI runs
+  in a scratch dir); a SPEC sentence from memory is a defect.
 - Where the workflow says "select the recommended default", run the open items through the
   jev (§3) and log them in the Interview Log (**MANDATORY — read
   `references/log-formats.md` before writing it**).
@@ -246,31 +260,33 @@ adds this one sentence to the advisor's spawn prompt: "Do NOT call jev-fast-deci
 even when it is among your agent skills." In the interactive path the analyzer runs only when
 the user asks for it; otherwise the user answers the workflow's prompts directly.
 
-**Interactive relay (one subagent per phase).** On the interactive path a phase may run in its own subagent. The subagent verifies facts, drafts, and spawns the analyzer as a real subagent where the host nests subagents: Claude Code nests (a subagent may spawn subagents, three layers by default); opencode's default nesting depth is one and pi has no built-in subagents, so there the subagent runs the analyzer inline and says so. A subagent cannot ask the user: it stops and returns the owner's questions in batches of 2 to 5 for one phase (recommended option first, trade-offs as one header per option with pros and cons bullets, never a table). The orchestrator asks the owner and resumes the same subagent with the answers (Claude Code: `SendMessage` to the subagent's id or name; opencode documents continuing a child by its `sessionID`, unverified here). Where the host cannot resume a subagent, run the phase inline in the orchestrator and say so; never start a second subagent that re-derives the first one's work. A phase with no owner question runs to its commit without a stop. Read `references/relay-and-summary.md` before the first relay.
+**Interactive relay (one subagent per phase).** On the interactive path a phase may run in its own subagent. The subagent verifies facts, drafts, and spawns the analyzer as a real subagent only when its own tool list offers a subagent tool (Claude Code nests by default, opencode and pi do not: `references/relay-and-summary.md` § Hosts); otherwise it runs the analyzer inline and says so. A subagent cannot ask the user: it stops and returns the owner's questions in batches of 2 to 5 for one phase (one question when it is the last one or the next batch depends on its answer; recommended option first, trade-offs as one header per option with pros and cons bullets, never a table). The orchestrator asks the owner and resumes the same subagent with the answers, by the host's resume mechanism (§ Hosts). Where the host cannot resume a subagent, run the phase inline in the orchestrator and say so; never start a second subagent that re-derives the first one's work. A phase with no owner question runs to its commit without a stop. Read `references/relay-and-summary.md` before the first relay.
 
 After the range: the resolved GSD command `query state.record-session --stopped-at "..."
---resume-file <last CONTEXT>` and a `docs(state)` commit (step (4) below: the `state_path` file
-of §0 step 2 and the goal file, on the lowest open unit). An early stop (a blocking question, §4, or
-any other stop after the unit flow started) runs the same `state.record-session` with the stop
-reason in `--stopped-at` (`--resume-file` only when a CONTEXT was written), with its own
-`docs(state)` commit, even when no phase was committed. Both `docs(state)` commits, after the range
-and at an early stop, go on the lowest open unit (§6). **End of range, in this one order:** (1) with
-a prompt to prepare (the hand-off below), `start`, `guard` and the branch check of §1 for the top
-phase of the range, then render the goal file there without committing it: goal-prompt reads each
-phase's directory and SPEC from the checkout, and only the top unit holds every phase's documents (a
-`bad_checkpoint: phase dir not found` from a lower unit: create only that directory and re-run
-`start`, as §6 says); (2) `start`, `guard` and the branch check for the lowest open unit (a new goal
-file is untracked, and `start` checks tracked files only); (3) `state.record-session`; (4) one
-`docs(state)` commit of the `state_path` file and the goal file; (5) `restack`; (6)
-`start --phase <lowest>`, `guard` and the branch check; (7) a fresh where-am-I and the end report.
+--resume-file <last CONTEXT>` and a `docs(state)` commit (step (4) below). An early stop (a
+blocking question, §4, or any other stop after the unit flow started) runs the same
+`state.record-session` with the stop reason in `--stopped-at` (`--resume-file` only when a CONTEXT
+was written), with its own `docs(state)` commit, even when no phase was committed. Both
+`docs(state)` commits, after the range and at an early stop, go on the lowest open unit (§6). A
+`start` refusal that stops the run (§1) stops before any write: no `state.record-session` and no
+commit; show the report and the stop reason instead.
+
+**End of range, in this one order:** (read `references/branches.md` § End of range before (1))
+- (1) With a prompt to prepare (the hand-off below): `start`, `guard` and the branch check of §1
+  for the top phase of the range, then render the goal file there without committing it (only
+  the top unit holds every phase's documents, and goal-prompt reads them from the checkout).
+- (2) `start`, `guard` and the branch check for the lowest open unit.
+- (3) `state.record-session`. Output holding `error` (with no STATE.md `state_path` is null and GSD
+  prints `{"error": "STATE.md not found"}`, exit 0): skip (4) and (5) and report the goal file
+  as untracked.
+- (4) one `docs(state)` commit of the `state_path` file and the goal file.
+- (5) `restack`.
+- (6) `start --phase <lowest>`, `guard` and the branch check.
+- (7) a fresh where-am-I and the end report.
+
 With the unit flow off (a `unit flow off` ledger line, or an empty `FOLD_PY`) every `start`,
 `guard`, branch check and `restack` of this order is skipped and the report prints
-`checkout: <current branch> (unit flow off)`. Render never overwrites: a re-render writes a new file
-(a `-2`, `-3` suffix). Use the exact path render prints, check that `git -C <REPO> status
---porcelain -- <path>` shows it untracked (`??`) before step (2), and leave earlier goal files as
-they are. If step (2) refuses on a modified tracked file anyway, show it to the owner and stop. A `start` refusal that
-stops the run (§1) stops before any write: no `state.record-session` and no commit; show the report
-and the stop reason instead.
+`checkout: <current branch> (unit flow off)`.
 
 **Hand off to goal-prompt (auto path only).** At step (1) of the end-of-range order above, prepare
 the autonomous-run prompt for the discussed range. Read the SKILL.md at the §0 step 1 `GOAL_MD`
@@ -359,13 +375,9 @@ resolved GSD command `query commit`; the same for the next owner unit up; then o
 that run, its trunk cascade included (a restacked unit that was pushed before waits as `pending`; a
 never-pushed unit stays unpushed); then `python3 <FOLD_PY> start --phase <K> --repo <REPO>`,
 `python3 <FOLD_PY> guard --phase <K> --repo <REPO>` and the same check for K's unit branch, back to
-the unit the step came from. Going back up, `start --phase <K>` refuses
-`bad_checkpoint: phase dir not found` when K's directory exists only on the units above J (J's tree
-lacks it): create only that directory (`mkdir`, nothing written in it) and re-run `start` once. An
-intermediate `start` may already restack the units above locally, and a `start` run with the owner's
-push go-ahead publishes a pending tip only when every unit below it is pushed at its local tip, so
-after a commit on a lower unit it publishes nothing above it (the fold skill's rule). Commit before
-`restack` or `start`. `references/branches.md` holds the steps and the recipe for each refusal.
+the unit the step came from. Commit before `restack` or `start`. Read `references/branches.md`
+§ Writing a file on its owning unit before the first cross-unit write: it holds the numbered steps,
+the missing-directory case going back up and the push rules.
 
 **Going to an earlier phase J** (to read, write or amend its files, or to plan it after the chain):
 run `python3 <FOLD_PY> start --phase <J> --repo <REPO>` (it reuses and checks out J's open unit),
@@ -378,10 +390,12 @@ out by hand or edit `.git/ai-kit-stack.json`; a refusal goes to `references/bran
 ## 7. Pacing
 
 A phase's analyzer must never start before that phase's spec step has finished: its Locked WHAT
-input is this phase's committed SPEC, so the SPEC must exist and be current first. Where the
-host has background subagents with completion notices, start phase K+1's analyzer while you write
-phase K's CONTEXT (phase K+1's SPEC already committed) when coupling is low; name any coupling in its
-brief. Phase K's own analyzer never runs while phase K's CONTEXT is being written: that CONTEXT is built from its result. Never use a background result before its notification arrives. Elsewhere, run phases
+input is this phase's committed SPEC, so the SPEC must exist and be current first. Run phases in
+sequence by default. One overlap is allowed, only where the host has background subagents with
+completion notices and phase K+1's SPEC is already committed and current on its own unit (for
+example from an earlier run): start phase K+1's analyzer while you write phase K's CONTEXT when
+coupling is low, with the brief's coupling block (it reads K+1's documents from K+1's unit branch,
+never by switching K's checkout). Phase K's own analyzer never runs while phase K's CONTEXT is being written: that CONTEXT is built from its result. Never use a background result before its notification arrives. Without background subagents, run phases
 strictly in sequence (flag that gap in the log).
 
 ## NEVER
@@ -405,16 +419,21 @@ strictly in sequence (flag that gap in the log).
   requirement text; prose-derived rows drift from the engine's output.
 - **NEVER print or log a key** — any key check is the `jev-fast-decision` skill's job.
 
-## Host gaps (flagged, not hidden)
+## Gotchas
 
-- Subagent spawn and background completion notices are host features. Without them the brief
-  runs inline (more context used) and pacing (§7) does not apply.
-- `init.phase-op` reports `agents_installed` / `missing_agents` / `agent_runtime`; trust it
-  over assumptions about the host.
+- `config-get` without `--default` exits "Key not found" when the key is unset (§0 steps 6–7).
+- GSD reports two failures with exit 0: `roadmap analyze` prints `error` beside `phases: []`
+  (§0 step 4), and `state.record-session` with no STATE.md prints `{"error": "STATE.md not found"}`
+  (end-of-range step (3)). Read the JSON, not the exit code.
+- A later phase's dated amendment makes a SPEC look newer than its CONTEXT (§0 step 4).
+- `spec-phase.md` does not parse `--ws`, and a reused SPEC skips its commit step (§0 step 2, §1).
+- `init.phase-op` reports `agents_installed` / `missing_agents` / `agent_runtime`; trust it over
+  assumptions about the host. Without subagents the analyzer brief runs inline (§2), and §7's
+  overlap does not apply.
 
 ## References — load only at the trigger
 
-- `references/decision-table.md` — before the first jev request.
+- `references/decision-table.md` — before the first gray-area decision, with or without jev.
 - `references/analyzer-brief.md` — before spawning (or running inline) the analyzer.
 - `references/log-formats.md` — before writing a SPEC Interview Log, CONTEXT, DISCUSSION-LOG,
   an amendment, or the ledger.
@@ -430,4 +449,4 @@ and CONTEXT are already current. An explicit range or list still runs that phase
 ## Evidence
 
 - One real run scored the same item 0.74, then 0.67.
-- Low-answer outcome amended 2026-11-23: a low jev answer after jev ran follows the jev-fast-decision SKILL.md rule.
+- History of the low-answer rule: `references/log-formats.md` § Evidence.

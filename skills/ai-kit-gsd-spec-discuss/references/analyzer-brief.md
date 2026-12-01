@@ -34,9 +34,11 @@ its own project: query the worktree's root, not the main checkout's.
 <COUPLING BLOCK — include only when this analyzer runs in the background beside other work,
 which may only happen after this phase's spec step has finished (its SPEC is committed and
 current)>
-This runs after the phase's SPEC was committed, while other in-range work proceeds. Known
-coupling: <what other in-range work may affect this phase, or "none known">. Report any
-dependency on other phases' open items explicitly.
+This runs after the phase's SPEC was committed, while other in-range work proceeds. The checkout
+holds another phase's unit: read this phase's planning documents with
+`git -C <REPO> show <this phase's unit branch>:<path>` (the Locked WHAT above included), never
+by switching branches. Known coupling: <what other in-range work may affect this phase, or
+"none known">. Report any dependency on other phases' open items explicitly.
 </COUPLING BLOCK>
 
 Output, per area: the standard Assumption / Why this way / If wrong / Confidence fields, plus

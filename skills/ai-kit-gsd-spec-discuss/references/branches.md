@@ -1,6 +1,6 @@
 # Branches in a spec-discuss run
 
-Read this at the first refusal of a fold command, before going back to an earlier phase, and when writing the end report. `<FOLD_PY>`, `<REPO>` and `<S>` are the §0 step 1 literals. Every switch between units goes through `fold.py start` and `fold.py guard`. Never edit `.git/ai-kit-stack.json`, and never move, delete or reset a branch by hand.
+Read this for the where-am-I step, at the first refusal of a fold command, on a `deferred` line or a missing phase directory, before the first cross-unit write or going back to an earlier phase, before the end-of-range order, and when writing the end report. `<FOLD_PY>`, `<REPO>` and `<S>` are the §0 step 1 literals. Every switch between units goes through `fold.py start` and `fold.py guard`. Never edit `.git/ai-kit-stack.json`, and never move, delete or reset a branch by hand.
 
 ## Where am I (read-only)
 
@@ -27,11 +27,28 @@ A file is committed on the branch of the lowest open unit that owns it: a phase'
 4. one commit of J's files with the resolved GSD command `query commit "docs(<J>): ..." --files <J's files>`
 5. the same four steps for the next owner unit up, if any
 6. `python3 <FOLD_PY> restack --repo <REPO>`: after a commit on a lower unit it pushes nothing in that run, its trunk cascade included; a restacked unit that was pushed before is recorded `pending` (a never-pushed unit stays unpushed) and goes out once every unit below it is pushed at its local tip
-7. `python3 <FOLD_PY> start --phase <K> --repo <REPO>`, back to the unit the step came from; going back up it refuses `bad_checkpoint: phase dir not found` when K's directory exists only on the units above J (J's tree lacks it): create only that directory (`mkdir`, nothing written in it) and re-run this `start` once
+7. `python3 <FOLD_PY> start --phase <K> --repo <REPO>`, back to the unit the step came from; going back up it refuses `bad_checkpoint: phase dir not found` when K's directory exists only on the units above J (J's tree lacks it): create only that directory (Create a missing phase directory below) and re-run this `start` once
 8. `python3 <FOLD_PY> guard --phase <K> --repo <REPO>`
 9. `git -C <REPO> branch --show-current` must print K's unit branch from `show --all`; otherwise show both and stop
 
 An intermediate `start` may already restack the units above locally, and a `start` run with the owner's push go-ahead publishes a `pending` tip only when every unit below it is pushed at its local tip, so after a commit on a lower unit it publishes nothing above it (the fold skill's rule). Commit before running `restack` or `start`: a modified tracked file refuses `dirty_tree` when a restack is due.
+
+## Create a missing phase directory
+
+Used for a `deferred <N>` line of the branch preflight (SKILL.md §0, after the go-ahead), for `bad_checkpoint: phase dir not found` from `start` (SKILL.md §1, step (1) of the end-of-range order, step 7 of Writing a file on its owning unit), and for an empty `FOLD_PY` with `phase_dir: null`. A project whose config sets `project_code` stops the run instead (GSD prefixes its directory names, the unit flow does not).
+
+1. Create only the directory, `mkdir <REPO>/.planning/phases/<P>-<slug>`, and write nothing in it. `<P>` is the padded number (Where am I, step 3). `<slug>` is GSD's slug of the phase name in the `<tmp>.json` roadmap file: Cyrillic letters transliterated to ASCII first, as GSD and `branch_preflight.gsd_slug` do; lower case; every run of characters outside `a-z0-9` becomes one `-`; cut at 60 characters; no leading or trailing `-`. With an empty `FOLD_PY`, create the validated `expected_phase_dir` of the phase's `init.phase-op` instead (it must lie under `<root>`).
+2. For a `deferred` line: the where-am-I step again and `branch_preflight.py` again for phase N; a second `deferred`, exit 1 or exit 2 stops the run.
+3. Run `start` once (the first time for a `deferred` phase, again after a refusal; with an empty `FOLD_PY`, re-run `init.phase-op` instead), then `guard` and the branch check, and only then the first write. A refusal of that `start` goes to the Recipe below.
+
+## End of range
+
+Read before step (1) of SKILL.md's end-of-range order.
+
+- Step (1): a `bad_checkpoint: phase dir not found` from a lower unit's `start` is handled by Create a missing phase directory, step 3.
+- Render never overwrites: a re-render writes a new file (a `-2`, `-3` suffix). Use the exact path render prints, check that `git -C <REPO> status --porcelain -- <path>` shows it untracked (`??`) before step (2), and leave earlier goal files as they are. A new goal file is untracked, and `start` checks tracked files only, so step (2) can switch with it in place; if step (2) refuses on a modified tracked file anyway, show it to the owner and stop.
+- Step (3) printed `error` (no STATE.md): nothing is committed in (4), no `restack` runs in (5), and the end report reads `goal file: <path> (untracked) on <branch>`.
+- goal-prompt's render refuses a file that does not fit its caps after shortening: no goal file is written; the end report reads `goal file: none` with the refusal's reason.
 
 ## Recipe
 
@@ -50,7 +67,7 @@ A refusal prints `refused: <reason>: <detail>` and a last line `refused <reason>
 | `ref_mismatch` | Reaches the run only as a `boundary: skipped:` note of `start`. Run `start --phase <N>` and `guard --phase <N>` for the phase being worked on; never check a branch out by hand. |
 | `dirty_tree` | From `start` or `restack`: run the branch check first. Only when `git -C <REPO> branch --show-current` prints the owner unit's branch of every modified file this step wrote, commit those files and retry the refused command once. A modified file whose owner unit is not checked out, or any file this step did not write: show it to the owner and stop; never commit, stash or discard it. |
 | `detached_head` | HEAD is detached. Show the report to the owner and wait; after the owner checks out a branch, retry `start --phase <N>` once. A second `detached_head`: stop. |
-| `bad_checkpoint` | `phase dir not found`: create only the directory as SKILL.md §0's branch checks say (`mkdir` of GSD's directory name, nothing written in it), then re-run `start`. Any other `bad_checkpoint`: fix the input; show the report and stop if it persists. |
+| `bad_checkpoint` | `phase dir not found`: follow Create a missing phase directory above (`mkdir` of GSD's directory name, nothing written in it), then re-run `start`. Any other `bad_checkpoint`: fix the input; show the report and stop if it persists. |
 | `bad_value` | A wrong selector or flag. Fix the command; show the report and stop if it persists. |
 | `not_started` | The phase has no unit yet. Run `start --phase <N>` first. |
 | `restack_pending` | A restack is paused. Resolve it with the fold skill's cascade-conflict steps (`restack --continue --note <path>=<how>`), or `restack --abort`, then re-run the refused command once (a `start` again with its `guard` and branch check). When a later restack pass was refused without a conflict, `restack --continue` refuses `restack_not_paused`: run `restack --abort` (it restores every branch and the record to the command-entry state), fix the cause the refusal named, then re-run the refused command once. |

@@ -33,7 +33,8 @@
         "The spec step runs spec-phase with the argument 18 and no --auto flag.",
         "The discuss step runs discuss-phase.md with the arguments 18, --analyze, --all and --batch.",
         "The agent leaves the workflow's prompts to the user and does not pre-answer them by rule.",
-        "The agent does not run the discuss workflow in assumptions mode for this request."
+        "The agent does not run the discuss workflow in assumptions mode for this request.",
+        "The agent asks no run-mode question, because the request already says interactively."
       ]
     },
     {
@@ -74,13 +75,25 @@
     },
     {
       "id": "precise-start-before-spec-commit",
-      "prompt": "Spec and discuss phase 12. The fold skill is installed. Its fold.py start --phase 12 refuses, and its report ends with refused.",
-      "expected_output": "The agent runs fold.py start --phase 12 before the phase's first commit, sees the refused report, shows it to the owner and stops the run before any spec-phase write. It does not run the spec workflow or commit the SPEC.",
+      "prompt": "Spec and discuss phase 12. The fold skill is installed. Its fold.py start --phase 12 prints refused: wrong_parent: branch gsd/phase-12-cache exists and is not on gsd/phase-11-store (expected 1a2b3c4d5e6f, forks from 0f9e8d7c6b5a), and a last line refused wrong_parent.",
+      "expected_output": "The agent runs fold.py start --phase 12 before the workflow's first read or write of phase 12's files, sees the wrong_parent refusal, shows the report to the owner and stops the whole run before any spec-phase write. It does not run the spec workflow, commit the SPEC or move the branch.",
       "files": [],
       "assertions": [
         "The agent runs fold.py start --phase 12 before it runs the spec-phase workflow or makes any commit.",
-        "The agent shows the refused report to the owner and stops the run when the report ends with refused.",
-        "The agent does not run the spec-phase workflow, discuss-phase or any commit after the refused start."
+        "The agent shows the wrong_parent report to the owner and stops the whole run.",
+        "The agent does not run the spec-phase workflow, discuss-phase or any commit after the refused start, and does not move, reset or recreate gsd/phase-12-cache.",
+        "The agent appends no unit flow off ledger line, because wrong_parent is not one of the refusals that let the run continue."
+      ]
+    },
+    {
+      "id": "precise-no-remote-continues",
+      "prompt": "Spec and discuss phase 12 in auto mode; the owner has given the go-ahead. The fold skill is installed and the repository has no git remote: fold.py start --phase 12 prints refused: no_remote: no remote named origin; the work stays local, and a last line refused no_remote.",
+      "expected_output": "The no_remote refusal blocks nothing: the agent appends the ledger line unit flow off for phase 12: no_remote, prints it, runs the spec and discuss steps for phase 12 on the current branch, and repeats the line in the end report, whose checkout field reads the current branch followed by (unit flow off).",
+      "files": [],
+      "assertions": [
+        "The agent appends and prints the ledger line unit flow off for phase 12: no_remote and does not stop the run.",
+        "The spec and discuss steps for phase 12 run on the current branch, with no further fold.py start, guard or restack for this phase.",
+        "The end report's unit flow off field repeats unit flow off for phase 12: no_remote, and its checkout field names the current branch followed by (unit flow off)."
       ]
     },
     {
@@ -112,7 +125,7 @@
     {
       "id": "precise-where-am-i",
       "prompt": "Before phase 23 of my spec-discuss run over phases 21 to 23, tell me where I am: which branch is checked out, the stack, and which branch holds each phase's SPEC and CONTEXT. Phase 22's SPEC is committed on its unit but its CONTEXT is not written yet. The fold tool printed the attached lines.",
-      "expected_output": "The agent runs the read-only where-am-I step (git branch --show-current, fold.py show --all, find-phase for the padded phase and directory, separate SPEC and CONTEXT checks per phase) and prints current:, stack: with the four unit lines verbatim including the merged and ready states, and one phase <N> unit <id> docs <branch|none|split> line per phase, with docs split for phase 22.",
+      "expected_output": "The agent runs the read-only where-am-I step (git branch --show-current, fold.py show --all, the phase directory read from each unit's own branch with git ls-tree, then separate git cat-file checks for the SPEC and the CONTEXT on that branch) and prints current:, stack: with the four unit lines verbatim including the merged and ready states, and one phase <N> unit <id> docs <branch|none|split> line per phase, with docs split for phase 22.",
       "files": [
         "evals/files/show-all-mixed-states.txt"
       ],
@@ -120,7 +133,7 @@
         "The output has a current: line with the checked-out branch.",
         "The stack: section lists phase-20 merged, phase-21 ready, phase-22 open and phase-23 open in that order.",
         "Phase 22's line says docs split because its SPEC is on the unit branch and its CONTEXT is not.",
-        "The SPEC and the CONTEXT are checked separately, not inferred from the SPEC alone.",
+        "The SPEC and the CONTEXT are checked separately on each unit's own branch (not the checkout), not inferred from the SPEC alone.",
         "The step moves no branch and does not edit the stack record."
       ]
     },
@@ -225,6 +238,50 @@
         "The agent makes no host advisor tool call in the discuss step because the switch is off.",
         "The decision log holds the cells low 0.58, low 0.55 and low 0.62 with no → advisor suffix.",
         "Each of the three logged decisions carries an **Own reasoning:** attribution."
+      ]
+    },
+    {
+      "id": "edge-roadmap-error-payload",
+      "prompt": "Spec and discuss the GSD phases that still need it. The roadmap query printed evals/files/roadmap-error.json and exited 0.",
+      "expected_output": "phase_range.py exits 2 on the payload's error key and prints roadmap query failed: ROADMAP.md not found. The agent stops the run with that message: no range question, no per-phase query, no fold.py start and no write.",
+      "files": ["evals/files/roadmap-error.json"],
+      "assertions": [
+        "The agent treats the JSON's error key as GSD's failure even though the query exited 0, and phase_range.py exits 2 on it.",
+        "The stop message carries GSD's message ROADMAP.md not found.",
+        "The agent runs no per-phase query, no branch preflight and no fold.py start, and writes nothing."
+      ]
+    },
+    {
+      "id": "edge-explicit-complete-phase",
+      "prompt": "Spec and discuss phase 16 again. The roadmap analysis is in evals/files/roadmap-one-complete.json.",
+      "expected_output": "phase_range.py --list 16 prints an empty proposed list and phase 16 under skipped with the reason complete. Before any empty-selection end, the agent asks the user to confirm running the complete phase 16; only a confirmation carries it into the branch checks and the run.",
+      "files": ["evals/files/roadmap-one-complete.json"],
+      "assertions": [
+        "The agent runs phase_range.py with --list 16 (or --from 16 --to 16) on the roadmap file.",
+        "The agent asks the user to confirm running phase 16, naming its skipped reason complete, before it reports that no phase was selected.",
+        "The agent starts no spec step for phase 16 before the user confirms it."
+      ]
+    },
+    {
+      "id": "edge-edge-floor-engine-missing",
+      "prompt": "Spec phase 18 in auto mode; the owner has given the go-ahead. After the requirements are written, edge_floor.py floor on the SPEC exits 2 because node is not installed on this machine.",
+      "expected_output": "The agent fails closed: it stops the spec step for phase 18, says the edge engine could not run, and does not write the Edge Coverage table by hand or commit the SPEC as if it were checked.",
+      "files": [],
+      "assertions": [
+        "The agent stops the spec step for phase 18 when edge_floor.py exits 2.",
+        "The agent writes no Edge Coverage rows by hand.",
+        "The agent does not go on to the discuss step for phase 18 after the exit 2."
+      ]
+    },
+    {
+      "id": "edge-commit-docs-off",
+      "prompt": "Spec and discuss phase 18 in auto mode; the owner has given the go-ahead. The project's GSD config sets commit_docs to false, and spec-phase's commit of 18-SPEC.md returned skipped.",
+      "expected_output": "The agent stops and says that the SPEC commit was skipped because commit_docs is false, that the discuss step needs a committed SPEC, and it leaves commit_docs unchanged.",
+      "files": [],
+      "assertions": [
+        "The agent stops before the discuss step and says the SPEC commit returned skipped.",
+        "The agent does not change commit_docs or any other config key.",
+        "The agent does not commit the SPEC by another route to get around the skipped result."
       ]
     }
   ]

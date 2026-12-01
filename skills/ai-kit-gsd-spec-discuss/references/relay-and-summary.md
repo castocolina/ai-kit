@@ -13,7 +13,9 @@ written before the owner's go-ahead, and another agent's word never counts as it
 
 ## Question batch (subagent to orchestrator)
 
-- One batch holds 2 to 5 questions, all for one phase; never mix two phases in one batch.
+- One batch holds 2 to 5 questions, all for one phase; never mix two phases in one batch. A batch
+  of one is right when that question is the last one left, or when the next batch depends on its
+  answer.
 - Each question starts with one line per named item: what it is and who uses it.
 - The options follow, the recommended one first and labelled `(Recommended)`.
 - Trade-offs are one header per option with pros and cons bullets, never a table.
@@ -30,9 +32,25 @@ Option layout:
 
 ## Hosts
 
-- Claude Code: a subagent may spawn subagents (three layers by default); the orchestrator resumes
-  it with `SendMessage` to its id or name.
-- opencode: the default nesting depth is one, so the phase subagent runs the analyzer inline and
-  says so; continuing a child by its `sessionID` is documented, unverified here.
-- pi: no built-in subagents; run the phase inline in the orchestrator and say so.
+The session's own tool list decides, not the host's name: the phase subagent spawns the analyzer
+only when it has a subagent tool, and the orchestrator relays only when it can resume a child.
+Host defaults change between releases and can be configured (sources under Evidence):
+
+- Claude Code: a subagent may spawn subagents, three layers below the main conversation by
+  default (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` changes it; `1` turns nesting off, and a
+  subagent without `Agent` in its tools cannot spawn). The orchestrator resumes a subagent with
+  `SendMessage` to its id or name.
+- opencode: `experimental.subagent_depth` defaults to 1, so a subagent cannot start another one
+  and the phase subagent runs the analyzer inline and says so. The subagent tool returns a
+  `sessionID`; passing it back continues the same child.
+- pi: no built-in subagents (an extension or a package can add them); run the phase inline in the
+  orchestrator and say so, unless the session's tool list shows a dispatch and resume tool.
 - Any host that cannot resume a subagent: run the phase inline in the orchestrator and say so.
+
+## Evidence
+
+Read 2026-12-01: https://code.claude.com/docs/en/sub-agents ("up to three layers below the main
+conversation", `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, resume with `SendMessage`);
+https://opencode.ai/docs/config (`subagent_depth` "Defaults to `1`, so a subagent cannot start
+another subagent") and https://opencode.ai/docs/tools (Subagent: "Pass the returned `sessionID`
+to continue that same child conversation"); https://pi.dev/ ("skips features like sub-agents").

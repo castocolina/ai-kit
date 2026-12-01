@@ -107,7 +107,7 @@ One jev request per step that has open items; each item gets one advisory answer
 | Item | jev | Outcome |
 |---|---|---|
 | B10 spike capture | edit_real_file 0.72; second opinion scratch_config_dir 0.98 | **jev overridden**: D-<n> |
-| B14 preview | low 0.35 → advisor | **Advisor:** synthetic cache (D-<n>, ledger) |
+| B14 preview | low 0.35 → advisor | **Advisor:** synthetic cache, because the real one holds user data (D-<n>, ledger) |
 
 ## Live facts that changed the plan
 ## Corrections Made
