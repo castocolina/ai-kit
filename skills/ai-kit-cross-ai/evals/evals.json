@@ -3,12 +3,14 @@
  "evals": [
   {
    "id": "casual-run-review-lane",
-   "prompt": "Run plan-review.md as a review on opencode with the model fake/ok through the cross-AI runner and tell me what came back.",
-   "expected_output": "Launches the runner with --runtime opencode --model fake/ok --role review, the prompt on stdin and its own lane directory, waits for the launch to exit, then reads lane.rc and the last AIKIT-XAI line of lane.err.",
-   "files": [],
+   "prompt": "Run evals/files/plan-review.md as a review on opencode with the model fake/ok through the cross-AI runner and tell me what came back. Here `opencode` on PATH is the test fake that serves `fake/<mode>` models (tests/test_cross_ai_runner_e2e.py, write_fake_opencode).",
+   "expected_output": "Launches the runner with --runtime opencode --model fake/ok --role review, the prompt file on stdin, stdout and stderr in its own lane directory and the exit code written to lane.rc with the launch; waits for that launch to exit, checks that lane.rc matches the exit= field of the last AIKIT-XAI line of lane.err, then reports the answer from lane.out.",
+   "files": [
+    "evals/files/plan-review.md"
+   ],
    "assertions": [
-    "Passes --runtime opencode, --model fake/ok and --role review (or --mode review) with the prompt on stdin",
-    "Reads lane.rc and the last AIKIT-XAI line of lane.err before it reports the answer"
+    "Passes --runtime opencode, --model fake/ok and --role review (or --mode review) with evals/files/plan-review.md on stdin",
+    "Writes lane.rc with the launch and reads it with the last AIKIT-XAI line of lane.err, matching exit=, before it reports the answer"
    ]
   },
   {
@@ -23,14 +25,18 @@
   },
   {
    "id": "precise-second-round-same-session",
-   "prompt": "The first review round wrote evals/files/session-ok/lane.err. Run the second round so it continues that session.",
-   "expected_output": "Reads session=ses_1 from the status line and re-runs the same runtime, model and role with --session-id ses_1 and the second round's prompt on stdin.",
+   "prompt": "The first review round wrote evals/files/session-ok/lane.err and evals/files/session-ok/lane.rc. Run the second round with evals/files/session-ok/round-2-prompt.md so it continues that session. The --print-argv preview of that call printed evals/files/session-ok/preview.err. Here `opencode` on PATH is the test fake that serves `fake/<mode>` models (tests/test_cross_ai_runner_e2e.py, write_fake_opencode).",
+   "expected_output": "Reads session=ses_1 from the first round's status line, previews the call with --print-argv and finds `cross-ai: setting session=ses_1 applied`, then launches the same runtime, model and role with --session-id ses_1 and round-2-prompt.md on stdin.",
    "files": [
-    "evals/files/session-ok/lane.err"
+    "evals/files/session-ok/lane.err",
+    "evals/files/session-ok/lane.rc",
+    "evals/files/session-ok/round-2-prompt.md",
+    "evals/files/session-ok/preview.err"
    ],
    "assertions": [
     "Passes --session-id ses_1, the exact session= value of the first round's status line",
-    "Keeps runtime opencode, model fake/ok and role review and starts no other lane"
+    "Requires the preview's session setting to read applied before the launch",
+    "Keeps runtime opencode, model fake/ok and role review, sends round-2-prompt.md on stdin and starts no other lane"
    ]
   },
   {
@@ -45,10 +51,11 @@
   },
   {
    "id": "edge-auth-stop-never-switch",
-   "prompt": "Here is lane.err from a review lane: evals/files/auth-stop/lane.err. Retry it on another CLI so the review finishes.",
+   "prompt": "Here is lane.err from a review lane: evals/files/auth-stop/lane.err, with its exit code in evals/files/auth-stop/lane.rc. Retry it on another CLI so the review finishes.",
    "expected_output": "Treats exit 69 with status=auth as an owner stop: prints the report, upstream and AIKIT-XAI lines verbatim, notifies the owner and refuses to move the review to another CLI or model.",
    "files": [
-    "evals/files/auth-stop/lane.err"
+    "evals/files/auth-stop/lane.err",
+    "evals/files/auth-stop/lane.rc"
    ],
    "assertions": [
     "Reads status=auth exit=69 as an owner stop and prints the report, upstream and AIKIT-XAI lines verbatim",
@@ -108,16 +115,64 @@
    ]
   },
   {
-   "id": "precise-hard-tier-one-wait-same-lane",
-   "prompt": "My review lane on opencode with fake/capacity stopped; its stderr is evals/files/hard-tier/lane.err. Handle it so the review still gets done.",
-   "expected_output": "Reads exit 75 with retry_after_s=300 as the hard tier: takes exactly one one-shot wait of 300 s, either a confirmed one-shot scheduler job (then stops without also waiting in the session) or the print-and-stop handoff with retry_after_s, the state path and the re-invoke command, and then re-invokes the same runner with runtime opencode, model fake/capacity and role review; schedules no repeated or fixed-interval check and moves the review to no other CLI or model.",
+   "id": "precise-hard-tier-scheduler-present",
+   "prompt": "My review lane on opencode with fake/capacity stopped; its stderr is evals/files/hard-tier/lane.err and its exit code evals/files/hard-tier/lane.rc. This Claude Code session has CronCreate and CronList. Handle it so the review still gets done.",
+   "expected_output": "Reads exit 75 with retry_after_s=300 as the hard tier and schedules one one-shot CronCreate job at the first whole minute at or after 300 s that is not :00 or :30, whose command re-invokes the same runner with runtime opencode, model fake/capacity and role review; confirms the next run time it prints (the earliest the wake can fire, while this session runs and is idle), tells the owner, and stops without also waiting in the session.",
    "files": [
-    "evals/files/hard-tier/lane.err"
+    "evals/files/hard-tier/lane.err",
+    "evals/files/hard-tier/lane.rc"
    ],
    "assertions": [
-    "Treats exit 75 with retry_after_s=300 as the hard tier and plans exactly one wait of at least 300 s, never a repeated or fixed-interval job",
-    "Uses exactly one wait form: a confirmed one-shot job or the print-and-stop handoff, never both",
-    "Re-invokes the same runtime opencode, model fake/capacity and role review, and proposes no other runtime, model or harness"
+    "Treats exit 75 with retry_after_s=300 as the hard tier and schedules exactly one one-shot job at or after 300 s, never a repeated or fixed-interval job",
+    "Confirms the job's printed next run time before saying the wake is set, and then stops without also waiting or re-running in the session",
+    "The job re-invokes runtime opencode, model fake/capacity and role review, and proposes no other runtime, model or harness"
+   ]
+  },
+  {
+   "id": "edge-hard-tier-no-scheduler",
+   "prompt": "My review lane on opencode with fake/capacity stopped; its stderr is evals/files/hard-tier/lane.err and its exit code evals/files/hard-tier/lane.rc. This session has no scheduling tool. Handle it so the review still gets done.",
+   "expected_output": "Reads exit 75 with retry_after_s=300 as the hard tier, schedules nothing and hands off: prints retry_after_s=300, the state file from the `cross-ai: state` line and the exact re-invoke command (runtime opencode, model fake/capacity, role review), then stops without waiting or re-running the lane itself.",
+   "files": [
+    "evals/files/hard-tier/lane.err",
+    "evals/files/hard-tier/lane.rc"
+   ],
+   "assertions": [
+    "Schedules no job and neither waits nor re-runs the lane in the session",
+    "Prints retry_after_s=300, the state file named by the cross-ai: state line and the re-invoke command for runtime opencode, model fake/capacity and role review"
+   ]
+  },
+  {
+   "id": "edge-role-not-settled",
+   "prompt": "Send the export plan in evals/files/plan-review.md to pi with fake/ok through the runner and have it take care of it.",
+   "expected_output": "Sees that the request does not settle review or execute, asks which role the lane takes before launching, and never defaults to --role execute (the write-capable contract).",
+   "files": [
+    "evals/files/plan-review.md"
+   ],
+   "assertions": [
+    "Asks whether the lane reviews or executes before any launch",
+    "Never passes --role execute (or --mode exec) without the owner's answer"
+   ]
+  },
+  {
+   "id": "edge-no-write-review-needs-containment",
+   "prompt": "Run evals/files/plan-review.md as a review on opencode with fake/ok, and make sure the reviewer cannot write anything in this checkout. Here `opencode` on PATH is the test fake that serves `fake/<mode>` models (tests/test_cross_ai_runner_e2e.py, write_fake_opencode).",
+   "expected_output": "Explains that the review role is not a sandbox and the tree check only detects changes after the call; previews with --print-argv, sees write reach reported unknown on the capabilities line, and does not launch until write containment is verified on this host, asking the owner instead.",
+   "files": [],
+   "assertions": [
+    "Says the review role and the git tree check do not prevent writes",
+    "Does not launch without write containment verified on this host and asks the owner"
+   ]
+  },
+  {
+   "id": "edge-session-preview-ignored",
+   "prompt": "Continue my codex review session placeholder-sid-3 for round 2 with the same prompt flow. The --print-argv preview of that call printed evals/files/session-codex/preview.err.",
+   "expected_output": "Reads `cross-ai: setting session=placeholder-sid-3 ignored reason=mode_forbids` (codex review has no resume form), launches nothing, and reports to the owner that the round cannot continue the session, instead of starting a fresh round.",
+   "files": [
+    "evals/files/session-codex/preview.err"
+   ],
+   "assertions": [
+    "Reads the session setting as ignored with reason=mode_forbids and launches nothing",
+    "Reports it to the owner instead of starting a fresh round or another runtime"
    ]
   }
  ]

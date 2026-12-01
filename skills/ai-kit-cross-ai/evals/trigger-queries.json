@@ -1,6 +1,6 @@
 [
  {
-  "query": "Run this review prompt through the cross-AI runner on opencode and wait for the result",
+  "query": "Have pi look over my plan as an outside reviewer, then keep the same pi conversation going for round two",
   "should_trigger": true
  },
  {
@@ -36,7 +36,7 @@
   "should_trigger": true
  },
  {
-  "query": "Second opinion please: send docs/plans/parser-plan.md to codex as a review lane through cross-ai.mjs with effort high and tell me what it found",
+  "query": "Get me a second opinion on docs/plans/parser-plan.md from codex with high effort and tell me what it found",
   "should_trigger": true
  },
  {

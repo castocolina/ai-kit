@@ -138,6 +138,10 @@ the caller only waits.
   under 60 s (0 included) runs inside the call when the deadline leaves 60 s after it, else it
   becomes a 60 s hint (a 0 s wait inside the call is an immediate re-attempt). That re-attempt
   belongs to the next check (`cycle` + 1) and is not a soft retry.
+- With the defaults an episode can hold about 24 hints, each still one one-shot wait; a lane the
+  idle watchdog ends on every attempt retries every 10 minutes for up to 4 hours. For an earlier
+  stop set `hard_every_s = 0` with a short `hard_waits_s` list (`max_retries` only shortens each
+  call's soft series).
 - A wait that would pass the 4-hour cap (`capS`, 14400) ends the episode: the call exits 69 with
   `stopped=cap`. With `hard_every_s = 0` the re-invoke after the last list entry still runs the
   task, and when it needs the hard tier again it exits 69 with `stopped=hard-waits` (a fixed list

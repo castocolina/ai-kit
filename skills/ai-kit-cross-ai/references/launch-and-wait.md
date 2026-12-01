@@ -15,8 +15,22 @@ Every lane writes into its own scratch directory, per section 2 of [`../SKILL.md
 The exit code is also the `exit=` field of that last line. Stop a lane only through its own
 launch: its background task, or the foreground command you started.
 
-Both lines below are copied from hermetic runner runs against the runner's test fake opencode
-(review role, models `fake/ok` and `fake/auth`).
+## Writes the runner makes
+
+Nothing confines the runner itself. Every launching call (not `--print-argv`, `--describe`,
+`--classify-only`, `--sweep` or the `--blocked-*` flags) first runs the one-time migration of a
+legacy `workflow.cross_ai_retry` block in a GSD `config.json`, and of the user
+`${XDG_CONFIG_HOME:-~/.config}/ai-kit/cross-ai.json`, into ai-kit's `config.toml`, and rewrites or
+renames the legacy file ([`subprocess-quota-policy.md`](subprocess-quota-policy.md),
+Configuration). Before a review that must leave the checkout's files and the config untouched,
+check that neither exists; when one does, stop and ask the owner to run the migration as its own
+step first. Even without them a review call writes: Git objects for its tree snapshot (`git add -A`
+into a temporary index, then `write-tree`) and its own state under
+`${XDG_STATE_HOME:-~/.local/state}/ai-kit/spec/` (the sweep, cycle state). A review that may leave
+none of these writes cannot run in place: ask the owner to approve a separate checkout with its own
+Git storage (a linked worktree shares Git objects) and a dedicated state directory, or stop. The two
+requirements are separate: that checkout does not confine the child, and child containment
+(SKILL.md section 2) does not stop the runner's own writes.
 
 ## Claude Code
 
@@ -31,7 +45,9 @@ node "$RUNNER" --runtime "$RUNTIME" --model "$MODEL" --role "$ROLE" \
 ```
 
 The background task identifies the lane; stop a lane by stopping its task. When the notice
-arrives, read `lane.rc`, then the last line of `lane.err`, for example:
+arrives, read `lane.rc`, then the last line of `lane.err`, for example (this line and the next
+are copied from hermetic runner runs against the runner's test fake opencode, review role, models
+`fake/ok` and `fake/auth`):
 
 ```
 AIKIT-XAI status=ok cli=opencode model=fake/ok exit=0 cli_rc=0 elapsed=0s out=296 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_1 applied=model,provider,role ignored=- unknown=- escalate=- coverage=- findings=-
@@ -43,9 +59,10 @@ A stop carries the report line before it:
 cross-ai: report status=auth lane=opencode/fake/auth route=unknown attempts=1 cycles=0 first_failure=<iso time> last_failure=<iso time> due_at=- stopped=class upstream=present check=-
 ```
 
-On an exit 75 with `retry_after_s=`, schedule one one-shot `CronCreate` at `retry_after_s` and
-re-invoke the same lane, per section 6 of [`../SKILL.md`](../SKILL.md). When that tool is not
-callable in the session, use the print-and-stop path of that section.
+On an exit 75 with `retry_after_s=`, schedule one one-shot `CronCreate` at `retry_after_s` that
+re-invokes the same lane when it fires, per section 6 of [`../SKILL.md`](../SKILL.md) (it fires only
+while this session runs and is idle). When that tool is not callable in the session, use the
+print-and-stop path of that section.
 
 ## pi
 
