@@ -1,0 +1,177 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=55s out=111047 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcb5d55aaffe9qjPJpLFOIHxz0 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-spec-review-checklist\",\"judge\":\"opencode:router-env/my-referee-three\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":17,\"D2\":13,\"D3\":13,\"D4\":15,\"D5\":13,\"D6\":15,\"D7\":14,\"D8\":13},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":113,\"max_total\":125,\"percent\":90.4,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":8,\"evidence\":\"Semantic correctness checker for spec-driven-development documents. Catches what linters cannot: contradictions, omissions, wrong sequencing, missing definitions, untestable requirements, spec-plan gaps\",\"fix\":\"The intro mostly repeats the description and the checklists that follow. Keep the 'Audit only' and clean-context lines, and cut the restated capability list to one clause. Record the cut in docs/audit/recovery/ai-kit-spec-review-checklist/record.md.\"},{\"id\":\"D1-2\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":226,\"evidence\":\"Minimal and structured — the reader may be an agent. No narration or summaries.\",\"fix\":\"Several output-shape rules are explained twice: once in the prose (lines 226-235, 273-283) and again in the template blocks. Keep each rule only beside the template block it governs so every line adds something new.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":118,\"evidence\":\"Intent checklist has no 'Before rating, ask:' prompt, unlike the Requirements (line 136), Design (line 155) and Plan (line 174) checklists\",\"fix\":\"Add one thinking prompt to the Intent checklist, for example: 'Before rating a success criterion, ask: could a later plan write a check that passes or fails against it?' This makes all four archetypes follow the same mindset pattern.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":293,\"evidence\":\"| Matching a GSD glob case-insensitively | GSD globs are case-exact: `*PLAN.md` does not match `plan.md`. |\",\"fix\":\"Some Common Mistakes rows state the rule without the consequence. Add the why to each one, for example: 'a case-insensitive match classifies a superpowers or Spec Kit plan.md under .planning/ as a GSD plan and applies the wrong profile.' Do the same for the ai-kit-spec-execute tie row on line 294.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/evals/test-scenarios.md\",\"line\":3,\"evidence\":\"the `evals/fixtures/` folder holds unused byte-identical duplicates of four of them\",\"fix\":\"evals/fixtures/ has 4 files that are byte-identical copies of files in evals/files/, and no test or eval uses them. Delete evals/fixtures/, add a file: row for each deleted file to docs/audit/recovery/ai-kit-spec-review-checklist/record.md, and remove the parenthetical in test-scenarios.md.\"},{\"id\":\"D5-2\",\"dimension\":\"D5\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":21,\"evidence\":\"Three phases, in run order: **(1) resolve** inputs, framework and archetype (*Phase 1*), **(2) apply** ... **(3) output**\",\"fix\":\"The body is 296 lines (about 2,650 words), with the four archetype checklists inline even though each run needs only one or two. Leave them inline, but put a short decision line at the top of Phase 2 that maps each archetype to the checklist heading to apply, so the agent can skip the checklists that don't apply.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/evals/evals.json\",\"line\":null,\"evidence\":\"Of 15 evals, none exercises the headless legacy-tool-usage MEDIUM rule (TOOL_AVAILABILITY) or the 'review incomplete' Failure in references/headless-dispatch.md\",\"fix\":\"Add one eval whose prompt carries TOOL_AVAILABILITY = {\\\"rg\\\": true} against a plan that calls `grep -r`. Assert a MEDIUM legacy-tool-usage finding that names rg. Add a twin with TOOL_AVAILABILITY = {} and assert there is no such finding.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":36,\"evidence\":\"Step 0: 'If this context wrote, or watched the writing of, a document under review, end with ### Status: Failure — not a clean-context reviewer' vs step 2: '`Read` every document under review fresh from disk, even if you wrote it moments ago.'\",\"fix\":\"Steps 0 and 2 contradict each other: after step 0, the 'wrote it moments ago' case can never reach step 2. Reword step 2 to 'Read every document under review fresh from disk, never from memory or an earlier tool result.'\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":81,\"evidence\":\"every run ends with one of the three Status lines\",\"fix\":\"The Failure status comes in several variants (not clean-context, input not on disk, <path>: <reason>, archetype not settled, no reviewable document, review incomplete), so 'three Status lines' is loose. Write 'one of the three Status kinds (Approved, Issues Found, or a Failure variant)' and list the Failure variants together in Phase 3.\"}]}"
+  }
+ ],
+ "digest": "7a3caf8c89e7ca0f3bf02c2ee1bc3830b5f28b45a700d7ff6f3ae388ebd2d209",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-three",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_spec.py",
+  "tests/test_ai_kit_spec_review_checklist.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_framework_profiles.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "45f14279fcf4d71e42b22fca6713e680992d765182f1f0ec89dadd1adcb2a185",
+ "round": 2,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": false,
+ "skill": "ai-kit-spec-review-checklist",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "Semantic correctness checker for spec-driven-development documents. Catches what linters cannot: contradictions, omissions, wrong sequencing, missing definitions, untestable requirements, spec-plan gaps",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "The intro mostly repeats the description and the checklists that follow. Keep the 'Audit only' and clean-context lines, and cut the restated capability list to one clause. Record the cut in docs/audit/recovery/ai-kit-spec-review-checklist/record.md.",
+    "id": "D1-1",
+    "line": 8,
+    "severity": "low"
+   },
+   {
+    "dimension": "D1",
+    "evidence": "Minimal and structured — the reader may be an agent. No narration or summaries.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Several output-shape rules are explained twice: once in the prose (lines 226-235, 273-283) and again in the template blocks. Keep each rule only beside the template block it governs so every line adds something new.",
+    "id": "D1-2",
+    "line": 226,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "Intent checklist has no 'Before rating, ask:' prompt, unlike the Requirements (line 136), Design (line 155) and Plan (line 174) checklists",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Add one thinking prompt to the Intent checklist, for example: 'Before rating a success criterion, ask: could a later plan write a check that passes or fails against it?' This makes all four archetypes follow the same mindset pattern.",
+    "id": "D2-1",
+    "line": 118,
+    "severity": "low"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "| Matching a GSD glob case-insensitively | GSD globs are case-exact: `*PLAN.md` does not match `plan.md`. |",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Some Common Mistakes rows state the rule without the consequence. Add the why to each one, for example: 'a case-insensitive match classifies a superpowers or Spec Kit plan.md under .planning/ as a GSD plan and applies the wrong profile.' Do the same for the ai-kit-spec-execute tie row on line 294.",
+    "id": "D3-1",
+    "line": 293,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "the `evals/fixtures/` folder holds unused byte-identical duplicates of four of them",
+    "file": "skills/ai-kit-spec-review-checklist/evals/test-scenarios.md",
+    "fix": "evals/fixtures/ has 4 files that are byte-identical copies of files in evals/files/, and no test or eval uses them. Delete evals/fixtures/, add a file: row for each deleted file to docs/audit/recovery/ai-kit-spec-review-checklist/record.md, and remove the parenthetical in test-scenarios.md.",
+    "id": "D5-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "Three phases, in run order: **(1) resolve** inputs, framework and archetype (*Phase 1*), **(2) apply** ... **(3) output**",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "The body is 296 lines (about 2,650 words), with the four archetype checklists inline even though each run needs only one or two. Leave them inline, but put a short decision line at the top of Phase 2 that maps each archetype to the checklist heading to apply, so the agent can skip the checklists that don't apply.",
+    "id": "D5-2",
+    "line": 21,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "Of 15 evals, none exercises the headless legacy-tool-usage MEDIUM rule (TOOL_AVAILABILITY) or the 'review incomplete' Failure in references/headless-dispatch.md",
+    "file": "skills/ai-kit-spec-review-checklist/evals/evals.json",
+    "fix": "Add one eval whose prompt carries TOOL_AVAILABILITY = {\"rg\": true} against a plan that calls `grep -r`. Assert a MEDIUM legacy-tool-usage finding that names rg. Add a twin with TOOL_AVAILABILITY = {} and assert there is no such finding.",
+    "id": "D7-1",
+    "line": null,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "Step 0: 'If this context wrote, or watched the writing of, a document under review, end with ### Status: Failure — not a clean-context reviewer' vs step 2: '`Read` every document under review fresh from disk, even if you wrote it moments ago.'",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Steps 0 and 2 contradict each other: after step 0, the 'wrote it moments ago' case can never reach step 2. Reword step 2 to 'Read every document under review fresh from disk, never from memory or an earlier tool result.'",
+    "id": "D8-1",
+    "line": 36,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "every run ends with one of the three Status lines",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "The Failure status comes in several variants (not clean-context, input not on disk, <path>: <reason>, archetype not settled, no reviewable document, review incomplete), so 'three Status lines' is loose. Write 'one of the three Status kinds (Approved, Issues Found, or a Failure variant)' and list the Failure variants together in Phase 3.",
+    "id": "D8-2",
+    "line": 81,
+    "severity": "low"
+   }
+  ],
+  "grade": "A",
+  "judge": "opencode:router-env/my-referee-three",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 90.4,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 17,
+   "D2": 13,
+   "D3": 13,
+   "D4": 15,
+   "D5": 13,
+   "D6": 15,
+   "D7": 14,
+   "D8": 13
+  },
+  "skill": "ai-kit-spec-review-checklist",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 113
+ }
+}
