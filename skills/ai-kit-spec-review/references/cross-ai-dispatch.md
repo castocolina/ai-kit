@@ -339,7 +339,7 @@ registration with `mcp` not `none`; then the CLI form when `shell` is not `no`. 
 holds only a `code_index` server whose seed row records a launch form and whose binary resolves on
 the child's PATH (`{"mcpServers": {<name>: {"command": <absolute path>, "args": [...]}}}`, mode
 0600, removed on every exit path); a server defined only in a host config is listed as present,
-not enabled. On a claude lane the run-scoped MCP file is passed with `--strict-mcp-config`, so it replaces the host's other MCP servers for that lane (the runner's claude row records this from `claude --help` 2.1.330, checked 2026-11-21). Exit 65 is the dispatch's pre-spawn refusal (no lane spawned; the read-only runner dry
+not enabled. On a claude lane the run-scoped MCP file is passed with `--strict-mcp-config`, so it replaces the host's other MCP servers for that lane (the runner's claude row records this from `claude --help` 2.1.330, checked 2026-11-21). Unverified: whether a managed MCP policy (an exclusive `managed-mcp.json`) makes Claude Code refuse this flag at startup; check the deployment's managed MCP setting live before relying on the replacement, and report a claude lane that exits at startup naming the MCP policy or this flag to the owner as a configuration failure: never rerun it without the flag or around the policy. Exit 65 is the dispatch's pre-spawn refusal (no lane spawned; the read-only runner dry
 run may have run); the runner itself never exits 65. A resumed lane exits 65 the same way.
 The block's sections, skill roles, lens notes, refusal reasons and the after-approval pass are in
 [`lane-capabilities.md`](lane-capabilities.md).
@@ -413,8 +413,12 @@ the skill with this resume pointer: RUN_TMP_DIR=<RUN_TMP_DIR>, iteration <N>, re
 
 5. **On the re-invoke** (SKILL.md's Resume entry): read `resume-<key>.json` (its
    `revisions_authorized` is the request's authorization from SKILL.md's Your Task; when it is
-   absent or `no`, Step 3 surfaces the findings and asks before any fixer or framework rewrite), remove
-   `iter<N>-<key>.exit`, write `iter<N>-<key>.running`, then re-run the recorded argv with no
+   absent or `no`, Step 3 surfaces the findings and asks before any fixer or framework rewrite), then,
+   after the `not_before` check above, claim this attempt in one atomic step:
+   `mv -- "$RUN_TMP_DIR/iter<N>-<key>.exit" "$RUN_TMP_DIR/iter<N>-<key>.running"` (one rename
+   within one directory, so of two invocations of the same pointer exactly one succeeds). When the
+   `mv` fails, another invocation already claimed or ran this attempt: leave every file alone and
+   end this invocation. After the claim, re-run the recorded argv with no
    shell (same prompt file, tiers and flags; same CLI and model), backgrounded (the Python body
    starts at column 0, so copy it unindented):
 

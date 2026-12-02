@@ -44,7 +44,8 @@ never your CWD or the main repo root. When the command fails, the toplevels diff
 names paths outside the ambient convention or a second repo, follow
 [Resolving the root](references/cross-ai-dispatch.md#resolving-the-root) (the `git worktree list`
 match, the question when documents sit in different worktrees, the stop for a document outside
-every repository, and the labeled set of a cross-repo plan).
+every repository, and the labeled set of a cross-repo plan). Every `--cwd` and `git -C` takes one
+directory: for a labeled set, the first document's root (the set goes only into prompts).
 
 ## Step 0.5 — Detect framework, resolve its profile, classify archetype
 
@@ -129,7 +130,7 @@ downstream scope — and list any prerequisite gaps.
 
 ## Step 0.7 — Resolve the reviewer list (cross-AI)
 
-Runs once per invocation, after Step 0.6. Before walking the cross-AI ladder, ask yourself: is cross-AI support actually installed and requested here, or does this invocation degrade cleanly to the session default (`--no-cross-ai`, or `ai-kit-spec.py` simply not present)? Answering that first avoids resolving quota/runtime state nobody asked for.
+Runs once per invocation, after Step 0.6. With `--no-cross-ai` or no `ai-kit-spec.py`, it degrades to the session default without resolving quota or runtime state.
 
 **MANDATORY — READ points 0–6 of [`references/cross-ai-dispatch.md`](references/cross-ai-dispatch.md) before running any command below**: the exact VERBATIM bash snippets, resolution order, and fail-closed rules for `TOOLS_PY`, `CHECKLIST_SKILL_MD`, `RUNTIMES_JSON`, `QUOTA_JSON`, `SHARED_TOOLING_PATH`, `RUN_TMP_DIR`, and ultimately `REVIEWER_LIST`. Do not reconstruct these from memory. `--no-cross-ai` reads points 0–2 (paths, `RUN_TMP_DIR`, the session-default list: Step 1's native dispatch substitutes and writes into them) and skips points 3–6; the file's later sections are read when a step names them. Do NOT load `references/cross-ai.mjs` for this step: the policy file describes the ladder, and the script is the runner, not instructions. Do NOT load `references/cli-profiles/`: those are per-CLI notes, read only when a named CLI's flags are in doubt.
 
@@ -369,6 +370,7 @@ text, then `Approved`), the order `merge-reports` applies, in single mode too.
 | `### Status: Issues Found — fix and re-invoke` | Continue to Step 3 if iter < cap, else run `classify-disagreements` with `--cap-reached --owner-out $RUN_TMP_DIR/owner-items.json` (Step 4's classify rule) and go to Surface (cap reached). |
 | `### Status: Failure — <reason>` | Loop ends. Surface failure with the reason verbatim (in double mode it names the failed lanes). Never treat as Approved. |
 | `### Status: Failure — not reviewed: <key> (<reason>), ...` | Loop ends. No lane judged: surface it as a Failure naming each lane and its reason. Never treat as Approved. |
+| Bare `### Status: Failure`, or any value starting `Failure` | As above, raw or merged (`report_status` reads it so); no reason: `reviewer reported Failure with no reason`. |
 | Any other text on the Status line | Treat as Issues Found (be conservative); log the anomaly. |
 | No Status line | Loop ends. Surface failure: "Reviewer did not emit a Status line." |
 
@@ -377,9 +379,9 @@ text, then `Approved`), the order `merge-reports` applies, in single mode too.
 Only when the request authorizes revisions (Your Task). Otherwise surface the findings with
 `EFFECTIVE_REPORT_PATH` and ask first; a no ends the loop (Step 5, revisions not authorized).
 
-Resolve a revise route per flagged archetype and dispatch to one of four handlers: 3a (generic fixer for direct edits), 3b-skill (native framework skill), 3b-cmd (slash command), or 3b-surface (hand off to user). Run 3c validation after successful native revise if the route requires it. Before dispatching, ask: which handler does this archetype's `revise_protocol.routes` actually specify — direct edit, a native skill, a slash command, or surface-only?
+Resolve a revise route per flagged archetype and dispatch to one of four handlers: 3a (generic fixer for direct edits), 3b-skill (native framework skill), 3b-cmd (slash command), or 3b-surface (hand off to user). Run 3c validation after successful native revise if the route requires it.
 
-**MANDATORY — READ ENTIRE FILE**: Before dispatching to any of the four handlers, read [`references/apply-findings.md`](references/apply-findings.md) completely — it has the `invoke`-to-handler table, the exact VERBATIM prompt templates, parsing tables, and sequencing rules for all four routes. Do not attempt to reconstruct these from memory.
+**MANDATORY — READ ENTIRE FILE**: Before dispatching to any of the four handlers, read [`references/apply-findings.md`](references/apply-findings.md) completely — it has the `invoke`-to-handler table, the exact VERBATIM prompt templates, parsing tables, and sequencing rules for all four routes.
 Routing is data-driven from each profile's `revise_protocol.routes`, which is authoritative over
 any cached table. Read [`references/routing-table.md`](references/routing-table.md) only when the owner asks to
 compare the bundled routes: it is a snapshot that may lag a profile edited since.

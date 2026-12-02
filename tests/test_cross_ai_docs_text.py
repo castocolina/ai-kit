@@ -430,5 +430,43 @@ class MarkedRegionInRunner(unittest.TestCase):
         self.assertEqual([hit for hit in scan_text(path, inside_only) if hit[0] > n], [])
 
 
+class SpecReviewRound3Highs(unittest.TestCase):
+    """Loop 44.2 round 3 referee-one highs of ai-kit-spec-review, fixed after the round."""
+
+    @staticmethod
+    def _flat(path: Path) -> str:
+        return " ".join(path.read_text(encoding="utf-8").split())
+
+    def test_every_cwd_takes_one_root_for_a_labeled_set(self):
+        # D8-1: config-status got the labeled set as one --cwd
+        self.assertIn("Every `--cwd` and `git -C` takes one directory: for a labeled set, the "
+                      "first document's root", self._flat(REVIEW_SKILL))
+
+    def test_a_bare_failure_status_is_terminal(self):
+        # D8-2: the Step 2 table matches report_status, which reads any `failure...` as failure
+        sys.path.insert(0, str(ERROR_CLASSIFIER_DIR))
+        review_reports = importlib.import_module("ai_kit_spec.review_reports")
+        self.assertEqual("failure", review_reports.report_status("### Status: Failure\n"))
+        self.assertIn("| Bare `### Status: Failure`, or any value starting `Failure` | As above, "
+                      "raw or merged", self._flat(REVIEW_SKILL))
+
+    def test_a_resume_claims_its_attempt_atomically(self):
+        # D8-3: two invocations of one resume pointer could both relaunch the lane
+        flat = self._flat(DISPATCH)
+        self.assertIn('claim this attempt in one atomic step: `mv -- '
+                      '"$RUN_TMP_DIR/iter<N>-<key>.exit" "$RUN_TMP_DIR/iter<N>-<key>.running"`',
+                      flat)
+        self.assertIn("When the `mv` fails, another invocation already claimed or ran this "
+                      "attempt: leave every file alone", flat)
+        self.assertNotIn("remove `iter<N>-<key>.exit`, write `iter<N>-<key>.running`", flat)
+
+    def test_strict_mcp_config_names_the_managed_policy_check(self):
+        # D8-5: the managed-MCP interaction is unverified, so both notes say to check it live
+        for path in (LANE_CAPS, DISPATCH):
+            self.assertIn("Unverified: whether a managed MCP policy (an exclusive "
+                          "`managed-mcp.json`) makes Claude Code refuse this flag at startup",
+                          self._flat(path))
+
+
 if __name__ == "__main__":
     unittest.main()
