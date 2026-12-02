@@ -84,6 +84,10 @@ STATED_RULES = (
     "`FRAMEWORK_PROFILE_PATH = none` always means the generic checklists.",
     "reviewed files goes only under `### Cross-Document Consistency`",
     "`### Status: Failure — not a clean-context reviewer`",
+    # Loop 44.2 r1 fixes.
+    "With only a real profile path, classify from that profile's `doc_types`",
+    "on a fused document, even reviewed alone, every finding uses",
+    "trace each mandatory requirement to the task that implements it",
 )
 OLD_PERSIST_SENTENCE = "persisting an in-context document to disk"
 HEADLESS_MD = SKILL / "references" / "headless-dispatch.md"
@@ -95,7 +99,11 @@ HEADLESS_RULES = (
     "**Legacy-tool-usage finding (Plan checklist, MEDIUM):**",
     # An inline print in the bullet shape would parse as a finding (review_reports.py).
     "never in the report's `- **<title>** —` bullet",
+    # Loop 44.2 r1 (referee-one D8-2): an incomplete pass never ends Approved.
+    "`### Status: Failure — review incomplete: <unchecked scope>`",
 )
+PROFILE_FIELDS_MD = SKILL / "references" / "profile-fields.md"
+RENAMED_NEEDLES = ("`## RENAMED Requirements`", "MODIFIED references old name from RENAMED")
 DOC_PATHS_MD = SKILL / "references" / "doc-paths.md"
 DOC_TYPE_GLOB = re.compile(r'^\s+- \{ glob: "([^"]+)"')
 DESCRIPTION_NEEDLES = ("Not for", "(ai-kit-spec-review-fixer)", "(ai-kit-spec-review)")
@@ -337,6 +345,20 @@ class TestReferences(unittest.TestCase):
         for needle in (*HEADLESS_HEADINGS, *HEADLESS_RULES):
             with self.subTest(needle=needle):
                 self.assertIn(needle, _flat(text))
+
+    def test_profile_fields_reference_is_named_and_holds_the_fields(self):
+        self.assertIn("`references/profile-fields.md`", SKILL_MD.read_text(encoding="utf-8"))
+        text = PROFILE_FIELDS_MD.read_text(encoding="utf-8")
+        for field in ("requirement_syntax", "acceptance_criteria_format", "delta_model",
+                      "ambiguity_markers", "parallel_task_marker"):
+            with self.subTest(field=field):
+                self.assertIn(f"- `{field}", text)
+
+    def test_openspec_profile_knows_renamed_deltas(self):
+        text = _flat((PROFILES / "openspec.md").read_text(encoding="utf-8"))
+        for needle in RENAMED_NEEDLES:
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
 
     def test_doc_paths_rows_equal_doc_types(self):
         rows = {row_id: markers for row_id, _index, markers

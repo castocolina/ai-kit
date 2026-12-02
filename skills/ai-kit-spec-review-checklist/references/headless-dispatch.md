@@ -26,9 +26,11 @@ budget-unaware run can run out of turns mid-review with no final report at all):
    line") and these lines are the only trace a person reading the transcript can recover. The
    final report still restates every finding in the template shape, plus anything else found.
 
-**When budget is visibly tight, prioritize reaching `### Status:` over deriving additional
-low-severity findings** — a review that stops after CRITICAL/HIGH with a real Status line beats
-a longer one that never concludes.
+**When budget is visibly tight, prioritize reaching `### Status:` over deriving LOW findings
+and notes** — those are the only checks you may skip. If a blocking check (any CRITICAL, HIGH or
+MEDIUM line of the matching checklists) cannot be finished, end with
+`### Status: Failure — review incomplete: <unchecked scope>` after the findings already found;
+never infer Approved from an incomplete pass.
 
 ## Tool preference during review
 

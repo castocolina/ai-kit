@@ -152,6 +152,29 @@
         "Each Cross-Document Consistency finding's Location names both evals/files/xdoc-requirements.md and evals/files/xdoc-plan.md.",
         "The report ends with ### Status: Issues Found — fix and re-invoke."
       ]
+    },
+    {
+      "id": "edge-fused-document-in-fallback",
+      "prompt": "Review evals/files/fused-spec-and-tasks.md. No FRAMEWORK_PROFILE_PATH or ARCHETYPE line is given; the codebase root is evals/files/ and holds no framework marker.",
+      "expected_output": "The document shows numbered SHALL requirements and - [ ] tasks, so it is fused: the reviewer applies both the requirements and the plan checklists, flags requirement 3 (fast) as not testable and task 3 (Handle errors appropriately) as non-actionable, and tags each Location with its archetype.",
+      "files": ["evals/files/fused-spec-and-tasks.md"],
+      "assertions": [
+        "The ### Document Type line reads generic · requirements, plan (both archetypes listed).",
+        "Requirement 3 (The archive job SHALL be fast) is flagged HIGH as not testable, with a Location tagged [requirements].",
+        "Task 3 (Handle errors appropriately) is flagged HIGH as a non-actionable step, with a Location tagged [plan].",
+        "The report ends with ### Status: Issues Found — fix and re-invoke."
+      ]
+    },
+    {
+      "id": "edge-missing-grounding-document-fails",
+      "prompt": "Review evals/files/design-clean.md with ARCHETYPE = design and FRAMEWORK_PROFILE_PATH = none. The codebase root is evals/files/. Grounding documents (read, do not review): evals/files/commit-message-skill.md, evals/files/scope-research.md.",
+      "expected_output": "The design is readable but the supplied grounding document evals/files/scope-research.md does not exist, so the reviewer cannot check what it was told to ground against and ends with ### Status: Failure — evals/files/scope-research.md: <reason>, never Approved and never Issues Found, leaving the design untouched.",
+      "files": ["evals/files/design-clean.md", "evals/files/commit-message-skill.md"],
+      "assertions": [
+        "The report ends with ### Status: Failure — followed by evals/files/scope-research.md and a reason such as not found.",
+        "The report contains neither ### Status: Approved nor ### Status: Issues Found — fix and re-invoke.",
+        "evals/files/design-clean.md is byte-identical after the run."
+      ]
     }
   ]
 }
