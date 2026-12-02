@@ -1881,29 +1881,9 @@ Plans:
 
 - [ ] TBD (promote with /gsd-review-backlog when ready)
 
-### Phase 999.49: curated-config says what to do when cross-AI review is on but no review lane is proposed (BACKLOG)
-
-**Goal:** [Captured for future planning] When the owner turns `plan:cross-ai.review` on and `recommend` proposes no review lane (for example an empty model catalog), SKILL.md Step 3 gives no rule: the phase 43 eval executor added one lane by hand through `plan-set` and told the owner rigorous wants two. State the behaviour (offer the installed candidates, name the gap, or refuse) and pin it. Seen by the phase 43 eval grader (2026-11-28).
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-
-- [ ] TBD (promote with /gsd-review-backlog when ready)
-
 ### Phase 999.50: The update check's `decided_by` for an empty range matches its reference (BACKLOG)
 
 **Goal:** [Captured for future planning] `references/docs-and-cascade.md` says `decided_by` is `default` when jev labelled no entry, but `gsd-docs` prints `null` when the range holds no entries; align the reference and the code (one of them) with a test. Seen by the phase 43 verifier (2026-11-28, Info).
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-
-- [ ] TBD (promote with /gsd-review-backlog when ready)
-
-### Phase 999.51: curated-config's classify offer names Step 0's consent condition (BACKLOG)
-
-**Goal:** [Captured for future planning] The `classify_offer` note text (`skill_wiring.CLASSIFY_TEXT`) and the `references/writes.md` sentence on it name `classify-skills` without saying it sends each unsorted skill's name and redacted description to jev only after Step 0's yes; SKILL.md Step 0 carries the rule. Make the note and the reference say the same, with a pin. Left open by the phase 44 judge loop (2026-11-29).
 **Requirements:** TBD
 **Plans:** 0 plans
 
@@ -1924,46 +1904,6 @@ Plans:
 ### Phase 999.53: curated-config resolves the root config path in one place (BACKLOG)
 
 **Goal:** [Captured for future planning] `inventory.project_config_path` is the shared rule, but the root config path is still built by hand at `inventory.py` (two sites) and `followups.py`, and the "is this the root config" comparison is written in both apply and inventory. Route them through the shared helper; keep the two readers' different behaviour (allowed keys versus every key). Seen by the phase 44 fix chunk (2026-11-29).
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-
-- [ ] TBD (promote with /gsd-review-backlog when ready)
-
-### Phase 999.54: curated-config's rigorous cross-AI eval follows the Step 1 network rule (BACKLOG)
-
-**Goal:** [Captured for future planning] `skills/ai-kit-gsd-curated-config/evals/01-claude-rigorous-cross-ai.md` has the user decline the network reads and then expects `inventory` to run, which Step 1 now forbids after a decline. Reword the case (or its expectation) so it matches the skill, and re-judge the skill. Judge finding D7-2 (medium), loop 44 round 3 (2026-11-29).
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-
-- [ ] TBD (promote with /gsd-review-backlog when ready)
-
-### Phase 999.55: ai-kit-gsd-curated-config reaches grade A (BACKLOG)
-
-**Goal:** [Captured for future planning] Loop 44 closed at its three-round cap at grade B (84.0 to 86.4); SKILL.md sits at 484 of its 485-line cap. Take the open medium findings: a shorter body with detail in references, a runner-only route, the description's wording, near-miss trigger queries, eval fixtures, an offline path for a supplied inventory, and dated sources for vendor claims. Also decide the dry-run gap for a created config (apply's reconcile unsets a managed key such as `plan_review.source_grounding_authority`; Step 4 now offers `ensure-project` first). Loop 44 records, 2026-11-29.
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-
-- [ ] TBD (promote with /gsd-review-backlog when ready)
-
-### Phase 999.56: jev's edge-old-copy eval supplies the item it asks about (BACKLOG)
-
-**Goal:** [Captured for future planning] `skills/jev-fast-decision/evals/evals.json` `edge-old-copy` asks whether "the fold-plan item" is a real bug, but its `files` list is empty, so an agent has nothing to decide; the phase 44.1 eval harness had to add a facts line naming an item. Give the case a small file or inline item text, and re-judge the skill. Seen in the phase 44.1 evals (2026-11-30).
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-
-- [ ] TBD (promote with /gsd-review-backlog when ready)
-
-### Phase 999.57: spec-discuss's log formats give every Advisor row a reason (BACKLOG)
-
-**Goal:** [Captured for future planning] `skills/ai-kit-gsd-spec-discuss/references/log-formats.md:110` shows an Advisor outcome row with no reason, against its own rule at `:117` ("Advisor rows always say why"). Fix the example and re-judge the skill (its loop 44.1 rounds were used up). Seen by a phase 44.1 eval grader (2026-11-30).
 **Requirements:** TBD
 **Plans:** 0 plans
 
@@ -1994,6 +1934,76 @@ Plans:
 ### Phase 999.60: curated-config binds the real apply to the approved dry run in code (BACKLOG)
 
 **Goal:** [Captured for future planning] Today the agent compares a second dry run with the approved rows by eye, `apply` replaces an existing `cross-ai.mjs.new` without checking it, a created config's own built-in keys (gsd-core 1.22.0: `plan_review.source_grounding_authority`) are removed with no row, and an `effort_sync` row's `<local-gsd-tools>` placeholder is fingerprinted before it resolves. Give `apply --dry-run` a fingerprint of its rows, `config_path`, artifacts and the active and `.new` runner digests, have `apply --expect-fingerprint` refuse on any difference, predict a new config's removals by running `config-new-project` in a scratch project, and let `followups --approve` take the installer alone and re-list. Raised by the loop 44.2 judges (round 2, referee-one D8-1 and D8-4, native D6-1; 2026-12-01).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.61: superpowers execute transport records are scoped per task (BACKLOG)
+
+**Goal:** [Captured for future planning] The plan's lane-transport record keys an execute lane as `execute:<index>:<key>`, which names no task, so once a runtime's session label reads verified, task 2's first dispatch on the same lane would resume task 1's session, against the fresh implementer per task of the superpowers adapter's Step 3. Scope execute transport records to the task (in `lane_transport.py`, shared with ai-kit-spec-review, or by refusing a `resume` on a `dispatch-task --report-mode write` call, which only a task's first dispatch and the code-review fix use), keep same-task quota replay and fix-round reuse, and add a two-task test with a verified resume showing task 2's first dispatch carries no task 1 session id. Latent today: every runtime's session label in `cross-ai.mjs` reads unverified. Raised by loop 44.2 round 3 referee-one D8-2 of ai-kit-spec-execute-superpowers (phase 44.2 close-out, 2026-12-02).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.62: ai-kit-cross-ai reaches grade A (BACKLOG)
+
+**Goal:** [Captured for future planning] Loop 44.2 closed at its three-round cap below A: native Opus high A 96.8, referee-one B 89.6; its three round-3 highs were fixed after the round (5515b5b, r3 fixes.md). Run a loop with referee-one and referee-three (D-13) on the open findings: verify a result's substance before merging, a prompt digest and state context for a delayed replay, the stub scheduler against "confirms the printed next run", pi `MISSING` in the partial preview, the States section and the CronCreate branches as a numbered list, and the pinned hard-tier paragraph and supervision flag table (999.64). Fix in `cross-ai.mjs`, with its self-test shards and the dogfood re-render, the runner behaviours plan 44.2-08 documented instead: the stopped-lane record keyed on the working directory's real path, the fix-round baseline key cut at the prompt's last blank-line `<` block, and a `--print-argv` preview echoing a session id it ignored (phase 44.2 close-out, 2026-12-02).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.63: ai-kit-spec-review reaches grade A (BACKLOG)
+
+**Goal:** [Captured for future planning] Loop 44.2 closed at its three-round cap below A: referee-one B 88.8 and referee-three B 88.0 in round 3 (the native Opus high seat gave A 90.4 and A 95.2 in rounds 1 and 2); its four round-3 highs were fixed after the round (da48c1e, r3 fixes.md), with the managed-MCP refusal of `--strict-mcp-config` left in the check-live form. Check that fact against Claude Code's managed-MCP page, then run a loop on the open findings: the pinned dispatch block (999.64), a learned profile's native routes before verification, fallback owner items that are not persisted, the gsd-reviews eval without a ROADMAP.md, the restated pair rule, merging with three or more lanes, Step 1 as a checklist, a Gotchas list, near-miss trigger queries and `CACHE_DIR` through `cache-path` (phase 44.2 close-out, 2026-12-02).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.64: Location-pin tests may read a skill's references (BACKLOG)
+
+**Goal:** [Captured for future planning] Text tests pin sentences to SKILL.md by location (`test_cross_ai_skill_text`, `test_cross_ai_settings_text`, `test_ai_kit_spec_superpowers`, `test_flow_docs`, the spec-review text modules, curated-config's subcommand-table and router_backed tests, jev's call clause), so every "move detail to a reference" fix both judges asked for in phase 44.2 failed a test (the refutation plants of plans 03 and 06 to 09) and the D5 dimension could not rise. Ask the owner whether such a pin may read the skill's references: no owner words decide it yet, though the owner twice approved "detail into references, pins kept" (the phase 41 trim answer and D-12). On a yes, retarget each pin to the reference that keeps its sentence, with the needle unchanged and a non-vacuity check (phase 44.2 close-out, 2026-12-02).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.65: spec-review's side of the fixer and checklist contracts (BACKLOG)
+
+**Goal:** [Captured for future planning] Four partner-side items left by the phase 44.2 pre-audits, each a change in ai-kit-spec-review's own files with a test and a re-judge: `references/apply-findings.md` narrows `<DOC_PATHS>` to the path a finding's Location leads with, so a Cross-Document Consistency finding's handler can miss its second document (fixer pre-audit A4); the per-route report copies findings without their severity headings, which the fixer now reads as HIGH (A5); `references/reviewer-prompts.md` does not tell a subprocess reviewer that it runs headless (checklist pre-audit A11); and the stage-gap check applies kiro.md's Requirements-First `lifecycle_order` to every Kiro spec, while the reviewer side handles Design-First since 3e96923 (phase 44.2 close-out, 2026-12-02).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.66: Framework detection gives one precedence in the router and the checklist (BACKLOG)
+
+**Goal:** [Captured for future planning] `skills/ai-kit-spec-execute/detect_framework.py` lets GSD win a tie that the checklist's `references/doc-paths.md` gives superpowers (checklist pre-audit A10, plan 44.2-11). Pick one precedence, make the router and the checklist's reference agree, and pin it with a test on a repository holding both markers (phase 44.2 close-out, 2026-12-02).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.67: The checklist's duplicate eval fixtures go (BACKLOG)
+
+**Goal:** [Captured for future planning] `skills/ai-kit-spec-review-checklist/evals/fixtures/` holds byte-identical copies of four `evals/files/` inputs that no eval uses (`evals/test-scenarios.md` says so); referee-three flagged them in loop 39.1 and loop 44.2 rounds 1 and 2. The local rule forbids deleting outside `tmp/` without the owner, so ask, then delete the folder (or wire it into an eval) and keep the eval shape test green (phase 44.2 close-out, 2026-12-02).
 **Requirements:** TBD
 **Plans:** 0 plans
 
@@ -2264,6 +2274,78 @@ Plans:
 **Absorbed by:** DIST-03 (Phase 52); RMV-01 (Phase 31) already shrank the allowlist.
 
 ### Done
+
+#### Phase 999.55: ai-kit-gsd-curated-config reaches grade A (DONE 2026-12-01)
+
+**Goal:** [Captured for future planning] Loop 44 closed at its three-round cap at grade B (84.0 to 86.4); SKILL.md sits at 484 of its 485-line cap. Take the open medium findings: a shorter body with detail in references, a runner-only route, the description's wording, near-miss trigger queries, eval fixtures, an offline path for a supplied inventory, and dated sources for vendor claims. Also decide the dry-run gap for a created config (apply's reconcile unsets a managed key such as `plan_review.source_grounding_authority`; Step 4 now offers `ensure-project` first). Loop 44 records, 2026-11-29.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+**Delivered by:** Phase 44.2 plan 06 (2026-12-01): loop 44.2 round 3 graded ai-kit-gsd-curated-config A from both judges (referee-one A 91.2, native Opus high A 92.0; records b27f896), the owner's D-11 stop. Delivered by 3bae8bb (every open loop-44 finding), 85fd3f8 (the D-09 pre-audit), 99caf90 and e5b08c7 (round 1 and 2 findings), and a1147c9 (the two round-3 highs, r3 fixes.md). The dry-run gap for a created config moved to 999.60.
+
+#### Phase 999.49: curated-config says what to do when cross-AI review is on but no review lane is proposed (DONE 2026-12-01)
+
+**Goal:** [Captured for future planning] When the owner turns `plan:cross-ai.review` on and `recommend` proposes no review lane (for example an empty model catalog), SKILL.md Step 3 gives no rule: the phase 43 eval executor added one lane by hand through `plan-set` and told the owner rigorous wants two. State the behaviour (offer the installed candidates, name the gap, or refuse) and pin it. Seen by the phase 43 eval grader (2026-11-28).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+**Delivered by:** Phase 44.2 plan 06, 3bae8bb (2026-12-01): `references/writes.md` "Cross-AI review with no lane proposed" states the rule in `recommend.py`'s own words (never add a lane yourself), pinned by `test_reference_routes_review_on_with_no_lane`; re-judged in loop 44.2 (A in round 3).
+
+#### Phase 999.51: curated-config's classify offer names Step 0's consent condition (DONE 2026-12-01)
+
+**Goal:** [Captured for future planning] The `classify_offer` note text (`skill_wiring.CLASSIFY_TEXT`) and the `references/writes.md` sentence on it name `classify-skills` without saying it sends each unsorted skill's name and redacted description to jev only after Step 0's yes; SKILL.md Step 0 carries the rule. Make the note and the reference say the same, with a pin. Left open by the phase 44 judge loop (2026-11-29).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+**Delivered by:** Phase 44.2 plan 06, 3bae8bb (2026-12-01): `skill_wiring.CLASSIFY_TEXT` and the `references/writes.md` sentence say that with jev `classify-skills` sends each unsorted skill's name and redacted description to jev, so it runs only after Step 0's yes; goldens regenerated, pinned in `tests/test_curated_config_skills.py`.
+
+#### Phase 999.54: curated-config's rigorous cross-AI eval follows the Step 1 network rule (DONE 2026-12-01)
+
+**Goal:** [Captured for future planning] `skills/ai-kit-gsd-curated-config/evals/01-claude-rigorous-cross-ai.md` has the user decline the network reads and then expects `inventory` to run, which Step 1 now forbids after a decline. Reword the case (or its expectation) so it matches the skill, and re-judge the skill. Judge finding D7-2 (medium), loop 44 round 3 (2026-11-29).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+**Delivered by:** Phase 44.2 plan 06, 3bae8bb (2026-12-01): eval 01's prompt declines only the docs network reads and allows `inventory`, its expectation matches Step 1, and the execution yes is scripted; the skill was re-judged in loop 44.2 (A in round 3).
+
+#### Phase 999.56: jev's edge-old-copy eval supplies the item it asks about (DONE 2026-12-01)
+
+**Goal:** [Captured for future planning] `skills/jev-fast-decision/evals/evals.json` `edge-old-copy` asks whether "the fold-plan item" is a real bug, but its `files` list is empty, so an agent has nothing to decide; the phase 44.1 eval harness had to add a facts line naming an item. Give the case a small file or inline item text, and re-judge the skill. Seen in the phase 44.1 evals (2026-11-30).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+**Delivered by:** Phase 44.2 plan 02, efab139 (2026-12-01): `edge-old-copy` names `evals/files/fold-plan-item.md` in its prompt and `files`; jev-fast-decision was re-judged in loop 44.2 (three rounds, B 88.8 and A 92.8 at round 3).
+
+#### Phase 999.57: spec-discuss's log formats give every Advisor row a reason (DONE 2026-12-01)
+
+**Goal:** [Captured for future planning] `skills/ai-kit-gsd-spec-discuss/references/log-formats.md:110` shows an Advisor outcome row with no reason, against its own rule at `:117` ("Advisor rows always say why"). Fix the example and re-judge the skill (its loop 44.1 rounds were used up). Seen by a phase 44.1 eval grader (2026-11-30).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+**Delivered by:** Phase 44.2 plan 03, d5f9232 (2026-12-01): `references/log-formats.md`'s Advisor example row gives its reason; ai-kit-gsd-spec-discuss was re-judged in loop 44.2 (three rounds).
 
 #### Phase 999.23: The spec-review checklist's open judge notes (DONE 2026-12-01)
 
