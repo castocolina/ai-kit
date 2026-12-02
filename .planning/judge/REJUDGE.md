@@ -393,8 +393,8 @@ Substitutes: none
 
 | Judge | Probe | Status line | Reason |
 |---|---|---|---|
-| opencode:router-env/my-referee-one | usable | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=13s out=1102 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcbcbf7ddffeHRDQINBdzvwt6X applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - |
-| opencode:router-env/my-referee-three | usable | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=3s out=1103 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcbcbf7deffeNmjgJttuyykMxI applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - |
+| opencode:router-env/my-referee-one | usable | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=22s out=1102 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcba7f0ebffew0e20rL2s8zz76 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - |
+| opencode:router-env/my-referee-three | usable | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=4s out=1104 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcba7f0e8ffe8NJQkAp6p2Zgv7 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - |
 
 Members: opencode:router-env/my-referee-one, opencode:router-env/my-referee-three
 Substitutes: none
