@@ -3,7 +3,7 @@
 ### Document Type
 design
 
-### Files Read (fresh from disk)
+### Files Read
 - design-good.md (49 lines)
 - evals/files/commit-message-skill.md (14 lines)
 

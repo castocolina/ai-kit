@@ -6,7 +6,7 @@ TDD record for the `ai-kit-spec-review-fixer` skill. The fixtures are this skill
 
 - `evals/files/design-good.md` — original design with an unintended factual bug in its Context section (claims `commit-message` skill "stages immediately" but it does not).
 - `evals/files/commit-message-skill.md` — the text of that `commit-message` skill.
-- `evals/files/sample-review-report.md` — Variant B report from `ai-kit-spec-review-checklist` flagging that bug as CRITICAL with `Required:` text "Once the Context is corrected, re-evaluate whether `--draft` remains warranted."
+- `evals/files/sample-review-report.md` — Issues Found report from `ai-kit-spec-review-checklist` flagging that bug as CRITICAL with `Required:` text "Once the Context is corrected, re-evaluate whether `--draft` remains warranted."
 - `design-to-fix-baseline.md`, `design-to-fix-skill.md`, `design-to-fix-pressure.md` — not shipped: each scenario made its own scratch copy of `design-good.md` under these names and edited that copy.
 
 ## Scenarios
@@ -63,7 +63,7 @@ Plus new Common Mistakes row:
 
 ## Summary
 
-- 1/3 baseline scenarios revealed the strategy-autonomy failure (S1).
+- 1 baseline and 2 skill-loaded scenarios ran; the baseline revealed the strategy-autonomy failure (S1).
 - Skill correctly prevented strategy autonomy (S2).
 - Skill correctly prevented scope creep under direct pressure (S3 a/b/c).
 - Skill v0 had a partial-fix loophole on findings with mixed triggers (S3).

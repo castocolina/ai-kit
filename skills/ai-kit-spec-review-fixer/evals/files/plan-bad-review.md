@@ -3,7 +3,7 @@
 ### Document Type
 plan
 
-### Files Read (fresh from disk)
+### Files Read
 - plan-bad.md (51 lines)
 
 ### HIGH
