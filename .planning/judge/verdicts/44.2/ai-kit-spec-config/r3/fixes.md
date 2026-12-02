@@ -28,3 +28,4 @@ Every commit that touched `skills/ai-kit-spec-config/` after the commit this rou
 
 - 369feb3: the three highs above and the `write-target.md` migration-note fix.
 - 9fbc02c: `references/catalog.md`: a catalog fetch failure continues as the no-fetch case, as wizard-flow.md step 3 does (the D-09 pre-audit fix had said to stop the run); no finding of this round, a wording correction after it.
+- closing-gate eval fix (2026-12-02): evals/evals.json `precise-cursor-fast-in-the-id`: assertion 2 and expected_output accept cursor_mode = "ask" written or left unset (runner_dispatch.py:238 passes --cursor-mode only when set; cursor.md:29-31: a missing key behaves as ask), still failing a "plan" the owner did not pick; the eval run (tmp/evals-44.2-R3) showed SKILL.md:151's "default `ask`" reads either way. No SKILL.md change.

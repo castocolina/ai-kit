@@ -306,11 +306,11 @@
     {
       "id": "precise-cursor-fast-in-the-id",
       "prompt": "Add a cursor review lane on placeholder-model-2 with fast on. Other answers: skip skill sorting; review runtimes: cursor; no execute lanes; the vendor of placeholder-model-2 is fake; no effort; skip the live test call and keep the lane untested; no strength; no session-default lane; mode single, the default strategy and the default timeouts.",
-      "expected_output": "Reads runtime-ids.md, runs build-model-id --runtime cursor --base-model placeholder-model-2 --fast true without --effort, stores the printed id as the lane's model, and writes cursor_mode = ask as the default mode.",
+      "expected_output": "Reads runtime-ids.md, runs build-model-id --runtime cursor --base-model placeholder-model-2 --fast true without --effort, stores the printed id as the lane's model, and keeps the lane in ask mode (cursor_mode = \"ask\" written, or no cursor_mode, which the runner treats as ask).",
       "files": [],
       "assertions": [
         "Builds the model id with build-model-id --runtime cursor and --fast true, with no --effort, and stores the printed id as model",
-        "Writes cursor_mode = \"ask\" for the cursor lane and reports it as untested"
+        "Keeps the cursor lane in ask mode, either writing cursor_mode = \"ask\" or writing no cursor_mode (the runner treats a missing cursor_mode as ask), never cursor_mode = \"plan\" since the owner did not pick plan, and reports the lane as untested"
       ]
     }
   ]
