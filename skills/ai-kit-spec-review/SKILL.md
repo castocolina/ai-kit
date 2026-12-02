@@ -1,11 +1,11 @@
 ---
 name: ai-kit-spec-review
-description: Use when a design, spec, requirements, or plan document needs review, or review-and-fix, before the next step, including when the user asks whether a doc is ready to build or hand off. Framework-aware across superpowers, GSD, OpenSpec, Spec Kit, Kiro, BMAD, and generic docs — reviews in a clean context and, when revisions are authorized, routes fixes to the framework's own handler or a direct-edit fixer, with optional cross-AI reviewers via `--cross-ai`/`--no-cross-ai`. Respects worktrees, scopes to lifecycle stage, loops until approved or iteration cap. Triggered by "ai-kit-spec-review", "review my spec/plan", naming one of these frameworks alongside a spec/plan/design review, or passing document path(s) for review. Not for code, PR or commit review, grading a SKILL.md, writing a new spec or plan, brainstorming, executing a plan, or setting up reviewer lanes (ai-kit-spec-config).
+description: Use when asked to review, or review and fix, an existing design, spec, requirements document, RFC or implementation plan, given its paths or via /ai-kit-spec-review, including when asked whether a document is ready to build or hand off. Reviews it in a fresh context at its lifecycle stage and worktree, and revises it only when authorized, through the framework's own handler or a direct-edit fixer, until approved or the iteration cap. Supports superpowers, GSD, OpenSpec, Spec Kit, Kiro, BMAD and generic docs, with optional cross-AI reviewers (`--cross-ai` or `--no-cross-ai`). Not for code, PR, commit or SKILL.md review, writing or executing a plan, brainstorming, or setting up reviewer lanes (ai-kit-spec-config).
 ---
 
 ## Your Task
 
-You are the orchestrator. Your job: review them with clean-context reviewer subagents and, when the request authorizes revisions, drive the review-and-fix loop with a rewrite handler chosen by framework; surface the outcome to the user and never edit the document yourself. `/ai-kit-spec-review` and a request to fix or revise authorize revisions. A request that asks only for a review, or leaves it unclear, does not: when a review finds issues, surface the findings with the report path and ask before any fixer or framework rewrite runs (Step 3).
+You are the orchestrator. Your job: review them with clean-context reviewer subagents and, when the request authorizes revisions, drive the review-and-fix loop with a rewrite handler chosen by framework; surface the outcome to the user and never edit the document yourself. `/ai-kit-spec-review` and a request to fix or revise authorize revisions, unless the request says review only or no edits, which wins (and is saved as `revisions_authorized` for a resume). A request that asks only for a review, or leaves it unclear, does not: when a review finds issues, surface the findings with the report path and ask before any fixer or framework rewrite runs (Step 3).
 
 ## Inputs
 
@@ -50,13 +50,8 @@ every repository, and the labeled set of a cross-repo plan).
 
 Before classifying, ask yourself: what stage-shaped artifact is this, really — an early why/what (intent), a testable requirement, a design, or a sequenced plan? Guessing "plan" for an intent doc invites findings it was never meant to satisfy.
 
-The reviewer/fixer are clean-context subagents — give them the framework's rules as a **file
-path**, not prose. You (orchestrator, in the user's session, with web access) do the detection
-and any research; they just `Read` the profile. Three sub-steps:
-
-First resolve `SEEDS_DIR` and `CACHE_DIR` to absolute paths (see Constants) — every profile path
-below and the `FRAMEWORK_PROFILE_PATH` you pass to subagents must be absolute, never a bare
-relative `references/frameworks/…`.
+You do the detection and any web research; the clean-context reviewer and fixer only `Read` the
+profile at its **absolute** path (resolve `SEEDS_DIR` and `CACHE_DIR` first, Constants).
 
 **A. Detect the framework.** Match the document path + nearby project markers against the
 `detection_signals` of the known profiles (bundled seeds in `SEEDS_DIR`). Conversation signal
@@ -101,8 +96,9 @@ early-stage document as if it were a finished plan is the most common failure �
 GSD with only `PROJECT.md`/CONTEXT present, the reviewer demands tasks and exact files that the
 *intent* stage does not have yet. Don't. Resolve scope before dispatch:
 
-1. **See what exists.** Glob the profile's `doc_types` against the project root. The
-   furthest-along present reviewable archetype (`intent`, `requirements`, `design` or `plan`, per
+1. **See what exists.** Glob the profile's `doc_types` within the requested unit of work (the
+   phase or feature folder of the named or requested document; repository-wide prerequisites
+   such as `PROJECT.md` count separately). The furthest-along present reviewable archetype (`intent`, `requirements`, `design` or `plan`, per
    the profile's `lifecycle_order`; a grounding-only `state` never counts) is the **current stage**.
 2. **Review each existing document at its own archetype** — the `ARCHETYPE` from Step 0.5 is
    per-document and is the ceiling. Never escalate an upstream doc to a downstream checklist:
@@ -114,10 +110,8 @@ GSD with only `PROJECT.md`/CONTEXT present, the reviewer demands tasks and exact
    at or before the current stage → note it to the user as a prerequisite to produce next, not
    as a finding inside an existing document.
 4. **Insufficient-info guard.** If the user asked to review an artifact a later stage hasn't
-   produced (e.g. "review the plan" but only `intent` exists), STOP and surface:
-   `Only <existing docs> exist; the project is at the <stage> stage. There is no <requested
-   archetype> to review yet. I can review <existing> as <archetype>, or wait until <next
-   stage> is produced.` Do not invent a deeper review or ask for downstream detail.
+   produced (e.g. "review the plan" but only `intent` exists), STOP and surface Step 5's
+   Insufficient info row. Do not invent a deeper review or ask for downstream detail.
 
 Review exactly the path(s) the user named (Inputs) at their archetypes — do not pull in
 downstream scope — and list any prerequisite gaps.
@@ -240,7 +234,7 @@ reviewer <key>`) skips Steps 0 through 0.7 and creates no temp dir: read the loo
 `$RUN_TMP_DIR/resume-<key>.json` (`REVIEWER_LIST` is `$RUN_TMP_DIR/reviewers.json`), then follow the resume rules in `references/cross-ai-dispatch.md`'s
 pending lane (hard tier) section.
 
-Each iteration: ping the lanes and dispatch every reviewer, then the fold check (Step 1) → merge and bind one `EFFECTIVE_REPORT_PATH` (1.5) → parse its Status (2) → when revisions are authorized, run the handlers one after another, Step 3 advancing the iteration once (3, 4) → else Surface (5). [`references/loop-diagram.md`](references/loop-diagram.md) is an optional visual companion.
+Each iteration: ping the lanes and dispatch every reviewer, then the fold check (Step 1) → merge and bind one `EFFECTIVE_REPORT_PATH` (1.5) → parse its Status (2) → when revisions are authorized, run the handlers one after another, Step 3 advancing the iteration once (3, 4) → else Surface (5). Read [`references/loop-diagram.md`](references/loop-diagram.md) only when the user asks for the control flow.
 
 ### Step 1 — Dispatch reviewer(s) (every iteration)
 
@@ -290,10 +284,11 @@ For each entry in `REVIEWER_LIST`:
   1. Write the subprocess prompt from `references/reviewer-prompts.md` to
      `$RUN_TMP_DIR/iter<N>-<key>-prompt.txt`.
   2. Resolve the timeout tiers (the entry's own `extra.timeout_tiers` in `reviewers.json`, else
-     the config's `policy.timeout_tiers`; use the result, never rebuild the policy):
+     the config's `policy.timeout_tiers`; never rebuild the policy) and record the printed line
+     as `TIMEOUT_TIERS`, a literal substituted below like the Step 0.7 values:
      ```bash
-     TIMEOUT_TIERS="$(python3 "$TOOLS_PY" resolve-timeout-tiers --cwd "<CODEBASE_ROOT>" \
-       --reviewers-json "$RUN_TMP_DIR/reviewers.json" --index <this entry's reviewers.json index>)"
+     python3 "$TOOLS_PY" resolve-timeout-tiers --cwd "<CODEBASE_ROOT>" \
+       --reviewers-json "$RUN_TMP_DIR/reviewers.json" --index <this entry's reviewers.json index>
      ```
   3. **Pass every required file in `--files`.** `dispatch-reviewer` refuses before the spawn any
      value outside the repository, its worktrees, every scanned skill root and `CACHE_DIR` (a link
@@ -307,7 +302,7 @@ For each entry in `REVIEWER_LIST`:
        --reviewers-json "$RUN_TMP_DIR/reviewers.json" \
        --index <this entry's reviewers.json index: 0 primary, 1 secondary> \
        --prompt-file "$RUN_TMP_DIR/iter<N>-<key>-prompt.txt" \
-       --timeout-tiers "$TIMEOUT_TIERS" \
+       --timeout-tiers "<TIMEOUT_TIERS>" \
        --files "<each DOC_PATHS entry>" "<each GROUNDING_DOCS entry, if any>" "<CHECKLIST_SKILL_MD>" "<FRAMEWORK_PROFILE_PATH, unless none>" \
        --stdout-only \
        > "$RUN_TMP_DIR/iter<N>-<key>.md" \
@@ -339,20 +334,13 @@ For each entry in `REVIEWER_LIST`:
 
 ### Step 1.5 — Merge reviewer reports, then bind `EFFECTIVE_REPORT_PATH` (runs every iteration — only the merge call itself is conditional)
 
-Before binding, ask: did every dispatched lane leave its `.exit` file, and does the `Judged by:` line name the lanes of `reviewers.json` as last re-read? If not, it is a Failure, not a report. **This step always runs.** Run `merge-reports` when `REVIEWER_LIST` (as last re-read after a ping
+Before binding, ask: did every subprocess lane leave its `.exit` file and every native lane its report file, and, after a logged merge, does the `Judged by:` line account for every lane of the round? If not, it is a Failure, not a report. **This step always runs.** Run `merge-reports` when `REVIEWER_LIST` (as last re-read after a ping
 or a switch) has 2 entries, when `$RUN_TMP_DIR/lanes.jsonl` exists, or when `iter<N>-fold.md` is
 non-empty (one report or two). With 1 entry, no round log and an empty or absent fold file, skip the merge call: that entry's raw report is `EFFECTIVE_REPORT_PATH` directly.
 A pending lane (hard tier) is the exception: its sibling is merged as this single-reviewer case,
 and the pending lane's note goes into the Step 5 hard-tier message ([Pending lane](references/cross-ai-dispatch.md#pending-lane-hard-tier--lifecycle-and-resume), point 2).
 
-```bash
-python3 "$TOOLS_PY" merge-reports --doc-paths "<DOC_PATHS>" \
-  "<key1>=$RUN_TMP_DIR/iter<N>-<key1>.md" \
-  "<key2>=$RUN_TMP_DIR/iter<N>-<key2>.md" \
-  > "$RUN_TMP_DIR/iter<N>-merged.md"
-```
-
-Add `--cwd "<CODEBASE_ROOT>" --lane-log "$RUN_TMP_DIR/lanes.jsonl" --round <N>` when the round log exists (the `Judged by:` order comes from the configuration under `--cwd`) and `--extra-findings "$RUN_TMP_DIR/iter<N>-fold.md"` when that file is non-empty; with one entry, pass its one `key=path`.
+Run it as in [Commands](references/lane-failure.md#commands), into `$RUN_TMP_DIR/iter<N>-merged.md`. Add `--cwd "<CODEBASE_ROOT>" --lane-log "$RUN_TMP_DIR/lanes.jsonl" --round <N>` when the round log exists (the `Judged by:` order comes from the configuration under `--cwd`) and `--extra-findings "$RUN_TMP_DIR/iter<N>-fold.md"` when that file is non-empty; with one entry, pass its one `key=path`.
 Without a round log, a lane that failed or left no readable report (missing file, no
 `### Status:` line, or its own `Failure`) makes the merge exit non-zero and write
 `### Status: Failure — <lanes>` into the merged file: bind it like any report. With a round log,
@@ -393,8 +381,8 @@ Resolve a revise route per flagged archetype and dispatch to one of four handler
 
 **MANDATORY — READ ENTIRE FILE**: Before dispatching to any of the four handlers, read [`references/apply-findings.md`](references/apply-findings.md) completely — it has the `invoke`-to-handler table, the exact VERBATIM prompt templates, parsing tables, and sequencing rules for all four routes. Do not attempt to reconstruct these from memory.
 Routing is data-driven from each profile's `revise_protocol.routes`, which is authoritative over
-any cached table. [`references/routing-table.md`](references/routing-table.md) is a convenience
-snapshot of the seed profiles' routes and may lag a profile edited since.
+any cached table. Read [`references/routing-table.md`](references/routing-table.md) only when the owner asks to
+compare the bundled routes: it is a snapshot that may lag a profile edited since.
 
 ### Step 4 — Parse fixer Status
 

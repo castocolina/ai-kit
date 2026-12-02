@@ -168,10 +168,8 @@ Runs once per invocation, after Step 0.6.
    not just the in-context text). This point is only reached when cross-AI is
    actually active — `--no-cross-ai` already short-circuited at step 2
    above — so `--cross-ai` is always passed here, never conditionally.
-   (Do not split this command across a trailing `\` followed by an
-   inline `#` comment — that escapes the *space* before the comment, not
-   the newline, so the redirect below silently becomes a separate command
-   that truncates the file.):
+   (Keep no inline `#` comment inside this command: the redirect would become a separate
+   command that truncates `reviewers.json`, and Step 1 would have no roster.):
    ```bash
    python3 "$TOOLS_PY" resolve-reviewers \
      --cwd "<CODEBASE_ROOT>" \
@@ -369,7 +367,7 @@ router`) treats router billing, access and credential rows as quota.
    python3 -c 'import json,sys; json.dump(sys.argv[2:], open(sys.argv[1], "w"))' \
      "$RUN_TMP_DIR/iter<N>-<key>-argv.json" python3 "$TOOLS_PY" dispatch-reviewer \
      --cwd "<CODEBASE_ROOT>" --reviewers-json "$RUN_TMP_DIR/reviewers.json" --index <index> \
-     --prompt-file "$RUN_TMP_DIR/iter<N>-<key>-prompt.txt" --timeout-tiers "$TIMEOUT_TIERS" \
+     --prompt-file "$RUN_TMP_DIR/iter<N>-<key>-prompt.txt" --timeout-tiers "<TIMEOUT_TIERS>" \
      --files "<each DOC_PATHS entry>" "<each GROUNDING_DOCS entry, if any>" "<CHECKLIST_SKILL_MD>" "<FRAMEWORK_PROFILE_PATH, unless none>" --stdout-only --lane-log "$RUN_TMP_DIR/lanes.jsonl" --round <N>
    python3 -c 'import json,sys; a=sys.argv[2:]; json.dump(dict(zip(a[::2], a[1::2])), open(sys.argv[1], "w"), indent=1)' \
      "$RUN_TMP_DIR/resume-<key>.json" iteration "<N>" key "<key>" index "<index>" \

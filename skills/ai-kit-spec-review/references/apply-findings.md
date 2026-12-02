@@ -8,7 +8,7 @@ The reviewer's report is already at `EFFECTIVE_REPORT_PATH` (Step 1.5) — no se
 
 **Resolve a revise route per flagged archetype.** A report may flag findings across more than one archetype (a fused superpowers design doc, or a doc set). For each archetype with at least one CRITICAL/HIGH/actionable finding, resolve its route from the profile's `revise_protocol`:
 
-1. `revise_protocol.routes` exists → pick the entry whose `archetype` equals the flagged archetype.
+1. `revise_protocol.routes` has an entry whose `archetype` equals the flagged archetype → that entry (no match falls through to the next rules).
 2. Else a flat `revise_protocol` with `mode: native_command` exists (shorthand `invoke`/`command`/`applies_to`) and `applies_to` contains the archetype → treat it as one route `{archetype, invoke, command, validate: null}`.
 3. Else, on a fused document, an archetype with no route of its own takes the route of the fused document's archetype that has one (superpowers: the whole design doc goes to `brainstorming`).
 4. Else (no `revise_protocol`, `mode: direct_edit`, or the archetype isn't covered) → the route is **direct edit**.
@@ -72,8 +72,9 @@ The document was authored by a framework skill that owns its house style (superp
 
 Dispatch through fresh-context delegation, as in Step 3a (on Claude Code `general-purpose`,
 `model: sonnet`). It needs the host to load `<SKILL_NAME>` by name; a host without that skill or
-a skill tool goes to Step 3b-surface. The authoring skill may do more than edit (superpowers
-7.0.2 `brainstorming` ends with the design doc "committed"), so the prompt below holds it to the
+a skill tool goes to Step 3b-surface. The authoring skill may do more than edit (the installed
+superpowers 7.0.2 `brainstorming` SKILL.md ends with the design doc "committed", read on
+2026-12-01; read the installed copy, which decides), so the prompt below holds it to the
 named documents with no commit. When the owner wants that wider scope, invoke only after their
 explicit yes to it, the same gate as Step 3b-cmd.
 

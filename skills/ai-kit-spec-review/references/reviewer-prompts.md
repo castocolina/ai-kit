@@ -134,4 +134,4 @@ name the finding's archetype: `Location: <path> [<archetype>]: <section/lines>`.
 Do not assume any context outside what you read. Do not edit any file under review.
 ```
 
-`<LENS_LINES>` is the stdout of `python3 "$TOOLS_PY" capability-block --runtime <the session's own runtime id> --model <the session model id> --role review --native --cwd <CODEBASE_ROOT> --files <each DOC_PATHS entry>` (the same lens selection the subprocess lanes get, lens lines only), or `none` when `TOOLS_PY` is missing (a partial install) or the command exits non-zero (quote its stderr in the surface message).
+`<LENS_LINES>` is the stdout of `python3 "$TOOLS_PY" capability-block --runtime <the session's own runtime id> --model <the session model id> --role review --native --cwd <CODEBASE_ROOT> --files <each DOC_PATHS entry>` with each path substituted as its own double-quoted argument (the same lens selection the subprocess lanes get, lens lines only), or `none` when `TOOLS_PY` is missing (a partial install) or the command exits non-zero (quote its stderr in the surface message).
