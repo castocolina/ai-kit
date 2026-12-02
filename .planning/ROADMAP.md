@@ -1641,40 +1641,6 @@ Plans:
 
 - [ ] TBD (promote with /gsd-review-backlog when ready)
 
-### Phase 999.23: The spec-review checklist's open judge notes (BACKLOG)
-
-**Goal:** [Captured for future planning] `ai-kit-spec-review-checklist` met the judge bar in loop 32.2, and
-five medium notes stayed open; none blocked the bar. Each is fixed in the checklist's SKILL.md (or its evals),
-with a doc-contract test in `tests/test_ai_kit_spec_review_checklist.py` where the fix is a stated rule, and the
-skill keeps the bar in the re-judge of the phase that changes it:
-(1) both judges: the audit-only paragraph allows persisting an in-context document to disk, which contradicts
-Phase 1 step 1's Failure stop for inline input; one rule wins and the other goes;
-(2) the description draws no line against its neighbours (`ai-kit-spec-review`, the orchestrator, and
-`ai-kit-spec-review-fixer`); it says when to use the orchestrator or the fixer instead;
-(3) the Workflow overview's phase order does not match the order a run follows;
-(4) the plan checklist's superpowers-style bar (exact files, exact code, exact commands) is applied to every
-framework, although plans in other frameworks are coarser; the bar follows the profile;
-(5) no eval expects an Approved outcome; at least one eval passes a clean document and expects Approved;
-(6) the 32.2 code review (WR-03): `evals/files/sample-review-report.md` lists
-`$HOME/.claude/skills/commit-message/SKILL.md` under Files Read, so a reviewer could ground against a real home
-file instead of `evals/files/commit-message-skill.md`; the line names the eval file (the fixer's copy of the same
-report and its `design-good.md` carry the same home path), and the shape test's machine-path pattern catches
-`$HOME/` once the deliberately bad design input is reworded. Deferred because any eval file change makes the
-checklist's judged digest stale. *(checklist part DONE 2026-11-13: b2ef2fc names `evals/files/commit-message-skill.md`,
-rewords the bad design input to `tools/commit-helper.sh` and leaves no home-rooted path under the checklist's
-`evals/`; loop 32.2 round 2 (0297ec4) re-judged it at the bar. Fixer part DONE 2026-12-01: 26d6582 names
-`evals/files/commit-message-skill.md` in the fixer's two copies, and the shape test's machine-path pattern
-rejects `$HOME/` (plan 44.2-10).)*
-The native judge alone raised (2) to (5). Phases 39-40 change the spec-review family but name only
-`ai-kit-spec-review` and the fixer, so this entry is their natural home when either changes the checklist; a
-promoted entry lands there. Found 2026-11-13 at the Phase 32.2 close-out (loop 32.2 round 1 verdicts).
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-
-- [ ] TBD (promote with /gsd-review-backlog when ready)
-
 ### Phase 999.24: Does codebase-memory-mcp's document graph make graphify redundant? (BACKLOG)
 
 **Goal:** [Captured for future planning] codebase-memory-mcp (Phase 32.5) indexes Markdown sections with doc-to-code `MENTIONS` edges, which overlaps graphify's role as GSD's document-discovery graph (FLOW-06). Compare the two on this repository: which planning and document questions each answers (GSD's `/gsd-graphify` queries and the unit brief's document mentions), build and refresh time, index size, and what GSD's agents read from `.planning/graphs/`; then record whether graphify can be retired, kept for GSD only, or kept as is. This entry retires nothing: a retirement becomes its own phase with the owner's decision. `.cbmignore` keeps `.planning/` out of codebase-memory-mcp's index, so the comparison indexes planning documents in a scratch copy and never edits the committed `.cbmignore`. Added 2026-11-14 at the Phase 32.5 plan (32.5 D-08 and R7; jev advisory: keep and evaluate, choice 0.91).
@@ -2298,6 +2264,42 @@ Plans:
 **Absorbed by:** DIST-03 (Phase 52); RMV-01 (Phase 31) already shrank the allowlist.
 
 ### Done
+
+#### Phase 999.23: The spec-review checklist's open judge notes (DONE 2026-12-01)
+
+**Goal:** [Captured for future planning] `ai-kit-spec-review-checklist` met the judge bar in loop 32.2, and
+five medium notes stayed open; none blocked the bar. Each is fixed in the checklist's SKILL.md (or its evals),
+with a doc-contract test in `tests/test_ai_kit_spec_review_checklist.py` where the fix is a stated rule, and the
+skill keeps the bar in the re-judge of the phase that changes it:
+(1) both judges: the audit-only paragraph allows persisting an in-context document to disk, which contradicts
+Phase 1 step 1's Failure stop for inline input; one rule wins and the other goes;
+(2) the description draws no line against its neighbours (`ai-kit-spec-review`, the orchestrator, and
+`ai-kit-spec-review-fixer`); it says when to use the orchestrator or the fixer instead;
+(3) the Workflow overview's phase order does not match the order a run follows;
+(4) the plan checklist's superpowers-style bar (exact files, exact code, exact commands) is applied to every
+framework, although plans in other frameworks are coarser; the bar follows the profile;
+(5) no eval expects an Approved outcome; at least one eval passes a clean document and expects Approved;
+(6) the 32.2 code review (WR-03): `evals/files/sample-review-report.md` lists
+`$HOME/.claude/skills/commit-message/SKILL.md` under Files Read, so a reviewer could ground against a real home
+file instead of `evals/files/commit-message-skill.md`; the line names the eval file (the fixer's copy of the same
+report and its `design-good.md` carry the same home path), and the shape test's machine-path pattern catches
+`$HOME/` once the deliberately bad design input is reworded. Deferred because any eval file change makes the
+checklist's judged digest stale. *(checklist part DONE 2026-11-13: b2ef2fc names `evals/files/commit-message-skill.md`,
+rewords the bad design input to `tools/commit-helper.sh` and leaves no home-rooted path under the checklist's
+`evals/`; loop 32.2 round 2 (0297ec4) re-judged it at the bar. Fixer part DONE 2026-12-01: 26d6582 names
+`evals/files/commit-message-skill.md` in the fixer's two copies, and the shape test's machine-path pattern
+rejects `$HOME/` (plan 44.2-10).)*
+The native judge alone raised (2) to (5). Phases 39-40 change the spec-review family but name only
+`ai-kit-spec-review` and the fixer, so this entry is their natural home when either changes the checklist; a
+promoted entry lands there. Found 2026-11-13 at the Phase 32.2 close-out (loop 32.2 round 1 verdicts).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+**Delivered by:** Phase 44.2 plan 11 (2026-12-01): 82fa37f fixes the checklist's items (1) to (5) (the reviewer writes no file and the caller persists inline input; the description names `ai-kit-spec-review-fixer` and `ai-kit-spec-review` under Not for; the Workflow states the run order and Phase 2 is an ordered list; the plan bar follows the profile; `design-clean.md` and `plan-low-only.md` evals expect Approved), each pinned in `tests/test_ai_kit_spec_review_checklist.py`; item (6) was done by b2ef2fc (checklist) and 26d6582 (fixer).
 
 #### Phase 999.48: curated-config's Step 0 consent question names every network read of the run (DONE 2026-11-29)
 
