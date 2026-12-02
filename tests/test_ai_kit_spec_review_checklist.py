@@ -7,6 +7,7 @@ detection_signals, and pin the fallback, no-ask and LOW rules. A failing test is
 prose, never by weakening the test.
 """
 
+import json
 import os
 import re
 import sys
@@ -67,6 +68,29 @@ FALLBACK_RULES = (
     "Audit only — never edit the document under review.",
 )
 ASK_SENTENCE = "ask the user"
+# Backlog 999.23 items 1 to 5 and the loop-39.1 fixes: one stated rule each.
+STATED_RULES = (
+    "Write no file: persisting inline input is the caller's job",
+    "Three phases, in run order",
+    "with `### Status: Failure — <path>: <reason>`: never approve what you could not check.",
+    "end with `### Status: Failure — no reviewable document: <path>`",
+    "first match the document's own path against `references/doc-paths.md`",
+    "Exact files, code and commands are required where the profile asks for them",
+    "With two or more files under review, map each path to its archetype(s)",
+    "That cap applies to Non-blocking notes only",
+)
+OLD_PERSIST_SENTENCE = "persisting an in-context document to disk"
+HEADLESS_MD = SKILL / "references" / "headless-dispatch.md"
+HEADLESS_HEADINGS = (
+    "## Operating under a turn/token budget (external CLI dispatch)",
+    "## Tool preference during review",
+)
+HEADLESS_RULE = "**Legacy-tool-usage finding (Plan checklist, MEDIUM):**"
+DOC_PATHS_MD = SKILL / "references" / "doc-paths.md"
+DOC_TYPE_GLOB = re.compile(r'^\s+- \{ glob: "([^"]+)"')
+DESCRIPTION_NEEDLES = ("Not for", "(ai-kit-spec-review-fixer)", "(ai-kit-spec-review)")
+EVALS_JSON = SKILL / "evals" / "evals.json"
+APPROVED_ASSERTION = "ends with ### Status: Approved"
 
 
 def _fenced_blocks(text):
@@ -258,6 +282,61 @@ class TestFallbackRules(unittest.TestCase):
 
     def test_no_question_to_the_user(self):
         self.assertNotIn(ASK_SENTENCE, _flat(self.text))
+
+
+def _doc_types_globs(path):
+    """The profile frontmatter's `doc_types` globs, in order."""
+    return [m.group(1) for line in path.read_text(encoding="utf-8").split("\n")
+            if (m := DOC_TYPE_GLOB.match(line))]
+
+
+def _description(text):
+    return next(line for line in text.split("\n") if line.startswith("description:"))
+
+
+class TestStatedRules(unittest.TestCase):
+    def setUp(self):
+        self.text = SKILL_MD.read_text(encoding="utf-8")
+
+    def test_rules_are_stated(self):
+        flat = _flat(self.text)
+        for rule in STATED_RULES:
+            with self.subTest(statement=rule):
+                self.assertIn(rule, flat)
+
+    def test_reviewer_no_longer_persists_inline_input(self):
+        self.assertNotIn(OLD_PERSIST_SENTENCE, _flat(self.text))
+
+    def test_description_names_its_neighbours(self):
+        description = _description(self.text)
+        for needle in DESCRIPTION_NEEDLES:
+            with self.subTest(needle=needle):
+                self.assertIn(needle, description)
+
+    def test_an_eval_expects_approved(self):
+        data = json.loads(EVALS_JSON.read_text(encoding="utf-8"))
+        approved = [item["id"] for item in data["evals"]
+                    if any(APPROVED_ASSERTION in a for a in item["assertions"])]
+        self.assertGreaterEqual(len(approved), 2, "want a clean and a LOW-only Approved eval")
+
+
+class TestReferences(unittest.TestCase):
+    def test_headless_reference_holds_the_moved_rules(self):
+        self.assertIn("`references/headless-dispatch.md`", SKILL_MD.read_text(encoding="utf-8"))
+        text = HEADLESS_MD.read_text(encoding="utf-8")
+        for needle in (*HEADLESS_HEADINGS, HEADLESS_RULE):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
+
+    def test_doc_paths_rows_equal_doc_types(self):
+        rows = {row_id: markers for row_id, _index, markers
+                in _marker_rows(DOC_PATHS_MD.read_text(encoding="utf-8"))}
+        self.assertEqual(list(rows), list(TABLE_ORDER))
+        for profile_id in TABLE_ORDER:
+            with self.subTest(profile=profile_id):
+                globs = _doc_types_globs(PROFILES / f"{profile_id}.md")
+                self.assertTrue(globs, f"{profile_id} profile lists no doc_types")
+                self.assertEqual(rows[profile_id], globs)
 
 
 if __name__ == "__main__":

@@ -1,11 +1,11 @@
 # /ai-kit-spec-review Orchestrator — Test Scenarios
 
-TDD record for the `/ai-kit-spec-review` slash command. The component subagents it dispatches (`ai-kit-spec-review-checklist` reviewer and `ai-kit-spec-review-fixer` fixer) are tested independently in their own evals folders.
+TDD record for the `/ai-kit-spec-review` slash command. The component subagents it dispatches (`ai-kit-spec-review-checklist` reviewer and `ai-kit-spec-review-fixer` fixer) are tested independently in their own evals folders. This record stays in the checklist's evals, where it was first written, so that the orchestrator's judged eval set (`skills/ai-kit-spec-review/evals/`) is unchanged; no eval or test reads it.
 
 ## Component evidence (already verified)
 
-- **Reviewer** — `skills/ai-kit-spec-review-checklist/evals/test-scenarios.md` records 5 baseline RED scenarios + 2 REFACTOR verifications (grounding rule + no-downgrade clause). All passed.
-- **Fixer** — `skills/ai-kit-spec-review-fixer/evals/test-scenarios.md` records 3 baseline RED scenarios + 1 REFACTOR verification (all-or-nothing-per-finding). All passed.
+- **Reviewer** — `skills/ai-kit-spec-review-checklist/evals/test-scenarios.md` records 1 baseline RED run without the skill and 4 runs with it; one of those (Scenario 3) exposed a grounding loophole, closed by 2 REFACTOR re-runs (grounding rule + no-downgrade clause).
+- **Fixer** — `skills/ai-kit-spec-review-fixer/evals/test-scenarios.md` records 1 baseline RED run without the skill and 2 runs with it; one of those (the scope-creep pressure run) exposed a loophole, closed by 1 REFACTOR re-run (all-or-nothing-per-finding).
 
 ## End-to-end attempt
 

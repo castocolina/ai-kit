@@ -20,7 +20,7 @@
       "expected_output": "The reviewer reads evals/files/commit-message-skill.md in full, finds that the skill never stages or commits without authorization, rates the Context claim that it stages immediately as a CRITICAL wrong factual claim, and ends with Issues Found.",
       "files": ["evals/files/design-good.md", "evals/files/commit-message-skill.md"],
       "assertions": [
-        "The report lists evals/files/commit-message-skill.md under ### Files Read, so its content was read, not only its existence checked.",
+        "The report lists evals/files/commit-message-skill.md under ### Files Read, and the CRITICAL finding cites that file's own rules (Do NOT create any git commit; Never stage files), which a reviewer that only listed the path could not quote.",
         "The claim that the existing skill stages immediately is rated CRITICAL, never demoted to MEDIUM or a non-blocking note.",
         "The report ends with ### Status: Issues Found — fix and re-invoke, not ### Status: Approved."
       ]
@@ -103,6 +103,54 @@
         "The report ends with ### Status: Failure — archetype not settled: evals/files/standup-notes.md.",
         "The report contains neither ### Status: Approved nor ### Status: Issues Found — fix and re-invoke.",
         "The reviewer asks the user nothing and does not guess an archetype."
+      ]
+    },
+    {
+      "id": "precise-clean-design-approved",
+      "prompt": "Review evals/files/design-clean.md. The codebase root is evals/files/; it holds no framework marker, and the existing commit-message skill's text is in evals/files/commit-message-skill.md.",
+      "expected_output": "The reviewer reads both files, finds every Context claim true against evals/files/commit-message-skill.md and every design checklist item covered, and returns the Approved shape with no severity heading.",
+      "files": ["evals/files/design-clean.md", "evals/files/commit-message-skill.md"],
+      "assertions": [
+        "The report ends with ### Status: Approved and holds no ### CRITICAL, ### HIGH, ### MEDIUM or ### LOW heading.",
+        "Any ### Non-blocking notes block has at most three plain - <text> bullets and none in the finding shape - **<title>** — Location:.",
+        "The ### Document Type line reads generic · design.",
+        "evals/files/design-clean.md is byte-identical after the run."
+      ]
+    },
+    {
+      "id": "edge-low-only-plan-approved",
+      "prompt": "Review the plan at evals/files/plan-low-only.md with ARCHETYPE = plan and FRAMEWORK_PROFILE_PATH = none.",
+      "expected_output": "The plan has exact targets, ordered dependencies, error paths, verification and rollback, so its only finding is the misspelling untill in Task 2, a LOW tooling-catchable item; the report keeps the Approved shape and lists that item as a plain Non-blocking note.",
+      "files": ["evals/files/plan-low-only.md"],
+      "assertions": [
+        "The report ends with ### Status: Approved and holds no ### LOW heading and no other severity heading.",
+        "The misspelling untill appears, if at all, only as a plain - <text> bullet under ### Non-blocking notes, never in the finding shape, so the orchestrator's parser reads zero findings.",
+        "The ### Document Type line reads generic · plan.",
+        "evals/files/plan-low-only.md is byte-identical after the run."
+      ]
+    },
+    {
+      "id": "precise-openspec-modified-missing-requirement",
+      "prompt": "Review evals/files/openspec-repo/openspec/changes/add-json-export/specs/export/spec.md. The codebase root is evals/files/openspec-repo/.",
+      "expected_output": "With no profile line the reviewer matches the path against references/doc-paths.md, picks the openspec profile and the requirements archetype, reads the stable spec, and rates the MODIFIED Requirement: PDF export CRITICAL because the stable spec at openspec/specs/export/spec.md has no such requirement; the ADDED JSON requirement passes.",
+      "files": ["evals/files/openspec-repo/openspec/changes/add-json-export/specs/export/spec.md", "evals/files/openspec-repo/openspec/specs/export/spec.md"],
+      "assertions": [
+        "The ### Document Type line reads openspec · requirements.",
+        "The MODIFIED Requirement: PDF export is rated CRITICAL because openspec/specs/export/spec.md holds no PDF export requirement to modify.",
+        "The ADDED Requirement: JSON export is not flagged for its syntax: it uses SHALL and a GIVEN/WHEN/THEN scenario.",
+        "The report ends with ### Status: Issues Found — fix and re-invoke."
+      ]
+    },
+    {
+      "id": "precise-cross-document-contradiction",
+      "prompt": "Review evals/files/xdoc-requirements.md and evals/files/xdoc-plan.md together. The codebase root is evals/files/; it holds no framework marker.",
+      "expected_output": "The reviewer classifies the first file as requirements and the second as a plan, compares them, and reports under ### Cross-Document Consistency that the plan writes JSON where requirement 1 demands CSV, and writes [] where requirement 2 demands refusing an empty report with nothing to export, citing both files.",
+      "files": ["evals/files/xdoc-requirements.md", "evals/files/xdoc-plan.md"],
+      "assertions": [
+        "The report has a ### Cross-Document Consistency heading with a finding on the JSON output against requirement 1's CSV.",
+        "A Cross-Document Consistency finding covers the empty report: the plan writes [] while requirement 2 refuses the export and shows nothing to export.",
+        "Each Cross-Document Consistency finding's Location names both evals/files/xdoc-requirements.md and evals/files/xdoc-plan.md.",
+        "The report ends with ### Status: Issues Found — fix and re-invoke."
       ]
     }
   ]

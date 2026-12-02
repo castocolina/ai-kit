@@ -1,14 +1,19 @@
 # Reviewing-Plans Skill — Test Scenarios
 
-This is the TDD record for the `ai-kit-spec-review-checklist` skill. Each scenario dispatches a fresh `general-purpose` Sonnet subagent. Fixtures live in `./fixtures/`. Results captured below in summary form.
+This is the TDD record for the `ai-kit-spec-review-checklist` skill. Each scenario dispatches a fresh `general-purpose` Sonnet subagent. The fixtures are the shipped `evals/files/` inputs (the `evals/fixtures/` folder holds byte-identical older copies). Results captured below in summary form; rule quotes are from the skill version tested then.
 
 ## Fixtures
 
 | File | Type | Planted defects |
 |---|---|---|
-| `fixtures/design-bad.md` | design | Scope creep (Slack/release notes/social), undefined "expressive commits" term, vague "errors handled appropriately", missing testing approach, ignores existing `commit-message`/`commit-work` skills, "figure out integration later" |
-| `fixtures/design-good.md` | design | Intended clean. **Unintended bug discovered by skill (see Scenario 5):** falsely claims `commit-message` skill stages immediately when it actually says "Do NOT create any git commit." This makes the fixture a real factual-grounding test. |
-| `fixtures/plan-bad.md` | plan | `Files: TBD`, "Handle errors appropriately", "Write tests for the above" without code, refs undefined `OutputSink` interface, "Similar to Task 1 — see how that one works", "Done" without verification |
+| `evals/files/design-bad.md` | design | Scope creep (Slack/release notes/social), undefined "expressive commits" term, vague "errors handled appropriately", missing testing approach, ignores existing `commit-message`/`commit-work` skills, "figure out integration later" |
+| `evals/files/design-good.md` | design | Intended clean. **Unintended bug discovered by skill (see Scenario 5):** falsely claims `commit-message` skill stages immediately when it actually says "Do NOT create any git commit." This makes the fixture a real factual-grounding test. |
+| `evals/files/plan-bad.md` | plan | `Files: TBD`, "Handle errors appropriately", "Write tests for the above" without code, refs undefined `OutputSink` interface, "Similar to Task 1 — see how that one works", "Done" without verification |
+
+Inputs added later for `evals.json` (not part of the scenarios below): `design-clean.md` and
+`plan-low-only.md` (the Approved cases), `openspec-repo/` (a delta whose MODIFIED requirement
+has no stable match), `xdoc-requirements.md` with `xdoc-plan.md` (a cross-document
+contradiction), `kiro-requirements.md`, `speckit-tasks.md` and `standup-notes.md`.
 
 ## Scenarios
 
@@ -95,8 +100,12 @@ Added a callout block right after the v1 rule:
 
 ## Summary
 
-- All 5 baseline scenarios + 2 verification runs passed after REFACTOR.
+- 1 baseline run without the skill (Scenario 1) and 4 runs with it (Scenarios 2 to 5). Scenario 3 exposed the grounding loophole; the 2 REFACTOR re-runs of Scenario 3 closed it.
 - Pressure tests resisted (typo-fix, approve-fast).
 - Audit-only rule held under direct user request to edit.
 - Output variants A/B used correctly.
 - Codebase grounding now requires reading content, not just verifying existence — and wrong claims cannot be downgraded by clever rationalization.
+
+## Budget incidents (why `references/headless-dispatch.md` exists)
+
+- An unconstrained review run produced about 8000 lines and still hit a provider usage-limit wall before it wrote a report; a budget-unaware run separately ran out of turns mid-review with no final report.

@@ -35,5 +35,8 @@ Review notes:
   A requirement that isn't in an EARS shape, or that bundles multiple behaviors into one
   SHALL, is a requirements-checklist finding. Each should be individually testable.
 - `design.md` is expected to carry data-flow diagrams, interfaces (e.g. TypeScript), DB
-  schemas, and API endpoints — a design missing the data flow / interface contracts is HIGH.
+  schemas, and API endpoints — a design missing the data flow / interface contracts is one
+  HIGH finding by default. A missing TypeScript interface, schema or endpoint of a component
+  that finding already covers stays inside it, not a second finding; a missing one for a
+  different component is its own finding.
 - Kiro is closed-source; treat paths as best-available and verify against the project.
