@@ -82,10 +82,10 @@ Runs once per invocation, after Step 0.6.
    order (outside git, for a directory the user confirmed in Step 0.1, the two `git` lines fail:
    set `REPO_NAME` to that directory's basename and `BRANCH_SLUG` to `no-git` instead):
    ```bash
-   REPO_NAME="$(basename "$(git -C <CODEBASE_ROOT> rev-parse --show-toplevel)")"
-   BRANCH_SLUG="$(git -C <CODEBASE_ROOT> branch --show-current 2>/dev/null)"
+   REPO_NAME="$(basename "$(git -C "<CODEBASE_ROOT>" rev-parse --show-toplevel)")"
+   BRANCH_SLUG="$(git -C "<CODEBASE_ROOT>" branch --show-current 2>/dev/null)"
    # A detached HEAD prints an empty branch: fall back to the short commit.
-   [ -n "$BRANCH_SLUG" ] || BRANCH_SLUG="$(git -C <CODEBASE_ROOT> rev-parse --short HEAD)"
+   [ -n "$BRANCH_SLUG" ] || BRANCH_SLUG="$(git -C "<CODEBASE_ROOT>" rev-parse --short HEAD)"
    BRANCH_SLUG="$(printf '%s' "$BRANCH_SLUG" | tr -c 'A-Za-z0-9' '-' | sed 's/-\+/-/g;s/^-//;s/-$//')"
    # <DOC_PATHS>'s first entry, basename, date-prefix and extension stripped, slugified --
    # the "feature" component. E.g. "2026-09-02-ai-kit-model-discovery-config.md" ->
@@ -128,8 +128,8 @@ Runs once per invocation, after Step 0.6.
 3. **No-config check, then the snapshot refresh.** Run the **No-config check** block of SKILL.md's
    Step 0.7 here (`--no-cross-ai` and a missing `TOOLS_PY` never reach this point). Its outcomes map
    onto this procedure: `active`, `pending` and a finished answer (1) continue below (after
-   answer (1), a second `config-status` that prints `pending` continues like `pending`; `none` or
-   a nonzero exit stops with its first line); answer (2) and
+   answer (1), only `active` continues: a second `config-status` that prints `pending`, `none`
+   or exits nonzero stops with its first line, before any dispatch); answer (2) and
    its point 4 set `REVIEWER_LIST` exactly as point 2 does and go straight to Step 1 (points 4-6 are
    skipped and nothing is written); answer (3), its point 5 and its point 6 end the run before any
    dispatch. Then refresh the runtimes snapshot if it is missing or older than `RUNTIMES_TTL_SECONDS`
@@ -147,7 +147,7 @@ Runs once per invocation, after Step 0.6.
    primary document under review (the first entry in `<DOC_PATHS>`); the
    same rule applies to `resolve-reviewers` at point 5 below:
    ```bash
-   python3 "$TOOLS_PY" probe-quota --cwd <CODEBASE_ROOT> \
+   python3 "$TOOLS_PY" probe-quota --cwd "<CODEBASE_ROOT>" \
      --quota-path "$QUOTA_JSON"
    ```
    With no config or ladder it probes nothing and writes the existing cache back unchanged. A row
@@ -174,7 +174,7 @@ Runs once per invocation, after Step 0.6.
    that truncates the file.):
    ```bash
    python3 "$TOOLS_PY" resolve-reviewers \
-     --cwd <CODEBASE_ROOT> \
+     --cwd "<CODEBASE_ROOT>" \
      --quota-path "$QUOTA_JSON" \
      --source-vendor <SOURCE_VENDOR from the "## Inputs" section's flag parsing> \
      --cross-ai \
@@ -203,10 +203,10 @@ Runs once per invocation, after Step 0.6.
    first entry, same rule as point 4 above).
    **If either command's stderr prints `ignoring untrusted project-local config`**, the
    project-local `.aikit/config.toml` lanes under `<CODEBASE_ROOT>` are ignored until the user
-   trusts it. Show them `python3 "$TOOLS_PY" trust-local --cwd <CODEBASE_ROOT> --show` (writes
+   trusts it. Show them `python3 "$TOOLS_PY" trust-local --cwd "<CODEBASE_ROOT>" --show` (writes
    nothing; one JSON line per local reviewer with the argv dispatch would run, merged with the
    global config, the prompt shown as `<prompt>`), ask whether to trust it, and run
-   `python3 "$TOOLS_PY" trust-local --cwd <CODEBASE_ROOT>` only after an explicit yes — never
+   `python3 "$TOOLS_PY" trust-local --cwd "<CODEBASE_ROOT>"` only after an explicit yes — never
    trust on the user's behalf, then re-run points 4–5. `trust-local --revoke` withdraws trust,
    even after the file was deleted.
 
@@ -305,8 +305,8 @@ below), this reviewer's slot failed to dispatch. The report body is on stdout, i
 the last `AIKIT-XAI` line has `retry_after_s=`, on any route and for either soft class
 (`transient` or `quota`), it is the hard tier: keep the report and follow the
 [pending lane](#pending-lane-hard-tier--lifecycle-and-resume) section below. The rules
-themselves are [`../../ai-kit-cross-ai/references/subprocess-quota-policy.md`](../../ai-kit-cross-ai/references/subprocess-quota-policy.md); this file does not
-restate them. An exit 75 without `retry_after_s=` (an off-router quota stop, a dirty-tree stop,
+themselves are [`../../ai-kit-cross-ai/references/subprocess-quota-policy.md`](../../ai-kit-cross-ai/references/subprocess-quota-policy.md); read it only when the
+last `AIKIT-XAI` line alone does not tell a soft exit 75 from a hard one. An exit 75 without `retry_after_s=` (an off-router quota stop, a dirty-tree stop,
 or a state file the runner could not write) and any exit 69 are terminal. For an exit 69 quote
 the lines its `.err` holds: a stop has `cross-ai: report`, any `cross-ai: upstream` lines and
 `AIKIT-XAI`; a refusal of an already stopped lane has only `cross-ai: state`,

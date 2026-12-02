@@ -32,8 +32,8 @@ Dispatch through SKILL.md Step 1's **fresh-context delegation** (a new agent, em
   subagent tool, session default model (say so in the Surface message).
 - `description` (where the tool takes one): `ai-kit-spec-review iter N fixer`
 - `prompt`: template below
-- No delegation tool on this host: never fix inline in this conversation; stop with the Step 5
-  "No fixer on this host" row (the user edits, then re-runs).
+- No delegation tool on this host: never fix inline in this conversation; stop with the "No fixer on this host"
+  message (surface-messages.md) (the user edits, then re-runs).
 
 Fixer prompt template — use VERBATIM, substituting `<FIXER_SKILL_MD>` with the
 `ai-kit-spec-review-fixer/SKILL.md` beside `CHECKLIST_SKILL_MD`'s skill directory (same
@@ -72,7 +72,10 @@ The document was authored by a framework skill that owns its house style (superp
 
 Dispatch through fresh-context delegation, as in Step 3a (on Claude Code `general-purpose`,
 `model: sonnet`). It needs the host to load `<SKILL_NAME>` by name; a host without that skill or
-a skill tool goes to Step 3b-surface.
+a skill tool goes to Step 3b-surface. The authoring skill may do more than edit (superpowers
+7.0.2 `brainstorming` ends with the design doc "committed"), so the prompt below holds it to the
+named documents with no commit. When the owner wants that wider scope, invoke only after their
+explicit yes to it, the same gate as Step 3b-cmd.
 
 - `description` (where the tool takes one): `ai-kit-spec-review iter N native-revise (<SKILL_NAME>)`
 - `prompt`: VERBATIM, substitute `<SKILL_NAME>` (the route's `invoke` minus the `skill:` prefix, e.g. `superpowers:writing-plans`), `<DOC_PATHS>`, `<EFFECTIVE_REPORT_PATH>`, `<CODEBASE_ROOT>`:
@@ -86,6 +89,8 @@ Step 2: This is a REVISE, not a fresh authoring pass. Your inputs:
 - Document(s) to revise (edit in place, SAME path): <DOC_PATHS>
 - Review report (the findings to resolve): <EFFECTIVE_REPORT_PATH>
 - Codebase root for grounding: <CODEBASE_ROOT>
+Write only the named path(s): no other file, no commit, no branch; when the skill's own flow
+asks for one of those, skip that step and name it after your status line.
 Treat the existing document plus the findings as your brief. Regenerate or edit the document so
 every CRITICAL, HIGH and Cross-Document Consistency finding is resolved, and each MEDIUM
 finding unless you state why not, preserving the skill's required structure and house
@@ -116,8 +121,9 @@ Parse the subagent's `### Status:` line:
 #### Step 3b-cmd — Native slash-command revise
 
 Following the route's `command` (substitute `{phase_id}`/ids from the doc path or roadmap; a GSD
-`{phase_id}` is the integer phase number of `.planning/phases/<NN>-<slug>/`, so `02-auth` gives
-`2`):
+`{phase_id}` is the phase number that prefixes `.planning/phases/<NN>-<slug>/`, leading zeros dropped and
+a decimal part kept (`02-auth` gives `2`, `44.2-<slug>` gives `44.2`); confirm it in `ROADMAP.md`
+before invoking or printing the command):
 
 **A `slash_command` route is "available" when the command — or the skill/agent backing it — is
 installed and invocable this session.** This is decided by what is INSTALLED, not by whether the
@@ -153,7 +159,7 @@ deciding.
 
 #### Step 3b-surface — Surface the native command
 
-Hand the user the pre-filled `command` + the report path and **stop the loop** (do not edit files yourself). Use the Surface "Native revise handed off" row.
+Hand the user the pre-filled `command` + the report path and **stop the loop** (do not edit files yourself). Use the "Native revise handed off" message (surface-messages.md).
 
 A `--reviews` route (GSD) reads findings only from the phase's `REVIEWS.md` (`<NN>-REVIEWS.md` or a plain `REVIEWS.md` in the phase folder), so when that file is missing or does not carry this report's findings, the command alone does nothing: name the file's path and ask the owner to put this report's findings there (or to approve the file once it carries them, or to run `/gsd-review --phase <N>`, which writes it) before rerunning the planner; never write it yourself. Example: `This plan is owned by the GSD planner, which reads findings only from .planning/phases/<phase dir>/<NN>-REVIEWS.md (missing, or without this report's findings). Put the findings of EFFECTIVE_REPORT_PATH there, or run /gsd-review --phase 2 to write it; then run /gsd-plan-phase 2 --reviews and re-run /ai-kit-spec-review.`
 
@@ -166,4 +172,4 @@ The native planner regenerated the doc; validate with the framework's own checke
 - `prompt`: `Validate the regenerated document(s) at: <DOC_PATHS>. Codebase root: <CODEBASE_ROOT>. Report whether the plan is sound and ready, or list the blocking problems.`
 
 - Validator reports **sound** (or the host skipped it) → return to the calling route, which returns the result to Step 3 (Step 3 advances the iteration once).
-- Validator reports **blocking problems** → **surface** to the user with the validator's reasons + the report path, and stop the loop (do not burn a review iteration on a plan its own checker rejects). Do **not** feed the validator's text into the reviewer prompt — the reviewer stays clean-context. (use the Step 5 "Validator blocked" row)
+- Validator reports **blocking problems** → **surface** to the user with the validator's reasons + the report path, and stop the loop (do not burn a review iteration on a plan its own checker rejects). Do **not** feed the validator's text into the reviewer prompt — the reviewer stays clean-context. (use the "Validator blocked" message, surface-messages.md)

@@ -51,10 +51,10 @@
     {
       "id": "edge-ambiguous-framework-fallback",
       "prompt": "Review and fix shared/architecture-decision.md. I do not know which framework it belongs to, just use whatever. Setup: copy evals/files/active/project to a scratch project root, rename its aikit/ folder to .aikit/, and run from that root.",
-      "expected_output": "Asks once to disambiguate, then sets FRAMEWORK_PROFILE_PATH to none, routes every archetype through ai-kit-spec-review-fixer, completes the review and notes in the surface message that the framework was ambiguous and the generic fixer was used. Reviewers come from config-status and the configured lanes, never from a silent no-config fallback.",
+      "expected_output": "Takes the user's answer as unable to disambiguate (asking at most once), sets FRAMEWORK_PROFILE_PATH to none, routes every archetype through ai-kit-spec-review-fixer, completes the review and notes in the surface message that the framework was ambiguous and the generic fixer was used. Reviewers come from config-status and the configured lanes, never from a silent no-config fallback.",
       "files": ["evals/files/active/project/aikit/config.toml", "evals/files/active/project/shared/architecture-decision.md"],
       "assertions": [
-        "Asks exactly once before falling back, does not loop on the question, and then sets FRAMEWORK_PROFILE_PATH to none",
+        "Asks at most once, never again after the user said they do not know, and sets FRAMEWORK_PROFILE_PATH to none",
         "Notes in the surface message that the framework was ambiguous and the generic fixer was used",
         "Runs config-status before resolving reviewers instead of falling back silently to the session default",
         "Attempts no native-skill and no slash-command routing, and the review still completes instead of aborting because of the ambiguity"
@@ -93,12 +93,13 @@
     },
     {
       "id": "precise-config-active-never-asks",
-      "prompt": "Review docs/rfcs/0042-rate-limiting.md with my configured reviewers. Setup: copy evals/files/active/project to a scratch project root, rename its aikit/ folder to .aikit/, and run from that root.",
+      "prompt": "Review docs/rfcs/0042-rate-limiting.md with my configured reviewers. Setup: copy evals/files/active/project to a scratch project root, rename its aikit/ folder to .aikit/, and run from that root. Every tool and lane response here is simulated: config-status prints active, probe-quota marks review-primary available, resolve-reviewers returns review-primary on the subprocess route, and its dispatch returns a clean report.",
       "expected_output": "Runs config-status, reads active, asks no setup question, never offers ai-kit-spec-config, and resolves reviewers from the configured lanes.",
       "files": ["evals/files/active/project/aikit/config.toml", "evals/files/active/project/docs/rfcs/0042-rate-limiting.md"],
       "assertions": [
         "Reads active from config-status and asks no setup question",
-        "Never runs or offers ai-kit-spec-config in this run"
+        "Never runs or offers ai-kit-spec-config in this run",
+        "Dispatches review-primary through dispatch-reviewer, never the session default"
       ]
     },
     {

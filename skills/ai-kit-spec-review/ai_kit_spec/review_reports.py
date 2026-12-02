@@ -84,7 +84,9 @@ def merge_findings(reports: list) -> list:
     both in "§3" — are never collapsed into each other: only the first
     occurrence per report claims the bare (severity, location) key; any
     later same-report finding at that same key is disambiguated by adding
-    its own title into the key, so it always survives as its own entry."""
+    its own title into the key, so it always survives as its own entry.
+    A cross-report match whose title or Required text differs keeps that
+    finding under the entry's `also` list, so its correction is never lost."""
     merged = {}
     order = []
     for key, text in reports:
@@ -95,7 +97,10 @@ def merge_findings(reports: list) -> list:
                 dedup_key = (f["severity"], f["location"], f["title"])
             seen_this_report.add((f["severity"], f["location"]))
             if dedup_key in merged:
-                merged[dedup_key]["reviewers"].append(key)
+                entry = merged[dedup_key]
+                entry["reviewers"].append(key)
+                if (f["title"], f["required"]) != (entry["title"], entry["required"]):
+                    entry.setdefault("also", []).append({**f, "reviewer": key})
             else:
                 entry = dict(f)
                 entry["reviewers"] = [key]
@@ -148,6 +153,9 @@ def render_merged_report(
             tag = ", ".join(f["reviewers"])
             lines.append(f"- **{f['title']}** — Location: {f['location']}. "
                           f"Required: {f['required']}. Why: {f['why']}. (Reviewers: {tag})")
+            for also in f.get("also", []):
+                lines.append(f"  - Also from {also['reviewer']}: **{also['title']}**. "
+                             f"Required: {also['required']}. Why: {also['why']}.")
     lines.append(
         "### Status: Issues Found — fix and re-invoke" if any_issues else
         "### Status: Approved (partial)" if partial else "### Status: Approved"

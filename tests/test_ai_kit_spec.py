@@ -4006,6 +4006,23 @@ class TestMergeFindings(unittest.TestCase):
         self.assertEqual(len(crit), 1)  # both CRITICAL findings share (CRITICAL, "§2.1")
         self.assertEqual(crit[0]["reviewers"], ["claude-opus", "codex-gpt"])
 
+    def test_a_merged_match_keeps_the_other_reviewers_correction(self):
+        merged = merge_findings([("claude-opus", _REPORT_A), ("codex-gpt", _REPORT_B)])
+        crit = next(f for f in merged if f["severity"] == "CRITICAL")
+        self.assertEqual([a["reviewer"] for a in crit["also"]], ["codex-gpt"])
+        rendered = render_merged_report(merged, "spec.md")
+        self.assertIn("Required: add the field.", rendered)
+        self.assertIn("  - Also from codex-gpt: **Missing field entirely**. Required: define it. "
+                      "Why: undefined behavior.", rendered)
+        # The sub-line never parses as a finding of its own.
+        crits = [f for f in parse_findings(rendered) if f["severity"] == "CRITICAL"]
+        self.assertEqual(len(crits), 1)
+
+    def test_an_identical_match_adds_no_also_line(self):
+        merged = merge_findings([("claude-opus", _REPORT_A), ("codex-gpt", _REPORT_A)])
+        self.assertTrue(all("also" not in f for f in merged))
+        self.assertNotIn("Also from", render_merged_report(merged, "spec.md"))
+
     def test_distinct_locations_stay_separate_each_tagged_with_its_own_source(self):
         merged = merge_findings([("claude-opus", _REPORT_A), ("codex-gpt", _REPORT_B)])
         high = [f for f in merged if f["severity"] == "HIGH"]

@@ -120,7 +120,7 @@ python3 "$TOOLS_PY" merge-reports --cwd "<CODEBASE_ROOT>" --doc-paths "<DOC_PATH
   > "$RUN_TMP_DIR/iter<N>-merged.md"
 ```
 
-Drop `--extra-findings` when the fold file is empty or absent, and `--cwd`, `--lane-log` and `--round` when no round log exists; with one entry, pass its one key=path.
+Drop `--extra-findings` when the fold file is empty or absent, and `--cwd`, `--lane-log` and `--round` when no round log exists; with one entry, pass its one key=path. Two lanes' findings at the same severity and Location merge into one entry tagged with both; a differing title or Required text stays under it as an `  - Also from <key>:` line, so no correction is lost.
 
 `dispatch-reviewer` takes `--lane-log "$RUN_TMP_DIR/lanes.jsonl" --round <N>` after the flags of SKILL.md Step 1: a dispatch that ends with a reason appends a `failed` event for that lane, and a successful dispatch appends a `chosen` event, which supersedes an earlier failed attempt of the same lane in the same round (a resumed lane), so the merge judges its report.
 
