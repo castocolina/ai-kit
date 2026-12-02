@@ -13,7 +13,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SKILLS = REPO / "skills"
-MACHINE_PATH_RE = re.compile(r"/var/home|/home/[A-Za-z]|/Users/|~/")
+MACHINE_PATH_RE = re.compile(r"/var/home|/home/[A-Za-z]|/Users/|~/|\$HOME/")
 ID_RE = re.compile(r"^(casual|precise|edge)-[a-z0-9-]+$")
 PREFIXES = ("casual", "precise", "edge")
 EVAL_KEYS = {"id", "prompt", "expected_output", "files", "assertions"}
@@ -166,8 +166,9 @@ def _synthetic():
 
 
 class TestEvalsShapeNonVacuity(unittest.TestCase):
-    """The check fails where it claims to: a duplicate id, a missing edge case, and a bad
-    trigger count. Each broken dict must produce a problem; the clean one must not."""
+    """The check fails where it claims to: a duplicate id, a missing edge case, a `$HOME/`
+    path and a bad trigger count. Each broken dict must produce a problem; the clean one must
+    not."""
 
     SKILL = Path("synthetic-skill")
 
@@ -185,6 +186,11 @@ class TestEvalsShapeNonVacuity(unittest.TestCase):
         data["evals"][4]["id"] = "precise-three"
         problems = evals_problems(data, self.SKILL)
         self.assertIn("missing edge case", problems)
+
+    def test_home_variable_path_fails(self):
+        data = _synthetic()
+        data["evals"][0]["prompt"] = "Read $HOME/.claude/skills/demo/SKILL.md first."
+        self.assertIn("machine path in evals.json", evals_problems(data, self.SKILL))
 
     def test_trigger_count_out_of_range_fails(self):
         queries = [{"query": f"A realistic user request number {n} about a judgment.",

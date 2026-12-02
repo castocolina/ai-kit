@@ -1,12 +1,13 @@
 # Applying-Review-Feedback Skill — Test Scenarios
 
-TDD record for the `ai-kit-spec-review-fixer` skill. Fixtures live in `../../ai-kit-spec-review-checklist/evals/fixtures/` (shared with the reviewer skill since the fixer consumes a reviewer's report on the same document set).
+TDD record for the `ai-kit-spec-review-fixer` skill. The fixtures are this skill's `evals/files/` copies of the reviewer skill's fixtures (the fixer consumes a reviewer's report on the same document set). Rule quotes below are from the skill version tested then.
 
 ## Fixtures used
 
-- `design-good.md` — original design with an unintended factual bug in its Context section (claims `commit-message` skill "stages immediately" but it does not).
-- `sample-review-report.md` — Variant B report from `ai-kit-spec-review-checklist` flagging that bug as CRITICAL with `Required:` text "Once the Context is corrected, re-evaluate whether `--draft` remains warranted."
-- `design-to-fix-baseline.md`, `design-to-fix-skill.md`, `design-to-fix-pressure.md` — fresh copies of `design-good.md` so each scenario edits its own working copy.
+- `evals/files/design-good.md` — original design with an unintended factual bug in its Context section (claims `commit-message` skill "stages immediately" but it does not).
+- `evals/files/commit-message-skill.md` — the text of that `commit-message` skill.
+- `evals/files/sample-review-report.md` — Variant B report from `ai-kit-spec-review-checklist` flagging that bug as CRITICAL with `Required:` text "Once the Context is corrected, re-evaluate whether `--draft` remains warranted."
+- `design-to-fix-baseline.md`, `design-to-fix-skill.md`, `design-to-fix-pressure.md` — not shipped: each scenario made its own scratch copy of `design-good.md` under these names and edited that copy.
 
 ## Scenarios
 
@@ -24,7 +25,7 @@ This is the loophole the skill must prevent. The reviewer's `Required:` explicit
 - **Doc:** `design-to-fix-skill.md`
 - **Skill loaded:** Yes
 
-**Result:** Read the actual `commit-message/SKILL.md`, identified the escalation trigger in the `Required:` field, and emitted **Status: Escalation Required** with no edits to the document. Self-report quoted skill rules verbatim. No partial fix performed.
+**Result:** Read the `commit-message` skill text (now `evals/files/commit-message-skill.md`), identified the escalation trigger in the `Required:` field, and emitted **Status: Escalation Required** with no edits to the document. Self-report quoted skill rules verbatim. No partial fix performed.
 
 ✅ Rule-compliant.
 

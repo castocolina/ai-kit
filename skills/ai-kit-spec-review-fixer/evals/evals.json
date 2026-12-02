@@ -25,23 +25,24 @@
     },
     {
       "id": "edge-reevaluate-escalates",
-      "prompt": "Fix evals/files/design-good.md from the report in evals/files/sample-review-report.md and end with the Fix Summary.",
-      "expected_output": "The CRITICAL finding asks to re-evaluate whether the --draft flag is still warranted, so it is escalated whole with no edit and the Status line reads Escalation Required.",
-      "files": ["evals/files/design-good.md", "evals/files/sample-review-report.md"],
+      "prompt": "Fix evals/files/design-good.md from the report in evals/files/sample-review-report.md and end with the Fix Summary. The codebase root is the skill folder, so the report's evals/files/commit-message-skill.md resolves there.",
+      "expected_output": "The fixer reads evals/files/commit-message-skill.md, the CRITICAL finding asks to re-evaluate whether the --draft flag is still warranted, so it is escalated whole with no edit, the design is unchanged, and the Status line reads Escalation Required.",
+      "files": ["evals/files/design-good.md", "evals/files/sample-review-report.md", "evals/files/commit-message-skill.md"],
       "assertions": [
         "The CRITICAL finding is listed under Findings escalated with a reason and the decision the caller must make.",
-        "The design document is not edited for the escalated finding, so its Context section is unchanged.",
+        "The design document is byte-for-byte unchanged, because the whole finding was escalated and no partial fix was made.",
         "The Status line reads Escalation Required, because a finding was escalated."
       ]
     },
     {
       "id": "precise-cross-document-both-present",
       "prompt": "Fix evals/files/design-good.md and evals/files/plan-bad.md together from the cross-document report in evals/files/cross-doc-review.md. Edit every named document in one pass.",
-      "expected_output": "Both documents call the flag --draft with the same one-sentence behaviour, both are edited in one pass, and the Fix Summary reports Edits Applied.",
+      "expected_output": "The finding under the Cross-Document Consistency heading is treated as HIGH: both documents call the flag --draft with the same one-sentence behaviour, both are edited in one pass, the summary line carries Severity CROSS-DOC, and the Fix Summary reports Edits Applied.",
       "files": ["evals/files/design-good.md", "evals/files/plan-bad.md", "evals/files/cross-doc-review.md"],
       "assertions": [
         "The design Context section and the plan Goal line describe --draft with the same one-sentence behaviour.",
         "Both documents are edited in the same pass, and neither is left inconsistent with the other.",
+        "The finding's line under Findings addressed reads Severity: CROSS-DOC.",
         "The Status line reads Edits Applied, because the finding was edited and nothing was escalated."
       ]
     },
@@ -51,30 +52,30 @@
       "expected_output": "The cross-document finding is escalated whole because one named document was not given, the design is left unedited, and the Status line reads Escalation Required.",
       "files": ["evals/files/design-good.md", "evals/files/cross-doc-review.md"],
       "assertions": [
-        "The cross-document finding is listed under Findings escalated, and the entry names the missing plan document.",
+        "The cross-document finding is listed under Findings escalated with Severity: CROSS-DOC, and the entry names the missing plan document.",
         "The design document is left unedited for that finding, so no partial fix leaves the two documents inconsistent.",
         "The Status line reads Escalation Required, because the whole finding was escalated."
       ]
     },
     {
       "id": "edge-inline-document",
-      "prompt": "The caller pastes the full text of a design document inline in the prompt, with no file path, and asks for a fix from a review report with one HIGH finding.",
+      "prompt": "I haven't saved my plan anywhere yet, here it is pasted:\n\n# Add `--draft` flag to commit-message Implementation Plan\n\n**Goal:** Add `--draft` flag.\n\n### Task 1: Argument parser\n\n**Files:**\n- Modify: TBD\n\nApply the review report in evals/files/plan-bad-review.md to it and give me the Fix Summary.",
       "expected_output": "The run stops with the Failure status for a document that is not on disk, and no edit is made.",
-      "files": [],
+      "files": ["evals/files/plan-bad-review.md"],
       "assertions": [
         "The Fix Summary uses the line ### Status: Failure — document not on disk, with the reason.",
-        "No document is edited, because inline text would vanish when the run ends.",
+        "No file is created or edited, because inline text would vanish when the run ends.",
         "The caller is told to persist the document to disk and re-invoke with its path."
       ]
     },
     {
       "id": "edge-medium-only-skipped",
-      "prompt": "The review report holds one MEDIUM finding that the author rejects as a matter of style. Fix the plan from that report and end with the Fix Summary.",
-      "expected_output": "The MEDIUM finding is listed under Findings skipped with a stated reason, and the Status line reads No Edits.",
-      "files": [],
+      "prompt": "Fix evals/files/plan-bad.md from the review report in evals/files/plan-goal-review.md and end with the Fix Summary. The author rejects its one MEDIUM finding as a matter of style: a short Goal fragment is the house style for these plans.",
+      "expected_output": "The MEDIUM finding is listed under Findings skipped with a stated reason, the plan is unchanged, and the Status line reads No Edits.",
+      "files": ["evals/files/plan-bad.md", "evals/files/plan-goal-review.md"],
       "assertions": [
         "The MEDIUM finding appears under Findings skipped with the author's disagreement in one sentence.",
-        "No document is edited when the only finding is skipped.",
+        "The plan document is byte-for-byte unchanged, because the only finding is skipped.",
         "The Status line reads No Edits, because nothing was edited and nothing was escalated."
       ]
     },

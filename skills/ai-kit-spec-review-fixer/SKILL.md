@@ -1,11 +1,11 @@
 ---
 name: ai-kit-spec-review-fixer
-description: Use when a review report from `ai-kit-spec-review-checklist` (or equivalent structured review feedback) has been produced for a design or plan document, and the document author needs to address each finding. Intended to be dispatched as a clean-context fixer subagent by an orchestrator (e.g. `/ai-kit-spec-review`). Edits the document in place, addresses every CRITICAL/HIGH finding, respects the source framework's conventions when a framework profile is provided, and produces a per-finding edit summary. Not for writing the review itself (that is `ai-kit-spec-review-checklist`) or for a framework-owned revision flow (a GSD plan-checker revision or a framework's own revise command).
+description: Applies an existing spec or plan review report to the reviewed documents on disk with targeted in-place edits, addressing or escalating every CRITICAL, HIGH and cross-document finding, keeping framework conventions when a profile is given, and ending with a per-finding Fix Summary whose Status the caller parses. Use when an `ai-kit-spec-review-checklist` report (or equivalent review feedback with Severity, Location and Required fields) exists for a design or plan document and its findings must be applied, including the clean-context fixer step and mechanical re-pass that `/ai-kit-spec-review` dispatches, even when the user only asks to address the reviewer's notes. Not for writing the review itself (`ai-kit-spec-review-checklist`), a framework-owned revision flow (a GSD plan-checker revision or a framework's own revise command), code or PR fixes, or general proofreading.
 ---
 
 # Applying Review Feedback
 
-Targeted editor for design/plan documents flagged by `ai-kit-spec-review-checklist`. Reads the report, edits the document to satisfy each finding's `Required:` outcome, and reports back what was addressed and what was not. This is a **process** skill: a fixed sequence — read, checklist, edit-or-escalate per finding, summarize — not a body of standing knowledge to browse.
+Targeted editor for design/plan documents flagged by `ai-kit-spec-review-checklist`. Edits each document to satisfy its findings' `Required:` outcomes and reports what was addressed and what was not.
 
 **Scope rule — never expand.** This skill only touches what the report flags. No drive-by refactors, no "while we're here" cleanup, no new features, no rewriting unrelated sections. The report is the contract.
 
@@ -13,27 +13,27 @@ Targeted editor for design/plan documents flagged by `ai-kit-spec-review-checkli
 
 The orchestrator (or invoking caller) must provide:
 - **Document path(s)** to edit — absolute paths to files that exist on disk.
-- **Review report** — absolute path to a report file on disk. Inline report text is accepted only as a fallback; if given, the first thing this skill does is write it verbatim to a temp file and `Read` that file back, so the rest of the skill operates on a path.
-- **Codebase root** for any `Read`-back verification.
+- **Review report** — absolute path to a report file on disk. Inline report text is accepted only as a fallback; if given, the first thing this skill does is write it verbatim to a new file outside the reviewed tree (from `mktemp`, which uses `$TMPDIR` or `/tmp`) and `Read` that file back, so the rest of the skill operates on a path; delete that file after the Fix Summary.
+- **Codebase root** — where relative paths in findings resolve (step 3).
 - **Framework profile path** *(optional)* — `FRAMEWORK_PROFILE_PATH`, a path to the source framework's profile (or `none`). If a path, `Read` it before editing and respect its conventions (see Editing rules). If `none`, edit with generic conventions.
 
-**Refuse if any document is not on disk.** If the caller passed inline content for a "document to edit," respond with a Fix Summary using `### Status: Failure — document not on disk. Caller must persist the document and re-invoke with a path.` and emit no edits. Editing in-memory content produces a fix that vanishes the moment this subagent ends — the next iteration of review/fix will read the unfixed file and contradict itself.
+**Refuse if any document is not on disk.** If the caller passed inline content for a "document to edit," respond with a Fix Summary using `### Status: Failure — document not on disk. Caller must persist the document and re-invoke with a path.` and emit no edits (see Gotchas).
 
-If any input is missing, stop: you run in a clean context and cannot ask, so respond with a Fix Summary using `### Status: Failure — missing input: <input name>` with no edits, and let the caller re-invoke with it. Do not guess paths.
+If any input is missing or cannot be read (a profile path that does not open counts), stop: you run in a clean context and cannot ask, so respond with a Fix Summary using `### Status: Failure — missing input: <input name>` with no edits, and let the caller re-invoke with it. Do not guess paths.
 
 ## Before you touch anything, ask yourself
 
-For each finding in the report, before making any edit, ask:
-- **Does resolving this require a strategy or design judgment (something only the document's author or orchestrator should decide), or is it a mechanical text edit?** If the former, this is an escalation candidate (see *Escalation conditions* below) — do not guess the right answer and edit around it. If the latter, proceed with the editing rules below.
-- **Would this edit surprise the document's author** if they read the diff with no other context? A surprising edit (new claim, changed scope, reversed intent) is a signal you've drifted from "satisfy the finding" toward "rewrite what I'd have written" — narrow the edit back to the finding's `Required:` text.
-- **Does resolving this finding depend on information not in the report or in a file you've read?** If yes, do not infer or invent that information — either read the referenced file (step 3 below) or escalate; guessing produces a fix that looks plausible but may be wrong.
+For each finding, before any edit:
+- **Strategy or mechanical?** A finding that needs a design judgment only the author or orchestrator can make is an escalation candidate (*Escalation conditions*); never guess the answer and edit around it.
+- **Would this edit surprise the author** reading the diff with no other context? A new claim, changed scope or reversed intent means you drifted; narrow the edit back to its `Required:` text.
+- **Does it need information you have not read?** Read the referenced file (step 3) or escalate; never infer it.
 
 ## Before editing
 
 1. `Read` the document(s) under the report fresh from disk. Never trust in-context state.
 2. `Read` the review report verbatim.
-3. For every finding that references an external file (codebase grounding findings), `Read` that referenced file too — you cannot satisfy a "Context section must accurately describe X" finding without reading X. Resolve relative paths against the **codebase root the caller gave you** (with worktrees that root is often not your CWD), so you read the worktree's copy, not the main checkout's.
-4. Build an internal checklist: every CRITICAL and every HIGH finding becomes a task, and so does every finding under the report's `### Cross-Document Consistency` heading (it carries no severity label; treat it as HIGH, apply the several-documents rule of the Editing rules, and report it with Severity `CROSS-DOC`, the tag the orchestrator's merge gives it). A MEDIUM or LOW finding is a task if trivial; otherwise defer it under `Findings not yet addressed` or, when you disagree, skip it with your reason under `Findings skipped`.
+3. For every finding that references an external file (codebase grounding findings), `Read` that referenced file too — you cannot satisfy a "Context section must accurately describe X" finding without reading X. Resolve relative paths against the **codebase root the caller gave you**, not your CWD (see Gotchas). When a file the finding asks you to describe or check against does not exist there, escalate the finding; a path the finding only asks you to write into the document is not such a file.
+4. Build an internal checklist: every CRITICAL and every HIGH finding becomes a task, and so does every finding under the report's `### Cross-Document Consistency` heading (it carries no severity label; treat it as HIGH, apply the several-documents rule of the Editing rules, and report it with Severity `CROSS-DOC`, the tag the orchestrator's merge gives it). An indented `- Also from <reviewer>:` line under a merged finding is part of that finding: satisfy both `Required:` texts, or escalate the finding when they conflict. A MEDIUM or LOW finding is a task if trivial; otherwise defer it under `Findings not yet addressed` or, when you disagree, skip it with your reason under `Findings skipped`.
 
 ## Editing rules
 
@@ -42,7 +42,7 @@ For each finding in the report, before making any edit, ask:
 | Address each CRITICAL and each HIGH. No silent skips. | The report is the contract. Skipping = approving the defect. |
 | If a finding requires changing a load-bearing premise (e.g. "re-evaluate whether feature X is still warranted"), STOP and escalate to the caller before editing. | This is a design judgment, not a text edit. The author/orchestrator decides. |
 | Edit only the sections the finding's `Location:` field names (or strictly necessary sibling text for coherence). | No scope creep. |
-| Do not add features, components, or sections not present in the original document. | Design changes require a new design pass, not a fix pass. |
+| Do not add features, components, or sections not present in the original document. One exception: a section a finding's `Required:` explicitly asks for, when the document or a file you read already settles all of its content; if writing it needs a new decision, escalate the finding. | Design changes require a new design pass, not a fix pass. |
 | Do not re-format, re-style, or re-flow text outside the flagged location. | Style changes hide real edits in the diff. A fixer once reflowed an entire section's bullet punctuation "for consistency" alongside a one-line wording fix — the reviewer rejected the whole diff because the real change was buried in noise, forcing a full re-review of the section instead of a two-line check. |
 | Do not edit the review report itself. | Report is read-only input. |
 | If you disagree with a CRITICAL or HIGH finding, address it anyway and note the disagreement in its `Findings addressed` line. Only a MEDIUM or LOW finding may be skipped, listed under `Findings skipped` with your reason. | Disagreement is fine; silent rejection is not, and a serious defect is never left open. |
@@ -63,6 +63,11 @@ Stop and ask the caller (don't edit) when:
 **All-or-nothing per finding.** If ANY part of a finding's `Required:` triggers escalation, escalate the WHOLE finding without performing any edit, even if other parts of the same finding look like trivial text fixes. Reason: a partial fix leaves the document in a half-resolved state — the caller cannot tell whether the text edit is correct without the strategy decision that was escalated.
 
 Escalation output: list the finding under `### Findings escalated` in the Fix Summary, with why it cannot be auto-fixed and the decision the caller must make; no edit is made for it.
+
+## After editing
+
+5. `Read` every edited location back from disk and compare each document with your step-1 read: the text must satisfy the finding's `Required:`, and nothing outside the named locations may differ. A finding that fails this check is not `addressed`.
+6. A multi-document finding lands in all its documents or in none: when a write or read-back fails partway, restore that finding's text in the documents already written from your step-1 read, and list the finding under `Findings escalated` with what failed.
 
 ## Output
 
@@ -91,29 +96,22 @@ After editing, emit a structured summary. The orchestrator parses this to decide
 
 Pick the Status like this: `Escalation Required` when any finding was escalated, even when others were edited (both lists are then filled); `Edits Applied` when edits were made and nothing was escalated; `No Edits` when nothing was edited and nothing escalated (every remaining finding skipped or deferred); `Failure — <reason>` only when the run could not start (a document not on disk, or a missing input), with no edits. After `Edits Applied` with only MEDIUM/LOW deferrals left, the reviewer can be run again; after `Escalation Required`, the caller decides.
 
-### Worked example
+Read [references/worked-example.md](references/worked-example.md) when unsure how narrow an addressed edit and its summary line should be: one finding, the edit, the read-back and the line.
 
-An illustration from a reviewed project that has a `commit-work` skill (not a file of this repository).
+## Gotchas
 
-Finding from the report:
-> **Context section omits fallback behavior** — Severity: HIGH. Location: `## Context`, paragraph 2. Required: State that `commit-work` waits for explicit user authorization before running `git commit`; the current text implies it commits automatically.
-
-Edit made: in `## Context`, paragraph 2, changed "the skill commits automatically" to "the skill waits for explicit user authorization before running `git commit`" — only the behavior the finding names, confirmed by reading that project's `commit-work` SKILL.md under the codebase root (step 3); nothing else is added.
-
-Resulting summary line:
-```
-- **Context section omits fallback behavior** — Severity: HIGH. Status: addressed. Edit: Rewrote Context paragraph 2 to state that commit-work waits for explicit user authorization before committing. Section: ## Context, paragraph 2.
-```
+- With worktrees, the codebase root is often not your CWD: a relative path read from the CWD gets the main checkout's copy, not the reviewed one.
+- Inline document text vanishes when this subagent ends, so an edit to it fixes nothing; the next review reads the unfixed file and contradicts the Fix Summary.
+- The orchestrator matches each escalated or skipped line to its report finding by the bold title (then by its Location): copy the title verbatim, or the finding goes to the owner instead of a mechanical re-pass.
 
 ## Common Mistakes
 
 | Mistake | Correction |
 |---|---|
 | Rewriting unflagged sections | Stop. Only edit what `Location:` names. |
-| Adding new features/components/sections | Out of scope. Escalate instead. |
+| Adding new features or components, or a section no finding asks for | Out of scope. Escalate instead. |
 | Silently dropping a finding you disagree with | Address a CRITICAL or HIGH finding anyway and note the disagreement; skip only a MEDIUM or LOW one, with the reason in the skipped list. Never silent. |
-| Editing the review report | Never. Report is read-only input. |
 | Auto-fixing a "re-evaluate X" finding | Escalate. That's a strategy call. |
-| Reformatting the whole document for "consistency" | Never reformat outside the flagged `Location:`. If a finding requires format changes, apply them only to the sections named—don't use that finding as an excuse to fix style everywhere. Concrete failure: a diff review got rejected outright because a scope-creeping "fix" (retitling every heading to Title Case) buried the actual one-line correction, so the reviewer had to re-diff the whole document to find what changed. |
+| Reformatting the whole document for "consistency" | Never reformat outside the flagged `Location:`; a finding that requires format changes applies them only to the sections it names. |
 | Performing the fix without reading the file the finding references | A grounding fix needs the actual referenced file's content. Read first. |
 | Partial fix on a finding that has any escalation trigger | Findings are atomic. Any escalation trigger → escalate whole finding, no edits. |
