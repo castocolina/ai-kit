@@ -1,7 +1,8 @@
 # Headless dispatch: budget and tool rules
 
-Read this file when you were dispatched through a headless CLI, or when your prompt carries a
-`SHARED_TOOLING_PATH` or `TOOL_AVAILABILITY` line (SKILL.md, *Workflow*). It holds the budget
+Read this file when you run as a subprocess CLI rather than a native subagent, or when your
+prompt carries a `SHARED_TOOLING_PATH` or `TOOL_AVAILABILITY` line or a `TOOLS` block (SKILL.md,
+*Workflow*). It holds the budget
 rules, the tool-preference rule and the Plan checklist's legacy-tool-usage finding.
 
 ## Operating under a turn/token budget (external CLI dispatch)
@@ -17,12 +18,13 @@ budget-unaware run can run out of turns mid-review with no final report at all):
    also restate or re-print what it returned. Progress updates are a single short line ("reading
    Task 4...") never a paragraph. Prefer targeted reads (line ranges, `search_graph`
    queries, `rg` matches) over reading whole files when only one section is needed.
-2. **Print each finding the moment you're confident in it**, in the exact one-line format it
-   will have in the final report, then keep reviewing — don't hold findings back "for the
-   summary." If you run out of budget before `### Status:`, these inline prints are the only
-   recoverable signal of the review; withholding them to polish the final report loses the work
-   entirely. The final report should still restate/finalize everything printed inline plus
-   anything else found.
+2. **Print each finding the moment you're confident in it**, as one plain progress line
+   (`found <SEVERITY>: <title> — <location>`), never in the report's `- **<title>** —` bullet
+   shape: a bullet above the first severity heading would be parsed as a finding of its own.
+   Then keep reviewing — don't hold findings back "for the summary." If you run out of budget
+   before `### Status:`, the orchestrator records a Failure ("Reviewer did not emit a Status
+   line") and these lines are the only trace a person reading the transcript can recover. The
+   final report still restates every finding in the template shape, plus anything else found.
 
 **When budget is visibly tight, prioritize reaching `### Status:` over deriving additional
 low-severity findings** — a review that stops after CRITICAL/HIGH with a real Status line beats

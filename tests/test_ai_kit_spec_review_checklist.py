@@ -78,6 +78,12 @@ STATED_RULES = (
     "Exact files, code and commands are required where the profile asks for them",
     "With two or more files under review, map each path to its archetype(s)",
     "That cap applies to Non-blocking notes only",
+    # D-09 pre-audit (plan 44.2-11): parser and orchestrator contracts stated in the skill.
+    "Per issue, on one line ending with the period after Why:",
+    "An `ARCHETYPE = per document:` value gives each listed path its own archetype(s)",
+    "`FRAMEWORK_PROFILE_PATH = none` always means the generic checklists.",
+    "reviewed files goes only under `### Cross-Document Consistency`",
+    "`### Status: Failure — not a clean-context reviewer`",
 )
 OLD_PERSIST_SENTENCE = "persisting an in-context document to disk"
 HEADLESS_MD = SKILL / "references" / "headless-dispatch.md"
@@ -85,7 +91,11 @@ HEADLESS_HEADINGS = (
     "## Operating under a turn/token budget (external CLI dispatch)",
     "## Tool preference during review",
 )
-HEADLESS_RULE = "**Legacy-tool-usage finding (Plan checklist, MEDIUM):**"
+HEADLESS_RULES = (
+    "**Legacy-tool-usage finding (Plan checklist, MEDIUM):**",
+    # An inline print in the bullet shape would parse as a finding (review_reports.py).
+    "never in the report's `- **<title>** —` bullet",
+)
 DOC_PATHS_MD = SKILL / "references" / "doc-paths.md"
 DOC_TYPE_GLOB = re.compile(r'^\s+- \{ glob: "([^"]+)"')
 DESCRIPTION_NEEDLES = ("Not for", "(ai-kit-spec-review-fixer)", "(ai-kit-spec-review)")
@@ -324,9 +334,9 @@ class TestReferences(unittest.TestCase):
     def test_headless_reference_holds_the_moved_rules(self):
         self.assertIn("`references/headless-dispatch.md`", SKILL_MD.read_text(encoding="utf-8"))
         text = HEADLESS_MD.read_text(encoding="utf-8")
-        for needle in (*HEADLESS_HEADINGS, HEADLESS_RULE):
+        for needle in (*HEADLESS_HEADINGS, *HEADLESS_RULES):
             with self.subTest(needle=needle):
-                self.assertIn(needle, text)
+                self.assertIn(needle, _flat(text))
 
     def test_doc_paths_rows_equal_doc_types(self):
         rows = {row_id: markers for row_id, _index, markers

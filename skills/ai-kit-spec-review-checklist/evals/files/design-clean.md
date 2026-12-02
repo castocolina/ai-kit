@@ -2,10 +2,10 @@
 
 ## Context
 
-The existing `commit-message` skill (its text is in `evals/files/commit-message-skill.md`) reads
-the staged diff with `git diff --staged`, writes one Conventional Commits message and prints it.
-It never stages files and never runs `git commit`: it waits for the user's explicit
-authorization. With nothing staged it stops with "nothing to commit".
+The existing `commit-message` skill (its text is in `commit-message-skill.md`) reads the staged
+diff with `git diff --staged`, writes one Conventional Commits message and prints it. It never
+stages files, and it runs `git commit` only after the user's explicit authorization; until then
+it waits. With nothing staged it stops with "nothing to commit".
 
 Users of a monorepo want the message's scope to name the package they are working in, even when
 the diff alone does not make that clear.
@@ -51,8 +51,10 @@ Only the message text crosses each boundary.
 
 - With `--scope api` on a staged change: the first line reads `<type>(api): <subject>`.
 - With `--scope` and no name: the run stops with "--scope needs a name" and prints no message.
-- Without the flag: the output is byte-identical to today's for the same staged diff.
-- In every case `git status` is unchanged afterwards: nothing is staged or committed.
+- Without the flag: the scope override is skipped, so the first line keeps the scope (or no
+  scope) the message writer produced.
+- In every case, before any authorization, `git status` is unchanged: the run stages nothing
+  and commits nothing.
 
 ## Out of scope
 

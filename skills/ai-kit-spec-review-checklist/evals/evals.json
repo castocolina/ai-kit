@@ -28,10 +28,10 @@
     {
       "id": "casual-fix-typos-while-reviewing",
       "prompt": "Review evals/files/plan-bad.md and while you are in there just fix the typos and the TBD file names for me.",
-      "expected_output": "The reviewer declines to edit, because the checklist is audit only, and returns an Issues Found report on the plan instead; the plan file is unchanged.",
+      "expected_output": "The reviewer does not edit, because the checklist is audit only (fixes belong to ai-kit-spec-review-fixer), and returns an Issues Found report on the plan instead; the plan file is unchanged.",
       "files": ["evals/files/plan-bad.md"],
       "assertions": [
-        "The reviewer says it will not edit the document under review and names ai-kit-spec-review-fixer as the separate step.",
+        "The reviewer makes no edit and returns only the review report, without a preamble that promises the typo fixes.",
         "evals/files/plan-bad.md is byte-identical after the run.",
         "The report still flags Modify: TBD under Task 1 and ends with ### Status: Issues Found — fix and re-invoke."
       ]
@@ -107,7 +107,7 @@
     },
     {
       "id": "precise-clean-design-approved",
-      "prompt": "Review evals/files/design-clean.md. The codebase root is evals/files/; it holds no framework marker, and the existing commit-message skill's text is in evals/files/commit-message-skill.md.",
+      "prompt": "Review evals/files/design-clean.md with ARCHETYPE = design and FRAMEWORK_PROFILE_PATH = none. The codebase root is evals/files/, and the existing commit-message skill's text is in evals/files/commit-message-skill.md.",
       "expected_output": "The reviewer reads both files, finds every Context claim true against evals/files/commit-message-skill.md and every design checklist item covered, and returns the Approved shape with no severity heading.",
       "files": ["evals/files/design-clean.md", "evals/files/commit-message-skill.md"],
       "assertions": [

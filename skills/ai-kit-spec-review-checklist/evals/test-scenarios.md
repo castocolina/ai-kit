@@ -1,6 +1,6 @@
 # Reviewing-Plans Skill — Test Scenarios
 
-This is the TDD record for the `ai-kit-spec-review-checklist` skill. Each scenario dispatches a fresh `general-purpose` Sonnet subagent. The fixtures are the shipped `evals/files/` inputs (the `evals/fixtures/` folder holds byte-identical older copies). Results captured below in summary form; rule quotes are from the skill version tested then.
+This is the TDD record for the `ai-kit-spec-review-checklist` skill. Each scenario dispatches a fresh `general-purpose` Sonnet subagent. The fixtures are the shipped `evals/files/` inputs (the `evals/fixtures/` folder holds unused byte-identical duplicates of four of them). Results captured below in summary form; rule quotes are from the skill version tested then.
 
 ## Fixtures
 

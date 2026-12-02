@@ -1,6 +1,6 @@
 # Report export: implementation plan
 
-Implements `evals/files/xdoc-requirements.md`.
+Implements `xdoc-requirements.md`.
 
 ### Task 1: Exporter
 

@@ -3,10 +3,17 @@
 Read this table in the fallback branch only (no `FRAMEWORK_PROFILE_PATH` from the caller). Each
 row lists one profile's `doc_types` globs, in its frontmatter's order, with the archetype each
 glob assigns. Match the document's path relative to the codebase root the caller gave you (with
-none, the current working directory). A match picks that profile and that archetype and beats
-every marker in SKILL.md's marker table; when globs of two profiles match, the earlier row wins
-(the same order as the marker table). `constitution` and `state` documents are context, never
-review targets.
+none, the current working directory), and count a row only when one of that profile's markers
+(SKILL.md's marker table, its `detection_signals`) matches the path or exists under the root:
+the globs are broader than the markers (`specs/*/spec.md`, `docs/architecture.md`), so a generic
+repository's `docs/architecture.md` stays generic. A counted match picks that profile and that
+archetype and beats every other marker; when globs of two counted profiles match, the earlier
+row wins (the same order as the marker table). `constitution` and `state` documents are
+context, never review targets.
+
+The orchestrator's Step 0.5 detects by `detection_signals` too. `ai-kit-spec-execute`'s own
+detector (`detect_framework.py`) checks GSD before superpowers, so in a repository holding both
+markers the two skills can name different frameworks; this table's order is the reviewer's.
 
 | Profile | Document paths |
 |---|---|

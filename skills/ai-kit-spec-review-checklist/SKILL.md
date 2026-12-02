@@ -20,29 +20,34 @@ subagent first.
 ## Workflow
 
 Three phases, in run order: **(1) resolve** inputs, framework and archetype (*Phase 1*),
-**(2) apply** the ordered steps of *Phase 2*, **(3) output** the report (*Phase 3*). When
-dispatched through a headless CLI, or when the prompt carries a `SHARED_TOOLING_PATH` or
-`TOOL_AVAILABILITY` line, first `Read` `references/headless-dispatch.md` (resolved against this
-skill's own directory): its budget rules, tool-preference rule and legacy-tool-usage finding
-apply to the whole run. Under any budget, print each finding inline once you are confident in it.
+**(2) apply** the ordered steps of *Phase 2*, **(3) output** the report (*Phase 3*). When you
+run as a subprocess CLI (codex, opencode, pi and the like) rather than a native subagent, or the
+prompt carries a `SHARED_TOOLING_PATH` or `TOOL_AVAILABILITY` line or a `TOOLS` block, first
+`Read` `references/headless-dispatch.md` (resolved against this skill's own directory): its
+budget rules, tool-preference rule and legacy-tool-usage finding apply to the whole run.
 
 ## Phase 1 — Before reviewing
 
-1. **Confirm every input is a real file path on disk.** If the caller passed inline content
-   or a chat description, STOP: `### Status: Failure — input not on disk. Caller must persist
-   the document and re-invoke with a path.` Reviewing in-memory content guarantees the next
-   iteration reads different state and contradicts this report.
+1. **Inputs are file paths.** If the caller passed inline content or a chat description, STOP:
+   `### Status: Failure — input not on disk. Caller must persist the document and re-invoke
+   with a path.` Reviewing in-memory content guarantees the next iteration reads different
+   state and contradicts this report.
 2. `Read` every document under review fresh from disk, even if you wrote it moments ago. A
-   document under review, or an explicitly supplied profile, that cannot be read ends the run
-   with `### Status: Failure — <path>: <reason>`: never approve what you could not check.
+   document under review, a grounding document, or a supplied profile path other than `none`
+   that is missing or unreadable ends the run with `### Status: Failure — <path>: <reason>`:
+   never approve what you could not check.
 3. **Resolve framework + archetype.**
    - **If the orchestrator passed `FRAMEWORK_PROFILE_PATH` and `ARCHETYPE`** (the normal
      path), **MANDATORY — READ IN FULL**: `Read` the entire profile file before applying any
      framework convention; do not proceed with generic checklists while a real profile path
      was given. Trust the archetype — the orchestrator has project context you don't. For a
-     `fused` doc it may pass several archetypes — apply each one's checklist.
+     `fused` doc it may pass several archetypes — apply each one's checklist. An
+     `ARCHETYPE = per document:` value gives each listed path its own archetype(s) (`+` joins
+     fused ones). With only one of the two values, use it as given and resolve the other below;
+     `FRAMEWORK_PROFILE_PATH = none` always means the generic checklists.
    - **Else (fallback)**: first match the document's own path against
-     `references/doc-paths.md` (every profile's `doc_types` globs); a match picks the profile
+     `references/doc-paths.md` (every profile's `doc_types` globs, counted only for a profile
+     whose markers below match the path or the codebase root); a match picks the profile
      and the archetype. Otherwise pick the framework by the path markers in the table below and
      classify the archetype by content shape (below); a document showing the tells of two or
      more archetypes (say, numbered requirements plus `- [ ]` tasks) is fused: apply each
@@ -70,15 +75,12 @@ apply to the whole run. Under any budget, print each finding inline once you are
    marker, review with the generic archetype checklists and record `generic` as the framework on
    the `### Document Type` line.
 
-   Never stop to ask a question, in any mode: a headless dispatch has no one to answer and a
-   native subagent cannot converse either, so every run ends with one of the three Status
-   lines. When neither a profile's `doc_types` glob nor the content shape settles a document's
+   Never stop to ask a question, in any mode: no one is there to answer, so every run ends
+   with one of the three Status lines. When neither a profile's `doc_types` glob nor the content shape settles a document's
    archetype, end with `### Status: Failure — archetype not settled: <path>`, never Approved and
    never Issues Found (the fixer cannot supply a missing input). When every document passed is
    a `constitution` or `state` document, end with `### Status: Failure — no reviewable
    document: <path>`.
-
-Record framework + archetype(s) on the output's `### Document Type` line.
 
 ### Archetypes
 
@@ -104,9 +106,10 @@ In this order:
 2. Apply the matching archetype checklist(s) below.
 3. Apply the conventions the resolved profile encodes (*Framework conventions*).
 4. With two or more files under review, map each path to its archetype(s), then compare shared
-   requirements, interfaces and task dependencies across them. A contradiction goes under
-   `### Cross-Document Consistency`, citing both locations. Grounding-only documents are
-   evidence about the reviewed files, never finding targets.
+   requirements, interfaces and task dependencies across them. A contradiction between two
+   reviewed files goes only under `### Cross-Document Consistency`, citing both locations; the
+   Plan CRITICAL "spec↔plan contradiction" is for a grounding-only spec. Grounding-only
+   documents are evidence about the reviewed files, never finding targets.
 
 ## Intent checklist
 
@@ -117,9 +120,8 @@ includes mutually exclusive goals; contradicts an existing spec it refines.
 **HIGH:** motivation not grounded in a real need (solution looking for a problem / YAGNI);
 success stated only as activity, never as an outcome; material unstated external assumption;
 scope unbounded ("and anything else useful").
-**MEDIUM:** no out-of-scope or deferred list where the framework keeps one (a GSD CONTEXT's
-deferred ideas, an OpenSpec proposal's non-goals); a vague success metric with a reasonable
-default.
+**MEDIUM:** no out-of-scope or deferred list where the profile says the framework keeps one; a
+vague success metric with a reasonable default.
 
 ## Requirements checklist
 
@@ -195,45 +197,42 @@ The profile turns generic checks into framework-specific ones. Key fields:
 - Folder-name traps the profile notes (Spec Kit `plan.md` is *design*; superpowers `specs/`
   holds *design* docs) — classify by the profile, not the folder name.
 
-Adding or updating a framework profile itself (new `references/frameworks/<id>.md`, new
-fields) is author-only work, not part of a live review — see
-`references/frameworks/SCHEMA.md`.
-
-## Codebase grounding (Design & Requirements)
+## Codebase grounding (every archetype)
 
 Ground against the **codebase root the caller gave you** — with worktrees that root is often not
 your CWD. Resolve every relative path the document mentions against that root before `Read`ing it;
 a file that looks "missing" may simply live in the worktree you weren't pointed at.
 
-**Declared paths are authoritative — don't normalize them to convention.** When the document
-declares concrete locations (worktree/target dirs, cross-repo references), treat them as the
-source of truth for this review. A plan may deliberately place a worktree outside the ambient
-convention (e.g. `../.worktrees/target-repo/<wt>` for a cross-repo execution even though
-`CLAUDE.md`/`.claude/worktrees` say otherwise) — the user's plan outranks the convention. Flag a
-declared path only if it's **internally inconsistent** (two paths for the same thing) or violates
-a hard constraint (it collides with a tracked file, the constitution or profile forbids it, or
-it lies outside every root the caller gave); never "correct" it toward the convention, and don't
-chase references across repos — ground each claim against the specific root it belongs to.
+**Declared paths are authoritative — don't normalize them to convention.** Flag a declared
+location only when it is internally inconsistent or breaks a hard constraint;
+`references/declared-paths.md` holds the rule, the hard-constraint sources and an example.
 
-- **Missing** — introduces new code/patterns without referencing existing reusable code,
-  utilities, or conventions. Name the specific existing file/function/pattern → HIGH.
+- **Missing** (design and requirements) — introduces new code/patterns without referencing
+  existing reusable code, utilities, or conventions. Name the specific existing
+  file/function/pattern → HIGH.
 - **Unverified factual claim** — the doc claims something about an existing file/function/
   skill (behavior, interface, location). You MUST `Read` the referenced file and confirm.
-  Confirming a file *exists* is not enough — read its content. Before writing a finding
-  about existing code, ask: have I actually read this file's content, not just confirmed it
-  exists?
+  Confirming a file *exists* is not enough — read its content. A file the document says
+  exists but that is absent under the root is a wrong premise, unless the document creates it.
+  Before writing a finding about existing code, ask: have I actually read this file's content,
+  not just confirmed it exists?
 
   > **No downgrade on wrong factual claims.** A wrong premise about existing code → CRITICAL,
   > always. Do not demote to MEDIUM with "works regardless" / "logic still coherent" — a false
   > premise means two readers form different mental models and the doc's motivation may
   > collapse once corrected.
 
-## Phase 3 — Output
+## Phase 3 — Output template
 
 Minimal and structured — the reader may be an agent. No narration or summaries. State required
 *outcomes*, not suggested edits.
 
-Per issue: `- **<title>** — Location: <section/lines>. Required: <verifiable outcome>. Why: <reason>.`
+Per issue, on one line ending with the period after Why:
+`- **<title>** — Location: <section/lines>. Required: <verifiable outcome>. Why: <reason>.`
+With several files, Location starts with the file's path (`<path>: <section/lines>`, or
+`<path> [<archetype>]: <section/lines>` on a fused file); a Cross-Document finding starts with
+the file that must change and names the other. The `### Document Type` line then lists
+`<path>=<archetype(s)>` per file.
 
 ### Approved
 
@@ -292,9 +291,8 @@ Approved shape — don't carry "previously flagged, now fixed" forward.
 | Plan-level strictness on a design or intent | Missing code/file paths isn't a defect there. An `intent`/CONTEXT doc is judged on why/what clarity — never demand tasks or exact files. |
 | "Correcting" a declared worktree/target path to match `.claude/worktrees` / `CLAUDE.md` | The plan's declared paths win. Only flag internal inconsistency or hard-constraint violations. |
 | Ignoring the framework's requirement syntax | A non-EARS Kiro requirement / an OpenSpec requirement with no SHALL or MUST is a real finding; MUST is valid OpenSpec syntax, not a defect. |
-| Leaving `[NEEDS CLARIFICATION]` unflagged | Unresolved ambiguity marker → HIGH — the next reader inherits the same confusion, and no tooling can resolve it downstream. |
 | Confirming a referenced file exists without reading it | Read its content. Wrong claim → CRITICAL. |
 | Reviewing a `constitution`/`state` doc as if it were a spec | Those are context — read, don't review. |
-| Reviewing in the same context that wrote the doc | Stop. Clean-context reviewer only; dispatch via `/ai-kit-spec-review`. |
+| Reviewing in the same context that wrote the doc | End with `### Status: Failure — not a clean-context reviewer`; dispatch via `/ai-kit-spec-review`. |
 | Approving because an earlier report or the author says the issues are fixed | Re-read the document; an old report is never evidence of its current state. |
 | A finding-shaped bullet under `### Non-blocking notes` | The orchestrator's parser counts it as an issue and turns a merged report into Issues Found; write notes as plain bullets. |

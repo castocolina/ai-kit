@@ -2,7 +2,7 @@
 
 Goal: a `tools/wordcount.py` command that prints the number of words in each file named on its
 command line, one `<count> <path>` line per file, and exits 1 when a file cannot be read.
-Success: the four tests in Task 2 pass.
+Success: the six tests in Task 2 pass.
 
 Both files are new; nothing existing is changed. Rollback: `git revert` the Task 3 commit (before
 it, delete the two new files).
@@ -42,10 +42,13 @@ if __name__ == "__main__":
 
 Depends on Task 1.
 
-- [ ] Create `tests/test_wordcount.py` with four `unittest` cases: `count_words("a b  c")` is 3;
-  `count_words("")` is 0; `main` on a temporary file holding `one two` prints `2 <path>` and
-  returns 0; `main` on a path that does not exist prints `cannot read` to stderr and returns 1.
-- [ ] Run `python3 -m unittest tests.test_wordcount -v` and confirm `OK` with 4 tests ran.
+- [ ] Create `tests/test_wordcount.py` with six `unittest` cases: `count_words("a b  c")` is 3;
+  `count_words("")` is 0; `main` on two temporary files holding `one two` and `three` prints
+  `2 <path1>` then `1 <path2>` and returns 0; `main` on a path that does not exist prints
+  `cannot read` to stderr and returns 1; `main` on a temporary file holding the bytes
+  `b"\xff\xfe"` prints `cannot read` and returns 1; running
+  `python3 tools/wordcount.py <missing path>` with `subprocess.run` exits with status 1.
+- [ ] Run `python3 -m unittest tests.test_wordcount -v` and confirm `OK` with 6 tests ran.
   Fix any failure in `tools/wordcount.py`, not in the test, and re-run untill it passes.
 
 ### Task 3: Commit
