@@ -40,7 +40,7 @@ Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | markdown-to-pdf | 32.1 | 32.1 | 3 | 3 | 2 | 2: last verdict had a critical or high finding | 84.0 | B | 0 | 0 | 0 | met: no critical or high finding; lowest percent 84.0, loop 32 base 71.2 | 1.6 | 7eff8867401f |
 | ai-kit-spec-config | 32.2 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 86.4 is within 7.0 points of 80 | 89.6 | B | 0 | 2 | 0 | met: grade B or better; lowest percent 89.6, loop 41.1 base 86.4 | 1.6 | ca652f2babd7 |
 | ai-kit-spec-execute | 32.2 | 32 | 1 | 1 | 2 | 2: last verdict had a critical or high finding; last percent 80.8 is within 7.0 points of 80 | 85.6 | B | 0 | 1 | 0 | met: grade B or better | 1.6 | 5811a9263ec9 |
-| ai-kit-spec-review | 32.2 | 44.2 | 2 | 2 | 2 | 2: last verdict had a critical or high finding; last percent 84.8 is within 7.0 points of 80 | 88.8 | B | 0 | 3 | 0 | met: grade B or better; lowest percent 88.8, loop 40 base 84.8 | 6.4 | 0362b3d0bd9f |
+| ai-kit-spec-review | 32.2 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 84.8 is within 7.0 points of 80 | 88.8 | B | 0 | 4 | 0 | met: grade B or better; lowest percent 88.0, loop 40 base 84.8 | 0.8 | 4b860938c2ca |
 | ai-kit-spec-review-checklist | 32.2 | 39.1 | 1 | 1 | 2 | 2: no rubric-v4 verdict | 88.8 | B | 0 | 1 | 0 | met: grade B or better | 8.0 | 5cc8b3f6a14f |
 | ai-kit-cross-ai | 32.3 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 89.6 | B | 0 | 3 | 0 | met: grade B or better; lowest percent 89.6, loop 41 base 85.6 | 7.2 | 9ada63230323 |
 | ai-kit-session-wake | 32.3 | 32 | 1 | 1 | 2 | 2: no rubric-v4 verdict | 87.2 | B | 0 | 1 | 0 | met: grade B or better | 5.6 | 7168e10acb80 |
@@ -69,8 +69,8 @@ Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-spec-config | 44.2 | 3 | native:opus-high | native Opus high (owner D-01) | - | 114/125 | 91.2 | A | 0 | 1 |
 | ai-kit-spec-execute | 32 | 1 | opencode:router-env/my-referee-two | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-two exit=0 cli_rc=0 elapsed=46s out=97578 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 | - | 107/125 | 85.6 | B | 0 | 1 |
 | ai-kit-spec-execute | 32 | 1 | opencode:router-env/my-referee-three | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=41s out=40257 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 | - | 105/125 | 84.0 | B | 0 | 0 |
-| ai-kit-spec-review | 44.2 | 2 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=643s out=1312959 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcbda45d8ffeyK22z9uj1hG5rR applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 111/125 | 88.8 | B | 0 | 3 |
-| ai-kit-spec-review | 44.2 | 2 | native:opus-high | native Opus high (owner D-01) | - | 119/125 | 95.2 | A | 0 | 0 |
+| ai-kit-spec-review | 44.2 | 3 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=1041s out=1555403 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcbcb8312ffenEV0Xvma9svhMr applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 111/125 | 88.8 | B | 0 | 4 |
+| ai-kit-spec-review | 44.2 | 3 | opencode:router-env/my-referee-three | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=58s out=252518 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcbcb8314ffefdjeKNwgA8j3Of applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 110/125 | 88.0 | B | 0 | 0 |
 | ai-kit-spec-review-checklist | 39.1 | 1 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=274s out=748920 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_df3740692ffebB2XM2IOxhoSv0 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 111/125 | 88.8 | B | 0 | 1 |
 | ai-kit-spec-review-checklist | 39.1 | 1 | opencode:router-env/my-referee-two | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-two exit=0 cli_rc=0 elapsed=44s out=227082 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_df376189dffey0IUEOtQPWt4Pk applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 121/125 | 96.8 | A | 0 | 0 |
 | ai-kit-cross-ai | 44.2 | 3 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=635s out=1066714 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcc1fe789ffeGvzgQ8wjod83wF applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 112/125 | 89.6 | B | 0 | 3 |
@@ -393,10 +393,11 @@ Substitutes: none
 
 | Judge | Probe | Status line | Reason |
 |---|---|---|---|
-| opencode:router-env/my-referee-one | usable | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=17s out=1105 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcbedf569ffeIn7AABi45PvAPr applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - |
+| opencode:router-env/my-referee-one | usable | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=13s out=1102 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcbcbf7ddffeHRDQINBdzvwt6X applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - |
+| opencode:router-env/my-referee-three | usable | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=3s out=1103 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcbcbf7deffeNmjgJttuyykMxI applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - |
 
-Members: opencode:router-env/my-referee-one, native:opus-high
-Substitutes: native:opus-high: only one configured judge passed its probe
+Members: opencode:router-env/my-referee-one, opencode:router-env/my-referee-three
+Substitutes: none
 
 ## Excluded skills
 | Skill | Reason |
