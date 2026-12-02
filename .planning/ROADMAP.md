@@ -1662,8 +1662,9 @@ report and its `design-good.md` carry the same home path), and the shape test's 
 `$HOME/` once the deliberately bad design input is reworded. Deferred because any eval file change makes the
 checklist's judged digest stale. *(checklist part DONE 2026-11-13: b2ef2fc names `evals/files/commit-message-skill.md`,
 rewords the bad design input to `tools/commit-helper.sh` and leaves no home-rooted path under the checklist's
-`evals/`; loop 32.2 round 2 (0297ec4) re-judged it at the bar. Still open: the fixer's two copies, then `$HOME/`
-in the shape test's machine-path pattern, which would fail on those copies today.)*
+`evals/`; loop 32.2 round 2 (0297ec4) re-judged it at the bar. Fixer part DONE 2026-12-01: 26d6582 names
+`evals/files/commit-message-skill.md` in the fixer's two copies, and the shape test's machine-path pattern
+rejects `$HOME/` (plan 44.2-10).)*
 The native judge alone raised (2) to (5). Phases 39-40 change the spec-review family but name only
 `ai-kit-spec-review` and the fixer, so this entry is their natural home when either changes the checklist; a
 promoted entry lands there. Found 2026-11-13 at the Phase 32.2 close-out (loop 32.2 round 1 verdicts).
