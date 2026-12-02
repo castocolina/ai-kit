@@ -43,10 +43,10 @@ description for `run_in_background`). Make the runner itself that command: no tr
 notice fires while the lane still runs. Read the lane's files only after the notice arrives.
 
 ```bash
-L="$(mktemp -d)"; printf 'lane dir: %s\n' "$L"
+L="$(mktemp -d)" || exit 1; printf 'lane dir: %s\n' "$L"
 ARGS=(--runtime "$RUNTIME" --model "$MODEL" --role "$ROLE")  # append --pool, --session-id, ... here
-{ printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt"
-node "$RUNNER" "${ARGS[@]}" < prompt.md > "$L/lane.out" 2> "$L/lane.err"; echo $? > "$L/lane.rc"
+{ printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt" || exit 1
+rc=0; node "$RUNNER" "${ARGS[@]}" < prompt.md > "$L/lane.out" 2> "$L/lane.err" || rc=$?; echo "$rc" > "$L/lane.rc"
 ```
 
 The background task identifies the lane; stop a lane by stopping its task. When the notice
@@ -72,8 +72,8 @@ all callable in the session, use the print-and-stop path of that section.
 ## pi
 
 unverified. pi's help shows no notification or one-shot scheduling feature, so a pi host uses the
-foreground wait below. Print `retry_after_s`, the state path and the re-invoke command; do not
-schedule anything.
+foreground wait below. Print `retry_after_s`, the state path and the re-invoke command (the
+print-and-stop default; SKILL.md section 6 names its one exception, an owner-authorized scheduler).
 
 ## opencode
 
@@ -81,8 +81,9 @@ unverified. opencode's CLI help shows no notification or one-shot scheduling fea
 completion notice and a delayed schedule are separate features: when the session's own shell tool
 offers a background run that posts a notice when its command exits, use it as in the Claude Code
 pattern (the runner itself is the command, no trailing `&`); otherwise use the foreground wait
-below. Either way schedule nothing: print `retry_after_s`, the state path and the re-invoke
-command.
+below. Either way the delayed wake defaults to print-and-stop: print `retry_after_s`, the state
+path and the re-invoke command, unless the owner authorized a scheduler that meets section 6 of
+[`../SKILL.md`](../SKILL.md) (one fire no earlier than the due time, a cancel by job id).
 
 ## cursor
 
@@ -105,11 +106,11 @@ unverified. Any host above but Claude Code (and an opencode session whose shell 
 completion notice), and any host not listed, gets the foreground wait:
 run the runner as a plain command, which blocks until the lane exits, and record its exit code.
 Then read `lane.rc` and `lane.err`. Print `retry_after_s`, the state path and the re-invoke
-command instead of scheduling a wake.
+command (print-and-stop; section 6's owner-authorized scheduler is the one exception).
 
 ```bash
-L="$(mktemp -d)"; printf 'lane dir: %s\n' "$L"
+L="$(mktemp -d)" || exit 1; printf 'lane dir: %s\n' "$L"
 ARGS=(--runtime "$RUNTIME" --model "$MODEL" --role "$ROLE")  # append --pool, --session-id, ... here
-{ printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt"
-node "$RUNNER" "${ARGS[@]}" < prompt.md > "$L/lane.out" 2> "$L/lane.err"; echo $? > "$L/lane.rc"
+{ printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt" || exit 1
+rc=0; node "$RUNNER" "${ARGS[@]}" < prompt.md > "$L/lane.out" 2> "$L/lane.err" || rc=$?; echo "$rc" > "$L/lane.rc"
 ```

@@ -6,9 +6,12 @@ shape, the moved policy reference and the links that follow it.
 
 import importlib.util
 import json
+import os
 import pathlib
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -264,6 +267,9 @@ class SkillShape(unittest.TestCase):
         gsd = _section(text, "## 7. GSD retry, skip, abort")
         self.assertIn("Never answer skip", gsd)
         self.assertIn("answer retry only after an exit 75 that carries", gsd)
+        # loop 44.2 r3 referee-one D8-2: GSD's retry owns the relaunch, never the wake
+        self.assertIn("never running the runner itself (GSD's retry relaunches the plan)",
+                      " ".join(gsd.split()))
 
     def test_switch_scan_catches_a_synthetic_line(self):
         bad = "On a quota stop, pick another CLI and continue."
@@ -502,6 +508,67 @@ class LaunchAndWait(unittest.TestCase):
         for line in cron_lines(text):
             self.assertIn("one-shot", line)
             self.assertIn("retry_after_s", line)
+
+    def test_no_host_section_forbids_the_owner_authorized_scheduler(self):
+        # loop 44.2 r3 referee-one D8-3: print-and-stop is the default, section 6 the exception
+        text = LAUNCH.read_text(encoding="utf-8")
+        self.assertNotIn("schedule nothing", text)
+        self.assertNotIn("do not schedule anything", text)
+        self.assertIn("unless the owner authorized a scheduler that meets section 6",
+                      " ".join(_section(text, "## opencode").split()))
+
+
+LAUNCH_BLOCK_RE = re.compile(r"```bash\n(L=\"\$\(mktemp -d\)\".*?)```", re.DOTALL)
+
+
+class LaunchBlock(unittest.TestCase):
+    """loop 44.2 r3 referee-one D8-1: the launch block writes lane.rc under errexit too, and a
+    failed scratch-directory or launch-record write stops it before the runner starts."""
+
+    def setUp(self):
+        self.blocks = [m.group(1) for path in (SKILL, LAUNCH)
+                       for m in LAUNCH_BLOCK_RE.finditer(path.read_text(encoding="utf-8"))]
+
+    def test_the_three_copies_agree(self):
+        self.assertEqual(3, len(self.blocks))
+        self.assertEqual(1, len(set(self.blocks)))
+
+    def _run(self, root: pathlib.Path, errexit: str, fake_mktemp: bool):
+        bindir = root / "bin"
+        bindir.mkdir()
+        node = bindir / "node"
+        node.write_text('#!/bin/sh\ntouch "$NODE_RAN"\nexit 75\n', encoding="utf-8")
+        node.chmod(0o755)
+        if fake_mktemp:
+            fake = bindir / "mktemp"
+            fake.write_text(f'#!/bin/sh\necho "{root}/missing/lane"\n', encoding="utf-8")
+            fake.chmod(0o755)
+        work = root / "work"
+        work.mkdir()
+        (work / "prompt.md").write_text("p\n", encoding="utf-8")
+        scratch = root / "scratch"
+        scratch.mkdir()
+        env = {"PATH": f"{bindir}{os.pathsep}{os.environ.get('PATH', '')}", "RUNTIME": "opencode",
+               "MODEL": "fake/ok", "ROLE": "review", "RUNNER": "cross-ai.mjs",
+               "TMPDIR": str(scratch), "NODE_RAN": str(root / "node-ran"), "HOME": str(root)}
+        return subprocess.run(["bash", "-c", errexit + self.blocks[0]], cwd=work, env=env,
+                              capture_output=True, text=True, timeout=30, check=False)
+
+    def test_lane_rc_holds_the_runner_exit_with_and_without_errexit(self):
+        for errexit in ("set -e\n", ""):
+            with self.subTest(errexit=bool(errexit)), tempfile.TemporaryDirectory() as tmp:
+                done = self._run(pathlib.Path(tmp), errexit, fake_mktemp=False)
+                self.assertEqual(0, done.returncode, done.stderr)
+                lane = pathlib.Path(done.stdout.split("lane dir: ", 1)[1].strip())
+                self.assertEqual("75", (lane / "lane.rc").read_text(encoding="utf-8").strip())
+                self.assertIn("cross-ai.mjs", (lane / "launch.txt").read_text(encoding="utf-8"))
+
+    def test_a_failed_launch_record_write_never_starts_the_runner(self):
+        for errexit in ("set -e\n", ""):
+            with self.subTest(errexit=bool(errexit)), tempfile.TemporaryDirectory() as tmp:
+                done = self._run(pathlib.Path(tmp), errexit, fake_mktemp=True)
+                self.assertNotEqual(0, done.returncode)
+                self.assertFalse((pathlib.Path(tmp) / "node-ran").exists())
 
 
 class PolicyContent(unittest.TestCase):

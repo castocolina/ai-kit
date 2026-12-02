@@ -96,8 +96,8 @@ Give each lane its own scratch directory outside the work tree (`mktemp -d`), or
 directory git ignores as a whole (`git check-ignore -q tmp/` succeeds). The review tree check
 fingerprints every ignored file outside a wholly ignored directory, so a growing `lane.err` in
 the tree stops a review lane with `contract_violation tree=dirty`. Write the exit code with the
-launch, and record the printed lane path and the launch itself (working directory, `$RUNNER`, the
-exact arguments and the prompt file) in the lane directory: shell variables do not survive
+launch (errexit-safe), and record the printed lane path and the launch itself (`launch.txt`) in
+the lane directory; either write failing stops the launch. Shell variables do not survive
 between tool calls, and a re-invocation (section 6) replays that record. When any part is
 missing, report what the owner must supply and schedule nothing.
 MANDATORY before the first launch on a host: read
@@ -116,17 +116,15 @@ neither prevents them nor sees paths outside the checkout. A review whose child 
 needs a sandbox the owner names and approves, covering the runner, its preflight, the child and
 any MCP server or extension it starts. The `--print-argv` capabilities line describes the CLI flags
 only (even `write` `none` `verified` is not containment), so without that sandbox, do not launch.
-Nothing confines the runner itself: a launching call may first migrate a legacy retry config
-into ai-kit's `config.toml`, and a review call writes Git objects and its own state. Before a
-review that must leave the checkout, the config or the Git storage untouched, read
-[`references/launch-and-wait.md`](references/launch-and-wait.md), Writes the runner makes, and
-stop or ask the owner as it says.
+Nothing confines the runner itself (config migration, Git objects, its own state): before a
+review that must leave those untouched, read
+[`references/launch-and-wait.md`](references/launch-and-wait.md), Writes the runner makes.
 
 ```bash
-L="$(mktemp -d)"; printf 'lane dir: %s\n' "$L"
+L="$(mktemp -d)" || exit 1; printf 'lane dir: %s\n' "$L"
 ARGS=(--runtime "$RUNTIME" --model "$MODEL" --role "$ROLE")  # append --pool, --session-id, ... here
-{ printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt"
-node "$RUNNER" "${ARGS[@]}" < prompt.md > "$L/lane.out" 2> "$L/lane.err"; echo $? > "$L/lane.rc"
+{ printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt" || exit 1
+rc=0; node "$RUNNER" "${ARGS[@]}" < prompt.md > "$L/lane.out" 2> "$L/lane.err" || rc=$?; echo "$rc" > "$L/lane.rc"
 ```
 
 ### A runtime the runner has no formula for
@@ -309,11 +307,11 @@ Precedence for an ai-kit-spec-review or ai-kit-spec-execute-superpowers lane the
 `usage_limited` (the same exception as section 8): its configured fallback runs first, as
 section 8 says. Otherwise the steps below apply.
 
-Wait once, for exactly `retry_after_s` seconds, then re-invoke the same lane, CLI and model;
-the runner counts the cycles. This is one one-shot wait per `retry_after_s`,
-never a repeated or fixed-interval job, and it takes exactly one of the two forms at the end of
-this section: a confirmed one-shot job (then stop, without also waiting in the session) or the
-print-and-stop handoff. Never both.
+Wait once, for exactly `retry_after_s` seconds, then re-invoke the same lane, CLI and model
+(under GSD, section 7); the runner counts the cycles. The wait is never a repeated or
+fixed-interval job, and takes exactly one of the two forms at the end of this section: a
+confirmed one-shot job (then stop, without also waiting in the session) or the print-and-stop
+handoff, never both.
 
 The runner, not the caller, keeps the schedule; it explains a hint's `check=`. Checks come after `hard_waits_s` entry 1 (default 60 s) and entry 2 (default 300 s), then every `hard_every_s` (default 600 s) up to `capS` (at most 14400), ending with `stopped=cap` (or `stopped=hard-waits` with `hard_every_s = 0`). A stated reset time adds one check at that time plus 120 s, once per episode, when it falls inside the section 4 bounds and before the next check: the reset check replaces the wait of the check it comes before; the series then resumes from its own count. A configured hard wait under 60 s (0 included) runs inside the call when the deadline leaves 60 s after it, else it becomes a 60 s hint. Bounds, meanings and an upgraded copy's own list: [`references/subprocess-quota-policy.md`](references/subprocess-quota-policy.md), Hard tier and Configuration.
 
@@ -363,12 +361,13 @@ A quota stop off a confirmed router lane, whose matched row carries a pool (open
 ## 7. GSD retry, skip, abort
 
 When GSD asks retry, skip or abort, answer retry only after an exit 75 that carries
-`retry_after_s=`, once that one wait (section 6) has passed. Every other non-zero exit (a bare
+`retry_after_s=`, once that one wait (section 6) has passed: under GSD the wake only answers retry
+at that prompt, never running the runner itself (GSD's retry relaunches the plan); a wake that
+cannot reach it hands off to the owner. Every other non-zero exit (a bare
 75, any 69 including `stopped=hard-waits` or `stopped=cap`, 1, 2, 124, 127) gets the section 6
 notice and the answer abort. Without a scheduler, print the section 6 handoff and leave the retry
-answer to the owner. Never answer skip, because skip runs the plan on the main session's
-executor, which is a harness switch. Whether a one-shot wake fires while that prompt is pending
-is unverified.
+answer to the owner. Never answer skip: it runs the plan on the main session's executor, a
+harness switch. Whether a wake fires while that prompt is pending is unverified.
 
 ## 8. Never switch
 
