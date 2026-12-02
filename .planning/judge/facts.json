@@ -295,7 +295,7 @@
    "queries": 20
   },
   "ai-kit-spec-review": {
-   "evals": 19,
+   "evals": 22,
    "modules": [
     "tests/test_adapter_escalation_flags.py",
     "tests/test_adapter_executor_switch.py",

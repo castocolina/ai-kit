@@ -119,7 +119,7 @@ Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | markdown-to-pdf | 6 evals | 20 | 10 | 7 | - |
 | ai-kit-spec-config | 27 evals | 20 | 10 | 14 | - |
 | ai-kit-spec-execute | 6 evals | 16 | 8 | 6 | - |
-| ai-kit-spec-review | 19 evals | 20 | 10 | 177 | - |
+| ai-kit-spec-review | 22 evals | 20 | 10 | 177 | - |
 | ai-kit-spec-review-checklist | 9 evals | 20 | 10 | 6 | - |
 | ai-kit-cross-ai | 17 evals | 20 | 10 | 16 | - |
 | ai-kit-session-wake | none | none | none | 16 | the phase that next materially changes its SKILL.md |
@@ -394,7 +394,7 @@ Substitutes: none
 
 | Judge | Probe | Status line | Reason |
 |---|---|---|---|
-| opencode:router-env/my-referee-one | usable | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=12s out=1102 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcc5022faffeIvBJLsToTP8jSm applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - |
+| opencode:router-env/my-referee-one | usable | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=17s out=1105 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcbedf569ffeIn7AABi45PvAPr applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - |
 
 Members: opencode:router-env/my-referee-one, native:opus-high
 Substitutes: native:opus-high: only one configured judge passed its probe
