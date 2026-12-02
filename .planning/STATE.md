@@ -5,16 +5,16 @@ milestone_name: Skill Refactor
 current_phase: 45
 current_phase_name: Project rules, one skill and AGENTS.md only
 status: planning
-stopped_at: Plan 44.2-07 ai-kit-spec-execute-superpowers below A after loop 44.2 round 3 (native A 94.4, referee-one B 89.6, owner item); next 44.2-08
-last_updated: "2026-12-01T22:04:59.815Z"
+stopped_at: Phase 44.2 plan 09 done (spec-review below A at cap); next plan 10 (spec-review-fixer)
+last_updated: "2026-12-02T01:09:09.888Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 44.1 complete, transitioned to Phase 45
-state_head: d6277f16667a91bd427b2cb31d1e3d00003984a4
+state_head: 79e655f1013472461cdefb884c74f134a1f680ae
 progress:
   total_phases: 43
   completed_phases: 26
   total_plans: 370
-  completed_plans: 365
+  completed_plans: 367
   percent: 60
 ---
 
@@ -288,8 +288,8 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 
 ## Session Continuity
 
-Last session: 2026-12-01T22:04:57.293Z
-Stopped at: Plan 44.2-07 ai-kit-spec-execute-superpowers below A after loop 44.2 round 3 (native A 94.4, referee-one B 89.6, owner item); next 44.2-08
+Last session: 2026-12-02T01:09:07.234Z
+Stopped at: Phase 44.2 plan 09 done (spec-review below A at cap); next plan 10 (spec-review-fixer)
 Resume file: None
 
 ## Operator Next Steps
