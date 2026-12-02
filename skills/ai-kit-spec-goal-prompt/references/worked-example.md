@@ -66,6 +66,10 @@ RULES FOR EVERY PLAN
 - With ai-kit-commit-fold, reopen an earlier phase via fold.py start --phase <N>, then fold.py guard --phase <N>, before planning or executing it; never move a branch or edit the stack record by hand.
 ```
 
+"Each verified" covers the phases `/gsd-autonomous` runs: it skips complete and deferred phases
+on its own, and a `--to` run that leaves milestone phases incomplete skips the milestone cleanup
+([strategy-matrix.md](strategy-matrix.md), What `/gsd-autonomous` skips on its own).
+
 ## Render relay
 
 - Path: the file is `<date>-<slug>.md` in the output directory; for the fixture,

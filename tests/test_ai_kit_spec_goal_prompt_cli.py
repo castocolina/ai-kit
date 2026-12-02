@@ -661,7 +661,7 @@ class TestCli(unittest.TestCase):
         self.assertIn(gp_render.WRAPPER_TARGET, text)
         self.assertNotIn(gp_render.WRAPPER_OPENGSD, text)
         timer = other["wake"]["primitive"]
-        self.assertIn(f"The OS-timer wake of QUOTA A ({timer})" if timer
+        self.assertIn(f"unless the OS-timer wake of QUOTA A ({timer}) is armed" if timer
                       else "resume this session by hand", text)
 
     def test_gsd_unproven_keeps_the_cross_ai_stop_line(self):

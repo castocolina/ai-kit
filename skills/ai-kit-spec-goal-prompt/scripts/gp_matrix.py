@@ -213,8 +213,8 @@ def _reason(row: dict[str, Any], prim: dict[str, Any] | None) -> str:
     if row["strategy"] == "plain":
         # The reason matches the plain block's own wake line (gp_sections.plain_block).
         parts.append(
-            f"the plain prompt relies on the OS-timer wake {prim['primitive']} (flagged, "
-            f"{prim['availability']})" if prim is not None
+            f"the plain prompt is resumed by hand unless the OS-timer wake {prim['primitive']} "
+            f"is armed (flagged, {prim['availability']})" if prim is not None
             else "no OS-timer row on this host: the plain prompt is resumed by hand"
         )
     elif prim is not None:

@@ -39,9 +39,10 @@ Load when: before overriding or explaining a strategy (SKILL.md §2), or when de
 - M08: scope `gsd-unproven` only. Strategy `autonomous`, rank 3, labelled `unverified`: whether
   the workflow exists on that install is unverified.
 - M09: fallback, used when no other row fires (and added after the fact when every strategy is
-  `unverified`, see below). Strategy `plain`, rank 9. With an OS-timer
-  row the plain prompt relies on that wake, flagged with the row's availability; without one the
-  reason, the wrapper and the block all say the session is resumed by hand.
+  `unverified`, see below). Strategy `plain`, rank 9. The plain prompt
+  is resumed by hand; an OS-timer row is named as an optional wake that re-enters the session only
+  once it is armed, flagged with the row's availability. Without one the reason, the wrapper and
+  the block all say the session is resumed by hand.
 - M11g: a non-OpenGSD scope, user asked for `goal`. Strategy `goal`, rank 0.
 - M11l: a non-OpenGSD scope, user asked for `loop`. Strategy `loop`, rank 0.
 
@@ -58,9 +59,20 @@ not the current host, or the current host is unknown, every `autonomous` strateg
 otherwise only its heading label does. Whenever every strategy is then `unverified` (this case, or
 M08 alone on a host with no goal primitive), a plain strategy is added as the alternative: row M09
 for the same primitive table, so it names the same OS-timer row as the shared QUOTA A wake line
-(flagged with that row's label) or, with none, says to resume by hand. The user is never left with
-only an unverified command. With the target equal to the known current host, an OpenGSD file holds
+(flagged with that row's label, as a wake that works only once armed) or, with none, says to
+resume by hand. Either way the plain block itself is a manual resume, so the user always has a
+path that needs no unverified command. With the target equal to the known current host, an OpenGSD file holds
 the autonomous block alone; SKILL.md §4 has the agent check that the session lists the command.
+
+What `/gsd-autonomous` skips on its own (installed gsd-core 1.22.0 `workflows/autonomous.md`,
+read 2026-12-02; re-read the target's copy when its version differs): it drops from its queue
+every phase already complete with verification passed and every phase listed in STATE.md's
+`## Deferred Verification` table, and `--only`, or a `--to` run that leaves milestone phases
+incomplete, skips the milestone lifecycle (audit, complete, cleanup). The OBJECTIVE's "each
+verified" therefore covers the phases the workflow runs. A request to re-verify a complete or
+deferred phase, or to run the milestone cleanup after one phase, is not met by this block: say so
+before the hand-off, and offer `strategy` `goal` or `loop`, or the deferred phase's recorded
+command (`/gsd-verify-work <N>`, `/gsd-plan-phase <N> --gaps`).
 
 ## Superpowers scope
 

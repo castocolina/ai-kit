@@ -225,8 +225,8 @@ class TestBlocks(_RepoCase):
                 self.assertTrue(paragraph.startswith(
                     f"Continue the work described in {PATH} section Rails"))
                 if primitive:
-                    self.assertIn("OS-timer wake of QUOTA A (systemd user timer) re-enters "
-                                  "this session", paragraph)
+                    self.assertIn("Resume this session by hand unless the OS-timer wake of "
+                                  "QUOTA A (systemd user timer) is armed", paragraph)
                 else:
                     self.assertNotIn("OS-timer", paragraph)
                     self.assertIn("No wake primitive was seen on this host", paragraph)
@@ -234,7 +234,7 @@ class TestBlocks(_RepoCase):
     def test_rendered_plain_block_promises_a_wake_only_with_a_timer_row(self):
         write_plans(self.repo, [("a.md", "Plan A", None), ("b.md", "Plan B", None)])
         for primitive, want, absent in (
-            ("systemd user timer", "The OS-timer wake of QUOTA A (systemd user timer) re-enters",
+            ("systemd user timer", "unless the OS-timer wake of QUOTA A (systemd user timer) is",
              "No wake primitive was seen"),
             (None, "No wake primitive was seen on this host: resume this session by hand.",
              "OS-timer wake of QUOTA A"),
@@ -248,10 +248,10 @@ class TestBlocks(_RepoCase):
                 self.assertNotIn(absent, text)  # render's own guards (caps) passed to get here
                 wrapper = text.split(gp_render.OPEN_MARKER, 1)[0]
                 if primitive:
-                    self.assertIn("relies on the OS-timer wake of QUOTA A (systemd user timer",
-                                  wrapper)
+                    self.assertIn("resumed by hand unless the OS-timer wake of QUOTA A "
+                                  "(systemd user timer", wrapper)
                 else:
-                    self.assertNotIn("relies on", wrapper)
+                    self.assertNotIn("OS-timer", wrapper)
                     self.assertIn("no wake primitive was seen, so resume the session by hand",
                                   wrapper)
 

@@ -402,5 +402,43 @@ class TestSkillText(unittest.TestCase):
         self.assertNotIn("__pycache__", done.stdout)
 
 
+class TestRound4Highs(unittest.TestCase):
+    """Loop 44.2 round 4 referee-one highs, fixed after the round (r4/fixes.md)."""
+
+    def test_detect_and_answers_live_in_a_run_owned_folder(self):
+        # D6-1: fixed tmp/ names could be overwritten or read by a second run
+        skill = SKILL_MD.read_text(encoding="utf-8")
+        self.assertNotIn("tmp/goal-detect.json", skill)
+        self.assertNotIn("tmp/goal-answers.json", skill)
+        self.assertIn('D="$(mktemp -d tmp/goal-run-XXXXXX)"', skill)
+        self.assertIn('> "$D/detect.json"', skill)
+        self.assertIn('--detect "<run dir>/detect.json" --answers "<run dir>/answers.json"', skill)
+        self.assertIn("remove only that folder after the hand-off", " ".join(skill.split()))
+
+    def test_unseen_autonomous_with_a_dropped_request_hands_off_nothing(self):
+        # D8-1: M02b re-adds autonomous when the requested primitive is missing
+        flat = " ".join("\n".join(_section(SKILL_MD.read_text(encoding="utf-8"),
+                                           "4. Hand off")).split())
+        self.assertIn("When that render still recommends `autonomous` (the request is in "
+                      "`dropped`), no usable block exists", flat)
+
+    def test_plain_block_is_manual_unless_the_timer_is_armed(self):
+        # D8-2: an unverified timer row must not read as a promised wake
+        (paragraph,) = gp_sections.plain_block("p.md", "systemd user timer")
+        self.assertIn("Resume this session by hand unless the OS-timer wake", paragraph)
+        matrix = " ".join((REFS / "strategy-matrix.md").read_text(encoding="utf-8").split())
+        self.assertNotIn("The user is never left with only an unverified command", matrix)
+
+    def test_native_autonomous_skips_are_stated(self):
+        # D8-3: the workflow filters complete and deferred phases and skips the lifecycle
+        matrix = " ".join((REFS / "strategy-matrix.md").read_text(encoding="utf-8").split())
+        for needle in ("What `/gsd-autonomous` skips on its own", "read 2026-12-02",
+                       "`## Deferred Verification` table", "skips the milestone lifecycle",
+                       "is not met by this block: say so before the hand-off"):
+            self.assertIn(needle, matrix)
+        example = (REFS / "worked-example.md").read_text(encoding="utf-8")
+        self.assertIn("What `/gsd-autonomous` skips on its own", example)
+
+
 if __name__ == "__main__":
     unittest.main()

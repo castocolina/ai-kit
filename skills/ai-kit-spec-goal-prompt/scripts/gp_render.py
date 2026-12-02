@@ -133,8 +133,8 @@ WRAPPER_BY_ID = {
 }
 # The plain wrapper follows the block's own wake line (`plain_block`): a timer row or manual resume.
 WRAPPER_PLAIN_TIMER = (
-    "The recommended block is a plain paragraph that relies on the OS-timer wake of QUOTA A "
-    "({primitive}{label})."
+    "The recommended block is a plain paragraph, resumed by hand unless the OS-timer wake of "
+    "QUOTA A ({primitive}{label}) is armed."
 )
 WRAPPER_PLAIN_MANUAL = (
     "The recommended block is a plain paragraph; no wake primitive was seen, so resume the "

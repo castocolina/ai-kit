@@ -364,11 +364,13 @@ def _continue(path: str) -> str:
 
 
 def plain_block(path: str, timer: str | None = None) -> list[str]:
-    """A paragraph for the QUOTA A wake: it promises the OS-timer wake only when detect found an
-    OS-timer row (`timer`); without one it says no wake primitive was seen."""
+    """A paragraph for the QUOTA A wake: manual resume, with the OS-timer row (`timer`) named as
+    an optional wake only once it is armed (detect cannot prove that for the target session);
+    without a row it says no wake primitive was seen."""
     head = f"{_continue(path)}; stop and report once DONE WHEN holds."
     if timer:
-        return [f"{head} The OS-timer wake of QUOTA A ({timer}) re-enters this session."]
+        return [f"{head} Resume this session by hand unless the OS-timer wake of QUOTA A "
+                f"({timer}) is armed; only then does that wake re-enter this session."]
     return [f"{head} No wake primitive was seen on this host: resume this session by hand."]
 
 

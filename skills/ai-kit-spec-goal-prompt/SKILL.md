@@ -67,11 +67,12 @@ shown, never asked.
 
 ## 2. Detect
 
-From the repository root (never commit the scratch files in `tmp/`):
+From the repository root, in a run-owned scratch folder (never commit it; record the printed path
+and type it in later calls, `<run dir>` below; remove only that folder after the hand-off):
 ```bash
-mkdir -p tmp
+mkdir -p tmp && D="$(mktemp -d tmp/goal-run-XXXXXX)" && printf 'run dir: %s\n' "$D"
 python3 "$S/goal_prompt.py" detect --repo . --target-host <host> --tools "<names, comma-separated>" \
-  --gsd-cmd "node .claude/gsd-core/bin/gsd-tools.cjs" --work-set "<KIND:VALUE>" > tmp/goal-detect.json
+  --gsd-cmd "node .claude/gsd-core/bin/gsd-tools.cjs" --work-set "<KIND:VALUE>" > "$D/detect.json"
 ```
 - `--work-set` takes `phases:16-17`, `phases:16,16.1,17`, `plans:<file>,<file>` or `free:<text>`.
 - Omit `--target-host` for the current host. Pass `--gsd-cmd` only with the copy §0 resolved, at
@@ -116,7 +117,7 @@ dropped from the order: confirm under input 1 that it is done; never widen the s
 
 ## 3. Render
 
-Write `tmp/goal-answers.json`. Use repository-relative paths only:
+Write `<run dir>/answers.json`. Use repository-relative paths only:
 ```json
 {
   "work_set": {"kind": "phases", "numbers": ["16", "16.1", "17"]},
@@ -156,7 +157,7 @@ Write `tmp/goal-answers.json`. Use repository-relative paths only:
 
 Then run:
 ```bash
-python3 "$S/goal_prompt.py" render --repo . --detect tmp/goal-detect.json --answers tmp/goal-answers.json
+python3 "$S/goal_prompt.py" render --repo . --detect "<run dir>/detect.json" --answers "<run dir>/answers.json"
 ```
 Relay from the render stdout (read [references/worked-example.md](references/worked-example.md)
 only when a key is unclear or before quoting the golden excerpt):
@@ -187,9 +188,12 @@ off only the new path.
   host following the pointer is `unverified`. A `/gsd-autonomous` first line keeps its ASCII
   `--`, never a typographic dash.
 - An unlabelled `/gsd-autonomous` strategy means only that the target is the current host and the
-  project is OpenGSD; the file then holds no other block. Before handing it off, check that this
+  project is OpenGSD; the file then holds no other block, and the workflow's own phase and
+  cleanup skips ([strategy-matrix.md](references/strategy-matrix.md)) apply. Before handing it off, check that this
   session lists `/gsd-autonomous` among its commands or skills; if it does not, say it is not
   seen and offer a render with `strategy` `goal` or `loop`, or let the user check the install.
+  When that render still recommends `autonomous` (the request is in `dropped`), no usable block
+  exists: say so, hand off nothing to paste, and offer only a manual resume or the install check.
 - Say what the cleanup rail does: a local merge into the main checkout, never a push
   (`push_after_fold` pushes both), unless the project's rules reserve main or `leave_main` is set;
   then it reports the branch instead. A user who wants no merge sets `leave_main` and you render
