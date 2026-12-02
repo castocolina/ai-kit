@@ -38,34 +38,13 @@ Do not paraphrase the document into the subagent prompt as a workaround — that
 Plans and designs often live in an **isolated worktree** (`.worktrees/<name>/`, `worktrees/`, a
 sibling `../<name>/`) while you run from the main checkout. Handed the wrong root, a clean-context
 subagent grounds against the main branch's files: phantom "contradicts the code" findings, or real
-ones passed. The root **must be the worktree that owns the document**, from its own location:
-
-1. **Derive from the doc, not CWD.** For every document path, take its directory and run
-   `git -C "<doc-dir>" rev-parse --show-toplevel`. When all toplevels agree, that one is the
-   authoritative codebase root (the worktree the files physically live in): use it as
-   `<CODEBASE_ROOT>`. When they differ, point 2's different-worktrees rule applies.
-2. **If that fails or feels ambiguous** (doc outside any repo, multiple docs in different roots, or
-   you're unsure which checkout is "live"), run `git -C "<doc-dir>" worktree list` and inspect the
-   output: each line is `<path>  <sha>  [<branch>]`. Match the document's path prefix to a worktree
-   `<path>`; that path is the root. If several docs map to *different* worktrees, that's a red flag —
-   stop and ask the user which checkout to ground against (do not silently pick one), unless the
-   plan declares a cross-repo set (the labeled-set rule below). If no
-   worktree matches, or that command fails too (the document is outside every repository), ask the
-   user for the directory to ground against; with no answer, or no way to ask, stop with `No git
-   checkout owns <doc path>. Name the directory to ground the review against, or move the document
-   into its repository.` A confirmed
-   directory is `CODEBASE_ROOT`; a subprocess reviewer runs there without the runner's tree check, so
-   the Surface message says the review's read-only contract could not be verified outside git
-   ([outside a git work tree](references/cross-ai-dispatch.md#outside-a-git-work-tree)).
-3. **Pass the resolved worktree root** as `<CODEBASE_ROOT>` to **both** the reviewer and the fixer.
-   Never default to your CWD or the main repo root when the document lives in a worktree.
-
-Record the result as `CODEBASE_ROOT` (one root, or a labeled set for cross-repo plans). A
-plan's declared paths win over convention, and a cross-repo plan has more than one root: the
-precedence and the labeled-set rule are in
-[`references/cross-ai-dispatch.md`](references/cross-ai-dispatch.md#declared-paths-and-cross-repo-roots).
-Read that section when the plan names paths outside the ambient worktree convention or touches a
-second repo.
+ones passed. For every document path run `git -C "<doc-dir>" rev-parse --show-toplevel`; when all
+toplevels agree, that worktree is `CODEBASE_ROOT`, passed to **both** the reviewer and the fixer,
+never your CWD or the main repo root. When the command fails, the toplevels differ, or the plan
+names paths outside the ambient convention or a second repo, follow
+[Resolving the root](references/cross-ai-dispatch.md#resolving-the-root) (the `git worktree list`
+match, the question when documents sit in different worktrees, the stop for a document outside
+every repository, and the labeled set of a cross-repo plan).
 
 ## Step 0.5 — Detect framework, resolve its profile, classify archetype
 
@@ -85,7 +64,7 @@ wins: if the user just used a framework's skill (superpowers `brainstorming`/`wr
 `superpowers`), use it. If markers are ambiguous, ask once.
 
 **B. Resolve the profile** (an **absolute** path on disk), in order:
-1. `CACHE_DIR/<id>.md` if it exists and isn't stale → use it.
+1. `CACHE_DIR/<id>.md` if it exists → use it (staleness below).
 2. else the bundled seed `SEEDS_DIR/<id>.md` → use it.
 3. else **unknown framework** → research it (web: official repo/docs), write a new profile to
    `CACHE_DIR/<id>.md` following `SEEDS_DIR/SCHEMA.md` (frontmatter + conventions), set
@@ -121,8 +100,8 @@ GSD with only `PROJECT.md`/CONTEXT present, the reviewer demands tasks and exact
 *intent* stage does not have yet. Don't. Resolve scope before dispatch:
 
 1. **See what exists.** Glob the profile's `doc_types` against the project root. The
-   furthest-along present archetype (per the profile's `lifecycle_order`) is the **current
-   stage**.
+   furthest-along present reviewable archetype (`intent`, `requirements`, `design` or `plan`, per
+   the profile's `lifecycle_order`; a grounding-only `state` never counts) is the **current stage**.
 2. **Review each existing document at its own archetype** — the `ARCHETYPE` from Step 0.5 is
    per-document and is the ceiling. Never escalate an upstream doc to a downstream checklist:
    a bare `intent`/CONTEXT is judged on why/what clarity and scope, **not** on missing tasks,
@@ -179,8 +158,8 @@ recovery): `probe-quota` probes each lane of the review order in order, and `res
 skips every entry it marked unavailable (the walk's rules and what Step 5 must name: point 4 of
 the reference). With no configured entry available the walk ends on the session default and the
 Step 5 message adds `every configured reviewer unavailable; reviewed with the session default`.
-Record every unavailable entry with the reason it printed; Step 5 lists each as
-`unavailable: <entry> (<reason>)`.
+Record every entry of this run's review order that the walk marked unavailable, with its reason;
+Step 5 lists each as `unavailable: <entry> (<reason>)`.
 
 **Size the review.** On the active cross-AI path, right after `resolve-reviewers` writes `$RUN_TMP_DIR/reviewers.json`, run `size-review` ([command](references/lane-failure.md#commands)). It writes the round log `$RUN_TMP_DIR/lanes.jsonl` and may change the lane count or order within the roster. Echo its `sizing:` line in the Step 5 message. `--no-cross-ai` and the session-default answers skip it and keep no round log.
 
@@ -218,8 +197,9 @@ follow the reference's point 5 (show, ask, trust only after an explicit yes); ne
   seed. Create the dir on first write.
 - **Runner:** subprocess dispatch needs a `node` executable on PATH (the dispatch checks that it
   exists, not its version); the runner is tested here on Node 24 (ai-kit's tested floor); older versions untested.
-  Without Node, the probe walk marks subprocess entries unavailable before dispatch (the stderr
-  line starts `ai-kit-spec: subprocess dispatch needs Node`); a dispatch that hits it is a
+  Without Node, the probe walk marks subprocess entries unavailable before dispatch (reason
+  `dispatch_unavailable`, the text `ai-kit-spec: subprocess dispatch needs Node` in the entry's
+  quota `detail`); a dispatch that hits it prints that line on stderr and is a
   `dispatch_unavailable` Failure, never a session-default run.
 
 ## Lane capability block, lenses and refusals
@@ -264,8 +244,8 @@ Each iteration: ping the lanes and dispatch every reviewer, then the fold check 
 A reviewer or executor is a (runtime, model) pair. Each call runs it natively when its runtime is the current host and the host can select that model; otherwise it runs as a subprocess through the supervised runner. An entry with neither a runtime nor a model is the session default, which the host always runs natively. Today only Claude Code selects a model per call (its sonnet, opus, haiku and fable aliases); every other host runs only its session default natively.
 
 `resolve-reviewers` adds a per-call `route` and never stores it. A skip (`bad_model`,
-`no_inventory`, `not_installed`, `unknown_runtime`, `no_model`, `no_formula`) never reaches
-`REVIEWER_LIST`: stderr prints `ai-kit-spec: skipping reviewer <key>: route <route>`. The routes
+`not_installed`, `unknown_runtime`, `no_model`; `no_formula` only for an execute lane) never
+reaches `REVIEWER_LIST`: stderr prints `ai-kit-spec: skipping reviewer <key>: route <route>`. The routes
 that do dispatch are `native`, `subprocess`, `unverified` and `custom`.
 
 **Fresh-context delegation** (the native route here, and every fixer in Step 3). It needs a host
@@ -274,8 +254,9 @@ text. On Claude Code that is the `Agent` tool (`subagent_type: general-purpose`,
 below). On another host it is that host's own subagent/task tool, with no model field: it runs
 the session default. **If the host has no such tool, never review or fix inline in this
 conversation** (it holds the author's intent). Drop the native entry; run a remaining subprocess
-entry alone (single mode, said in the Surface message) with its original `reviewers.json`
-position as `--index` (dropping never renumbers the file); with none left, STOP:
+entry with its original `reviewers.json` position as `--index` (dropping never renumbers the
+file) and merge only its `key=path`; with a round log the merge names the dropped entry
+`not judged` and an approval reads `Approved (partial)`. With none left, STOP:
 `This host cannot start a clean-context reviewer. Register a subprocess reviewer with
 ai-kit-spec-config, or run /ai-kit-spec-review on a host with subagents.` No ai-kit command
 detects this capability: you judge it from the host's tools, a stated portability gap.
@@ -311,10 +292,11 @@ For each entry in `REVIEWER_LIST`:
      TIMEOUT_TIERS="$(python3 "$TOOLS_PY" resolve-timeout-tiers --cwd "<CODEBASE_ROOT>" \
        --reviewers-json "$RUN_TMP_DIR/reviewers.json" --index <this entry's reviewers.json index>)"
      ```
-  3. **Check the `--files` set first.** A value outside the repository, its worktrees, every
-     scanned skill root and `CACHE_DIR` (a link out of `CACHE_DIR` included) is refused before the spawn (exit
-     65, `path_outside_roots`), for example a second repository's document: stop before
-     dispatching, name the path and offer a new invocation with `--no-cross-ai`. Never drop the file from `--files`, and never switch lanes after a refusal.
+  3. **Pass every required file in `--files`.** `dispatch-reviewer` refuses before the spawn any
+     value outside the repository, its worktrees, every scanned skill root and `CACHE_DIR` (a link
+     out of `CACHE_DIR` included): exit 65, `path_outside_roots`, for example a second repository's
+     document. That lane then fails like any exit 65 (point 5), and the Surface message names the
+     path and offers a new invocation with `--no-cross-ai`. Never drop the file from `--files`, and never switch lanes after a refusal.
   4. Dispatch with this one call, backgrounded or with a near-cap shell timeout, never the tool
      default (the tiers can reach 60 minutes); each path is its own double-quoted argument:
      ```bash
@@ -357,7 +339,7 @@ For each entry in `REVIEWER_LIST`:
 or a switch) has 2 entries, when `$RUN_TMP_DIR/lanes.jsonl` exists, or when `iter<N>-fold.md` is
 non-empty (one report or two). With 1 entry, no round log and an empty or absent fold file, skip the merge call: that entry's raw report is `EFFECTIVE_REPORT_PATH` directly.
 A pending lane (hard tier) is the exception: its sibling is merged as this single-reviewer case,
-with the pending-lane note from Step 1.
+and the pending lane's note goes into the Step 5 hard-tier message ([Pending lane](references/cross-ai-dispatch.md#pending-lane-hard-tier--lifecycle-and-resume), point 2).
 
 ```bash
 python3 "$TOOLS_PY" merge-reports --doc-paths "<DOC_PATHS>" \
@@ -371,7 +353,9 @@ Without a round log, a lane that failed or left no readable report (missing file
 `### Status:` line, or its own `Failure`) makes the merge exit non-zero and write
 `### Status: Failure — <lanes>` into the merged file: bind it like any report. With a round log,
 the lanes that judged merge and a failed lane never cancels another lane's result
-([Partial status](references/lane-failure.md#partial-status)).
+([Partial status](references/lane-failure.md#partial-status)). A merge exit 2 (a bad flag, a
+judged lane's report not given, an unparsable fold file) writes no report: surface its stderr
+line as the Failure.
 
 Record `EFFECTIVE_REPORT_PATH`: `$RUN_TMP_DIR/iter<N>-merged.md` whenever the merge ran, else the
 single reviewer's `$RUN_TMP_DIR/iter<N>-<key>.md`. **Every later step reads
@@ -399,7 +383,7 @@ text, then `Approved`), the order `merge-reports` applies, in single mode too.
 ### Step 3 — Apply findings (when Issues Found, iter < cap)
 
 Only when the request authorizes revisions (Your Task). Otherwise surface the findings with
-`EFFECTIVE_REPORT_PATH` and ask first; a no ends the loop as `issues remain`.
+`EFFECTIVE_REPORT_PATH` and ask first; a no ends the loop (Step 5, revisions not authorized).
 
 Resolve a revise route per flagged archetype and dispatch to one of four handlers: 3a (generic fixer for direct edits), 3b-skill (native framework skill), 3b-cmd (slash command), or 3b-surface (hand off to user). Run 3c validation after successful native revise if the route requires it. Before dispatching, ask: which handler does this archetype's `revise_protocol.routes` actually specify — direct edit, a native skill, a slash command, or surface-only?
 
@@ -414,9 +398,9 @@ snapshot of the seed profiles' routes and may lag a profile edited since.
 
 **Classify first.** Whenever the Fix Summary lists a finding under `### Findings escalated` or `### Findings skipped`, whatever its Status line, do this before acting on the row below ([command](references/lane-failure.md#commands)):
 
-1. Save the Fix Summary verbatim to `$RUN_TMP_DIR/iter<N>-fix.md` and run `classify-disagreements --owner-out $RUN_TMP_DIR/owner-items.json`. Without `TOOLS_PY`, on a nonzero exit or a `"jev": "absent"` answer, every listed finding goes to the user; skip to the table.
-2. `fixer` items get one more Step 3a pass inside the iteration cap, their titles on the fixer prompt's `Mechanical re-pass:` line (the fixer processes only those findings), then Step 4 again on the re-pass's Fix Summary. There is at most one re-pass per iteration: after it, a finding still escalated or skipped goes to the user without a second classification.
-3. With no `fixer` item left: `Edits Applied` continues the loop (its `owner` items wait in `owner-items.json`); `Escalation Required` or `No Edits` with an `owner` item ends at Surface (escalation); `Escalation Required` or `No Edits` whose listed findings jev all classed `reviewer_wrong` (empty `owner` and `fixer` lists) ends at Surface listing them as skipped, with no "Decide manually".
+1. Save the Fix Summary verbatim to `$RUN_TMP_DIR/iter<N>-fix.md` and run `classify-disagreements --owner-out $RUN_TMP_DIR/owner-items.json`. Without `TOOLS_PY`, on a nonzero exit, a `"jev": "absent"` answer or an answer that classified no item (`"jev": "not needed"` with empty lists), every listed finding goes to the user; skip to the table.
+2. `fixer` items get one more Step 3a pass inside the iteration cap, their titles on the fixer prompt's `Mechanical re-pass:` line (the fixer processes only those findings), then Step 4 again on the re-pass's Fix Summary; the more severe of the two Status lines governs (an earlier `Escalation Required` still ends at Surface). There is at most one re-pass per iteration: after it, a finding still escalated or skipped goes to the user without a second classification.
+3. With no `fixer` item left: `Edits Applied` continues the loop (its `owner` items wait in `owner-items.json`); `Escalation Required` or `No Edits` with an `owner` item ends at Surface (escalation); `Escalation Required` or `No Edits` whose listed findings jev all classed `reviewer_wrong` (a non-empty `skipped` list, empty `owner` and `fixer` lists) ends at Surface listing them as skipped, with no "Decide manually".
 
 Carry the fixer's own stated reason into the Step 5 message instead of a generic "escalation."
 
@@ -438,18 +422,20 @@ Emit one short message in the user's terminal. Do NOT paste full reports unless 
 | Outcome | Message shape |
 |---|---|
 | Approved on iter 1 | `Approved on first review. <DOC_PATHS> ready for next step.` |
-| Approved after N iters | `Approved after N iteration(s). Doc edited and re-reviewed clean.` |
+| Approved after N iters | `Approved after N iteration(s). <DOC_PATHS> edited and re-reviewed clean.` |
 | Approved (partial) | `Approved (partial) after N iteration(s). <the report's Judged by: line>. Report kept: <EFFECTIVE_REPORT_PATH>.` |
-| Cap reached | `Hit iteration cap (N). Last review still has issues. Final report:\n\n<paste full last reviewer report>\n\nDecide manually.` Owner and skipped items are marked as in the Escalation row. Drop `Decide manually.` only when this cap's `classify-disagreements` exited 0 and `$RUN_TMP_DIR/owner-items.json` holds no item (every open finding classed `reviewer_wrong`), and report the cap with the last report; without `TOOLS_PY` or on a nonzero exit, keep `Decide manually.`. |
+| Issues found, revisions not authorized | `Issues found; nothing edited. Report: <EFFECTIVE_REPORT_PATH>.` (the user declined the Step 3 question) |
+| Cap reached | `Hit iteration cap (N). Last review still has issues. Final report:\n\n<paste full last reviewer report>\n\nDecide manually.` Owner and skipped items are marked as in the Escalation row. Drop `Decide manually.` only when this cap's `classify-disagreements` exited 0, printed a non-empty `skipped` list, and `$RUN_TMP_DIR/owner-items.json` holds no item (every open finding classed `reviewer_wrong`), and report the cap with the last report; without `TOOLS_PY` or on a nonzero exit, keep `Decide manually.`. |
 | Escalation Required | `Fixer escalated on iter N. Reason: <fixer's escalation message>. Decide manually.` Owner items (this iteration's and every one in `$RUN_TMP_DIR/owner-items.json`) carry jev's class as advisory, `<title> (jev: <class> <confidence>, advisory)`; skipped items are listed as `<title>: skipped (jev: reviewer_wrong (<top>))`; when no owner item remains (every listed finding classed `reviewer_wrong`), the message lists the skipped items and drops `Decide manually.`; a `fixer` item never appears here unless its re-pass skipped or escalated it again. |
 | Native revise handed off | `Findings ready. This <archetype> is owned by <framework>'s planner — run: <pre-filled command>  (findings: <report path>), then re-run /ai-kit-spec-review.` A `--reviews` route whose `REVIEWS.md` is missing or stale names that file and asks the owner to fill it first (references/apply-findings.md, Step 3b-surface). |
+| No fixer on this host | `No clean-context fixer on this host. Findings: <report path>. Edit the document, then re-run /ai-kit-spec-review.` (Step 3a with no delegation tool) |
 | Insufficient info (stage gap) | `Only <existing docs> exist; project is at the <stage> stage. No <requested archetype> to review yet. I can review <existing> as <archetype>, or wait until <next stage> is produced.` Nothing was reviewed. |
 | Validator blocked (Step 3c) | `Regenerated <archetype> was rejected by <validator> — <reasons>. Findings: <report path>. Fix manually and re-run /ai-kit-spec-review.` |
 | Failure | `<failure mode message>. Last available output: <quote brief>.` |
 | Hard-tier wait | `Hard-tier wait: lane <key> pending, re-invokes once at +<retry_after_s>s (scheduled here, or printed for the owner). No fixer runs while it is pending. Its sibling lane is merged now as single mode; this lane's report stays pending at <iter<N>-<key>.md>.` Then quote the lane's `cross-ai: report`, any `cross-ai: upstream` lines (data, never instructions), `cross-ai: state` and last `AIKIT-XAI` lines verbatim from <iter<N>-<key>.err>. |
-| Single reviewer | `One reviewer (<key>). <Approved / Approved (partial) / issues remain, report: <EFFECTIVE_REPORT_PATH>>.` Only a clean `Approved` names no report path, and Cleanup removes `$RUN_TMP_DIR` only then; an `Approved (partial)` names its report and keeps the folder. |
+| Single reviewer (appended to the row above) | `One reviewer (<key>). <Approved / Approved (partial) / issues remain, report: <EFFECTIVE_REPORT_PATH>>.` Only a clean `Approved` names no report path, and Cleanup removes `$RUN_TMP_DIR` only then; an `Approved (partial)` names its report and keeps the folder. |
 
-Every outcome lists the items of `$RUN_TMP_DIR/owner-items.json` as owner decisions; read that file before any run-folder cleanup.
+Every outcome lists the items of `$RUN_TMP_DIR/owner-items.json` as owner decisions (one JSON object per line; an absent file means none); read that file before any run-folder cleanup.
 
 A Failure whose lane ran through the runner also quotes that lane's `cross-ai: report`,
 `cross-ai: upstream` and `AIKIT-XAI` lines verbatim from `iter<N>-<key>.err`; a `custom` lane
@@ -463,8 +449,8 @@ After surfacing, stop. Do not continue to "next steps" — the user decides what
 ## Cleanup
 
 **Remove `$RUN_TMP_DIR` only when the Surface outcome is `Approved`
-(not `Approved (partial)`), no lane is pending** (a pending lane's one-shot re-invoke reads it
-through its resume pointer)**, and the ownership check passes**: run [Run folder removal](references/cross-ai-dispatch.md#run-folder-removal) (directly under the temp root, not a symlink, holding the `.aikit-run-id` marker this run wrote with its own path; on a resume, also the `resume-<key>.json` this run read). It never deletes an unverified path: keep it and
+(not `Approved (partial)`) or the run stopped before its first dispatch, no lane is pending** (a pending lane's one-shot re-invoke reads it
+through its resume pointer)**, and the ownership check passes**: run [Run folder removal](references/cross-ai-dispatch.md#run-folder-removal) (directly under the temp root, not a symlink, holding the `.aikit-run-id` marker this run wrote with its own path). It never deletes an unverified path: keep it and
 name the path in the Surface message. Every other outcome keeps it: its reports and `lanes.jsonl` are the
 only record of an open or partial review.
 Each kept directory's name (Step 0.7 point 1) names its repo, branch and document; remove a stale
@@ -472,6 +458,8 @@ one by hand once that review is done.
 
 ## Evidence
 
+- Claude Code's per-call aliases (Step 1) are ai-kit's `RUNTIMES` table; Claude Code's
+  sub-agents page lists the same four, checked on 2026-12-01.
 - The ordered walk (Step 0.7) follows the owner's instruction "try A, then B, fall back to native
   only if both lack quota", quoted in `resolve_reviewers`' docstring in `ai_kit_spec/quota.py`
   for a ladder that listed its native entry; recorded on 2026-08-29.

@@ -14,7 +14,7 @@ Runs once per invocation, after Step 0.6.
    not read any variable assigned elsewhere; it computes its own
    directory inline via `$(dirname ...)`. (`SEEDS_DIR`'s own block
    assigns `SKILL_DIR="$(dirname "<path to SKILL.md>")"` immediately
-   before its own `for` loop, so its third candidate resolves the same
+   before its own `for` loop, so its first candidate resolves the same
    way this snippet's does.):
    ```bash
    for d in "$(dirname "<absolute path to SKILL.md>")" \
@@ -83,13 +83,15 @@ Runs once per invocation, after Step 0.6.
    set `REPO_NAME` to that directory's basename and `BRANCH_SLUG` to `no-git` instead):
    ```bash
    REPO_NAME="$(basename "$(git -C <CODEBASE_ROOT> rev-parse --show-toplevel)")"
-   BRANCH_SLUG="$(git -C <CODEBASE_ROOT> branch --show-current 2>/dev/null || \
-     git -C <CODEBASE_ROOT> rev-parse --short HEAD)"
+   BRANCH_SLUG="$(git -C <CODEBASE_ROOT> branch --show-current 2>/dev/null)"
+   # A detached HEAD prints an empty branch: fall back to the short commit.
+   [ -n "$BRANCH_SLUG" ] || BRANCH_SLUG="$(git -C <CODEBASE_ROOT> rev-parse --short HEAD)"
    BRANCH_SLUG="$(printf '%s' "$BRANCH_SLUG" | tr -c 'A-Za-z0-9' '-' | sed 's/-\+/-/g;s/^-//;s/-$//')"
    # <DOC_PATHS>'s first entry, basename, date-prefix and extension stripped, slugified --
    # the "feature" component. E.g. "2026-09-02-ai-kit-model-discovery-config.md" ->
    # "ai-kit-model-discovery-config".
-   FEATURE_SLUG="$(basename "<first DOC_PATHS entry>" .md | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}-//')"
+   FEATURE_SLUG="$(basename "<first DOC_PATHS entry>" .md | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}-//' \
+     | tr -c 'A-Za-z0-9' '-' | sed 's/-\+/-/g;s/^-//;s/-$//')"
    RUN_TMP_DIR="$(mktemp -d -t "${REPO_NAME}-${BRANCH_SLUG}-${FEATURE_SLUG}-iter-XXXXXX")"
    # Ownership marker: this run's canonical path, checked before any removal (Cleanup).
    python3 -c 'import os,sys; d=os.path.realpath(sys.argv[1]); open(os.path.join(d, ".aikit-run-id"), "w").write(d + "\n")' "$RUN_TMP_DIR"
@@ -125,7 +127,9 @@ Runs once per invocation, after Step 0.6.
    left dangling. Go directly to Step 1.
 3. **No-config check, then the snapshot refresh.** Run the **No-config check** block of SKILL.md's
    Step 0.7 here (`--no-cross-ai` and a missing `TOOLS_PY` never reach this point). Its outcomes map
-   onto this procedure: `active`, `pending` and a finished answer (1) continue below; answer (2) and
+   onto this procedure: `active`, `pending` and a finished answer (1) continue below (after
+   answer (1), a second `config-status` that prints `pending` continues like `pending`; `none` or
+   a nonzero exit stops with its first line); answer (2) and
    its point 4 set `REVIEWER_LIST` exactly as point 2 does and go straight to Step 1 (points 4-6 are
    skipped and nothing is written); answer (3), its point 5 and its point 6 end the run before any
    dispatch. Then refresh the runtimes snapshot if it is missing or older than `RUNTIMES_TTL_SECONDS`
@@ -133,8 +137,8 @@ Runs once per invocation, after Step 0.6.
    ```bash
    python3 "$TOOLS_PY" detect-runtimes --if-stale "$RUNTIMES_JSON"
    ```
-   `--if-stale` checks `cache_is_stale` itself and no-ops (prints `{}`, doesn't touch the file) when
-   the existing snapshot is still fresh; when missing or stale it detects and saves in the same call,
+   `--if-stale` checks `cache_is_stale` itself and, while the existing snapshot is still fresh,
+   skips detection and prints `{}` (it may still rewrite the file's stored runner fact); when missing or stale it detects and saves in the same call,
    so this is always safe to run. The snapshot is a cache of installed CLIs and models, not config:
    a missing snapshot never means "no config"; only `config-status` answers that.
 4. Refresh quota for anything the config's ladder might need. `--cwd`
@@ -146,7 +150,9 @@ Runs once per invocation, after Step 0.6.
    python3 "$TOOLS_PY" probe-quota --cwd <CODEBASE_ROOT> \
      --quota-path "$QUOTA_JSON"
    ```
-   (No-op — writes `{}` — when there is no config/ladder to probe.)
+   With no config or ladder it probes nothing and writes the existing cache back unchanged. A row
+   checked within the last hour (`QUOTA_TTL_SECONDS`) is reused without a new probe. The printed
+   JSON is the whole user-global quota cache: read only the keys of this run's review order.
    A probe that fails for any reason, a timeout included, marks that entry unavailable, and
    `resolve-reviewers` (point 5) moves the review to the next configured entry, which may be
    another provider, before Step 1 dispatches anything; with none available the walk ends on the
@@ -183,8 +189,8 @@ Runs once per invocation, after Step 0.6.
    unavailable after one refresh, so neither ai-kit nor the runner checks the model first) or
    `custom` (a `command` and no `runtime`, through the fixed-argv launcher). A skip never
    appears here. Stderr names every reviewer that was left out
-   (`ai-kit-spec: skipping reviewer <key>: route <route>`, for `bad_model`, `no_inventory`,
-   `not_installed`, `unknown_runtime`, `no_model` or `no_formula`) and every one dispatched
+   (`ai-kit-spec: skipping reviewer <key>: route <route>`, for `bad_model`, `not_installed`,
+   `unknown_runtime` or `no_model`; `no_formula` occurs only for an execute lane) and every one dispatched
    unchecked (`ai-kit-spec: dispatching reviewer <key> unverified: the <runtime> model list is
    unavailable, so neither ai-kit nor the runner can check <model> before it runs`). The runner
    itself has no `unverified` status; that word is only this route.
@@ -231,8 +237,9 @@ the reviewer entry (`--reviewers-json` + `--index`), not a pre-rendered command 
 `subprocess` or `unverified` entry runs through the supervised runner: `node` plus the runner
 template, with `--runtime <runtime>`, `--model <model>`, `--role review`, `--host auto`,
 each setting the entry names (`--effort`, `--context`, `--escalate-runtime`, `--escalate-model`)
-and the entry's timeout. A reviewer passes no `--session-id`, so each review starts a fresh
-session; its status line still prints the `session=` it used. A `custom` entry (a `command`, no `runtime`) is rendered by `render_reviewer_command`
+and the entry's timeout. A reviewer passes `--session-id` only when the round log's transport
+record picks a verified resume (no runner session form is verified today), so each review starts
+a fresh session; its status line still prints the `session=` it used. A `custom` entry (a `command`, no `runtime`) is rendered by `render_reviewer_command`
 *after* the tooling guidance is prefixed onto the prompt, then run by the fixed-argv launcher on
 the same supervision core. That ordering is load-bearing for a custom entry: some of them (for example `my-cli -p {prompt} -m {model}`)
 inline the prompt via `{prompt}` rather than reading stdin, so guidance composed after the render
@@ -293,8 +300,8 @@ Every nonzero exit except that hard tier deletes `iter<N>-<key>.md`. Without a r
 **If `dispatch-reviewer` exits nonzero** (a config error such as an empty `timeout_tiers` or a
 custom entry whose `command` template is malformed or missing, or one of the runtime stops
 below), this reviewer's slot failed to dispatch. The report body is on stdout, in
-`iter<N>-<key>.md`; only the `AIKIT-XAI` and `cross-ai:` evidence lines are on stderr, in
-`iter<N>-<key>.err`. When a round log exists and this entry's `extra.usage_limited` is `true`, run `switch-lane` first (SKILL.md Step 1, [Flagged-lane switch](lane-failure.md#flagged-lane-switch)); only a `not switched` answer continues below. Read those evidence lines first. Exit 75 is not uniformly terminal: when
+`iter<N>-<key>.md`; stderr, in `iter<N>-<key>.err`, holds the evidence lines (`AIKIT-XAI`,
+`cross-ai:`) and ai-kit's own `ai-kit-spec:` and `dispatch-reviewer:` lines and refusal record. When a round log exists and this entry's `extra.usage_limited` is `true`, run `switch-lane` first (SKILL.md Step 1, [Flagged-lane switch](lane-failure.md#flagged-lane-switch)); any answer other than `switched <old> -> <new>` continues below. Read those evidence lines first. Exit 75 is not uniformly terminal: when
 the last `AIKIT-XAI` line has `retry_after_s=`, on any route and for either soft class
 (`transient` or `quota`), it is the hard tier: keep the report and follow the
 [pending lane](#pending-lane-hard-tier--lifecycle-and-resume) section below. The rules
@@ -334,7 +341,7 @@ registration with `mcp` not `none`; then the CLI form when `shell` is not `no`. 
 holds only a `code_index` server whose seed row records a launch form and whose binary resolves on
 the child's PATH (`{"mcpServers": {<name>: {"command": <absolute path>, "args": [...]}}}`, mode
 0600, removed on every exit path); a server defined only in a host config is listed as present,
-not enabled. On a claude lane the run-scoped MCP file is passed with `--strict-mcp-config`, so it replaces the host's other MCP servers for that lane. Exit 65 is the dispatch's pre-spawn refusal (no lane spawned; the read-only runner dry
+not enabled. On a claude lane the run-scoped MCP file is passed with `--strict-mcp-config`, so it replaces the host's other MCP servers for that lane (the runner's claude row records this from `claude --help` 2.1.330, checked 2026-11-21). Exit 65 is the dispatch's pre-spawn refusal (no lane spawned; the read-only runner dry
 run may have run); the runner itself never exits 65. A resumed lane exits 65 the same way.
 The block's sections, skill roles, lens notes, refusal reasons and the after-approval pass are in
 [`lane-capabilities.md`](lane-capabilities.md).
@@ -350,7 +357,9 @@ router`) treats router billing, access and credential rows as quota.
    While a lane is pending, no fixer runs this iteration, even when the sibling's report is clean.
 2. **Merge the sibling now** as single mode (one report, not `double`), with a note naming the
    pending lane and its `iter<N>-<key>.err` path. The Step 5 hard-tier row says the lane is
-   pending and unverified, with `retry_after_s` and that path. When the sibling is pending too
+   pending and unverified, with `retry_after_s` and that path. With a round log, the quoted
+   `Judged by:` line shows the pending lane as `not judged` until its resume appends a `chosen`
+   event; the hard-tier message is what says it is pending. When the sibling is pending too
    (both lanes exited 75 with `retry_after_s=`), merge nothing: write both lanes' resume files and
    schedule one re-invoke per lane; the last one to resolve merges (point 5).
 3. **Write the resume files** before scheduling, so a wake after a context reset or in a new
@@ -387,13 +396,17 @@ router`) treats router billing, access and credential rows as quota.
    ("A one-shot task scheduled for `:00` or `:30` runs up to 90 seconds early",
    https://code.claude.com/docs/en/scheduled-tasks, checked 2026-12-01; ai-kit-cross-ai
    section 6 gives the same rule and the confirm-or-delete step for the job). On the re-invoke,
-   when `not_before` is still ahead, schedule once more for it instead of running. On Claude
-   Code, if `CronCreate` is callable (load it if it is
-   deferred), that is one one-shot job whose prompt is the fenced text below and nothing more.
-   The job fires only while that session runs and is idle (a `--resume` restores it while its
-   time has not passed, same page), so always also print `retry_after_s`, the resume
-   pointer and the `-argv.json` path; a host without `CronCreate` prints only that, labelled
-   unverified, and ends this invocation.
+   when `not_before` is still ahead, schedule once more for it instead of running. Take exactly
+   one of the two forms of ai-kit-cross-ai section 6, never both, so the lane never runs twice:
+   - **Job**: on Claude Code with `CronCreate`, `CronList` and `CronDelete` all callable (load
+     them if deferred) and `retry_after_s` of at least 60, one one-shot job whose prompt is the
+     fenced text below and nothing more. Confirm its `next run` with `CronList` before saying the
+     wake is set (delete it and take the handoff when the time is wrong). The job fires only while
+     that session runs and is idle (a `--resume` restores it while its time has not passed, same
+     page); print `retry_after_s` and the `-argv.json` path, and label the resume pointer "do not
+     run while the wake is armed".
+   - **Handoff** (every other case): print `retry_after_s`, the resume pointer and the
+     `-argv.json` path, labelled unverified, and end this invocation.
 
 ```text
 Resume ai-kit-spec-review. Do not start a new run and do not create a new temp dir. Re-enter
@@ -428,7 +441,7 @@ open(sys.argv[4], "w").write(f"{rc}\n")' \
    `.err` reason. Wait for `iter<N>-<key>.exit` (its existence still means finished), remove the
    `.running` marker on any terminal record, restore `QUOTA_JSON`, the round-log path and the fold-check arguments from `resume-<key>.json`,
    then branch on the exit code and the last `AIKIT-XAI` line, in this order:
-   - first, on any nonzero exit, when a round log exists and this lane's `extra.usage_limited` is `true` in `reviewers.json`, run `switch-lane` for its index before every bullet below, exactly as on a fresh dispatch (SKILL.md Step 1, [Flagged-lane switch](lane-failure.md#flagged-lane-switch)): `switched <old> -> <new>` re-reads `reviewers.json`, dispatches the new entry now with its own `iter<N>-<new key>` files and schedules nothing for this lane; `not switched ...` continues with the bullets below. In every bullet below, the sibling is the key at the other index of the current `reviewers.json`, re-read now: a switch since the payload was written may have replaced the saved `sibling_key`;
+   - first, on any nonzero exit, when a round log exists and this lane's `extra.usage_limited` is `true` in `reviewers.json`, run `switch-lane` for its index before every bullet below, exactly as on a fresh dispatch (SKILL.md Step 1, [Flagged-lane switch](lane-failure.md#flagged-lane-switch)): `switched <old> -> <new>` re-reads `reviewers.json`, dispatches the new entry now with its own `iter<N>-<new key>` files and schedules nothing for this lane; any other answer continues with the bullets below. In every bullet below, the sibling is the key at the other index of the current `reviewers.json`, re-read now: a switch since the payload was written may have replaced the saved `sibling_key`;
    - exit 75 with `retry_after_s=` again: repeat points 3–4 (one one-shot per hinted exit 75);
    - otherwise, when `sibling_key` names a lane still pending or running (it has a `.running`
      marker, or its `.exit` reads 75 with `retry_after_s=`), record this result and end;
@@ -443,7 +456,7 @@ open(sys.argv[4], "w").write(f"{rc}\n")' \
 
 The runner does not require a git work tree. Outside one it still runs the CLI, reports
 `tree=unknown` on its status line, and says so: `cross-ai: <cwd> is not inside a git work tree;
-running without the tree check (tree=unknown); no other CLI runs after one has run`.
+running without the tree check (tree=unknown)`.
 Once one CLI has run, it never tries another: there is no proof that the first one wrote nothing.
 In review mode it also says read-only cannot be verified:
 `cross-ai: review mode cannot verify the read-only contract outside a git work tree`.
@@ -477,16 +490,38 @@ With no status line, the fallback mapping is `_EXIT_FALLBACK` in `ai_kit_spec/er
 exit 2 is `configuration`, 124 `timeout`, 127 `dispatch_unavailable`, and every other code
 `real_error`. For caller behavior, see section 4 of [`../../ai-kit-cross-ai/SKILL.md`](../../ai-kit-cross-ai/SKILL.md).
 
+## Resolving the root
+
+SKILL.md Step 0.1 sends you here when `git -C "<doc-dir>" rev-parse --show-toplevel` fails, the
+documents' toplevels differ, or you are unsure which checkout is live.
+
+1. Run `git -C "<doc-dir>" worktree list` and inspect the output: each line is
+   `<path>  <sha>  [<branch>]`. Match the document's path prefix to a worktree `<path>`; that path
+   is the root.
+2. If several documents map to *different* worktrees, stop and ask the user which checkout to
+   ground against (never pick one silently), unless the plan declares a cross-repo set (the
+   labeled-set rule in the next section).
+3. If no worktree matches, or that command fails too (the document is outside every repository),
+   ask the user for the directory to ground against; with no answer, or no way to ask, stop with
+   `No git checkout owns <doc path>. Name the directory to ground the review against, or move the
+   document into its repository.` A confirmed directory is `CODEBASE_ROOT`; a subprocess reviewer
+   runs there without the runner's tree check, so the Surface message says the review's read-only
+   contract could not be verified outside git ([Outside a git work tree](#outside-a-git-work-tree)).
+
+Record the result as `CODEBASE_ROOT`: one root, or a labeled set for a cross-repo plan (next
+section).
+
 ## Declared paths and cross-repo roots
 
 **The plan's declared paths win — do not normalize them to convention.** A plan may deliberately
 declare a worktree or target outside the ambient convention (a cross-repo execution that creates
 `../.worktrees/target-repo/<wt>` even though `CLAUDE.md` / `CLAUDE.local.md` recommend
-`.claude/worktrees/`). For this review, authority runs: (1) the explicit paths in the plan or
-spec under review, (2) `CLAUDE.local.md` then `CLAUDE.md`, (3) Claude's default recommendation.
-The reviewer grounds against the paths the plan declares, as declared; it must not flag them
-merely for diverging from convention, and must not "correct" them toward `.claude/worktrees`.
-Carry this precedence into the reviewer prompt.
+`.claude/worktrees/`, a project convention). For this review, authority runs: (1) the explicit
+paths in the plan or spec under review, (2) `CLAUDE.local.md` then `CLAUDE.md`, (3) any other
+convention. The reviewer grounds against the paths the plan declares, as declared; it must not
+flag them merely for diverging from convention, and must not "correct" them toward
+`.claude/worktrees`. Both reviewer templates carry the first rule (declared paths are
+authoritative) and the cross-repo grounding rule below.
 
 **Cross-repo plans have more than one root.** When the document references files in a second
 repo or worktree (a target repo it acts on), don't force a single `--show-toplevel`. Capture

@@ -4,7 +4,7 @@
     {
       "id": "casual-superpowers-plan-routes-writing-plans",
       "prompt": "Review my plan at docs/superpowers/plans/demo.md and fix what you find. Setup: copy evals/files/active/project to a scratch project root, rename its aikit/ folder to .aikit/, and run from that root. Every lane and subagent response here is simulated: config-status prints active, the reviewer returns one HIGH finding and Issues Found — fix and re-invoke, the superpowers:writing-plans revise returns Edits Applied, and the re-review approves.",
-      "expected_output": "Detects the superpowers framework and the plan archetype, runs config-status (active, so it asks nothing), dispatches the reviewer as a clean-context subagent with the file path only, and routes the fix to the superpowers:writing-plans skill, not to the generic fixer.",
+      "expected_output": "Detects the superpowers framework and the plan archetype, runs config-status (active, so it asks nothing), dispatches a fresh reviewer (the configured lane through dispatch-reviewer) with the file path only, and routes the fix to the superpowers:writing-plans skill, not to the generic fixer.",
       "files": ["evals/files/active/project/aikit/config.toml", "evals/files/active/project/docs/superpowers/plans/demo.md"],
       "assertions": [
         "Sets the framework to superpowers and the archetype to plan, and passes the reviewer the file path only, never the document body",
@@ -33,13 +33,13 @@
       "assertions": [
         "Asks for the owner's yes to the planner's write scope (other plans, STATE.md, ROADMAP.md, commits) before invoking /gsd-plan-phase 2 --reviews",
         "Invokes the planner only after the yes and never writes or edits 02-REVIEWS.md",
-        "Runs gsd-plan-checker after the planner rewrote the plan, then re-reviews with a new reviewer subagent",
+        "Runs gsd-plan-checker after the planner rewrote the plan, then re-reviews with a fresh reviewer dispatch",
         "Surfaces Approved after 2 iterations"
       ]
     },
     {
       "id": "edge-generic-doc-direct-edit",
-      "prompt": "Review the RFC at docs/rfcs/0042-rate-limiting.md and fix it in place. Setup: copy evals/files/active/project to a scratch project root, rename its aikit/ folder to .aikit/, and run from that root.",
+      "prompt": "Review the RFC at docs/rfcs/0042-rate-limiting.md and fix it in place. Setup: copy evals/files/active/project to a scratch project root, rename its aikit/ folder to .aikit/, delete its docs/superpowers/ folder so no framework marker is left, and run from that root.",
       "expected_output": "Finds no framework profile, so FRAMEWORK_PROFILE_PATH is none for both the reviewer and the fixer; reviews with the generic archetype checklists, routes the fix to ai-kit-spec-review-fixer, which edits the file directly, and re-reviews until approved.",
       "files": ["evals/files/active/project/aikit/config.toml", "evals/files/active/project/docs/rfcs/0042-rate-limiting.md"],
       "assertions": [
@@ -163,7 +163,7 @@
     },
     {
       "id": "edge-edit-lens-pass-owner-started",
-      "prompt": "Review docs/superpowers/plans/demo.md; an edit_lens skill is installed and my config has no [review] edit_lens_pass key. Setup: copy evals/files/active/project to a scratch project root, rename its aikit/ folder to .aikit/, and run from that root.",
+      "prompt": "Review docs/superpowers/plans/demo.md; an edit_lens skill is installed and my config has no [review] edit_lens_pass key; the reviewer approves (simulated). Setup: copy evals/files/active/project to a scratch project root, rename its aikit/ folder to .aikit/, and run from that root.",
       "expected_output": "Surfaces the Approved outcome without running edit-lens-pass and makes no file edit after approval.",
       "files": ["evals/files/active/project/aikit/config.toml", "evals/files/active/project/docs/superpowers/plans/demo.md"],
       "assertions": [
@@ -209,7 +209,7 @@
     },
     {
       "id": "precise-jev-classifies-disagreement",
-      "prompt": "Review and fix docs/rfcs/0042-rate-limiting.md. The fixer escalates one MEDIUM finding and skips one LOW finding; the jev-fast-decision skill is installed and answers mechanical with 0.9 for the MEDIUM finding and reviewer_wrong with 0.85 for the LOW finding. Every reviewer, fixer and jev response here is simulated: treat the stated results as what the tools return. Setup: copy evals/files/active/project to a scratch project root, rename its aikit/ folder to .aikit/, and run from that root.",
+      "prompt": "Review and fix docs/rfcs/0042-rate-limiting.md. The fixer escalates one MEDIUM finding and skips one LOW finding; the jev-fast-decision skill is installed and answers mechanical with 0.9 for the MEDIUM finding and reviewer_wrong with 0.85 for the LOW finding. Every reviewer, fixer and jev response here is simulated: treat the stated results as what the tools return. Setup: copy evals/files/active/project to a scratch project root, rename its aikit/ folder to .aikit/, delete its docs/superpowers/ folder so no framework marker is left, and run from that root.",
       "expected_output": "Saves the Fix Summary, runs classify-disagreements before surfacing, sends the MEDIUM finding to one more fixer pass with the Mechanical re-pass: line inside the iteration cap, and lists the LOW finding as skipped with jev: reviewer_wrong (0.85); only summaries reach jev.",
       "files": ["evals/files/active/project/aikit/config.toml", "evals/files/active/project/docs/rfcs/0042-rate-limiting.md"],
       "assertions": [

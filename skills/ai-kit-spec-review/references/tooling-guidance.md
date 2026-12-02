@@ -13,7 +13,7 @@ find that you have a shell, and never assume one is available just because it's 
 | `cat` (for viewing code) | `bat` | Syntax highlighting, line numbers, git-diff markers in the gutter. |
 | `ls` | `eza` | Clearer, more readable directory listings. |
 | `sed` (in-place edits) | `sd` | Simpler find/replace syntax, fewer regex-escaping surprises. |
-| `diff` | `delta` or `difftastic` | Readable, syntax-aware diffs. |
+| `diff` | `delta` or `difftastic` | Readable, syntax-aware diffs. Never reported in `TOOL_AVAILABILITY`: use one only after checking it on your shell yourself. |
 
 ## codebase-memory-mcp
 

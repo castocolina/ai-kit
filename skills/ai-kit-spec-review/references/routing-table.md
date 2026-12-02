@@ -8,7 +8,7 @@ then be stale until someone updates it too.
 
 | Framework (detected) | Archetype | Rewrite handled by | Mechanism |
 |---|---|---|---|
-| superpowers | design | `brainstorming` skill | hybrid subagent → surface if it stalls (Step 3b-skill) |
+| superpowers | design (and the fused design doc's intent and requirements) | `brainstorming` skill | hybrid subagent → surface if it stalls (Step 3b-skill) |
 | superpowers | plan | `writing-plans` skill | hybrid subagent → surface if it stalls (Step 3b-skill) |
 | GSD | plan | `/gsd-plan-phase {phase_id} --reviews`, then `gsd-plan-checker` | slash-command or surface (3b-cmd) + validate (3c) |
 | GSD | intent / requirements / design | `ai-kit-spec-review-fixer` | direct edit (3a) |

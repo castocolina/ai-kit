@@ -54,7 +54,9 @@ The paths the document itself declares (worktree/target locations,
 cross-repo references) are AUTHORITATIVE for this review — do not flag
 them or "correct" them just because they differ from CLAUDE.md /
 .claude/worktrees convention; only flag a path if it's internally
-inconsistent or violates a hard constraint.
+inconsistent or violates a hard constraint. For cross-repo input, ground
+each reference against the root it belongs to; don't chase references
+across repos.
 ARCHETYPE is the ceiling per document: judge an upstream doc (e.g.
 intent) only at its own level — never demand downstream detail
 (tasks, exact files, interfaces) it isn't meant to have.
