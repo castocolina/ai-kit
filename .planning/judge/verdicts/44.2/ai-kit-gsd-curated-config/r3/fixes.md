@@ -20,3 +20,9 @@ Mediums and lows of this round stay open for the next loop (D-11): referee-one D
 D4-1, D7-2; native D5-1, D8-1, D8-2, D1-1, D3-1, D4-1, D6-1, D7-1.
 
 SKILL.md: 445 lines, 5025 body words before; unchanged after (the fixes are in code and references).
+
+## Post-record commits
+
+Every commit that touched `skills/ai-kit-gsd-curated-config/` after the commit this round judged (e5b08c7), named for the judged-digest check (closing fix, 2026-12-02):
+
+- a1147c9: the two round-3 highs above (`ensure-project` shares `apply`'s user-defaults preflight).

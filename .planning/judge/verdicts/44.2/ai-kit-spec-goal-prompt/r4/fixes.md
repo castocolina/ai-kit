@@ -41,3 +41,9 @@ the plain-block needles in `test_ai_kit_spec_goal_prompt_strategies.py` and
 `test_ai_kit_spec_goal_prompt_cli.py` follow the new wording. No golden changed (no golden holds a
 plain block). SKILL.md: 257 to 261 lines, 3000 to 3076 body words (cap 300 lines held; D-11's
 no-growth rule covers plans 05 to 11, not this pilot). Fix commit: the commit that adds this file.
+
+## Post-record commits
+
+Every commit that touched `skills/ai-kit-spec-goal-prompt/` after the commit this round judged (155c13c), named for the judged-digest check (closing fix, 2026-12-02):
+
+- 05ee055: D6-1, D8-1, D8-2 and D8-3 above (the commit that added this file).

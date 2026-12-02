@@ -36,3 +36,9 @@ restated "ask yourself" sentences and a repeated "do not reconstruct" line pay f
 
 Tests: `tests/test_cross_ai_docs_text.py` `SpecReviewRound3Highs` (one test per high; D8-2 also
 runs `report_status` on a bare Failure). Fix commit: the commit that adds this file.
+
+## Post-record commits
+
+Every commit that touched `skills/ai-kit-spec-review/` after the commit this round judged (100e8bb), named for the judged-digest check (closing fix, 2026-12-02):
+
+- da48c1e: D8-1, D8-2, D8-3 and D8-5 above (the commit that added this file).

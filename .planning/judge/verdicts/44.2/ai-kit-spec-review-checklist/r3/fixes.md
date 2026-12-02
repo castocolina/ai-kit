@@ -19,3 +19,9 @@ its next loop. SKILL.md is unchanged by these fixes.
 
 Pinned in `tests/test_ai_kit_spec_review_checklist.py` (`test_openspec_profile_knows_renamed_deltas`,
 `test_kiro_profile_knows_both_workflows`). Fix commit: recorded in the plan 44.2-11 summary.
+
+## Post-record commits
+
+Every commit that touched `skills/ai-kit-spec-review-checklist/` after the commit this round judged (aa3b057), named for the judged-digest check (closing fix, 2026-12-02):
+
+- 3e96923: D8-1 and D8-2 above (the fix commit the plan 44.2-11 summary names).

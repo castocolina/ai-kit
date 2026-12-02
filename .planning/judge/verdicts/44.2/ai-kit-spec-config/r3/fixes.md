@@ -21,3 +21,10 @@ Each high was checked against the code first; none refuted.
 Also fixed in the same commit: references/write-target.md lines that named the old roster without a
 migration note (tests/test_config_callers.py `test_docs_name_the_old_roster_only_as_a_migration_source`,
 found by the unit gate after round 2's commit).
+
+## Post-record commits
+
+Every commit that touched `skills/ai-kit-spec-config/` after the commit this round judged (63f0a8e), named for the judged-digest check (closing fix, 2026-12-02):
+
+- 369feb3: the three highs above and the `write-target.md` migration-note fix.
+- 9fbc02c: `references/catalog.md`: a catalog fetch failure continues as the no-fetch case, as wizard-flow.md step 3 does (the D-09 pre-audit fix had said to stop the run); no finding of this round, a wording correction after it.

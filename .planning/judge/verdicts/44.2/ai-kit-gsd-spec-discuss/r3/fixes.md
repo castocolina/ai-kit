@@ -16,3 +16,9 @@ goal-file hand-off), D7-1 (blocking eval needs a queued next phase), D8-1 (valid
 `init.phase-op` of its first phase), D8-2 (`phase_range.py` exits 2 on an unrelated hyphenated directory), D1-1,
 D2-1, D4-1; native D2-1 (number the branch checks), D5-1 (§6 recipe and end report, pinned), D8-1 and D8-2 (date
 the `--assumptions` and `--auto` routing facts), D1-1, D6-1.
+
+## Post-record commits
+
+Every commit that touched `skills/ai-kit-gsd-spec-discuss/` after the commit this round judged (2065a63), named for the judged-digest check (closing fix, 2026-12-02):
+
+- 12dc22c: the two round-3 highs above.

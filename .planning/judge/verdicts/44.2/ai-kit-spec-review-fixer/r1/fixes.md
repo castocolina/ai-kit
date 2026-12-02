@@ -21,3 +21,9 @@ Paid for by removing two Common Mistakes rows that repeat the scope rule and the
 Open at the stop (medium and low, not fixed under D-11): referee-one D8-3 (an unusable report), D6-1
 (sibling-text boundary), D5-1 (load the reference for every re-pass), D7-1 (byte-compare the casual
 case); referee-three D2-1, D3-1, D4-1, D6-1, D7-1, D8-1, D8-2.
+
+## Post-record commits
+
+Every commit that touched `skills/ai-kit-spec-review-fixer/` after the commit this round judged (dd1947c), named for the judged-digest check (closing fix, 2026-12-02):
+
+- f91f002: the two round-1 highs above.

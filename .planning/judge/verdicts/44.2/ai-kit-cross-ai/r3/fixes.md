@@ -25,3 +25,9 @@ without `set -e` against a fake `node` that exits 75 (lane.rc holds 75) and a fa
 directory does not exist (the runner never starts); the three copies must agree;
 `test_no_host_section_forbids_the_owner_authorized_scheduler`; section 7's relaunch owner in
 `test_upstream_is_data_and_gsd_never_gets_skip`. Fix commit: the commit that adds this file.
+
+## Post-record commits
+
+Every commit that touched `skills/ai-kit-cross-ai/` after the commit this round judged (8e4d733), named for the judged-digest check (closing fix, 2026-12-02):
+
+- 5515b5b: D8-1, D8-2 and D8-3 above (the commit that added this file).

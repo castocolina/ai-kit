@@ -20,3 +20,10 @@ threshold wording), D7-1 (pick-a-fix eval allows ladder; pinned outcome fixtures
 the `/v1/models` probe), D1-1, D2-1, D4-1, D7-2; native D3-1 (Gotchas section; the 499-word cap refutation
 stands), D5-1 (Response shape pointer), D7-1 (step fixtures without a no-match option), D8-2 (TypeSafe
 endpoint source), D8-3 (`LAYA_JEV_STRICT` source), D1-1, D4-1, D8-4.
+
+## Post-record commits
+
+Every commit that touched `skills/jev-fast-decision/` after the commit this round judged (52bc829), named for the judged-digest check (closing fix, 2026-12-02):
+
+- 4bf0667: the two round-3 highs above.
+- cad38a8: after the rounds, the rules trimmed from SKILL.md (never install or copy the typesafe-ai skill, the stale-capability trigger, value-free question text) rehomed in reference.md; laya.md's unread 'no auth' attribution and the Hosts preface's dates on undated host paths removed. No finding of this round.

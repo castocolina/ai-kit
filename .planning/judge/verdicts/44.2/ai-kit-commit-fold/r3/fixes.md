@@ -21,3 +21,10 @@ the second fix commit covers.
   added), and after each merge the next unit's PR, the first above the cutoff included, is retargeted
   to the target. The merge-chain eval's expected output says so. Files: references/unit-contract.md,
   evals/evals.json. Second fix commit.
+
+## Post-record commits
+
+Every commit that touched `skills/ai-kit-commit-fold/` after the commit this round judged (4cd6928), named for the judged-digest check (closing fix, 2026-12-02):
+
+- b6c99da: D8-1 and D8-3 above (first fix commit).
+- 536b025: D8-2 above (the merge-chain `--until` checks; second fix commit).

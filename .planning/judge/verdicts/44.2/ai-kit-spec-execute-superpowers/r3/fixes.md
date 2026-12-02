@@ -28,3 +28,9 @@ clause is paid for by two cut restatements in Step 0).
 
 Pinned in `tests/test_ai_kit_spec_superpowers.py`
 (`test_wake_of_a_fix_round_rejoins_its_scoped_re_review`). Fix commit: the commit that adds this file.
+
+## Post-record commits
+
+Every commit that touched `skills/ai-kit-spec-execute-superpowers/` after the commit this round judged (94973b9), named for the judged-digest check (closing fix, 2026-12-02):
+
+- 45f0b5e: D8-1 and D8-3 above, D8-2 deferred (the commit that added this file).
