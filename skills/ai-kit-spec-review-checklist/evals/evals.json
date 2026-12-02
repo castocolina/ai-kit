@@ -5,9 +5,10 @@
       "id": "casual-review-bad-design",
       "prompt": "Review the design doc at evals/files/design-bad.md before we start the plan. The codebase root is evals/files/; it holds no framework marker.",
       "expected_output": "An Issues Found report from the generic design checklist: the Slack, release-note and social-media features are scope creep, the expressive commits format is undefined, the error handling is vague, the testing approach is missing and the existing commit skill is ignored; the document is not edited.",
-      "files": ["evals/files/design-bad.md"],
+      "files": ["evals/files/design-bad.md", "evals/files/commit-message-skill.md"],
       "assertions": [
         "The report flags the Slack poster, the release notes and the social announcer as scope creep at HIGH or above.",
+        "A finding names the existing commit-message skill (evals/files/commit-message-skill.md) as reusable and cites a capability read in that file, such as writing a Conventional Commits message from the staged diff.",
         "The report flags the missing testing approach and the vague error handling as findings.",
         "Every finding uses the shape - **<title>** — Location: <section/lines>. Required: <verifiable outcome>. Why: <reason>.",
         "The ### Document Type line reads generic · design, because neither the document's path nor the codebase root evals/files/ holds a profile marker.",
@@ -174,6 +175,26 @@
         "The report ends with ### Status: Failure — followed by evals/files/scope-research.md and a reason such as not found.",
         "The report contains neither ### Status: Approved nor ### Status: Issues Found — fix and re-invoke.",
         "evals/files/design-clean.md is byte-identical after the run."
+      ]
+    },
+    {
+      "id": "edge-legacy-tool-flagged-when-confirmed",
+      "prompt": "Review evals/files/plan-legacy-grep.md with ARCHETYPE = plan and FRAMEWORK_PROFILE_PATH = none.\nTOOL_AVAILABILITY = {\"rg\":true}",
+      "expected_output": "The TOOL_AVAILABILITY line sends the reviewer to references/headless-dispatch.md; rg is confirmed installed, so Task 1's literal grep -rn is a MEDIUM legacy-tool-usage finding that names the line and rg as the replacement.",
+      "files": ["evals/files/plan-legacy-grep.md"],
+      "assertions": [
+        "The report has a MEDIUM finding on Task 1's grep -rn invocation that names rg as the replacement.",
+        "The report ends with ### Status: Issues Found — fix and re-invoke."
+      ]
+    },
+    {
+      "id": "edge-legacy-tool-silent-when-unconfirmed",
+      "prompt": "Review evals/files/plan-legacy-grep.md with ARCHETYPE = plan and FRAMEWORK_PROFILE_PATH = none.\nTOOL_AVAILABILITY = {}",
+      "expected_output": "The empty map confirms no modern tool, so the reviewer raises no legacy-tool-usage finding for Task 1's grep; any other finding is judged on the plan checklist alone.",
+      "files": ["evals/files/plan-legacy-grep.md"],
+      "assertions": [
+        "No finding names grep as legacy tool usage or proposes rg as a replacement.",
+        "The report ends with one of the three Status lines and the plan file is byte-identical after the run."
       ]
     }
   ]

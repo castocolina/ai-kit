@@ -75,17 +75,21 @@ STATED_RULES = (
     "with `### Status: Failure — <path>: <reason>`: never approve what you could not check.",
     "end with `### Status: Failure — no reviewable document: <path>`",
     "first match the document's own path against `references/doc-paths.md`",
-    "Exact files, code and commands are required where the profile asks for them",
-    "With two or more files under review, map each path to its archetype(s)",
+    "Exact files, code and commands are required where the profile's notes ask for them",
+    "With two or more files under review, also map each path to its archetype(s)",
     "That cap applies to Non-blocking notes only",
     # D-09 pre-audit (plan 44.2-11): parser and orchestrator contracts stated in the skill.
     "Per issue, on one line ending with the period after Why:",
-    "An `ARCHETYPE = per document:` value gives each listed path its own archetype(s)",
-    "`FRAMEWORK_PROFILE_PATH = none` always means the generic checklists.",
+    "`ARCHETYPE = per document:` gives each listed path its own archetype(s)",
+    "`none` always means the generic checklists.",
     "reviewed files goes only under `### Cross-Document Consistency`",
     "`### Status: Failure — not a clean-context reviewer`",
     # Loop 44.2 r1 fixes.
-    "With only a real profile path, classify from that profile's `doc_types`",
+    # Loop 44.2 r2 fixes.
+    "**Resolve framework + archetype**, each value on its own",
+    "With no `ARCHETYPE`, classify from the profile's `doc_types`, then by content shape.",
+    "Whenever a reviewed plan has a governing spec (reviewed or grounding-only)",
+    "an already-synced REMOVED or RENAMED is not a defect",
     "on a fused document, even reviewed alone, every finding uses",
     "trace each mandatory requirement to the task that implements it",
 )

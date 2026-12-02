@@ -36,12 +36,17 @@ Review notes:
   `## REMOVED Requirements` and `## RENAMED Requirements`. A RENAMED entry is a `FROM:` line
   followed by its `TO:` line, each carrying `### Requirement: <name>`. Archive applies RENAMED
   before MODIFIED, so a MODIFIED entry names the new (TO) header; one naming the old FROM header
-  is an error. Before calling a MODIFIED or REMOVED target missing, resolve a TO name back
-  through its rename to the stable requirement. A RENAMED FROM must exist in the stable spec and
-  its TO must not collide with an ADDED name. A delta that edits a requirement without the right
-  header, or whose MODIFIED or REMOVED target (after that resolution) matches no requirement in
-  the stable spec, is a defect: archive refuses a delta that conflicts with the main specs.
+  is an error. Before calling a MODIFIED target missing, resolve a TO name back through its
+  rename to the stable requirement. A RENAMED TO must not collide with an ADDED name.
+- What archive's merge (`src/core/specs-apply.ts`) refuses, and so what is a defect: a MODIFIED
+  name absent from the stable spec ("not found"); a RENAMED pair whose FROM and TO are both
+  absent ("source not found"); an ADDED name that already exists with different content; and
+  any name that differs from a stable one only in case or spacing. What it accepts as already
+  synced (early sync), and so is not a defect: a REMOVED name already absent (a warning), a
+  RENAMED pair whose TO already exists, and an ADDED block identical to the stable one. A delta
+  that edits a requirement without the right header is a defect.
 - Sources, checked 2026-12-01 on the repository's `main` branch:
+  `src/core/specs-apply.ts` (the merge rules above),
   `src/core/validation/validator.ts` and `src/core/parsers/requirement-blocks.ts` (the four
   section titles, the FROM/TO format, "MODIFIED references old name from RENAMED. Use new
   header"), and `docs/concepts.md` ("The system SHALL ..." and "The system MUST ...", SHALL/MUST

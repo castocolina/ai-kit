@@ -13,7 +13,8 @@ This is the TDD record for the `ai-kit-spec-review-checklist` skill. Each scenar
 Inputs added later for `evals.json` (not part of the scenarios below): `design-clean.md` and
 `plan-low-only.md` (the Approved cases), `openspec-repo/` (a delta whose MODIFIED requirement
 has no stable match), `xdoc-requirements.md` with `xdoc-plan.md` (a cross-document
-contradiction), `fused-spec-and-tasks.md` (a fused document in the fallback),
+contradiction), `fused-spec-and-tasks.md` (a fused document in the fallback), `plan-legacy-grep.md` (the
+legacy-tool rule with and without a confirmed `rg`),
 `kiro-requirements.md`, `speckit-tasks.md` and `standup-notes.md`.
 
 ## Scenarios

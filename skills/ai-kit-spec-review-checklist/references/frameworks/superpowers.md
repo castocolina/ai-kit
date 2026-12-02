@@ -2,7 +2,7 @@
 id: superpowers
 display_name: Superpowers (obra/superpowers)
 source_url: https://github.com/obra/superpowers
-last_updated: 2026-06-04
+last_updated: 2026-12-01
 version_pinned: null
 detection_signals:
   - "docs/superpowers/specs/*.md"
@@ -46,7 +46,14 @@ and `plans/` holds **implementation plans**. Filenames are `YYYY-MM-DD-`-prefixe
 Review notes:
 - The design doc fuses intent+requirements+design — apply all three checklists, but do NOT
   demand exact file paths/code there (that's plan-level).
-- Plans must be executable by a zero-context engineer: exact files, exact code, exact
-  commands, bite-sized steps (`- [ ] **Step N**`), frequent commits. Vague steps
-  ("handle errors appropriately") are HIGH.
+- Plans are written for an engineer who has not seen this codebase or this spec: exact file
+  paths, bite-sized steps (`- [ ] **Step N**`), frequent commits. Per step type (upstream
+  `skills/writing-plans/SKILL.md` on `main`, checked 2026-12-01): a code step gives the exact
+  signature (name, parameters, return type), the file it lives in and the values the spec pins,
+  and the implementer writes the body; a body appears only for an algorithm the signature and
+  tests do not determine, or for exact copy the spec fixes. A test step gives the test's name
+  and assertions as code with the spec's exact values. A verification step gives the command and
+  the output that means it passed. A step the implementer cannot turn into exactly one
+  reasonable thing ("handle errors appropriately") is HIGH; a code step with no body is not a
+  defect when the signature and tests settle it.
 - This is the framework the bundled checklists were originally written for.
