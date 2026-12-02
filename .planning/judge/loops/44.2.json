@@ -160,6 +160,25 @@
     "last percent 84.8 is within 7.0 points of 80"
    ]
   },
+  "ai-kit-spec-review-checklist": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 1,
+    "judged_at": "47117a3b94d21a441efc4397447da92a146c741d",
+    "percent": 88.8,
+    "source": "verdicts/39.1/ai-kit-spec-review-checklist/r1/opencode_router-env_my-referee-one.json"
+   },
+   "reasons": [
+    "last verdict had a critical or high finding"
+   ]
+  },
   "ai-kit-spec-review-fixer": {
    "count": 2,
    "jev": {
@@ -214,13 +233,13 @@
    {
     "judge": "opencode:router-env/my-referee-one",
     "reason": "",
-    "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=22s out=1102 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcba7f0ebffew0e20rL2s8zz76 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+    "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=17s out=1104 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcb6ee8a9ffeBSUh6eSB5Z77P0 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
     "usable": true
    },
    {
     "judge": "opencode:router-env/my-referee-three",
     "reason": "",
-    "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=4s out=1104 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcba7f0e8ffe8NJQkAp6p2Zgv7 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+    "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=4s out=1104 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcb811e66ffeqAh8nXUYxMMtT5 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
     "usable": true
    }
   ],

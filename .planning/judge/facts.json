@@ -479,7 +479,7 @@
    "queries": 20
   },
   "ai-kit-spec-review-checklist": {
-   "evals": 9,
+   "evals": 13,
    "modules": [
     "tests/test_ai_kit_spec.py",
     "tests/test_ai_kit_spec_review_checklist.py",
@@ -494,6 +494,7 @@
   "ai-kit-spec-review-fixer": {
    "evals": 8,
    "modules": [
+    "tests/test_ai_kit_spec_review_checklist.py",
     "tests/test_ai_kit_spec_review_fixer.py",
     "tests/test_arch_hardcoded_models.py",
     "tests/test_arch_no_grok_runtime.py",

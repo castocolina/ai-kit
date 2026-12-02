@@ -1,0 +1,186 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=715s out=682419 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcb6e7893ffe7Ivag2sv58XPt6 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-spec-review-checklist\",\"judge\":\"opencode:router-env/my-referee-one\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":18,\"D2\":14,\"D3\":15,\"D4\":14,\"D5\":15,\"D6\":14,\"D7\":13,\"D8\":9},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":112,\"max_total\":125,\"percent\":89.6,\"grade\":\"B\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":132,\"evidence\":\"“Not testable — ‘fast’, ‘user-friendly’, ‘robust’ with no measurable criterion” repeats a standard review heuristic without teaching how to recognize a criterion that looks measurable but cannot be tested consistently.\",\"fix\":\"Keep the HIGH severity rule, but replace the adjective examples with a borderline case such as ‘p95 under 200 ms’ with no workload, measurement boundary or sampling window. Record the replacement of the generic examples.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":108,\"evidence\":\"“Compare shared requirements, interfaces and task dependencies” gives categories to inspect but no method for finding a requirement the plan silently drops; comparing only shared items can miss it.\",\"fix\":\"For an in-scope requirements-to-plan review, trace each mandatory behavior to the task that implements it and the check that verifies it. Mark explicitly deferred behavior separately from an unexplained gap.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":3,\"evidence\":\"The valid 1,011-character description leads with internal classification and later spends a full sentence on “FRAMEWORK_PROFILE_PATH and ARCHETYPE” even though the caller’s readiness question is the useful activation cue.\",\"fix\":\"Use when asked whether a design, requirements document, spec, PRD, CONTEXT.md or implementation plan is ready to build, or to check it for contradictions, untestable requirements or unsafe parallel tasks without editing it. Review the document at its own stage and report findings with severity and exact locations. Apply the conventions of Superpowers, OpenSpec, GitHub Spec Kit, Kiro, BMAD, GSD or generic Markdown, including EARS, SHALL/MUST, Given/When/Then, OpenSpec deltas, [NEEDS CLARIFICATION], [P] and constitutional gates where applicable. Not for applying findings (ai-kit-spec-review-fixer), running the review-and-fix loop (ai-kit-spec-review), reviewing code or PRs, or writing specs and plans.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":172,\"evidence\":\"The HIGH tier cites “raw strings where enums belong” without defining when the representation matters, leaving reviewers to turn a preferred implementation into a blocking requirement.\",\"fix\":\"Require evidence of an existing typed contract or a concrete failure mode, such as unchecked invalid values reaching a dispatcher. Otherwise leave the representation to the implementer.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/evals/evals.json\",\"line\":98,\"evidence\":\"“edge-unsettled-archetype-fails” exercises classification failure, but no output eval exercises the separate unreadable-grounding gate when the target itself is readable.\",\"fix\":\"Add a readable design with an explicitly supplied missing grounding file. Assert that the report names that grounding path in a final Failure status, emits neither Approved nor Issues Found, and leaves the design untouched.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/evals/trigger-queries.json\",\"line\":6,\"evidence\":\"The suite has 10 positives and 10 negatives, including useful near-misses, but the positive “give me a severity-rated review” and most other positives already name the review or a framework convention. None tests the description’s implicit readiness trigger without those cues.\",\"fix\":\"Replace one explicit positive with a context-rich readiness request, for example: ‘We hand docs/rfcs/export.md to the build team Friday. Anything in there that would make two engineers build different things? Leave the file alone.’\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-spec-review-checklist/references/frameworks/openspec.md\",\"line\":35,\"evidence\":\"“Delta specs use section headers `## ADDED Requirements`, `## MODIFIED Requirements`, `## REMOVED Requirements`.” This omits `## RENAMED Requirements`. The official OpenSpec validator’s rename branch accepts FROM/TO pairs and resolves a MODIFIED entry under the new heading back to the old stable requirement. The skill’s literal stable-name check can produce a false CRITICAL on a valid rename-plus-modify delta.\",\"fix\":\"Update the profile and its inline summary to recognize RENAMED where the resolved schema supports it. Validate FROM against the stable spec, check TO for collisions, and resolve a MODIFIED entry under TO back through the rename before declaring the stable target missing. Cite https://github.com/Fission-AI/OpenSpec/blob/main/src/core/validation/validator.ts.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-spec-review-checklist/references/headless-dispatch.md\",\"line\":29,\"evidence\":\"“A review that stops after CRITICAL/HIGH with a real Status line beats a longer one that never concludes.” If the budget runs out after those checks found nothing, the report can say Approved even though MEDIUM checks remain unrun and the output contract treats them as blocking.\",\"fix\":\"Allow budget pruning for LOW items and optional notes only. If required blocking checks cannot be completed, preserve any findings already emitted as progress and end with `### Status: Failure — review incomplete: <unchecked scope>`; never infer Approved from an incomplete pass.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":46,\"evidence\":\"“With only one of the two values, use it as given and resolve the other below.” The fallback below re-detects the framework from bundled markers. When the caller supplies only a custom profile path, it does not say to classify against that profile’s own `doc_types`, so a file with an authoritative mapping can be misclassified by its content or routed to another framework.\",\"fix\":\"Split the partial-override branch: with a real profile path and no ARCHETYPE, read that profile and classify from its `doc_types` before falling back to content shape; with only ARCHETYPE, keep it fixed and detect the framework only. Treat explicit `none` as generic and classify by content if necessary.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":232,\"evidence\":\"“With several files, Location starts with the file’s path … (or `<path> [<archetype>]: <section/lines>` on a fused file)” scopes the fused format under a multi-file condition. A single fused document can therefore emit untagged findings, which the orchestrator cannot route when its archetypes use different revision handlers.\",\"fix\":\"State two independent formatting rules: include a leading path for every multi-file review; for every finding on a fused document, including a single-file review, use `<path> [<archetype>]: <section/lines>`.\"}]}"
+  }
+ ],
+ "digest": "42a372c15e4e1cc12082c22ef7150a446b6274992d98d986f7b3c6e15fe94cb2",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-one",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_spec.py",
+  "tests/test_ai_kit_spec_review_checklist.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_framework_profiles.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "305ed449c187673c5b6c4f138c451432b0fe2f4a612ad9b02537f55a35ac876d",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": false,
+ "skill": "ai-kit-spec-review-checklist",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“Not testable — ‘fast’, ‘user-friendly’, ‘robust’ with no measurable criterion” repeats a standard review heuristic without teaching how to recognize a criterion that looks measurable but cannot be tested consistently.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Keep the HIGH severity rule, but replace the adjective examples with a borderline case such as ‘p95 under 200 ms’ with no workload, measurement boundary or sampling window. Record the replacement of the generic examples.",
+    "id": "D1-1",
+    "line": 132,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "“Compare shared requirements, interfaces and task dependencies” gives categories to inspect but no method for finding a requirement the plan silently drops; comparing only shared items can miss it.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "For an in-scope requirements-to-plan review, trace each mandatory behavior to the task that implements it and the check that verifies it. Mark explicitly deferred behavior separately from an unexplained gap.",
+    "id": "D2-1",
+    "line": 108,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "The valid 1,011-character description leads with internal classification and later spends a full sentence on “FRAMEWORK_PROFILE_PATH and ARCHETYPE” even though the caller’s readiness question is the useful activation cue.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Use when asked whether a design, requirements document, spec, PRD, CONTEXT.md or implementation plan is ready to build, or to check it for contradictions, untestable requirements or unsafe parallel tasks without editing it. Review the document at its own stage and report findings with severity and exact locations. Apply the conventions of Superpowers, OpenSpec, GitHub Spec Kit, Kiro, BMAD, GSD or generic Markdown, including EARS, SHALL/MUST, Given/When/Then, OpenSpec deltas, [NEEDS CLARIFICATION], [P] and constitutional gates where applicable. Not for applying findings (ai-kit-spec-review-fixer), running the review-and-fix loop (ai-kit-spec-review), reviewing code or PRs, or writing specs and plans.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "The HIGH tier cites “raw strings where enums belong” without defining when the representation matters, leaving reviewers to turn a preferred implementation into a blocking requirement.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Require evidence of an existing typed contract or a concrete failure mode, such as unchecked invalid values reaching a dispatcher. Otherwise leave the representation to the implementer.",
+    "id": "D6-1",
+    "line": 172,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“edge-unsettled-archetype-fails” exercises classification failure, but no output eval exercises the separate unreadable-grounding gate when the target itself is readable.",
+    "file": "skills/ai-kit-spec-review-checklist/evals/evals.json",
+    "fix": "Add a readable design with an explicitly supplied missing grounding file. Assert that the report names that grounding path in a final Failure status, emits neither Approved nor Issues Found, and leaves the design untouched.",
+    "id": "D7-1",
+    "line": 98,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The suite has 10 positives and 10 negatives, including useful near-misses, but the positive “give me a severity-rated review” and most other positives already name the review or a framework convention. None tests the description’s implicit readiness trigger without those cues.",
+    "file": "skills/ai-kit-spec-review-checklist/evals/trigger-queries.json",
+    "fix": "Replace one explicit positive with a context-rich readiness request, for example: ‘We hand docs/rfcs/export.md to the build team Friday. Anything in there that would make two engineers build different things? Leave the file alone.’",
+    "id": "D7-2",
+    "line": 6,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Delta specs use section headers `## ADDED Requirements`, `## MODIFIED Requirements`, `## REMOVED Requirements`.” This omits `## RENAMED Requirements`. The official OpenSpec validator’s rename branch accepts FROM/TO pairs and resolves a MODIFIED entry under the new heading back to the old stable requirement. The skill’s literal stable-name check can produce a false CRITICAL on a valid rename-plus-modify delta.",
+    "file": "skills/ai-kit-spec-review-checklist/references/frameworks/openspec.md",
+    "fix": "Update the profile and its inline summary to recognize RENAMED where the resolved schema supports it. Validate FROM against the stable spec, check TO for collisions, and resolve a MODIFIED entry under TO back through the rename before declaring the stable target missing. Cite https://github.com/Fission-AI/OpenSpec/blob/main/src/core/validation/validator.ts.",
+    "id": "D8-1",
+    "line": 35,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“A review that stops after CRITICAL/HIGH with a real Status line beats a longer one that never concludes.” If the budget runs out after those checks found nothing, the report can say Approved even though MEDIUM checks remain unrun and the output contract treats them as blocking.",
+    "file": "skills/ai-kit-spec-review-checklist/references/headless-dispatch.md",
+    "fix": "Allow budget pruning for LOW items and optional notes only. If required blocking checks cannot be completed, preserve any findings already emitted as progress and end with `### Status: Failure — review incomplete: <unchecked scope>`; never infer Approved from an incomplete pass.",
+    "id": "D8-2",
+    "line": 29,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“With only one of the two values, use it as given and resolve the other below.” The fallback below re-detects the framework from bundled markers. When the caller supplies only a custom profile path, it does not say to classify against that profile’s own `doc_types`, so a file with an authoritative mapping can be misclassified by its content or routed to another framework.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Split the partial-override branch: with a real profile path and no ARCHETYPE, read that profile and classify from its `doc_types` before falling back to content shape; with only ARCHETYPE, keep it fixed and detect the framework only. Treat explicit `none` as generic and classify by content if necessary.",
+    "id": "D8-3",
+    "line": 46,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“With several files, Location starts with the file’s path … (or `<path> [<archetype>]: <section/lines>` on a fused file)” scopes the fused format under a multi-file condition. A single fused document can therefore emit untagged findings, which the orchestrator cannot route when its archetypes use different revision handlers.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "State two independent formatting rules: include a leading path for every multi-file review; for every finding on a fused document, including a single-file review, use `<path> [<archetype>]: <section/lines>`.",
+    "id": "D8-4",
+    "line": 232,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-one",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 89.6,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 18,
+   "D2": 14,
+   "D3": 15,
+   "D4": 14,
+   "D5": 15,
+   "D6": 14,
+   "D7": 13,
+   "D8": 9
+  },
+  "skill": "ai-kit-spec-review-checklist",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 112
+ }
+}
