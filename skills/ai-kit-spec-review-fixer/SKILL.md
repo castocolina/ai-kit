@@ -66,7 +66,7 @@ Escalation output: list the finding under `### Findings escalated` in the Fix Su
 ## After editing
 
 5. `Read` every edited location back from disk and compare each document with your step-1 read: the text must satisfy the finding's `Required:`, and nothing may differ outside the named locations, their sibling text and a section the `Required:` asks for. Edit a finding that fails this check again, or escalate it; never list it as `addressed`.
-6. When a write or read-back fails, restore that finding's text from your step-1 read in every document already written (a multi-document finding lands everywhere or nowhere) and list it under `Findings escalated` with what failed.
+6. Copy each location just before a finding first writes it. When a write or read-back fails, restore those copies in every document that finding wrote (not the step-1 text, which undoes earlier findings; a multi-document finding lands everywhere or nowhere) and list it under `Findings escalated` with what failed.
 
 ## Output
 
@@ -101,16 +101,14 @@ Read [references/worked-example.md](references/worked-example.md) when unsure ho
 
 - With worktrees, the codebase root is often not your CWD: a relative path read from the CWD gets the main checkout's copy, not the reviewed one.
 - Inline document text vanishes when this subagent ends, so an edit to it fixes nothing; the next review reads the unfixed file and contradicts the Fix Summary.
-- The orchestrator matches each escalated or skipped line to its report finding by the bold title: copy the title verbatim, or the finding goes to the owner instead of a mechanical re-pass.
+- The orchestrator matches each escalated or skipped line to its report finding by the bold title, and by the Location only when two findings share it: copy the title verbatim, add `Location: <its Location verbatim>.` after the Severity field for a shared title, or the finding goes to the owner instead of a mechanical re-pass.
 
 ## Common Mistakes
 
 | Mistake | Correction |
 |---|---|
-| Rewriting unflagged sections | Stop. Only edit what `Location:` names. |
 | Adding new features or components, or a section no finding asks for | Out of scope. Escalate instead. |
 | Silently dropping a finding you disagree with | Address a CRITICAL or HIGH finding anyway and note the disagreement; skip only a MEDIUM or LOW one, with the reason in the skipped list. Never silent. |
 | Auto-fixing a "re-evaluate X" finding | Escalate. That's a strategy call. |
 | Reformatting the whole document for "consistency" | Never reformat outside the flagged `Location:`; a finding that requires format changes applies them only to the sections it names. |
 | Performing the fix without reading the file the finding references | A grounding fix needs the actual referenced file's content. Read first. |
-| Partial fix on a finding that has any escalation trigger | Findings are atomic. Any escalation trigger → escalate whole finding, no edits. |

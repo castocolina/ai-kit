@@ -10,5 +10,6 @@ undone. Each case keeps SKILL.md's rules: the Status rule, the all-or-nothing ru
 | An `### Status: Approved` or `Approved (partial)` report with no finding | Make no edit; the Status is `No Edits`. |
 | A `Mechanical re-pass:` line with several names | The orchestrator joins the titles with `; `: split on it and match each name to one report title. |
 | A re-pass name that matches no report title, or names a CRITICAL, HIGH or Cross-Document Consistency finding | Make no edit for it and list it under `Findings escalated` with the reason "not a mechanical finding of this report". |
+| A re-pass name that matches two or more report findings with the same title | Edit none of them; list the name under `Findings escalated` with the reason "ambiguous title: name the Location", so the caller picks one. |
 | Which findings a re-pass summary lists | Only the findings its `Mechanical re-pass:` line names; the earlier pass's summary keeps the rest. |
-| A failed write or read-back whose restore from the step-1 read also fails | Stop editing and emit `### Status: Failure — write failed: <path>`, naming every document that may hold a partial edit, so the caller restores it before the next review. |
+| A failed write or read-back whose restore of the pre-write copies (SKILL.md, After editing step 6) also fails | Stop editing and emit `### Status: Failure — write failed: <path>`, naming every document that may hold a partial edit, so the caller restores it before the next review. |
