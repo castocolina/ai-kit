@@ -39,12 +39,14 @@ Review notes:
   is an error. Before calling a MODIFIED target missing, resolve a TO name back through its
   rename to the stable requirement. A RENAMED TO must not collide with an ADDED name.
 - What archive's merge (`src/core/specs-apply.ts`) refuses, and so what is a defect: a MODIFIED
-  name absent from the stable spec ("not found"); a RENAMED pair whose FROM and TO are both
-  absent ("source not found"); an ADDED name that already exists with different content; and
-  any name that differs from a stable one only in case or spacing. What it accepts as already
-  synced (early sync), and so is not a defect: a REMOVED name already absent (a warning), a
-  RENAMED pair whose TO already exists, and an ADDED block identical to the stable one. A delta
-  that edits a requirement without the right header is a defect.
+  name absent from the stable spec ("not found"); an ADDED name that already exists with
+  different content; any name that differs from a stable one only in case or spacing; and these
+  RENAMED branches: FROM and TO both present ("target already exists"), FROM and TO both absent
+  ("source not found"), and FROM absent while a case or spacing variant of it is present (a
+  typo'd header). What it accepts as already synced (early sync), and so is not a defect: a
+  REMOVED name already absent (a warning), a RENAMED pair whose FROM is absent and whose TO is
+  present once that near-miss check finds nothing, and an ADDED block identical to the stable
+  one. A delta that edits a requirement without the right header is a defect.
 - Sources, checked 2026-12-01 on the repository's `main` branch:
   `src/core/specs-apply.ts` (the merge rules above),
   `src/core/validation/validator.ts` and `src/core/parsers/requirement-blocks.ts` (the four

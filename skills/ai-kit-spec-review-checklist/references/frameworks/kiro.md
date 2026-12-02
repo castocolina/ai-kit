@@ -2,7 +2,7 @@
 id: kiro
 display_name: Kiro (AWS)
 source_url: https://kiro.dev/
-last_updated: 2026-06-04
+last_updated: 2026-12-02
 version_pinned: null
 detection_signals:
   - ".kiro/specs/*/requirements.md"
@@ -25,7 +25,14 @@ filename_date_prefix: false
 ---
 # Kiro — reviewer profile
 
-Canonical three-file triad per feature: `requirements.md` → `design.md` → `tasks.md`.
+Three-file triad per feature: `requirements.md`, `design.md`, `tasks.md`. Kiro documents two
+feature-spec workflows (https://kiro.dev/docs/specs/feature-specs/, checked 2026-12-02):
+Requirements-First ("Flow: Requirements → Design → Tasks") and Design-First ("Flow: Design →
+Requirements → Tasks"); the default is a Kiro setting, and the page names no file or front
+matter that records it. `lifecycle_order` above is the Requirements-First order. Use it for
+prerequisite checks only when the caller says the spec is Requirements-First; otherwise review
+each document at its own archetype and never report an absent upstream document as a gap (a
+design with no `requirements.md` yet is a normal Design-First state).
 `steering/` holds always-on project guidance (read as context).
 
 Review notes:

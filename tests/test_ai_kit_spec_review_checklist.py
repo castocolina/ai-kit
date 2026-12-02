@@ -107,7 +107,10 @@ HEADLESS_RULES = (
     "`### Status: Failure — review incomplete: <unchecked scope>`",
 )
 PROFILE_FIELDS_MD = SKILL / "references" / "profile-fields.md"
-RENAMED_NEEDLES = ("`## RENAMED Requirements`", "MODIFIED references old name from RENAMED")
+RENAMED_NEEDLES = ("`## RENAMED Requirements`", "MODIFIED references old name from RENAMED",
+                   'FROM and TO both present ("target already exists")')
+# Loop 44.2 r3 (referee-one D8-2): Kiro's Design-First order is never reported as a gap.
+KIRO_NEEDLES = ("Design-First", "never report an absent upstream document as a gap")
 DOC_PATHS_MD = SKILL / "references" / "doc-paths.md"
 DOC_TYPE_GLOB = re.compile(r'^\s+- \{ glob: "([^"]+)"')
 DESCRIPTION_NEEDLES = ("Not for", "(ai-kit-spec-review-fixer)", "(ai-kit-spec-review)")
@@ -361,6 +364,12 @@ class TestReferences(unittest.TestCase):
     def test_openspec_profile_knows_renamed_deltas(self):
         text = _flat((PROFILES / "openspec.md").read_text(encoding="utf-8"))
         for needle in RENAMED_NEEDLES:
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
+
+    def test_kiro_profile_knows_both_workflows(self):
+        text = _flat((PROFILES / "kiro.md").read_text(encoding="utf-8"))
+        for needle in KIRO_NEEDLES:
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
 
