@@ -82,13 +82,12 @@ printf 'SKILL_DIR=%s\nSHIM=%s\nTOOLS_PY=%s\n' "$SKILL_DIR" "$SHIM" "$TOOLS_PY"
 ```
 
 Replace `<absolute path to THIS SKILL.md>` with the absolute path of the SKILL.md you just loaded;
-when the host does not show that path, leave the placeholder: the guard skips it. This skill's own directory is tried first, so the shims match the `SKILL.md` you follow; the
-review skill must be its sibling (the shim puts both on `sys.path`). **Record all three printed
+when the host does not show that path, leave the placeholder: the guard skips it. This skill's own directory is tried first, so the shims match the `SKILL.md` you follow. **Record all three printed
 lines**: the task-paths block below feeds them into the scalar file. Every later call uses
 `python3 "$SHIM" <subcommand>`; `$TOOLS_PY` is `ai-kit-spec-review`'s shim (`cache-path`, `trust-local`).
 
 **Scalars live in a file, not in your memory.** Every `Bash` call starts a fresh shell, so each
-scalar `$VAR` (path, key, id, round, wake identity) is appended to the plan's scalar file as
+scalar `$VAR` is appended to the plan's scalar file as
 `NAME=value` by `| tee -a "$SCALARS"` on the block that prints it; the last line for a name wins.
 **From the task-paths block on, every `Bash` call in this skill and its references opens with this
 loader (the listings omit it)**; `SCALARS` is the one literal you re-type:
@@ -254,7 +253,7 @@ Every implementer brief, native or `external_cli`, starts with this unit-brief l
 
 **`mode == "native"`:** this host's own subagent mechanism, unchanged, in this order:
 1. Every native launch (the session fallback and a failed native launch included) runs one audit: before it `rm -f "$RUN_DIR/host-config-before.json"` and `python3 "$SHIM" host-config-audit --snapshot "$RUN_DIR/host-config-before.json"`, after it `python3 "$SHIM" host-config-audit --compare "$RUN_DIR/host-config-before.json"`, then `rm -f "$RUN_DIR/host-config-before.json"`; relay every `ai-kit-spec: observation:` line as an observation, never a stop ([host-config audit](references/dispatch-external-cli.md#host-config-audit)).
-2. Launch after the guidance block below. The native brief carries the same unit-brief line above, then `$RUN_DIR/guidance.txt`. On Claude Code, pass `model` and `effort` as the `Agent` tool's `model` and `effort` parameters (omit each when empty) and record the returned agent identity; a nonempty `effort` that the tool's own schema lacks stops before the launch ([`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop)), never dropped. Fix-loop rounds 1–3 resume that same agent; its round 4/5 model bump is that skill's own. On any other host omit `model` (the session default).
+2. Launch after the guidance block below. The native brief carries the same unit-brief line above, then `$RUN_DIR/guidance.txt`. On Claude Code, pass `model` and `effort` as the `Agent` tool's `model` and `effort` parameters (omit each when empty) and record the returned agent identity; a nonempty `effort` that the tool's own schema lacks stops before the launch ([`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop)), never dropped. Fix-loop rounds 1–3 resume that same agent, or a fresh one on the same pair when the host cannot message it (fix-loop.md's route); its round 4/5 model bump is that skill's own. On any other host omit `model` (the session default).
 3. Only when the subagent returned a report: run `printf 'LAST_DISPATCHED_KEY=%s\n' "$INJECTION_KEY" | tee -a "$SCALARS"` and clear the resume state, then classify the reported status: MANDATORY: read only [Native status](references/dispatch-external-cli.md#native-status). A failed native dispatch (for example an `Agent` model error) sets neither; it is subagent-driven-development's own (NEVER index); stop for the owner when that skill has no route ([`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop)).
 
 The runner's real-home guard is not applicable to a native dispatch: the subagent runs in this session's own process.

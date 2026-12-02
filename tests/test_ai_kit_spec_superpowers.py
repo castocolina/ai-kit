@@ -3415,6 +3415,21 @@ class TestFixRoundAndWakeScope(unittest.TestCase):
                       "from the restored ledger", flat_prompt)
         self.assertNotIn("point 3", flat_prompt)
 
+    def test_wake_of_a_fix_round_rejoins_its_scoped_re_review(self):
+        # loop 44.2 r3 referee-one D8-3: a fix round's wake never falls to plain report handling
+        text = (_SUPER_REFS / "quota-wake.md").read_text(encoding="utf-8")
+        match = re.search(r"```text\n(.*?)```", text, re.DOTALL)
+        assert match is not None
+        prompt = " ".join(match.group(1).split())
+        self.assertIn("branch on the FIX_ROUND that step 2's Restore printed. At 0, continue at "
+                      "\"2. Handle the report\"", prompt)
+        self.assertIn("At 1 to 5 the stopped dispatch was that fix round's fix", prompt)
+        self.assertIn("TASK_BASE as FIX_BASE", prompt)
+        self.assertIn("never incrementing FIX_ROUND", prompt)
+        # loop 44.2 r3 referee-one D8-1: a host that cannot message the agent gets a fresh one
+        self.assertIn("or a fresh one on the same pair when the host cannot message it",
+                      self._flat(_SUPER_SKILL))
+
     def test_no_json_stop_writes_pinned_state_and_design_notes_name_the_rule(self):
         skill = self._flat(_SUPER_REFS / "dispatch-external-cli.md")
         self.assertIn("stop exactly as the `real_error` branch does (pinned state write", skill)

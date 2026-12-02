@@ -27,9 +27,14 @@ ai-kit-spec-execute-superpowers skill, then:
    dispatch backgrounded) and its Classify step as written; before Classify, bind BRIEF_FILE to ${REPORT_FILE%-report.md}-brief.md (the brief the report path was derived from) and add it to the scalars file, so the Flagged switch can resolve. Every Bash call starts a fresh
    shell: open each with the scalar loader (SCALARS literal from step 2); step 1's values and the
    task-paths block's PLAN_FILE and TASK_N are then in the file too.
-5. On "ok", load superpowers:subagent-driven-development, restore its ledger for PLAN_FILE and
-   continue at "2. Handle the report" for task TASK_N, with the scalar TASK_BASE (recorded before the
-   stopped dispatch) as its BASE; when the scalar file has no TASK_BASE, stop and tell the owner the
+5. On "ok", load superpowers:subagent-driven-development, restore its ledger for PLAN_FILE, then
+   branch on the FIX_ROUND that step 2's Restore printed. At 0, continue at "2. Handle the report"
+   for task TASK_N, with the scalar TASK_BASE (recorded before the stopped dispatch) as its BASE.
+   At 1 to 5 the stopped dispatch was that fix round's fix: rejoin the round in its
+   references/fix-loop.md (confirm the appended fix report holds the covering tests, the command
+   and its output; run the scoped re-review with the open findings in PROMPT_FILE's objective and
+   TASK_BASE as FIX_BASE; append the round's ledger line), never incrementing FIX_ROUND. Either
+   way, when the scalar file has no TASK_BASE, stop and tell the owner the
    review package needs the pre-dispatch commit (never use HEAD~1 or the current HEAD). Before any later fix round or task, redo
    the ai-kit-spec-execute-superpowers Step 0 and take BRIEF_FILE from the restored ledger; from there a later fix round of
    this task starts at Step 3 with the restored pin, and Step 2 runs only for a later task or an
