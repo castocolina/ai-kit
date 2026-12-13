@@ -31,7 +31,7 @@ A file is committed on the branch of the lowest open unit that owns it: a phase'
 8. `python3 <FOLD_PY> guard --phase <K> --repo <REPO>`
 9. `git -C <REPO> branch --show-current` must print K's unit branch from `show --all`; otherwise show both and stop
 
-An intermediate `start` may already restack the units above locally, and a `start` run with the owner's push go-ahead publishes a `pending` tip only when every unit below it is pushed at its local tip, so after a commit on a lower unit it publishes nothing above it (the fold skill's rule). Commit before running `restack` or `start`: a modified tracked file refuses `dirty_tree` when a restack is due.
+`start` never restacks or pushes. Commit before `restack`; a modified tracked file refuses `dirty_tree` when a restack is due.
 
 ## Create a missing phase directory
 
@@ -80,7 +80,7 @@ A fold refusal prints a `refused: <reason>: <detail>` line and ends with `outcom
 | `no_gates` | The resolved stack stays local. Tell the owner to set a gate; stop. |
 | `branch_in_worktree` | Another worktree holds the branch. Ask the owner to switch it away and wait. Then, from `start`: retry it once; from `restack`: run `restack --abort` (it returns every branch to its tip at command entry), then retry plain `restack` once. |
 | `unrecorded_branch` | A local branch outside the record sits in the restack range. Show it to the owner and stop. |
-| `stale_lease`, `push_failed`, `not_descendant`, `no_consent` | A push inside `start`'s catch-up failed or was not allowed. Show the report to the owner and stop; never force or push by hand. |
+| `stale_lease`, `push_failed`, `not_descendant`, `no_consent` | A syncing command's push failed or was not allowed. Show the report to the owner and stop; never force or push by hand. |
 | inserted phase that must sit below open units | Ask the owner. Number it after the top open unit; there is no insert-below command. |
 | a phase's documents are on another unit's branch (where-am-I) | Run `start --phase <N>` and `guard --phase <N>` for the owning unit and read them there; never copy files between branches by hand. |
 

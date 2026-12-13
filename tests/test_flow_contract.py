@@ -182,13 +182,14 @@ class TestFlowTracer(_FlowCase):
         self.fold("start", "--unit", self.unit())
         f.run_git(self.repo, self.env, "switch", BRANCH)
         self.two_features()
-        before = f.run_git(self.repo, self.env, "for-each-ref", "--format=%(refname) %(objectname)")
+        before = f.run_git(self.repo, self.env, "for-each-ref", "--format=%(refname) %(objectname)",
+                           "refs/heads")
         remote_before = f.run_git(self.repo, self.env, "ls-remote", "origin")
         code, text = self.checkpoint(self.unit(), ref="refs/heads/main")
         self.assertEqual(code, 1, text)
         self.assertIn("ref_mismatch", text)
         self.assertEqual(f.run_git(self.repo, self.env, "for-each-ref",
-                                   "--format=%(refname) %(objectname)"), before)
+                                   "--format=%(refname) %(objectname)", "refs/heads"), before)
         self.assertEqual(f.run_git(self.repo, self.env, "ls-remote", "origin"), remote_before)
         self.assertEqual([c for c in self.gh_calls() if c["argv"][:2] == ["pr", "create"]], [])
 
@@ -287,7 +288,7 @@ class TestGuardAndMergedRefs(_FlowCase):
         code, text = self.fold("guard", "--unit", unit)
         self.assertEqual(code, 0, text)
 
-    def test_unit_merged_outside_the_flow_is_recorded_and_next_starts_on_trunk(self):
+    def test_start_defers_remote_merge_detection_until_checkpoint(self):
         self.grant()
         self.fold("start", "--unit", self.unit())
         f.run_git(self.repo, self.env, "switch", BRANCH)
@@ -297,9 +298,11 @@ class TestGuardAndMergedRefs(_FlowCase):
         f.merge_on_remote(self.dest, self.env, self.bare, BRANCH, "main")
         code, text = self.fold("start", "--unit", self.unit("unit-b", "demo/unit-b"))
         self.assertEqual(code, 0, text)
-        states = {u["id"]: u["state"] for u in self.record()["units"]}
-        self.assertEqual(states["unit-a"], "merged")
-        self.assertEqual(self.record()["units"][1]["parent"], "main")
+        self.assertEqual(self.record()["units"][0]["state"], "open")
+        self.assertEqual(self.record()["units"][1]["parent"], BRANCH)
+        code, text = self.checkpoint(self.unit("unit-b", "demo/unit-b"))
+        self.assertIn("ref_mismatch", text)  # sync precedes checkpoint validation
+        self.assertEqual(self.record()["units"][0]["state"], "merged")
 
 
 class TestAdapterGates(_FlowCase):
@@ -769,8 +772,8 @@ class TestStartBoundaryReport(_FlowCase):
         self.assertEqual(code, 0, text)
         boundary = [line for line in text.splitlines() if line.startswith("boundary: ")]
         self.assertEqual(len(boundary), 1, text)
-        self.assertIn("codebase-memory-mcp: ran index_repository", boundary[0])
-        self.assertIn("graphify: ran graphify update .", boundary[0])
+        self.assertNotIn("ran index_repository", boundary[0])
+        self.assertNotIn("graphify: ran", boundary[0])
         self.assertIn("brief: .aikit/brief/SKILL.md (no previous unit)", boundary[0])
         brief = (self.repo / ".aikit" / "brief" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("unit: unit-a\n", brief)

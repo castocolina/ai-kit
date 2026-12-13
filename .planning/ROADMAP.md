@@ -100,7 +100,7 @@ Decimal phases 32.1-32.4 are the skill batches that follow the re-judge baseline
 2026-11-03 (Round 10) so the wizard's component cards exist before Phase 31 and later phases change the
 component list. Phase 30.2 was split out of 30.1 on 2026-11-03, during 30.1's spec, for Cursor status-line parity. Phase 29.1 was split out of Phase 29 on 2026-11-03, during Phase 29's spec, when the owner
 added superpowers plans and both PR-chaining backends: Phase 29 keeps the local folding step and the jev ladder,
-29.1 the branches, pushes, PRs and merge chain. Phases 38.1, 45.1 and 47.1 were split out on 2026-11-03, when the ideas and rules audit added requirements that overloaded 38, 45 and 47. *(Phase 47.2 was inserted on 2026-11-16 by owner decision.)* Every phase that adds or changes a SKILL.md carries a judge-bar criterion citing JDG-04.
+29.1 the branches, pushes, PRs and merge chain. Phases 38.1, 45.1 and 47.1 were split out on 2026-11-03, when the ideas and rules audit added requirements that overloaded 38, 45 and 47. *(Phase 47.2 was inserted on 2026-11-16 by owner decision.)* *(Phases 44.3 and 44.4 were inserted on 2026-12-13 by owner decision, after 44.2 and before 45.)* Every phase that adds or changes a SKILL.md carries a judge-bar criterion citing JDG-04.
 
 Each phase lists **Code anchors**: the existing files and symbols it changes or hooks into, the new files it
 creates (`new:`), and the docs it must update (`docs:`). They were found with `codegraph explore` (replaced by codebase-memory-mcp in Phase 32.5) on
@@ -135,20 +135,22 @@ creates (`new:`), and the docs it must update (`docs:`). They were found with `c
 - [x] **Phase 43: curated-config reads docs at the installed tag** - Version-pinned open-gsd docs and a grouped question cascade (completed 2026-11-28)
 - [x] **Phase 44: curated-config writes the agreed settings** - Profile, routing, models, effort, skills and graphify flags written through gsd-tools (completed 2026-11-29)
 - [x] **Phase 44.1: jev falls back to the host advisor on low confidence (INSERTED)** - A low-confidence jev answer (Laya or TypeSafe) goes to the host's advisor tool before the agent decides; scripted callers keep their rule-based default *(inserted 2026-11-23, owner request)* (completed 2026-11-30)
-- [ ] **Phase 44.2: worked skills reach grade A (INSERTED)** - Every skill judged in loops 39.1 to 44.1 and left at grade B reaches grade A from both judges, native Opus (high) and referee-one *(inserted 2026-11-30, owner goal)*
-- [ ] **Phase 45: Project rules, one skill and AGENTS.md only** - `ai-kit-project-rules` replaces seven skills, adapts to the model and migrates Claude files into AGENTS.md for every host
+- [ ] **Phase 44.2: worked skills reach grade A (INSERTED)** - Every skill judged in loops 39.1 to 44.1 and left at grade B reaches grade A from both judges, native Opus (high) and referee-one *(inserted 2026-11-30, owner goal)* *(amended 2026-12-13: D-10, D-11, D-13 and D-14 recorded; plans 01-11 executed, plan 12 not closed)*
+- [ ] **Phase 44.3: Worktree startup, trust the prior close (INSERTED)** - A new worktree initializes once, then starts work; indexes refresh in the background and on demand *(inserted 2026-12-13, owner decision)*
+- [ ] **Phase 44.4: decisions-advisor replaces jev-fast-decision (INSERTED)** - One caller entry and an optional classifier; one setup ask, then a graceful skip *(inserted 2026-12-13, owner decision)*
+- [ ] **Phase 45: Project rules, one skill and AGENTS.md only** - `ai-kit-project-rules` replaces seven skills, folds their assets, assesses in parallel and writes disjointly, and migrates Claude files into AGENTS.md for every host *(amended 2026-12-13, owner decision)*
 - [ ] **Phase 45.1: Project rules, generated top rules and never list (INSERTED)** - The generated block's top rules, owner-talk, run and test rules and the never list, with reasons
-- [ ] **Phase 46: Project rules, area runbooks** - Makefile, CI, README and per-stack runbooks that write working config
-- [ ] **Phase 47: Project rules, development-loop playbooks and the quota decision** - Playbooks for session start, worktree created, end of unit, CI wait, PR review, delegation and quota; shared quota logic decided
-- [ ] **Phase 47.1: Project rules, lifecycle playbooks (INSERTED)** - Requirement intake, audit, milestone close and worktree closed
-- [ ] **Phase 47.2: Goal-prompt learns rails from sessions (INSERTED)** - goal-prompt proposes labeled "learned" rails from the current and previous session, never repeating AGENTS.md or the generated block *(inserted 2026-11-16, owner decision)*
-- [ ] **Phase 48: Host hooks, spikes and status** - Host-hook facts recorded; `setup.py hooks status` shows what is on per host
-- [ ] **Phase 49: Host hooks, dispatcher and session hooks** - One dispatcher per host reads layered settings; toggling never rewrites a host config
-- [ ] **Phase 50: The 5-hour wake grid and limit capture** - Wakes armed on the 5-hour grid and before a session runs out; the next real usage limit captured
-- [ ] **Phase 51: Trustworthy notices and macOS** - Readable, checked desktop notices; launchd on macOS or a clear refusal
-- [ ] **Phase 52: Script ownership and a committed dist** - Every script owned; `dist/skills/` generated, committed and drift-checked
+- [ ] **Phase 46: Project rules, area runbooks** - Makefile, CI, README, per-stack runbooks, smart tests and container runbooks per verified capability *(amended 2026-12-13, owner decision)*
+- [ ] **Phase 47: Project rules, development-loop playbooks and the quota decision** - Playbooks for session start, worktree created, end of unit, CI wait, PR review, delegation and quota; the personal verified cap only *(amended 2026-12-13, owner decision)*
+- [ ] **Phase 47.1: Project rules, lifecycle playbooks (INSERTED)** - Requirement intake, audit, milestone close and worktree closed, with the same personal-cap rule *(amended 2026-12-13, owner decision)*
+- [ ] **Phase 47.2: Goal-prompt learns rails from sessions (INSERTED)** - Always two blocks: a `/goal` that points at a file, plus the saved full instructions; optional GSD autonomous; fallback when the host has neither *(amended 2026-12-13, owner decision)*
+- [ ] **Phase 48: Host hooks, spikes and status** - Host-hook facts recorded; `setup.py hooks status` shows what is on per host; the personal verified cap only *(amended 2026-12-13, owner decision)*
+- [ ] **Phase 49: Host hooks, dispatcher and session hooks** - One dispatcher per host reads layered settings; toggling never rewrites a host config; the personal verified cap only *(amended 2026-12-13, owner decision)*
+- [ ] **Phase 50: The 5-hour wake grid and limit capture** - Wakes armed on the 5-hour grid and before a session runs out; the next real usage limit captured; the personal verified cap only *(amended 2026-12-13, owner decision)*
+- [ ] **Phase 51: Trustworthy notices and macOS** - Readable, checked desktop notices; launchd on macOS or a clear refusal; the personal verified cap only *(amended 2026-12-13, owner decision)*
+- [ ] **Phase 52: Script ownership and a committed dist** - Every script owned; `dist/skills/` generated, committed and drift-checked; also depends on 47.2 and 51 *(amended 2026-12-13, owner decision)*
 - [ ] **Phase 53: Install through npx skills and the README** - Headless per-host sync and documented installs
-- [ ] **Phase 54: Owner-attended live checks and consent items** - Live checks, Cursor subagents, jev global marker and image questions, v1.3 housekeeping
+- [ ] **Phase 54: Owner-attended live checks and consent items** - Live checks, Cursor subagents, jev global marker and image questions, v1.3 housekeeping; also depends on 51 *(amended 2026-12-13, owner decision)*
 
 ## Phase Details
 
@@ -1306,33 +1308,67 @@ Plans:
 
 ### Phase 44.2: worked skills reach grade A (INSERTED)
 
-**Goal**: Every skill whose latest judge loop ran in phases 39.1 to 44.1 and closed below grade A reaches grade A, judged by a native Opus subagent (effort high) and referee-one *(inserted 2026-11-30, owner goal: "Fixear todo lo que sea necesario para llevar las skills trabajadas a grade A, usar native opus subagente high y referee-one para juzgar")*. Skills: ai-kit-spec-config, ai-kit-gsd-curated-config, ai-kit-spec-execute-superpowers, jev-fast-decision, ai-kit-gsd-spec-discuss, ai-kit-spec-goal-prompt, ai-kit-commit-fold, then ai-kit-cross-ai, ai-kit-spec-review, ai-kit-spec-review-fixer and ai-kit-spec-review-checklist.
+**Goal**: Improve the eleven skills judged below A in Phases 39.1 through 44.1. Pursue A under decisions D-09 through D-13. The owner accepted the eight remaining B grades under D-14 on 2026-12-02. The closing verification still applies. Skills: ai-kit-spec-config, ai-kit-gsd-curated-config, ai-kit-spec-execute-superpowers, jev-fast-decision, ai-kit-gsd-spec-discuss, ai-kit-spec-goal-prompt, ai-kit-commit-fold, then ai-kit-cross-ai, ai-kit-spec-review, ai-kit-spec-review-fixer and ai-kit-spec-review-checklist.
 **Depends on**: Phase 44.1
 **Requirements**: JDG-04
 **Success Criteria** (what must be TRUE):
-  1. JDG-04: for each listed skill, one recorded judge round in which both judges (native Opus high and referee-one) grade it 90 percent or more with no critical or high finding left; at most three rounds per skill, and a skill still below A at its third round goes to the owner. *(amended 2026-11-30, 44.2 D-09 and D-10, owner decision "Pre-audit + 1 extra round": before each skill's round 1 a native Opus high read-only pre-audit checks every SKILL.md, reference and eval claim against the code, and each audit finding is fixed or refuted by a recorded run first; ai-kit-spec-goal-prompt alone gets one extra round 4 beyond the three-round cap)* *(amended 2026-12-01, 44.2 D-11, owner decision "Stop at first A-by-grade", plans 05 to 11: a skill is done at the first recorded round in which both judges grade it A (90 percent or more), with no zero-high condition; its remaining highs, 3 or fewer, are fixed with a recorded fixes.md and no further round, and more than 3 run the next round within the cap; fixes do not grow SKILL.md)* *(amended 2026-12-01, 44.2 D-12, owner decision: jev-fast-decision keeps its 499-word SKILL.md cap)* *(amended 2026-12-01, 44.2 D-13, owner decision: from the next round started after it, the judges are referee-one and referee-three; the native Opus high subagent becomes referee-three's fallback, and the D-09 pre-audit stays native; first used at plan 09's round 3)* *(amended 2026-12-02, phase close-out: the open highs at each skill's last round, fixed or deferred, are recorded in that round's fixes.md, and every later commit touching the skill is named there)*
+  1. JDG-04 applies. Keep the recorded outcomes and fixes under [decisions D-09 through D-14](phases/44.2-worked-skills-reach-grade-a/44.2-CONTEXT.md). Only goal-prompt received permission for round four. Plans 05 through 11 stop at the first dual A. Prefer referee-three when available, with the native Opus fallback. D-14 accepts the final B grades without more rounds.
   2. Every open finding of each skill's last verdicts (critical to low) is fixed or refuted by a recorded run before round 1; every vendor fact a fix cites is checked against its source (dated) or reworded to check live.
   3. No feature is removed; SKILL.md caps and the pinned sentences stay; every code change carries a test.
   4. The closing gate (make test, e2e-docker, check-dogfood, the installer dry run) passes on the final candidate, and the eval worlds the plan names pass.
-  5. Backlog 999.35, 999.55 and 999.59 move to Done only on a recorded A.
-**Plans:** 0 plans
+  5. Backlog 999.35, 999.55 and 999.59 move to Done only on a recorded A. *(amended 2026-12-13, 44.2 D-14: grade A was recorded for ai-kit-gsd-curated-config, ai-kit-spec-review-fixer and ai-kit-spec-review-checklist; the skills that closed below A keep grade B, and grade A for them stays in 999.35, 999.59, 999.62 and 999.63. This amendment records the decision; it does not mark those backlog entries Done)*
+**Plans:** 11/12 plans executed *(amended 2026-12-13: plans 01-11 have summaries; plan 12, the closing gate, has a plan and no summary. Not closed.)*
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 44.2 to break down)
+**Waves 1-11** *(executed; summaries on disk)*
+- [x] 44.2-01-PLAN.md through 44.2-11-PLAN.md
+
+**Wave 12** *(not closed)*
+- [ ] 44.2-12-PLAN.md — closing gate (make test, e2e-docker, check-dogfood, installer dry run, eval worlds)
+
+### Phase 44.3: Worktree startup, trust the prior close (INSERTED)
+
+*(inserted 2026-12-13, owner decision: planning docs only; no SPEC yet)*
+**Goal**: Starting work in a new worktree initializes that worktree once, then starts the work. A prior close is trusted: startup does not repeat its tests or rehearsals, and does not close or push.
+**Depends on**: Phase 44.2
+**Requirements**: FLOW-15
+**Code anchors**: the unit-flow boundary step and `fold.py index` (FLOW-04, IDX-01); the worktree-created `post-checkout` hook from Phase 30; new: one-time worktree initialization and an on-demand missing-or-stale index refresh that keeps the manual refresh; docs: the graphify runbook, AGENTS.md Code Exploration
+**Success Criteria** (what must be TRUE):
+  1. Before any work in a new worktree, initialization runs once; a second start in the same worktree does not run it again.
+  2. Startup trusts the prior close: it does not repeat that close's tests or rehearsals, and it does not close or push. Consent for a close or a push stays where it is.
+  3. On a new worktree the indexes refresh in the background; a missing or stale index refreshes on demand. The manual refresh still works.
+  4. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
+
+**Plans**: 44.3-01 — worktree-only startup and on-demand indexing.
+
+### Phase 44.4: decisions-advisor replaces jev-fast-decision (INSERTED)
+
+*(inserted 2026-12-13, owner decision: planning docs only; no SPEC yet)*
+**Goal**: `decisions-advisor` is the only caller entry for an advisory decision, with an optional `decisions-classifier`. The advisor offers classifier setup once and continues reasoning when the classifier is unavailable.
+**Depends on**: Phase 44.3 and the Phase 44.1 low-confidence path
+**Requirements**: JEV-15
+**Code anchors**: `skills/jev-fast-decision/` (replaced as the caller entry; its Laya and Jev client stays); the typesafe-ai rubric; callers that chain jev-fast-decision today (`skills/ai-kit-gsd-spec-discuss/`, `skills/ai-kit-spec-goal-prompt/`, `skills/ai-kit-commit-fold/`, `tools/hooks/precompact_core.py`); the `[jev]` config including `advisor_fallback`; new: `skills/decisions-advisor/` and optional `skills/decisions-classifier/`; docs: both new SKILL.md files, the jev skill's "Not for" line
+**Success Criteria** (what must be TRUE):
+  1. Every caller asks `decisions-advisor`. `decisions-classifier` is optional. The advisor calls the classifier when available. Only the classifier owns the existing Laya and Jev client and applies the typesafe-ai rubric.
+  2. Setup is asked once. When setup is missing, the advisor continues without classification. A test verifies advice is still available without Jev or Laya.
+  3. The advisor judges an item against a clear evidence rubric. It climbs the available ladder Haiku/Luna, then Sonnet/Terra, then Opus/Sol, then Fable/Astra, and stops when the evidence is clear. A missing rung is skipped. Consent and the `[jev]` config, including `advisor_fallback`, stay as Phase 44.1 left them.
+  4. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
+
+**Plans**: 44.4-01 — classifier. 44.4-02 — advisor and caller migration.
 
 ### Phase 45: Project rules, one skill and AGENTS.md only
 
-**Goal**: One `ai-kit-project-rules` skill replaces the seven rules skills, reproduces today's audit on ai-kit, adapts to the model it runs on, and turns a Claude-only project into an AGENTS.md project that every host loads.
-**Depends on**: Phase 39 (role-keyed skill table for the vertical-slices runbook)
+**Goal**: One `ai-kit-project-rules` skill replaces the seven rules skills and folds their assets, reproduces today's audit on ai-kit, assesses areas in parallel with only disjoint writes, adapts to the model it runs on, and turns a Claude-only project into an AGENTS.md project that every host loads. *(amended 2026-12-13, owner decision)*
+**Depends on**: Phase 44.4, Phase 39 (role-keyed skill table for the vertical-slices runbook)
 **Requirements**: RULE-01, RULE-02, RULE-04, RULE-10, RULE-11, RULE-27
 *(The fold-engine move was added 2026-11-03 from Phase 29's decision D-01.)*
 **Code anchors**: `skills/ai-kit-project-rules-{agents,makefile,precommit,arch,docker,cicd,all}/` and `skills/_shared/ai_kit_rules_common/` -> new: `skills/ai-kit-project-rules/` (library inside), `docs/run-book/<topic>.md` writer, model-strength modes (strong, delegated, weak) in its orchestrator; host instruction wiring through ai-kit's atomic writers (`tools/config_doctor_appliers.py` `set_jsonc_value`, `atomic_write_json`; `tools/setup.py` `_atomic_write_json`); their `tests/test_ai_kit_project_rules_*.py`, `tests/test_ai_kit_rules_common.py`, `pyproject.toml`, `tests/test_gate_scope.py` entries; `tools/setup.py` component list (wizard skills card); docs: README skills table, new SKILL.md
 **Success Criteria** (what must be TRUE):
-  1. `ai-kit-project-rules` replaces the seven `ai-kit-project-rules-*` skills with the shared library inside it, and its audit on ai-kit reproduces today's findings.
+  1. `ai-kit-project-rules` replaces the seven `ai-kit-project-rules-*` skills, folds each skill's assets into the one skill, and its audit on ai-kit reproduces today's findings. *(amended 2026-12-13, owner decision: assets move with the skill)*
   2. On a fixture with only a Claude instructions file, bootstrap asks, migrates it into AGENTS.md, removes the Claude file and adds the line that loads AGENTS.local.md; the audit flags a Claude file that reappears; in a new worktree AGENTS.local.md is a link to the main checkout's file, and Claude's use of the load line stays labeled unverified until a live check records it.
   3. Runbooks land at `docs/run-book/<topic>.md` with a hash header; a developer's edit survives a second bootstrap, and a second bootstrap on an unchanged project gives no diff.
   4. Bootstrap wires every detected host that does not load AGENTS.md and AGENTS.local.md natively (for example opencode's `instructions`) through the atomic writers, a fixture test per host shows both files loaded, and a recorded owner decision settles AGENTS.local.md precedence on Claude.
-  5. On a strong model the skill applies its rules itself or delegates areas to subagents with only the orchestrator writing; without subagents it runs the areas in sequence; on a weak model it writes templates only with pending items labeled (a fixture test per mode).
+  5. On a strong model the skill assesses areas in parallel and assigns disjoint files to workers while the orchestrator integrates shared files; without subagents it runs the areas in sequence; on a weak model it writes templates only with pending items labeled (a fixture test per mode). *(amended 2026-12-13, owner decision: parallel assessment, disjoint worker writes)*
   6. The new skill has evals, trigger queries and tests and passes the judge bar (JDG-04).
   7. The commit-fold engine from Phase 29's temporary `ai-kit-commit-fold` skill lives inside `ai-kit-project-rules`; `skills/ai-kit-commit-fold/` is gone, and the GSD wave-end extension and the superpowers adapter reach the engine in its new home with their tests unchanged in what they assert. *(added 2026-11-03, 29 D-01)* *(amended 2026-11-07, owner decision, RULE-27: `ai-kit-commit-fold` is excluded from the Phase 32 re-judge because this phase absorbs it; its folding policy moves with the engine, feeds Phase 47's end-of-unit playbook (RULE-17), and criterion 6's judge run covers the absorbed fold text)*
 
@@ -1367,18 +1403,20 @@ Plans:
   1. Fresh Python and Node fixtures bootstrapped by the skill pass `make validate` and `make test`, with `setup-dev`, `setup-docker` (and `setup-env` as an alias), `validate-<category>` aliases only for categories with more than one tool under a cap, and recipes of three lines or fewer. *(amended 2026-11-03, 30 D-04: coupling — `setup-dev` installs the flow's missing tools through guarded steps (RULE-05 amended); ai-kit's own target already ships in Phase 30, FLOW-13)*
   2. The skill chains `crafting-effective-readmes` for the README, a diagram skill for README diagrams, and `agent-md-refactor` through a wrapper.
   3. Per-stack research is time-boxed and cached per category for the five known stacks, and the CI check follows GitLab `include:` files, so it sees ai-kit's include-built `.gitlab-ci.yml`.
-  4. ai-kit's own AGENTS.md carries the generated block below the owner's sections, and each of ai-kit's own rule violations is fixed, covered by a rule change, or recorded as an owner decision; the block brings the session-wake rule, the cross-AI runner pointer (GSD-only rules only in GSD projects) and the general test-run and CPU-share rules, and the docker runbook lives under `docs/run-book/`.
+  4. ai-kit's own AGENTS.md carries the generated block below the owner's sections, and each of ai-kit's own rule violations is fixed, covered by a rule change, or recorded as an owner decision; the block brings the session-wake rule, the cross-AI runner pointer (GSD-only rules only in GSD projects) and the general test-run and CPU-share rules. README, AGENTS.md and an ADR record the one-skill merge. The docker runbook lives under `docs/run-book/`. *(amended 2026-12-13, owner decision)*
   5. A fresh Node fixture gets `pnpm-lock.yaml`, while a project with another lockfile keeps it.
   6. The testing runbook configures parallel unit runs by default (integration and e2e where the stack allows) with a commented exception set and CPU-share workers a setting may only lower; an API or multi-user fixture gets a required concurrency test template on shared state, and a CLI fixture gets it as optional.
   7. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
-  8. The testing runbook requires smart test selection in the pre-commit and pre-push hooks instead of a full suite: from the diff (the staged files at commit, the pushed range at push) it finds which source components changed (not documents), reads a dependency map to decide which tests must run, and runs only those; it falls back to the full run when the diff touches shared machinery or a file with no mapping, when the mapper fails or when its data is stale; a docs-only diff runs no tests beyond the doc checks; it reports its selectivity and the time saved. The audit flags a full-suite hook in a project whose suite is slow; where no such mechanism exists the skill requires one and asks a subagent to build it from a delegation brief carrying this contract and its fixture acceptance (a diff touching component A runs only A's tests and its dependents, a shared-machinery change runs everything, an unmapped file runs everything, a docs-only diff runs none); the brief includes the stack's graph building (Python import graph, JS or TS module graph, others as detected). *(added 2026-11-16, owner decision, RULE-34)*
+  8. The testing runbook requires smart test selection in the pre-commit and pre-push hooks instead of a full suite: from the diff (the staged files at commit, the pushed range at push) it finds which source components changed (not documents), reads a dependency map to decide which tests must run, and runs only those; it falls back to the full run when the diff touches shared machinery or a file with no mapping, when the mapper fails or when its data is stale; a docs-only diff runs no tests beyond the doc checks; it reports its selectivity and the time saved. The audit flags a full-suite hook in a project whose suite is slow; where no such mechanism exists the skill requires one and asks a subagent to build it from a delegation brief carrying this contract and its fixture acceptance (a diff touching component A runs only A's tests and its dependents, a shared-machinery change runs everything, an unmapped file runs everything, a docs-only diff runs none); the brief includes the stack's graph building (Python import graph, JS or TS module graph, others as detected). *(added 2026-11-16, owner decision, RULE-34)* *(amended 2026-12-13, owner decision: the selection also covers architecture tests, a real end-to-end run and the CI jobs, reusing the suites the project already has rather than adding a second runner)*
+  9. `make setup-dev` checks each `check-*` pre-commit hook the project declares and reports a hook it cannot run, without failing the target. *(added 2026-12-13, owner decision)*
+  10. A container runbook exists only for a runtime whose capability was verified (Docker, Podman, Apple Container), and each runbook states that verified capability; an unverified runtime gets no runbook and no inferred steps. *(added 2026-12-13, owner decision)*
 
 **Open question (for the phase researcher)**: how to enforce the test-run and concurrency rules (RULE-24, RULE-25), for example a planning-time check, a gate test or a plan-checker criterion; evaluate during planning.
 **Plans**: TBD
 
 ### Phase 47: Project rules, development-loop playbooks and the quota decision
 
-**Goal**: An agent knows what to do at each development-loop event because the rules skill's playbooks say so, starting from one pointer in AGENTS.md, and where the shared quota logic lives is decided before the quota playbook is written.
+**Goal**: An agent knows what to do at each development-loop event because the rules skill's playbooks say so, starting from one pointer in AGENTS.md, and where the shared quota logic lives is decided before the quota playbook is written. Quota numbers come from the personal verified cap only. *(amended 2026-12-13, owner decision)*
 **Depends on**: Phase 46, Phase 41 (the superpowers adapter calls the end-of-unit playbook)
 **Requirements**: RULE-06, RULE-17, RULE-18, RULE-19, RULE-28, RULE-29, RULE-30, RULE-31, WAKE-03
 **Code anchors**: new: playbooks under `skills/ai-kit-project-rules/`, git `post-checkout` hook writer, quota decision record, delegation brief header; end-of-plan call from `skills/ai-kit-spec-execute-superpowers/` (`SKILL.md`, `dispatch_injection.py`); brief builders that take the header: `ai_kit_spec/reviewer_dispatch.py` (`_reviewer_full_prompt`), `execute_dispatch.py` (`build_execute_guidance`), goal-prompt `gp_sections.py` (`rail_sections`); worktree gsd-tools check reusing `ai_kit_spec/gsd_tools.py` (`gsd_tools_candidates`, `local_gsd_core_roots`); `skills/ai-kit-session-wake/` (possible move into a playbook); docs: generated AGENTS.md block pointer, session-wake `SKILL.md`
@@ -1387,7 +1425,7 @@ Plans:
   2. The end-of-plan playbook runs the gates and the commit folding, flags a stray untracked file, and flags a close-out count or verdict that differs from the current verdict and summary files; the superpowers adapter calls it at the end of a plan.
   3. Playbooks for session start, CI wait and the PR review loop (reusing an existing feedback skill first) exist and are reachable from the generated block's pointer.
   4. The delegation playbook time-boxes pieces to about 20-30 minutes with one verifiable result each, forbids extra spawned reviewers unless asked and says how to report running agents and shells; its brief header appears in every brief that spec-review, the superpowers adapter and goal-prompt generate.
-  5. A recorded decision says where the shared quota logic lives (library, playbook or skill) for session-wake, the rules playbook and the runner; the quota playbook follows it, arms a wake at the reset before stopping, removes it when the run ends, and its pings give the local time, the running step and its start time.
+  5. A recorded decision says where the shared quota logic lives (library, playbook or skill) for session-wake, the rules playbook and the runner; the quota playbook follows it, arms a wake at the reset before stopping, removes it when the run ends, and its pings give the local time, the running step and its start time. The cap it reads is the personal verified cap: an enterprise or API window is never inferred from it, and network or VPN recovery runs only when the owner opts in. *(amended 2026-12-13, owner decision)*
   6. After a seeded hook failure on a fixture, the playbook re-runs only the failed check's target before the next commit, never `make validate`, and the hook output names that target (RULE-28). *(added 2026-11-04)*
   7. On a fixture plan that starts a background process group, a container, a browser instance, a held lock and temporary files, plus an untracked, non-ignored scratch file in the working tree, the end-of-plan playbook lists each leftover against the start-of-unit snapshot with its owner and removal command, removes only what the run started, and reports the rest (RULE-29). *(added 2026-11-04)* *(amended 2026-11-07, Phase 32 close-out: under a host rule that forbids deleting outside `tmp/`, the playbook moves the run's own `/tmp` leftovers into the repository's `tmp/` instead of deleting them, and the per-plan scope script in plan rails, which deletes its run folder and zero-byte `uv-*.lock` files in `/tmp`, is replaced by this playbook)*
   8. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
@@ -1396,7 +1434,7 @@ Plans:
 
 ### Phase 47.1: Project rules, lifecycle playbooks (INSERTED)
 
-**Goal**: Requirement intake, audits, milestone close and worktree close each have a playbook, so no owner idea or rule is lost, no live check is asked for that the logs already answer, and no branch or open item is dropped at a close.
+**Goal**: Requirement intake, audits, milestone close and worktree close each have a playbook, so no owner idea or rule is lost, no live check is asked for that the logs already answer, and no branch or open item is dropped at a close. A quota figure in any of these playbooks is the personal verified cap only. *(amended 2026-12-13, owner decision)*
 **Depends on**: Phase 47, Phase 32.3 (shared secret scanner)
 **Requirements**: RULE-20, RULE-21, RULE-22, RULE-23
 **Code anchors**: new: intake, audit, milestone-close and worktree-closed playbooks under `skills/ai-kit-project-rules/`, a redacted transcript and log search step (home unknown until research), a branch classifier on `git merge-tree` and `git cherry`, a fixture repository with a rewritten branch; the shared secret scanner from Phase 32.3 *(amended 2026-11-13, 32.3 D-01/D-02: canonical `skills/ai-kit-spec-review/ai_kit_spec/secret_shapes.py`, with a byte-identical `secret_shapes.py` copy inside each skill that uses it, held equal by `tests/test_arch.py`; a new caller adds its own copy to the sanctioned list)*; the generated block's pointer from Phase 45.1; docs: the skill's SKILL.md, AGENTS.md Workflow (through RULE-09's block)
@@ -1412,13 +1450,13 @@ Plans:
 ### Phase 47.2: Goal-prompt learns rails from sessions (INSERTED)
 
 *(inserted 2026-11-16 with the project-local `gsd-tools` verb `phase.insert 47`, then edited by hand: the verb writes only a stub entry, so the goal, requirement, anchors and criteria below are the owner-decided scope; `state.patch` was not run, so STATE.md's current-phase pointer is unchanged)*
-**Goal**: `ai-kit-spec-goal-prompt` learns from the current and the previous session and from the rails applied in them, and proposes good rails for the next prompt, keeping only what is not already in the project's AGENTS.md rules or its generated block.
+**Goal**: `ai-kit-spec-goal-prompt` always emits two blocks: a `/goal` that points at a saved file, and the full instructions saved beside it. When the host supports it, a GSD autonomous block is optional. A host with neither gets the fallback. Learned rails still come from the current and previous session and stay out of AGENTS.md. *(amended 2026-12-13, owner decision)*
 **Depends on**: Phase 45.1 (the generated block it deduplicates against), Phase 47.1 (the optional redacted transcript and log search step), Phase 32.4 (the goal-prompt length caps)
 **Requirements**: FLOW-14 *(added 2026-11-16, owner decision)*
 **Code anchors**: `skills/ai-kit-spec-goal-prompt/scripts/gp_sections.py` (`rail_sections`, which assembles the labeled sections; `stop_lines`; `LINE_CAP` 200 and the guard on `RULE_CAP` 60 rule lines and `INLINE_CAP` 7000 characters in `gp_render.py`), `scripts/goal_prompt.py` (`build_parser`, the entry for the new options), `tests/test_ai_kit_spec_goal_prompt_render.py`; the installed `lesson-learned` skill (an optional black box); the rails files a run used (for example `tmp/<run>/rails.md`); Phase 47.1's redacted transcript and log search step (home decided there); the generated block and AGENTS.md of the target project, read for the redundancy check; new: a candidate-rail collector and a redundancy filter in the goal-prompt scripts; docs: `skills/ai-kit-spec-goal-prompt/SKILL.md` and its `references/` *(all anchors verified to exist on 2026-11-16 except the new collector and filter; the `build_parser` options are not designed yet)*
 **Success Criteria** (what must be TRUE):
-  1. goal-prompt collects rail candidates from the current and the previous session and from the rails applied in them, proposes only candidates that are not redundant with the target project's AGENTS.md rules or its generated block (a fixture holding the same rule in its own words is dropped, a fixture with a genuinely new rule is kept), and ranks what is left.
-  2. The sources are (a) the installed `lesson-learned` skill chained as an optional black box over the session's commit range and the previous session's (it grounds a lesson in git commits, a branch diff or staged changes, never in a session transcript, which is why (b) and (c) exist), (b) the rails files the runs used, and (c) optionally Phase 47.1's redacted transcript and log search step for owner corrections, stops and quota cuts that never reach a commit; whether (c) is included by default is the owner's call (the orchestrator recommends including it; needs owner confirmation), and the transcript source runs only through the redacting step and never copies raw transcript text into a prompt or a log.
+  1. goal-prompt always writes two blocks: a `/goal` whose text points at a file, and a second block that saves the full instructions. A GSD autonomous block is optional and emitted only when the host supports it. A host that supports neither gets the fallback text and a test covers that host. Learned candidates still come from the current and previous session and from the rails applied in them, and a candidate redundant with the target project's AGENTS.md or generated block is dropped. *(amended 2026-12-13, owner decision)*
+  2. The sources are (a) the installed `lesson-learned` skill chained as an optional black box over the session's commit range and the previous session's (it grounds a lesson in git commits, a branch diff or staged changes, never in a session transcript, which is why (b), (c) and (d) exist), (b) the rails files the runs used, (c) optionally Phase 47.1's redacted transcript and log search step for owner corrections, stops and quota cuts that never reach a commit, and (d) the session handoff and the project memory, each kept with its provenance. Whether (c) is included by default is the owner's call (the orchestrator recommends including it; needs owner confirmation). The transcript, handoff and memory sources run only through the redacting step, never copy raw text into a prompt or a log, and a memory entry is included only with its privacy label. *(amended 2026-12-13, owner decision)*
   3. Each proposed rail appears inside the generated prompt's rails section (the existing `RULES FOR EVERY PLAN` rule lines) labeled "learned" with its source, within the prompt's existing length caps (a line over `LINE_CAP`, more than `RULE_CAP` rule lines or a block over `INLINE_CAP` is cut by dropping the lowest-ranked learned rails, never by trimming a fixed rail); a learned rail is never written into AGENTS.md or the generated block by this skill.
   4. Without `lesson-learned` installed, or without Phase 47.1's step, the skill behaves as it does today for that source and says which source was missing; each absent path is covered by a test (the `lesson-learned` black box absent, the transcript step absent, both absent, and all present).
   5. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
@@ -1430,6 +1468,7 @@ Plans:
 **Goal**: The owner can see which ai-kit hooks are on for each host, and the host-hook facts the event catalogue needs are recorded.
 **Depends on**: Phase 47.1
 **Requirements**: HOOK-01, HOOK-04, HOOK-05, HOOK-06
+*(amended 2026-12-13, owner decision: a quota or usage figure this phase records is the personal verified cap only; an enterprise or API window is never inferred from it, and network or VPN recovery runs only when the owner opts in)*
 **Code anchors**: `tools/setup.py` (`HOOK_REGISTRY`, `HOOK_IDS`, `hook_rows`, CLI parser in `main` for new `hooks status`, `Paths` `cursor_hooks`, `wire_hook_cursor`); `tools/hooks/` (`README.md`, `pi/`, `opencode/`); new: spike records; docs: `tools/hooks/README.md`, README hooks section
 **Success Criteria** (what must be TRUE):
   1. The spike results are recorded: reset time in Claude's stop-failure event, pi's briefing, opencode child sessions, codex trust under `codex exec`, copilot running `.claude` hooks, background rewake (the owner runs any spike that needs an interactive login).
@@ -1446,6 +1485,7 @@ Plans:
 **Coupling (2026-11-04, owner request)**: the dispatcher advises at a failed git hook which single target re-runs the failed check (RULE-28), and at a session or subagent stop it advises the leftover-resource check of RULE-29; advice only, never a block. These advisories and the folding reminder ship to every project where ai-kit's hooks are installed, and the folding reminder says the fold runs without asking (amended 2026-11-04, owner).
 **Depends on**: Phase 48
 **Requirements**: HOOK-02, HOOK-03, HOOK-07
+*(amended 2026-12-13, owner decision: a quota or usage figure this phase records is the personal verified cap only; an enterprise or API window is never inferred from it, and network or VPN recovery runs only when the owner opts in)*
 **Code anchors**: new: one dispatcher per host in `tools/hooks/` and an event catalogue; `tools/setup.py` (`wire_claude_rows`, `wire_hook_cursor`, `apply_hook_selection`, `wire_hook_rows`); `tools/hooks/claude_session_start.py`, `cursor_session_start.py`, `precompact_core.py`, `claude_precompact.py`; the wizard hooks card from Phase 30.1; layered settings from the Phase 33 design; docs: `tools/hooks/README.md` *(amended 2026-11-13, 33 D-03, D-20: the hook switches live in the `[hooks]` section of `config.toml`, project over user per key, read through Phase 33's layered TOML reader; `tools/` copies it, since tools import no skill)* *(re-confirmed 2026-11-14 by the rewritten 33 CONTEXT, D-03 and D-22)*
 **Success Criteria** (what must be TRUE):
   1. Switching a hook on or off changes layered ai-kit settings only; a test shows the host config bytes unchanged, and the dispatcher reads the new state the next time it fires.
@@ -1460,6 +1500,7 @@ Plans:
 **Goal**: Wakes are armed on the 5-hour grid and just before a session runs out, built where Phase 47's quota decision put the shared logic, and the next real usage limit is captured.
 **Depends on**: Phase 49
 **Requirements**: WAKE-01, WAKE-02, WAKE-06
+*(amended 2026-12-13, owner decision: the grid and the captured limit use the personal verified cap only; an enterprise or API window is never inferred from it, and network or VPN recovery runs only when the owner opts in)*
 **Code anchors**: `skills/ai-kit-session-wake/ai_kit_session_wake/arm.py` (`arm`, `_refresh_arm`), `state.py`, `hosts.py`; status-line payload readers `tools/claude_payload.py`, `tools/claude_segments.py` (`util_rate_window_seconds`, rate-limit window); stop-failure hook `tools/hooks/claude_session_wake.py`; new: opt-in capture hook; docs: session-wake `SKILL.md` and references
 **Success Criteria** (what must be TRUE):
   1. From a status-line payload fixture, a wake is armed on the 5-hour grid from the first detected window (for example 01:01, then every 5 hours, capped at 7 days) and is visible in the wake status; the code sits where Phase 47's quota decision says; two sessions arming the same grid slot at once leave exactly one wake (concurrent arm test).
@@ -1474,6 +1515,7 @@ Plans:
 **Goal**: Desktop notices are checked and readable, and macOS either works through launchd or refuses clearly.
 **Depends on**: Phase 50
 **Requirements**: WAKE-04, WAKE-05
+*(amended 2026-12-13, owner decision: a quota or usage figure this phase records is the personal verified cap only; an enterprise or API window is never inferred from it, and network or VPN recovery runs only when the owner opts in)*
 **Code anchors**: `skills/ai-kit-session-wake/ai_kit_session_wake/fire.py` (`notify`), `units.py` (`render_timer`, `render_service`, `systemd_available`); new: launchd units or refusal, fake notifiers in tests; docs: session-wake `SKILL.md`
 **Success Criteria** (what must be TRUE):
   1. Desktop notices check paths before firing, say what was checked, show the host, a short session id, the reason and the journal command long enough to read, and are tested with fake notifiers; a missing session store gets its own text, and a failed notice never fails the wake.
@@ -1485,7 +1527,7 @@ Plans:
 ### Phase 52: Script ownership and a committed dist
 
 **Goal**: Every script belongs to the skill or tool that uses it, and a committed `dist/` holds what each skill ships.
-**Depends on**: Phase 47.1 (the seven rules skills are gone and every playbook exists before dist vendors anything)
+**Depends on**: Phase 47.1 (the seven rules skills are gone and every playbook exists before dist vendors anything), Phase 47.2 (the goal-prompt blocks exist before dist vendors that skill), Phase 51 *(amended 2026-12-13, owner decision)*
 **Requirements**: DIST-01, DIST-03, DIST-05, ARCH-01, ARCH-02, DIST-09
 *(DIST-09 was added and DIST-01 and DIST-03 amended 2026-11-07 from the owner's decisions on `.planning/research/2026-11-07-skill-distribution-today.md`.)*
 **Code anchors**: orphan list in `.planning/research/2026-11-02-next-milestone/13-orphaned-scripts.md` (for example `ai_kit_spec/cross_ai_catalog.py`); stale jev scratchpad `.planning/docs/system-one-decision-skill/scratchpad/`; new: `dist/skills/<name>/`, dist build script and drift check, group or vendor rule for `skills/_shared/`; `tests/test_arch.py` (`TestArchNonVacuity`) extended to whole-tree layering rules; JSONC scanner and atomic writer copies in `tools/config_doctor_readers.py` (`strip_jsonc_comments`, `read_json_checked`), `tools/config_doctor_appliers.py` (`atomic_write_json`, `atomic_write_text`), `tools/setup.py` (`_jsonc_reader`, `_atomic_write_json`), other copies unknown until research; AGENTS.md Architecture and Testing (the 999.3 mentions), PROJECT.md Out of Scope; docs: README
@@ -1520,7 +1562,7 @@ Plans:
 ### Phase 54: Owner-attended live checks and consent items
 
 **Goal**: The items that need the owner, a live host or consent are done and recorded.
-**Depends on**: Phase 53
+**Depends on**: Phase 53, Phase 51 *(amended 2026-12-13, owner decision)*
 **Requirements**: JEV-04, JEV-05, FEAT-02, FEAT-03, FEAT-04, FEAT-05, DEF-05
 **Code anchors**: `cursor-agents/` and new per-file linking in `tools/setup.py`; jev marker block through the `_atomic_write_json`-style writers (target files unknown until research); `skills/jev-fast-decision/scripts/jev_review.py` image and box builders; live-check records; `.planning/todos/pending/`, git tags, `.planning/WINDOWS.md`; owner-attended live-check records; the two archived June branches against the split status line (`tools/claude_segments.py`; external segment providers unknown until research); docs: jev `SKILL.md`, README Cursor agents
 **Success Criteria** (what must be TRUE):
@@ -1537,7 +1579,7 @@ Plans:
 
 ## Progress
 
-**Execution Order:** 28 → 29 → 29.1 → 30 → 30.1 → 30.2 → 31 → 32 → 32.1 → 32.2 → 32.3 → 32.4 → 33 → ... → 38 → 38.1 → 39 → 39.1 → 39.2 → ... → 45 → 45.1 → 46 → 47 → 47.1 → 47.2 → 48 → ... → 54
+**Execution Order:** 28 → 29 → 29.1 → 30 → 30.1 → 30.2 → 31 → 32 → 32.1 → 32.2 → 32.3 → 32.4 → 33 → ... → 38 → 38.1 → 39 → 39.1 → 39.2 → ... → 44.2 → 44.3 → 44.4 → 45 → 45.1 → 46 → 47 → 47.1 → 47.2 → 48 → ... → 51 → 52 (also after 47.2 and 51) → 53 → 54 (also after 51)
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -1567,6 +1609,10 @@ Plans:
 | 42. Code review after execution and jev-picked executors | 12/12 | Complete    | 2026-11-27 |
 | 43. curated-config reads docs at the installed tag | 11/11 | Complete    | 2026-11-28 |
 | 44. curated-config writes the agreed settings | 11/11 | Complete    | 2026-11-29 |
+| 44.1. jev falls back to the host advisor on low confidence | 7/7 | Complete    | 2026-11-30 |
+| 44.2. worked skills reach grade A | 11/12 | In progress | - |
+| 44.3. Worktree startup, trust the prior close | 0/1 | In progress | - |
+| 44.4. decisions-advisor replaces jev-fast-decision | 0/2 | In progress | - |
 | 45. Project rules, one skill and AGENTS.md only | 0/TBD | Not started | - |
 | 45.1. Project rules, generated top rules and never list | 0/TBD | Not started | - |
 | 46. Project rules, area runbooks | 0/TBD | Not started | - |

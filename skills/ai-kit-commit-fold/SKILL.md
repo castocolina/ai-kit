@@ -5,8 +5,7 @@ description: "Folds a finished GSD or superpowers plan's task commits into one c
 
 # ai-kit-commit-fold
 
-Folds the commits of one finished plan into one commit per logical feature, and runs the unit flow
-that pushes a unit's checkpoints and opens its PR. Below, `fold.py` means
+`fold.py` means
 `python3 <this skill's folder>/scripts/fold.py`, run in the project checkout or with `--repo DIR`
 (`fold.py --help` lists examples and exit codes); the folding rules live in
 `references/folding-policy.md`, read to explain a grouping, never to fold by hand. Load the other
@@ -19,6 +18,9 @@ references only when needed:
   superpowers order and `FOLD_BASE`), to check GSD hook order, or to wire another planning system.
 
 ## Choose the task
+
+Route GSD setup requests to GSD install, and explicit unit-operation requests to Unit flow.
+For fold requests, choose the route below:
 
 1. A question (which plans are unfolded, which units exist, which branches are gone) gets a
    read-only command: `fold.py status --phase N` or `fold.py show --all`. Never fold to answer it.
@@ -113,8 +115,8 @@ A unit is one planned piece of work: a GSD phase, or a superpowers plan. Its lif
 4. Before execution, `fold.py guard <selector>`, then `git branch --show-current` must name the
    unit's branch.
 5. `fold.py checkpoint <selector>` after each finished chunk of work; `--final` on the last one.
-6. Once verification has passed, `fold.py ready <selector>` (not for an MVP unit whose
-   checkpoint already moved its target; see PRs below).
+6. Once verification has passed, follow the Unit flow PR check (PRs below) before
+   `fold.py ready <selector>`.
 7. `fold.py merge-chain` only when the owner asks.
 
 The flow takes a unit as unit JSON (`--unit FILE|-`) or by selector: `--phase N` for GSD,
@@ -125,8 +127,9 @@ selector that does not parse or resolve prints the one line `flow <command>: ref
 unit lines below.
 
 - `fold.py start <selector>`: create the unit's branch on the stack top and check it out. On a
-  recorded unit (a re-discuss) it reuses the branch or only reports the unit (exit 0, HEAD stays),
-  but its sync may have moved other units first: to only look, use `fold.py show`. Its refusals
+  recorded unit (a re-discuss) it reuses or recovers its branch, or only reports the unit (exit 0,
+  HEAD stays). It does not sync, fetch or push other units; use `fold.py show` to only look.
+  Catch-up happens at `checkpoint` or `ready` under push consent. Its refusals
   are in the table below; per-state detail: `references/unit-contract.md`, "Start and local
   planning commits".
 - `fold.py guard <selector>`: read-only for the flow (with `--phase`, GSD's own phase query runs
@@ -140,7 +143,7 @@ unit lines below.
   check it parses before the call, since the sync may push pending units first. With `--phase`,
   `--plan` or `--unit`, an unrecorded unit is started first when HEAD is on its branch, else it
   refuses `not_started`; `--unit-id` always needs a recorded unit.
-- PRs: the first push opens the draft PR only when the primary remote's URL is on github.com and
+- **Unit flow PR check (PRs):** the first push opens the draft PR only when the primary remote's URL is on github.com and
   `gh` is installed and signed in. Otherwise the push still happens, the report says
   `no PR opened: <reason>` or `PR step failed: pr_failed: <gh's first line>`, and the outcome is
   still `done` with exit 0. Read `pr:` in `fold.py show` before saying a PR is open or ready. An
@@ -160,12 +163,10 @@ unit lines below.
 - `fold.py show <selector>`: read-only. Prints the unit's `state:` and `pr:`.
 - `fold.py show --all`: read-only. One `unit <id> branch ... exists <yes|no> tip ...` line per
   recorded unit in stack order, or `units: none` (format: unit-contract.md, Stack record).
-- `fold.py boundary <selector> --point start|plan|wave` (or `--next` before a unit exists): refresh
-  this checkout's codebase-memory-mcp index and graphify graph, then rewrite `.aikit/brief/SKILL.md`,
-  the brief the next agents read. It adds `.aikit/` to `.git/info/exclude` and reports that as a
-  `note:`. A `note:` naming `.graphifyignore` means the boundary added `.planning/milestones/` to
-  it: commit that file on the unit branch before the next checkpoint, or the checkpoint refuses
-  `dirty_tree`; never discard it.
+- `fold.py boundary <selector> --point start|plan|wave` (or `--next` before a unit exists): prepare
+  `.aikit/brief/SKILL.md` without rebuilding indexes; unchanged briefs are reused. Recover missing
+  or stale indexes when needed, or run `fold.py index` explicitly. The new-worktree hook queues
+  indexing asynchronously. The boundary reports when it adds `.aikit/` to `.git/info/exclude`.
 
 The stack and settings commands:
 
@@ -174,7 +175,7 @@ The stack and settings commands:
 - `fold.py restack [--continue [--note PATH=HOW ...] | --abort]`, after a plain commit on a lower
   unit:
   - a lower unit moved: the units above it are rebased onto its new tip, keeping their own
-    commits, and nothing is pushed; the next checkpoint or `start` catch-up pushes the new tips
+    commits, and nothing is pushed; the next checkpoint or `ready` catch-up pushes the new tips
     under push consent (never a unit's first push);
   - only the remote trunk moved: the stack is rebased onto it and pushed under push consent;
   - a conflict pauses the stack: see Cascade conflicts. `restack --abort` restores every branch
@@ -211,9 +212,9 @@ and the rest): `references/unit-contract.md`, Next step by reason.
 ## Push consent
 
 The flow pushes branches and opens PRs only with push consent, which is granted once per repository
-and covers every later push the flow makes there: a `start`, `checkpoint`, `ready`, `hotfix`,
-`restack` or `merge-chain` can also push other units' branches (pending tips, or a stack rebased
-onto a moved trunk) through its sync and catch-up.
+and covers every later push the flow makes there: a `checkpoint`, `ready`, `hotfix`, `restack`
+or `merge-chain` can also push other units' branches (pending tips, or a stack rebased onto a
+moved trunk) through its sync and catch-up. `start` does not sync, fetch or push.
 
 1. Before the first command that can push, and again after any remote, URL or target change,
    run `fold.py consent status`, `fold.py settings show` and `git remote -v` (all read-only).
@@ -236,7 +237,7 @@ onto a moved trunk) through its sync and catch-up.
    `skipped: <unit> ready` and leaves the unit unready (re-run it later); `merge-chain` refuses
    `no_consent`; the flow fetches nothing, so a `hotfix` starts from the last fetched target.
    `fold.py consent grant` itself pushes nothing: the
-   next `start`, `checkpoint` or `ready` pushes the skipped tips in stack order, and an upper unit
+   next `checkpoint` or `ready` pushes the skipped tips in stack order, and an upper unit
    waits (`kept <ids> pending: ...`) until the units below it are pushed.
 
 ## Cascade conflicts
@@ -304,7 +305,10 @@ instructions:
    name the unit's recorded branch. On any refusal or a different branch, stop. When the run
    delegates plans to a cross-AI executor, also run `gsd-tools ai-kit-fold boundary-wave --phase N` first:
    GSD delegates before any wave hook runs.
-3. After the verifier reports `passed`: `gsd-tools ai-kit-fold ready --phase N`.
+3. After the verifier reports `passed`, follow the Unit flow PR check above. Only when it permits
+   ready, run `gsd-tools ai-kit-fold ready --phase N`. For a successful MVP target push, verify
+   the remote target holds the unit tip and report done without ready. For an expected GitHub
+   draft with `pr: none`, stop and follow the PR recovery path above.
 
 Every step is registered with `onError: skip`, so GSD goes on after a failed one. When a step's
 output ends `refused ...` or says `nothing folded (install ai-kit-commit-fold)`, stop before the

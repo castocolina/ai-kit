@@ -55,7 +55,7 @@ new branch is deleted and `start` refuses `plan_not_carried`, naming the command
 owner to run; the agent stops and shows them. The record keeps their count as `carried`; a plan-file checkpoint without
 `--base` folds from above them, so the planning commits are never folded.
 
-Before it syncs, `start` of a new unit refuses and changes nothing in two cases: `stale_parent` when
+Without syncing, `start` of a new unit refuses and changes nothing in two cases: `stale_parent` when
 the newest unmerged unit in the stack record has no local branch (the report names that unit and its
 branch), and `unrecorded_head` when HEAD is a branch that is neither a recorded unit nor a target
 branch and holds commits that no remote branch, no recorded unit and the stack top hold, other than
@@ -69,26 +69,29 @@ branch, edits no stack record and writes no config.
 
 `start` on a recorded unit (a re-discuss) is safe to repeat:
 
-- `open`: its deleted local branch is recreated at its recorded pending or pushed tip before the
-  sync, then the unit is reused and checked out. With no recorded tip it refuses `branch_missing`;
+- `open`: its deleted local branch is recreated at its recorded pending or pushed tip, then the
+  unit is reused and checked out. With no recorded tip it refuses `branch_missing`;
   a branch that left its parent tip refuses `wrong_parent`.
-- `finished` or `ready`: after the sync, a deleted branch is recreated the same way and the unit
+- `finished` or `ready`: a deleted branch is recreated the same way and the unit
   is reused and checked out; when that fails (`branch_missing` or `wrong_parent`) the unit is only
   reported.
 - `merged`: only reported.
 
-A reported unit exits 0 and HEAD stays where it was, but the sync (and, with push consent, the
-catch-up) has already run, so other units may have moved or been pushed.
+A reported unit exits 0 and HEAD stays where it was. Start never syncs, fetches or catches up
+pending pushes; reconciliation happens at checkpoint or another explicitly syncing command.
 
 ## Boundary (`boundary`)
 
 `fold.py boundary <selector> --point start|plan|wave`, or `boundary --next --point plan` before a
-unit exists, runs the boundary step: it refreshes this checkout's code index and graph under the
-index lock shared with the worktree job, then rewrites `.aikit/brief/SKILL.md`, the brief the
-next agents read. The three points are the unit's start (`start` runs it itself, last), before
+unit exists, prepares `.aikit/brief/SKILL.md` for the next agents without rebuilding indexes.
+It reuses an intact brief when its identity matches: unit, branch, base branch, HEAD, previous unit,
+previous branch and previous-unit range. Point and timestamp do not trigger a rewrite; index refresh
+alone does not invalidate the brief. Recover missing or stale indexes when needed with `fold.py index`
+or the asynchronous worktree queue. If a cached brief lists file names only, query the recovered index
+or read source directly. The three points are the unit's start (`start` runs it itself, last), before
 planning, and before the first execution wave; the `wave` point is skipped once every wave-1 plan
-of the unit has its summary. A tool that is missing or fails is one report line, never a refusal.
-The report lines are `codebase-memory-mcp:`, `graphify:`, at most one `note:`, `brief:` and `outcome:`; the
+of the unit has its summary. Missing tools are reported without failing the boundary.
+The report includes `brief:`, `outcome:`, and any missing-tool or `note:` lines; the
 brief lists the previous unit's range and changed files, an explore instruction for the agents,
 and the tracked documents that mention the changed names. The brief says which documents mention
 a name, never what a document describes. A recorded unit whose branch is not HEAD is refused
@@ -136,8 +139,10 @@ The adapter sends three signals, in this order. Each maps to one command:
    `--unit-id` always needs a recorded unit.
 2. **Unit finished**: `checkpoint --unit FILE --checkpoint FILE --final`. The same fold and
    push as a checkpoint; the unit is marked `finished`.
-3. **Verification passed**: `ready --unit FILE`. The flow marks the unit's draft PR ready
-   for review. It refuses `signal_order` before `checkpoint --final` or while a unit below is
+3. **Verification passed**: follow the Unit flow PR check in `SKILL.md` before `ready --unit FILE`.
+   A successful MVP target push needs remote-target verification and no ready; an expected GitHub
+   draft with `pr: none` needs the documented PR recovery path. Otherwise the flow marks the draft PR
+   ready for review. It refuses `signal_order` before `checkpoint --final` or while a unit below is
    not ready. It does not check verification for `--unit`: the adapter confirms verification
    passed before this call (`not_verified` comes only from a selector that reads a verification
    result, never from `--unit`).
@@ -185,7 +190,7 @@ What the flow does at each signal:
 - Without push consent a checkpoint still folds the branch locally and the report lists
   `skipped: <unit> push <branch>` and `outcome: <unit> skipped (no consent)`. The folded sha
   is kept as the unit's pending sha.
-- `fold.py consent grant` pushes nothing itself. The next `start`, `checkpoint` or `ready`
+- `fold.py consent grant` pushes nothing itself. The next `checkpoint` or `ready`
   catch-up pushes the skipped tips in stack order, bottom up; an upper unit stays pending
   (`kept <ids> pending: ...`) while a unit below it is not pushed at its local tip.
 - Without push consent `ready` reports `skipped: <unit> ready` and leaves the unit `finished`,
@@ -219,7 +224,7 @@ What the flow does at each signal:
 
 ## Restack
 
-`restack` and every command that syncs first (`start`, `checkpoint`, `ready` and `hotfix`) reconcile
+`restack` and every command that syncs first (`checkpoint`, `ready` and `hotfix`) reconcile
 the stack. With push consent they fetch and mark the units merged on the remote. First, when a
 unit's parent branch has moved past the parent tip recorded for that unit (a plain commit on a lower
 unit, or a lower unit folded or amended over its pushed tip), that unit and every unit above it are
@@ -234,7 +239,7 @@ restacked, the sync pushes nothing, the rebase onto the target included, also af
 `restack --continue`, so a plain `restack` pushes nothing: the new tip of each unit that has a
 pushed or pending sha is kept as pending, and a unit with neither stays unpushed (a restack never
 makes a unit's first push; that stays with the unit's own checkpoint). The next push under
-push consent (a checkpoint, or the catch-up that `start` runs right after its sync) sends a pending
+push consent (a checkpoint or ready catch-up) sends a pending
 tip; the catch-up sends it only when every open stacked unit below it is pushed at its local tip, and
 until then keeps it pending with one report line, so it never publishes a lower unit's unfolded or
 unpushed commits under an upper unit's branch. When no lower unit moved, the rebase onto the target

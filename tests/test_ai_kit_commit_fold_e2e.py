@@ -370,10 +370,12 @@ class TestBoundaryDispatch(unittest.TestCase):
         self.assertEqual(self.plan.returncode, 0, self.plan.stderr)
         self.assertIn("point: plan", self.plan_brief)
 
-    def test_wave_verb_on_unfinished_wave_one_writes_the_wave_point(self):
+    def test_wave_verb_on_unfinished_wave_one_reuses_the_plan_brief(self):
         self.assertEqual(self.wave.returncode, 0, self.wave.stderr)
         self.assertIn("flow boundary", self.wave.stdout)
-        self.assertIn("point: wave", self.wave_brief)
+        # A point change alone reuses the plan brief byte-for-byte (44.3 D-03).
+        self.assertEqual(self.wave_brief, self.plan_brief)
+        self.assertIn("point: plan", self.wave_brief)
 
     def test_wave_verb_on_finished_wave_one_skips_and_writes_no_wave_brief(self):
         self.assertEqual(self.done_wave.returncode, 0, self.done_wave.stderr)

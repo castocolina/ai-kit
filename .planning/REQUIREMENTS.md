@@ -51,6 +51,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
   that mention them, so its researcher, planner and executor know what to attach to and which docs to update;
   none of this depends on commits to main.
   *(amended 2026-11-03, 30 spec: the step runs for every unit inside the unit-flow engine, at the unit's start, before its planning and before its first execution wave, on the unit's own branch; codegraph (replaced by codebase-memory-mcp in Phase 32.5) and graphify are created or refreshed automatically whenever their CLI is installed; the brief also lists removed symbols and searches tracked documents outside `.planning/`)*
+  *(amended 2026-12-13, owner decision, FLOW-15: on a new worktree the same indexes refresh in the background after the one-time initialization, and a missing or stale index refreshes on demand; the manual refresh stays. This does not reopen Phase 30)*
 - [x] **FLOW-05**: ai-kit's own GSD config is set for this flow (branch per phase, the boundary step above) through
   the project's `gsd-tools`.
 - [x] **FLOW-06**: ai-kit's own AGENTS.md, the current house rules and the tool-advisor hook's advice (the generated
@@ -106,6 +107,12 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
   its source, within the prompt's existing length caps, and is never written into AGENTS.md by this skill; without
   `lesson-learned`, or without Phase 47.1's step, the skill behaves as it does today for that source, and a test covers each
   absent path. *(added 2026-11-16, owner decision; Phase 47.2)*
+  *(amended 2026-12-13, owner decision: the skill always emits two blocks, a `/goal` whose text points at a file and a second block that saves the full instructions; a GSD autonomous block is optional and only when the host supports it; a host with neither gets the fallback. Sources also include the session handoff and the project memory, each with its provenance, and a memory entry only with its privacy label; raw text is still never copied into a prompt or a log)*
+- [ ] **FLOW-15**: Starting work in a new worktree initializes that worktree once, before the work, and a second start does not
+  initialize again. Startup trusts the prior close: it does not repeat that close's tests or rehearsals, and it does not close
+  or push. On a new worktree the indexes refresh in the background; a missing or stale index refreshes on demand, and the
+  manual refresh still works. Consent for a close or a push stays where it already is. *(added 2026-12-13, owner decision;
+  Phase 44.3. Narrows FLOW-04 and IDX-01 for a new worktree; it does not reopen Phase 30 or Phase 32.5)*
 
 ### Removals
 
@@ -484,7 +491,8 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 ### Project rules skill
 
 - [ ] **RULE-01**: One `ai-kit-project-rules` skill replaces the seven `ai-kit-project-rules-*` skills, with the shared
-  library inside it, and its audit on ai-kit reproduces today's findings.
+  library inside it and each skill's assets folded in, and its audit on ai-kit reproduces today's findings.
+  *(amended 2026-12-13, owner decision: the seven skills' assets move into the one skill)*
 - [ ] **RULE-02**: On a project with only a Claude instructions file, bootstrap migrates it into AGENTS.md after
   asking, removes the Claude file, adds the line that loads AGENTS.local.md, and the audit flags a Claude file that
   reappears; in a new worktree AGENTS.local.md is a link to the main checkout's file (a copy only where GSD writes
@@ -506,6 +514,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 - [ ] **RULE-05**: Makefile rules: `setup-dev` and `setup-docker` (with `setup-env` as an alias for one milestone),
   `validate-<category>` aliases only for a category with more than one tool and a cap on categories, and recipes of
   three lines or fewer. *(amended 2026-11-03, 30 D-04: `setup-dev` also installs the tools the project's flow needs when they are missing (codegraph (replaced by codebase-memory-mcp in Phase 32.5) and graphify when the project uses them, pre-commit, gh and gh-stack for the unit flow), each through a guarded step that reports a failed install and degrades instead of failing; ai-kit's own target ships in Phase 30, FLOW-13)*
+  *(amended 2026-12-13, owner decision: `setup-dev` also checks each `check-*` pre-commit hook the project declares and reports a hook it cannot run, without failing the target)*
 - [ ] **RULE-06**: Event playbooks cover session start, worktree created, end of task, plan or phase, CI wait, the
   PR review loop (reusing an existing feedback skill first), delegation and quota, each reachable from one pointer
   line in the generated AGENTS.md block. The worktree-created playbook runs `setup-dev` through a git
@@ -518,12 +527,14 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
   and `agent-md-refactor` through a wrapper.
 - [ ] **RULE-08**: Per-stack research at invocation is time-boxed and cached per category for the five known stacks;
   the CI check reads GitHub Actions and GitLab CI including GitLab `include:` files.
-- [ ] **RULE-09**: ai-kit's own AGENTS.md carries the generated block, including the session-wake rule (arm the wake
+  *(amended 2026-12-13, owner decision: a container runbook exists only for a runtime whose capability was verified, among Docker, Podman and Apple Container, and each runbook states that capability. An unverified runtime gets no runbook and no inferred steps. None was verified in the 2026-12-13 planning pass)*
+- [ ] **RULE-09**: ai-kit's own AGENTS.md carries the generated block, README and AGENTS.md state the one-skill merge,
+  and an ADR records it, including the session-wake rule (arm the wake
   before a multi-plan run), the cross-AI runner pointer (GSD-only rules appear only in GSD projects) and the general
   test-run and CPU-share rules (RULE-24); ai-kit's docker runbook moves from `docker/local/README.md` to
-  `docs/run-book/`; and ai-kit's own rule violations are settled.
-- [ ] **RULE-10**: `ai-kit-project-rules` applies its rules itself on a strong model, or delegates each area to
-  strong or standard subagents with only the orchestrator writing files; it runs the areas in sequence when
+  `docs/run-book/`; and ai-kit's own rule violations are settled. *(amended 2026-12-13, owner decision: README, AGENTS.md and an ADR record the one-skill merge)*
+- [ ] **RULE-10**: `ai-kit-project-rules` assesses areas in parallel on a strong model and delegates each area to
+  strong or standard subagents, with disjoint files assigned to workers and the orchestrator integrating shared files; it runs the areas in sequence when
   subagents are unavailable, and on a weak model writes templates only, with every pending item labeled. A fixture
   test covers each mode.
 - [ ] **RULE-11**: Bootstrap wires every detected host that does not load AGENTS.md and AGENTS.local.md natively to
@@ -581,7 +592,8 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
   has no MCP tools; (c) where the project has a real-home refusal guard, delegated executor runs export it, and
   the close compares the modification times of the real host-config files, because prompt rails are advisory
   and only mechanical guards hold. A general rule, not ai-kit-only)*
-- [ ] **RULE-19**: The quota playbook follows the WAKE-03 decision: on a usage limit it arms a wake at the reset
+- [ ] **RULE-19**: The quota playbook follows the WAKE-03 decision. The only cap it reads is the personal verified cap: an
+  enterprise or API window is never inferred from it, and network or VPN recovery runs only when the owner opts in. On a usage limit it arms a wake at the reset
   time before stopping and removes the wake when the run ends, and every progress or resume ping gives the local
   time, the running step and when it started, in one line; a doc-contract test pins the format.
 - [ ] **RULE-20**: The requirement-intake and new-milestone playbook turns every owner idea into a requirement and
@@ -696,6 +708,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
   reference to generalize is `tools/staged_mapper.py` with `tools/run_unittest_parallel.py --staged` (GATE-01), which today is a
   name index over tests and their helpers and prints selectivity with `--stats`; a time-saved report is new. *(added
   2026-11-16, owner decision; Phase 46)*
+  *(amended 2026-12-13, owner decision: the selection also covers architecture tests, a real end-to-end run and the CI jobs, reusing the suites the project already has rather than adding a second runner)*
 
 ### Host hooks
 
@@ -738,6 +751,8 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
   *(amended 2026-11-03: widened from the heredoc guard; a denial must carry guidance.)*
 
 ### Quota and wake
+
+*(amended 2026-12-13, owner decision, phases 47 to 51: every cap, window and captured limit below is the personal verified cap only. An enterprise or API window is never inferred from it. Network or VPN recovery runs only when the owner opts in.)*
 
 - [ ] **WAKE-01**: A wake fires on a 5-hour grid from the first detected window (for example 01:01, then every 5
   hours, capped at 7 days), reading the window deterministically from what Claude passes to the status line; two
@@ -902,6 +917,13 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
   *(amended 2026-11-29, 44.1 planning: "an error" is an item error of a call that returned; no answer at all (jev absent, off or
   every backend down) keeps today's path, and the agent also uses its own reasoning when the `[jev] advisor_fallback` switch is
   false (44.1-SPEC requirements 2 and 4, owner 2026-11-23))*
+  *(amended 2026-12-13, owner decision, JEV-15: the caller entry moves from jev-fast-decision to decisions-advisor. The low-confidence path, the closed decision list, consent and `[jev] advisor_fallback` stay as this requirement left them. This does not reopen Phase 44.1)*
+- [ ] **JEV-15**: `decisions-advisor` is the only caller entry for an advisory decision, and `decisions-classifier` is optional.
+  The advisor calls the classifier when available. The classifier owns the existing Laya and Jev path and applies the typesafe-ai rubric. Setup is asked once; when it is
+  missing the advisor skips classification and continues reasoning. The advisor judges an item against a clear evidence rubric and climbs
+  the available ladder Haiku/Luna, then Sonnet/Terra, then Opus/Sol, then Fable/Astra, stopping when the evidence is clear
+  and skipping a missing rung. Consent and the `[jev]` config stay as JEV-14 left them. *(added 2026-12-13, owner decision;
+  Phase 44.4)*
 
 ### Features and live checks
 
@@ -1089,6 +1111,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | FLOW-12 | Phase 30 | Complete |
 | FLOW-13 | Phase 30 | Complete |
 | FLOW-14 | Phase 47.2 | Pending |
+| FLOW-15 | Phase 44.3 | Pending |
 | RMV-01 | Phase 31 | Complete |
 | RMV-02 | Phase 31 | Complete |
 | RMV-03 | Phase 31 | Complete |
@@ -1231,6 +1254,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | JEV-12 | Phase 34 | Complete |
 | JEV-13 | Phase 34 | Complete |
 | JEV-14 | Phase 44.1 | Complete |
+| JEV-15 | Phase 44.4 | Pending |
 | FEAT-01 | Phase 30.1 | Complete |
 | FEAT-02 | Phase 54 | Pending |
 | FEAT-03 | Phase 54 | Pending |
@@ -1266,8 +1290,8 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | IDX-07 | Phase 32.5 | Complete |
 
 **Coverage:**
-- v2.0 requirements: 194 total *(194 after JEV-14, added 2026-11-23, owner request, Phase 44.1: a low-confidence jev answer goes to the host's advisor tool; 193 after RUN-15, added 2026-11-19, owner decision, Phase 39.1: remove the grok runtime; 185 after RUN-12, added 2026-11-16, 37 D-22; 186 after RUN-13, added 2026-11-16, 38 D-25; 191 after FLOW-14, EXE-09, RUN-14, RULE-33 and RULE-34, added 2026-11-16, owner decisions: language rules, smart test selection, goal-prompt learned rails, free-lane pools; 192 after HUB-10, added 2026-11-16, 36 D-23: free-model data use)*
-- Mapped to phases: 193
+- v2.0 requirements: 196 total *(196 after FLOW-15 and JEV-15, added 2026-12-13, owner decision, Phases 44.3 and 44.4; 194 after JEV-14, added 2026-11-23, owner request, Phase 44.1: a low-confidence jev answer goes to the host's advisor tool; 193 after RUN-15, added 2026-11-19, owner decision, Phase 39.1: remove the grok runtime; 185 after RUN-12, added 2026-11-16, 37 D-22; 186 after RUN-13, added 2026-11-16, 38 D-25; 191 after FLOW-14, EXE-09, RUN-14, RULE-33 and RULE-34, added 2026-11-16, owner decisions: language rules, smart test selection, goal-prompt learned rails, free-lane pools; 192 after HUB-10, added 2026-11-16, 36 D-23: free-model data use)*
+- Mapped to phases: 196
 - Unmapped: 0
 
 ---
@@ -1289,3 +1313,4 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 *Amended 2026-11-13 by Phase 32.4's spec and discuss: CUR-06 amended (only the v1 `apply-review` fixed effort write goes) and DEF-10 amended (no clone in the custom-tmpdir row; both curated-config write flows fixed); ROADMAP 32.4 criteria 3 and 9 amended.*
 *Amended 2026-11-14 by Phase 32.5's plan: IDX-02 amended (the CLI form takes flags); every live row naming codegraph names codebase-memory-mcp on the same line (record rows keep their record with a replacement note; REV-04 names the new tool).*
 *Amended 2026-11-16 by the owner's planning-docs pass: FLOW-14 (Phase 47.2, new inserted phase), EXE-09 (Phase 41), RUN-14 (Phase 38.1), RULE-33 (Phase 45.1), RULE-34 (Phase 46) and HUB-10 (Phase 36) added; HUB-05, REV-01, RULE-03 and RULE-24 amended (free-lane pools, language default, smart test selection). The free-lane pool decisions are PROVISIONAL and need owner confirmation.*
+*Amended 2026-12-13 by the owner's startup-worktree planning pass: FLOW-15 (Phase 44.3) and JEV-15 (Phase 44.4) added; FLOW-04, FLOW-14, IDX-01 (through FLOW-15), JEV-14, RULE-01, RULE-05, RULE-08, RULE-09, RULE-10, RULE-19 and RULE-34 amended. Phases 45 to 47.1, 47.2 and 48 to 54 amended in ROADMAP.md. No container runtime was verified in this pass.*

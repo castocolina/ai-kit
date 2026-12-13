@@ -254,7 +254,7 @@ class TestOpenBehaviours(_FlowCase):
         self.assertIn("branch_missing", text)
 
     # 4. a moved trunk cascades from sync (plan 03 Task 1); a refolded lower unit cascades above it
-    def test_start_restacks_the_stack_when_the_trunk_gained_a_commit(self):
+    def test_start_defers_moved_trunk_reconciliation_to_checkpoint(self):
         self.grant()
         self._start_unit("unit-a", BRANCH)
         f.run_git(self.repo, self.env, "switch", "-q", BRANCH)
@@ -266,6 +266,9 @@ class TestOpenBehaviours(_FlowCase):
         code, text = self.fold("start", "--unit", self.unit("unit-b", "demo/unit-b"))
         self.assertEqual(code, 0, text)
         new_main = self.remote_sha("main")
+        self.assertNotEqual(self.record()["units"][0]["parent_tip"], new_main)
+        code, text = self.checkpoint(self.unit("unit-b", "demo/unit-b"))
+        self.assertIn("ref_mismatch", text)  # sync precedes checkpoint validation
         self.assertEqual(self.record()["units"][0]["parent_tip"], new_main)
 
     def test_refolding_a_lower_unit_under_an_unmerged_unit_restacks_the_units_above(self):

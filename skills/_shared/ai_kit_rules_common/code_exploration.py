@@ -32,11 +32,10 @@ RULE_CLAUSES: tuple[str, ...] = (
     "In a project without GSD, query `graphify-out/graph.json`.",
     "On stacked branches with no local merges GSD's auto-update never fires, "
     "so both indexes go stale unless refreshed.",
-    "The unit flow's boundary step refreshes both indexes and rewrites "
-    "`.aikit/brief/SKILL.md` at a unit's start (in GSD, the `discuss:pre` start step, "
-    "so before discussion and research), before its planning (in GSD, the orchestrator's "
-    "numbered pre-plan step, plus the planner's own first step) and before its first "
-    "execution wave.",
+    "The unit flow's boundary prepares `.aikit/brief/SKILL.md` at start, planning and the "
+    "first wave without rebuilding indexes; reuse an unchanged brief. Recover missing or "
+    "stale indexes when needed, or run `fold.py index` for an explicit refresh. The "
+    "new-worktree hook queues indexing without blocking git.",
     "Before a superpowers plan exists, run "
     "`python3 <fold skill>/scripts/fold.py boundary --next --point plan` (`<fold skill>` "
     "is the `ai-kit-commit-fold` folder that the superpowers adapter's "

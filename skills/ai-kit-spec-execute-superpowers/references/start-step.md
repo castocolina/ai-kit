@@ -13,11 +13,8 @@ stay off the unit.
 
 ## The block
 
-`start` can push other units' pending tips through its sync and catch-up. Before the block, run the
-fold skill's Push consent check (its `SKILL.md`, "Push consent", item 1: `fold.py consent status`,
-`fold.py settings show`, `git remote -v`, all read-only). Without push consent, ask the owner once
-and go on: `start` then works locally and lists what it skipped. When the remote or targets differ
-from what the owner approved, ask again before the block. Never grant push consent yourself.
+`start` does not sync or push. Before the later checkpoint, follow the fold skill's Push consent
+check; never grant push consent yourself.
 
 One `Bash` call, before the Task paths block (so the scalar loader is not in use yet).
 
@@ -43,7 +40,7 @@ cd "$CWD" && [ -f "$PLAN_FILE" ] || {
   printf 'ERROR: %s left the tree after start -- STOP and tell the user\n' "$PLAN_FILE"; exit 1; }
 ```
 
-The second boundary line is the wave-point run before the first task: `start` already runs the boundary for the unit's start, and this second run is the one before the first task. That is why a boundary problem never stops the plan (`|| true`).
+`start` already runs the boundary for the unit's start. The wave boundary prepares the brief before the first task without rebuilding indexes; this second run is the one before the first task, and it reuses an unchanged brief. A boundary problem does not stop the plan (`|| true`).
 
 ## Reading the result
 

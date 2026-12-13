@@ -131,14 +131,6 @@ def _restore_branch(repo, entry):
     flow_git.run_git(repo, "branch", entry["branch"], tip)
 
 
-def _restore_open(repo, record, unit):
-    """Recreate a recorded open unit's deleted branch before the sync: the sync's lower-unit pass
-    checks every open unit's branch."""
-    entry = find_entry(record, unit.id)
-    if entry is not None and entry["state"] == "open":
-        _restore_branch(repo, entry)
-
-
 def _local_only(repo, record, parent_tip, paths=()):
     """Commits on HEAD above parent_tip that no remote branch and no recorded unit holds.
     A None parent_tip (no tracking ref yet) excludes the remote refs and recorded units only."""
@@ -241,7 +233,7 @@ def _unrecorded_detail(repo, head, shas):
 
 
 def _refuse_before_sync(repo, settings, record, unit, plan_paths):
-    """Read-only refusals of a new unit's start, decided before the sync moves anything:
+    """Read-only refusals of a new unit's start before any branch moves:
     stale_parent (the newest unmerged unit's branch is gone) and unrecorded_head (HEAD is an
     unrecorded branch holding commits the stack and the remotes lack, other than the plan
     commits start would carry)."""
@@ -282,10 +274,10 @@ def _start(args, unit):
     if unit is None:
         raise FlowError("bad_value", "start needs a unit selector")
     settings, record = read_settings(repo), read_record(repo)
+    if flow_stack.restack_pending(repo):
+        raise FlowError("restack_pending", "fold.py restack --continue or fold.py restack --abort")
     _refuse_before_sync(repo, settings, record, unit, getattr(args, "plan_paths", ()))
-    _restore_open(repo, record, unit)
-    _sync(repo, settings, record)
-    lines = catch_up(repo, settings, record) if consented(repo) else []
+    lines = []
     head = flow_git.head_branch(repo)
     joined = next((item for item in record["units"]
                    if item["kind"] == "hotfix" and item["branch"] == head), None)

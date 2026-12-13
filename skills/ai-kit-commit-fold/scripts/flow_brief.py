@@ -6,6 +6,7 @@ names. A listed document only mentions a name; the brief never claims that a doc
 symbol.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -266,6 +267,17 @@ def _mention_lines(facts):
     return lines
 
 
+def _digest(body, metadata):
+    stable = "\n".join(line for line in body.splitlines()
+                       if not line.startswith(("point: ", "written: ")))
+    return hashlib.sha256((stable + metadata).encode("utf-8")).hexdigest()
+
+
+def _identity_metadata(identity):
+    keys = ("unit", "branch", "base_branch", "head", "previous", "previous_branch", "unit_range")
+    return json.dumps([identity[key] for key in keys], separators=(",", ":"))
+
+
 def render(facts):
     """The brief text: stamp lines, read-order note, previous unit, files, explore, mentions."""
     lines = [
@@ -273,7 +285,7 @@ def render(facts):
         "",
         f"unit: {facts.unit}",
         f"branch: {facts.branch}",
-        f"head: {facts.head}",
+        f"head: {facts.head[:12]}",
         f"point: {facts.point}",
         f"written: {facts.written}",
         "",
@@ -294,7 +306,28 @@ def render(facts):
     lines += [_change_line(entry) for entry in facts.changed] or ["No file changed in this range."]
     lines += ["", "## Explore", _explore_text(facts), "", "## Documents that mention them"]
     lines += [_names_line(facts), _MENTION_NOTE, *_mention_lines(facts)]
-    return "\n".join(lines) + "\n"
+    body = "\n".join(lines) + "\n"
+    metadata = _identity_metadata(vars(facts))
+    digest = _digest(body, metadata)
+    return f"{body}<!-- brief-identity: {metadata} {digest} -->\n"
+
+
+def reuse_summary(top, identity):
+    """Return the existing brief's summary only when its complete content and identity match."""
+    try:
+        text = (Path(top) / BRIEF_REL).read_text(encoding="utf-8")
+        body, marker = text.rsplit("<!-- brief-identity: ", 1)
+        metadata, digest = marker.removesuffix(" -->\n").rsplit(" ", 1)
+        if (not marker.endswith(" -->\n") or metadata != _identity_metadata(identity)
+                or _digest(body, metadata) != digest):
+            return None
+        section = body.split("\n## Changed files\n", 1)[1].split("\n## Explore\n", 1)[0]
+        count = sum(line.startswith("- ") for line in section.splitlines())
+        return (f"previous unit {identity['previous']}, {count} changed file"
+                f"{'' if count == 1 else 's'}"
+                if identity["previous"] is not None else "no previous unit")
+    except (OSError, UnicodeError, ValueError, IndexError, TypeError):
+        return None
 
 
 def write_brief(top, text):

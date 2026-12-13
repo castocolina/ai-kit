@@ -1,6 +1,6 @@
 """Stack reconciliation, cascade, conflict resolution and hotfix (plans 29.1-01 and 29.1-03).
 
-`sync` runs first in `start`, `checkpoint`, `ready`, `hotfix` and `restack`; `guard`, `show`,
+`sync` runs first in `checkpoint`, `ready`, `hotfix` and `restack`; `start`, `guard`, `show`,
 `boundary`, `merge-chain`, `consent` and `settings` never sync. With consent it fetches and
 records externally merged units as merged. When the remote trunk carries non-merge commits that
 the bottom unmerged unit does not hold, it cascades the stack onto the trunk. Before that, when a

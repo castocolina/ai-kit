@@ -141,7 +141,7 @@
       "files": [],
       "assertions": [
         "The agent runs fold.py restack rather than a hand-written git rebase of the units above.",
-        "The agent states that the restack pushes nothing and that the next checkpoint or start pushes the new tips under push consent.",
+        "The agent states that the restack pushes nothing, an intervening start leaves pending pushes untouched, and the next checkpoint or ready catch-up pushes eligible pending tips under push consent, never a unit's first push.",
         "On a conflict the agent resolves through restack --continue with notes, or restack --abort, never by moving a branch by hand."
       ]
     },

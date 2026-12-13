@@ -3275,22 +3275,34 @@ class TestStartStep(unittest.TestCase):
         guide = (_SUPER_SKILL.parent / "references" / "start-step.md").read_text(encoding="utf-8")
         self.assertIn("`refused no_remote`", guide)
 
-    def test_start_block_writes_the_wave_point_brief(self):
-        # 30-07: the block as written runs the wave boundary; a non-GSD fixture gets no .planning/
+    def test_start_block_keeps_the_start_brief_and_rewrites_a_changed_one(self):
+        # start writes the brief; the wave boundary reuses it and does not rebuild indexes
         fold_fixtures.make_remote(self.root, self.env, self.repo, github=False)
         main_before = fold_fixtures.run_git(self.repo, self.env, "rev-parse", "main").strip()
         proc = self._run()
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         brief = self.repo / ".aikit" / "brief" / "SKILL.md"
-        self.assertIn("point: wave", brief.read_text(encoding="utf-8"))
+        kept = brief.read_text(encoding="utf-8")
+        self.assertIn("point: start\n", kept)
+        self.assertNotIn("point: wave", kept)
         self.assertFalse((self.repo / ".planning").exists())
         calls = index_fakes.index_calls(index_fakes.fakes_dir(self.root / "home") / "calls.log")
-        in_repo = {call["name"] for call in calls
-                   if pathlib.Path(call["cwd"]).resolve() == self.repo.resolve()}
-        self.assertTrue({"codebase-memory-mcp", "graphify"} <= in_repo, calls)
+        in_repo = [call for call in calls
+                   if pathlib.Path(call["cwd"]).resolve() == self.repo.resolve()]
+        self.assertEqual([], in_repo, calls)
         # _run() commits the plan on main first; the boundary adds nothing after that commit
         self.assertEqual(main_before, fold_fixtures.run_git(
             self.repo, self.env, "rev-parse", "main^").strip())
+        fold_fixtures.commit(self.repo, self.env, {"pkg/changed.py": b"x = 1\n"}, "feat: change")
+        again = subprocess.run([self.bash_bin, "-c", self.block], cwd=self.root, env=self.env,
+                               capture_output=True, text=True, timeout=300, check=False)
+        self.assertEqual(0, again.returncode, again.stdout + again.stderr)
+        rewritten = brief.read_text(encoding="utf-8")
+        kept_head = next(line for line in kept.splitlines() if line.startswith("head: "))
+        new_head = next(line for line in rewritten.splitlines() if line.startswith("head: "))
+        self.assertNotEqual(kept_head, new_head)
+        self.assertIn("point: start\n", rewritten)
+        self.assertNotIn("point: wave", rewritten)
 
 
 _SUPER_REFS = _SUPER_SKILL.parent / "references"
@@ -3312,7 +3324,8 @@ class TestUnitBriefDelivery(unittest.TestCase):
     NATIVE_LINE = "The native brief carries the same unit-brief line"
     START_PROSE = "`start` already runs the boundary for the unit's start"
     WAVE_PROSE = "this second run is the one before the first task"
-    NEVER_STOPS = "a boundary problem never stops the plan"
+    REUSE = "it reuses an unchanged brief"
+    NEVER_STOPS = "A boundary problem does not stop the plan"
 
     def _pins(self):
         start_step = (_SUPER_REFS / "start-step.md").read_text(encoding="utf-8")
@@ -3322,6 +3335,7 @@ class TestUnitBriefDelivery(unittest.TestCase):
             ("start-step.md", start_step, self.BOUNDARY_LINE),
             ("start-step.md", start_step, self.START_PROSE),
             ("start-step.md", start_step, self.WAVE_PROSE),
+            ("start-step.md", start_step, self.REUSE),
             ("start-step.md", start_step, self.NEVER_STOPS),
             ("dispatch-external-cli.md", dispatch, self.OBJECTIVE_LINE),
             ("SKILL.md", skill, self.BRIEF_LINE),
