@@ -5,11 +5,11 @@ milestone_name: Skill Refactor
 current_phase: 54
 current_phase_name: Owner-attended live checks and consent items
 status: in_progress
-stopped_at: "Release preparation in progress; strict gate and owner checks remain open"
+stopped_at: "Candidate clean-room passed; release verification and owner checks remain open"
 last_updated: "2026-12-13"
 last_activity: 2026-12-13
-last_activity_desc: Recorded release preparation and current authorization
-state_head: d4192b9
+last_activity_desc: Recorded candidate clean-room results and release position
+state_head: 734d643
 progress:
   total_phases: 45
   completed_phases: 29
@@ -29,15 +29,17 @@ See: .planning/PROJECT.md (updated 2026-11-02)
 
 ## Current Position
 
-Primary checkout `release/v2-project-rules` is at `d4192b9`, which reconciled installed decision backports without changing the `bd10d22` tree. GitHub PRs #17, #18 and #20–#25 merged through phase 44.1 into main `dbcd4db`, the exact tree of `cbec212`. Release preparation continues; no subsequent push or phase closure is claimed. Phase 54-01 remains partial without a summary.
+Primary checkout `release/v2-project-rules` is at candidate `734d643`. GitHub PRs #17, #18 and #20–#25 merged through phase 44.1 into main `dbcd4db`, the exact tree of `cbec212`. Historical phase 44.2 SHAs remain intact for judge and evidence links; newer changes are grouped by feature. Release preparation continues; no subsequent merge, push or phase closure is claimed. Phase 54-01 remains partial without a summary.
+
+The [quick release summary](quick/261213-nbf-generate-the-commit-fold-adr-through-pro/261213-nbf-SUMMARY.md) records the generated ADR, installer migration, runner fixes and single native reviews (goal 96.0 A, one high; rules 94.4 A, two highs; fixes leave digests stale). Candidate clean-room verification passed: 251 unit, 3 unit-uv, 9 integration, 30 e2e and 3 arch modules, 57 installer shell tests, shellcheck and py-compile; the curated matrix took 182.5 seconds. The supplied SHA manifest matched changed code, tests, distribution, docs and AGENTS bytes here and in the image. Primary `make dist-check` and `make check-dogfood` passed, the latter with 3/3 no-write guards after project-local installation. [Phase 54 verification](phases/54-owner-attended-live-checks-and-consent-items/54-VERIFICATION.md) records partial FEAT-03 checks; strict closure, live tests and formal checkboxes remain open.
 
 The owner authorized autonomous conflict resolution, dependency sequencing, merging tested work into main and pushing origin for this run. Earlier leave-main and no-push instructions in `2026-12-13-v2-0-verification.md` are superseded for this run; that historical file is not the next handoff. This grants no standing authority for future projects or unrelated real account access.
 
-Both worktrees have project-scope `ai-kit-commit-fold` 0.3.2 installed under delegated authorization after disclosure. The reviewed CJS executable differences were the consolidated skill path and unavailable message; live GSD lists it active and `cmp` matches the shipped files. Nine retired links were backed up and migrated to consolidated Claude/Pi links; a synthetic dry run and install verified both. See `docs/adr/ai-kit-commit-fold.md` for the upcoming ADR.
+Both worktrees have project-scope `ai-kit-commit-fold` 0.3.2 installed under delegated authorization after disclosure. The reviewed CJS executable differences were the consolidated skill path and unavailable message; live GSD lists it active and `cmp` matches the shipped files. Nine retired links were backed up and migrated to consolidated Claude/Pi links; a synthetic dry run and install verified both. Project rules generate the [commit-fold ADR](../docs/adr/ai-kit-commit-fold.md) and AGENTS link idempotently for confirmed GSD projects; generation does not install the capability.
 
 Historical candidate `1391a0d` integrated work through phases 52–53 and Cursor FEAT-02. Its `make e2e-docker` clean-room run passed (`tmp/accepted.log`): 251 unit, 3 unit-uv, 9 integration, 30 e2e and 3 arch modules (296 total), 57 shell installer tests, plus shellcheck and py-compile; the curated matrix took 214.7 seconds. The supplied `tmp/accepted.sha` matches all changed tracked source, tests, dist, docs and AGENTS files in the container. `make dist-check`, Pyright and Vulture passed, including test-only Git fixture fix `a35bf60`. Passes at `c47ed5e` and `55231a3` are separate.
 
-Historically, `make check-dogfood` (`tmp/actual-dogfood.log`) ran 3/3 no-write guards but failed for the missing capability; `tmp/capability-preview.log` aborted on the unpinned module. After installation, dogfood passed with 3/3 guards in the integrated worktree; rerun it before push. The focused judge grade check passed with stale-digest warnings; the strict gate and owner checks remain open. No overall release pass is claimed.
+Historically, `make check-dogfood` (`tmp/actual-dogfood.log`) ran 3/3 no-write guards but failed for the missing capability; `tmp/capability-preview.log` aborted on the unpinned module. After installation, dogfood passed with 3/3 guards in the integrated worktree and subsequently in the primary checkout. The focused judge grade check passed with stale-digest warnings; the strict gate and owner checks remain open. No overall release pass is claimed.
 
 - Phase 44.2: [successor coverage](phases/44.2-worked-skills-reach-grade-a/44.2-SUCCESSOR-COVERAGE.md) statically compares 22 retired cases: 14 assertion lists match by ID, 7 complete objects match after fixture path updates, and 2 IDs are absent. The historical 110 selected cases plus 17 earlier worlds, triggers and owner live HV requirements remain unresolved. [Judge reconciliation](phases/44.2-worked-skills-reach-grade-a/44.2-JUDGE-RECONCILIATION.md) records historical strict failures; D-14 accepts recorded B grades, not an A or strict-gate waiver.
 - Phase 44.3: `a52bbce` removes synchronous startup brief discovery while retaining local branch guards and hotfix identity; planning and first wave prepare the brief, and the optional initializer is inactive. The commit hook passed 113 modules. A separate focused run passed 660 tests across 11 modules. The earlier 0.3.1 manifest and planner drift is historical; both worktrees now have project-scope 0.3.2 installed after disclosure and delegated authorization. Formal integration remains open.
