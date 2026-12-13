@@ -74,7 +74,7 @@ mkdir -p tmp && D="$(mktemp -d tmp/goal-run-XXXXXX)" && printf 'run dir: %s\n' "
 python3 "$S/goal_prompt.py" detect --repo . --target-host <host> --tools "<names, comma-separated>" \
   --gsd-cmd "node .claude/gsd-core/bin/gsd-tools.cjs" --work-set "<KIND:VALUE>" > "$D/detect.json"
 ```
-- `--work-set` takes `phases:16-17`, `phases:16,16.1,17`, `plans:<file>,<file>` or `free:<text>`.
+- `--work-set` takes `phases:16-17`, `phases:16,16.1,17`, `plans:<file>,<file>` or `free:<text>`. Plan files must be basenames or top-level `docs/superpowers/plans/<file>` paths; other paths are refused in detect and render.
 - Omit `--target-host` for the current host. Pass `--gsd-cmd` only with the copy §0 resolved, at
   its path, for a `phases:` or open work set; omit it for plans or free text, or with no copy.
 - A live detect runs the checkout's GSD command and cross-AI runner: run it live only in the
@@ -127,7 +127,6 @@ Write `<run dir>/answers.json`. Use repository-relative paths only:
   "strategy": null,
   "objective": "",
   "skills": [],
-  "goal_style": "auto",
   "output_dir": null
 }
 ```
@@ -144,10 +143,41 @@ Write `<run dir>/answers.json`. Use repository-relative paths only:
   git ignores `tmp/`, otherwise it exits 2 with `tmp/ is not git-ignored: add it to .gitignore or pass output_dir`.
 - `objective`: the user's own words for the OBJECTIVE lines, or `""`; one longer than a rule line
   is cut there and kept whole in a `## Full objective` section. `skills`: extra skill names.
-- `goal_style`: `auto` (default), `inline` or `pointer`; it only changes a `/goal` block. `auto`
-  keeps the condition on the `/goal` line up to 1,000 characters; a longer one becomes a pointer
-  line and the condition moves to a `## Full goal` section at the bottom of the file. Set
-  `inline` or `pointer` only when the user asks for that form.
+- Every saved file writes a `/goal` pointer and the complete instructions in the same file, under
+  `## Full goal`. That shape is not a length switch. A caller may still send `goal_style` `auto`,
+  `inline` or `pointer`: every known value writes the pointer, and an unknown value is refused.
+  Render prints `goal_form` `"pointer"`. `conditions` has one entry: `chars` is the length of the
+  pointer text after `/goal `, and `full_chars` is the length of the rails under `## Full goal`.
+  Whether a host follows the pointer stays unverified.
+- A runnable `/goal` block sits between the copy markers only when detect shows a goal primitive
+  with `availability` `available`. Claude's version is only candidate evidence; workspace trust and
+  effective hook settings can block it, so runtime availability must be confirmed in that workspace.
+  Detect does not read host config and cannot confirm it. Otherwise the pointer is under
+  `## Unavailable /goal example (do not paste)`, after the markers. Paste the recommended surviving
+  block, which can be autonomous without an explicit request; render inserts a plain fallback only
+  when no candidate survives. A real `/gsd-autonomous` block also needs verified OpenGSD, the current
+  known target, and the exact name `/gsd-autonomous` in the `--tools` list from the session's own
+  tool or command list.
+- Learned rails are optional. Pass `--learned PATH` only for an explicitly supplied sanitized JSON
+  artifact that is not a corrections file. The artifact has `schema_version: 1` and a `rails`
+  array. Each entry has `session` (`current` or `previous`), `source` (`lesson`, `rails`,
+  `handoff`, `memory`, or `correction`), `evidence` (a safe identifier matching `[A-Za-z0-9_.-]+`),
+  and `rule` (one actionable sanitized line). Memory entries also require `privacy: shareable`;
+  keep that label and the provenance. A `correction` entry is not opened from `--learned`. Open
+  it only when `--corrections PATH` is passed together with the explicit opt-in flag that
+  `python3 "$S/goal_prompt.py" render --help` prints beside `--corrections`; either one
+  alone leaves the corrections file closed. Before render, explicitly review sanitized rules against
+  each other, owner rules, AGENTS.md and all fixed rails for semantic contradictions; filter those
+  conflicts into a separate sanitized artifact, without echoing refused text. If a conflict is
+  ambiguous, ask the owner rather than guess. The script validates and textually deduplicates,
+  rejects some obvious opposing forms and push directives, but cannot detect semantic contradictions
+  generally; its warnings do not replace review. It reads AGENTS.md, including its generated block,
+  without writing either. Keep the existing caps; drop learned rails before fixed rails.
+- `lesson-learned` is an optional host skill, not a CLI. Use it only with user-supplied selected
+  current and previous ranges and sanitized diffs, or a user-supplied sanitized lesson result.
+  Never traverse Git automatically or discover raw sessions, handoffs, memory, or rails files. If
+  the skill or inputs are unavailable, skip it with a warning. Include a delegation-brief pointer
+  only when `docs/run-book/playbooks/delegation-brief.md` exists.
 - Owner run rules: seven optional fields, `push_after_fold`, `leave_main` (no merge into main this
   run), `turn_cap` (absent means 40 turns per work item, never below 60 in total), `models`,
   `review_lens`, `phase_end` and `report_language`; an absent field leaves the default wording. Fill an owner field only when a source states it: the user's request, the project's agent-rules file (`AGENTS.md`) or a rails file the user names; never ask a fifth question for one. When one is set, read
@@ -165,35 +195,36 @@ only when a key is unclear or before quoting the golden excerpt):
   entry with its `reason` and `label`; explain the choice from this
   list, not detect's (render re-selects with the answers' `strategy` and mockups).
 - `derived`: the `must_outlive` and `provable` flags the strategies were selected with.
-- `goal_form` (`inline`, `pointer` or `null`) and each `conditions` entry. An inline condition
-  over 1,800 characters, or over the 4,000 code-point cap, is refused (exit 2): drop `goal_style`
-  back to `auto` or shorten `objective`. The pointer form has no such refusal.
+- `goal_form` (`"pointer"`) and the one `conditions` entry (`chars`, `full_chars`).
 - `full_objective`: `true` when the objective was cut and the file carries `## Full objective`.
 - Every `warnings` entry (stdout only, never written into the file) and every `dropped` entry (a
-  requested strategy the host cannot run).
+  request diagnostic, not a complete list of candidates suppressed during rendering).
 
-To change the file, fix the answers and render again. Render writes a new `-2` (then `-3`, ...) file: remove the
-superseded one when this run wrote it and it is uncommitted (else name the current path), and hand
-off only the new path.
+To change the file, rerun detect before render when the target host, work set, or other detect
+inputs change; otherwise fix the answers and render again. A target mismatch refuses to render:
+withhold any old handoff, rerun detect for the new target, then render. Render writes a new `-2`
+(then `-3`, ...) file: remove the superseded one when this run wrote it and it is uncommitted
+(else name the current path), and hand off only the new path.
 
 ## 4. Hand off
 
 - Give the path.
 - At most three sentences on why this strategy, taken from its reason.
-- Tell the user to paste the block between the markers into a **new** session at the repository
-  root. With several blocks, name the recommended one from render's `strategies`, call the others
-  alternatives, and say to paste only the chosen one. Name any strategy labelled `unverified`.
-  Every block but `/gsd-autonomous` points to the file's Rails, so the file must stay at its
-  printed path (a `tmp/` file exists only in this checkout); for the pointer form add that the
-  host following the pointer is `unverified`. A `/gsd-autonomous` first line keeps its ASCII
-  `--`, never a typographic dash.
-- An unlabelled `/gsd-autonomous` strategy means only that the target is the current host and the
-  project is OpenGSD; the file then holds no other block, and the workflow's own phase and
-  cleanup skips ([strategy-matrix.md](references/strategy-matrix.md)) apply. Before handing it off, check that this
-  session lists `/gsd-autonomous` among its commands or skills; if it does not, say it is not
-  seen and offer a render with `strategy` `goal` or `loop`, or let the user check the install.
-  When that render still recommends `autonomous` (the request is in `dropped`), no usable block
-  exists: say so, hand off nothing to paste, and offer only a manual resume or the install check.
+- Tell the user to paste one block between the markers into a **new** session at the repository
+  root. Name the recommended strategy from render's `strategies`, call the others alternatives,
+  and say to paste only the chosen one. Name any strategy labelled `unverified`. A heading
+  `## Unavailable /goal example (do not paste)` is never pasteable: relay the recommended
+  surviving block, whether autonomous, loop or plain. Plain is inserted when no candidate survives.
+  The file must stay at its printed path (a `tmp/` file exists only in this checkout).
+  Add that the host following the pointer is `unverified`. A `/gsd-autonomous` first line keeps
+  its ASCII `--`, never a typographic dash.
+- A `/gsd-autonomous` block is written only for verified OpenGSD, the current known target, and
+  the exact name `/gsd-autonomous` passed in `--tools` from this session's tool or command list.
+  The workflow's own phase and cleanup skips
+  ([strategy-matrix.md](references/strategy-matrix.md)) apply to that block. When the session
+  does not list that name, say it is not seen and do not offer the block as runnable. Inspect the
+  saved file and render's `strategies`: hand off the recommended runnable block there, including
+  the plain manual fallback when applicable. `dropped` need not list every suppressed candidate.
 - Say what the cleanup rail does: a local merge into the main checkout, never a push
   (`push_after_fold` pushes both), unless the project's rules reserve main or `leave_main` is set;
   then it reports the branch instead. A user who wants no merge sets `leave_main` and you render
@@ -217,8 +248,8 @@ off only the new path.
 
 ## Gotchas
 
-- The host's documented `/goal` limit is 4,000 characters; the renderer keeps a 1,800-character
-  budget counted in code points, so an emoji-heavy condition can reach the host limit sooner
+- The host's documented `/goal` limit is 4,000 characters. The saved `/goal` line is a short
+  pointer, not the full condition, so that limit applies to the pointer text
   ([evidence](references/evidence.md)).
 - Render never overwrites: a second render writes a `-2` file (NEVER). A workflow
   `cross_ai_command` with `--` flags makes render refuse a `/gsd-autonomous` block (strategy matrix). Output under `tmp/` needs

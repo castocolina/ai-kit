@@ -11,7 +11,8 @@ Every primitive row in detect's `primitives` carries two labels.
 
 - `availability`:
   - `available`: the current host meets the row's version floor, or a tool row's name was in the
-    `--tools` list. Only the current host can produce `available`.
+    `--tools` list. Only the current host can produce `available`. Claude `/goal` is an exception:
+    a version floor is only candidate evidence, not workspace availability.
   - `not seen`: a tool row whose name was not in `--tools`. It means "this session did not see
     it", never "absent".
   - `absent`: only on the `none` row, when `--help` was read and shows no goal, loop, schedule or
@@ -23,6 +24,7 @@ Every primitive row in detect's `primitives` carries two labels.
     scheduled-task page (https://code.claude.com/docs/en/scheduled-tasks), both checked 2026-11-30.
   - `live`: observed by a probe (a `--help` grep, or a spike run).
   - `binary strings`: strings found in an installed binary; the syntax is reverse-engineered.
+  - `session list`: the exact command name was supplied from the current session's list.
   - `unverified`: no source.
 
 Rule: `not seen`, `absent` and `unverified` are not available. Relay them with their label.
@@ -34,10 +36,13 @@ Detect's target is one of `claude`, `codex`, `opencode`, `pi`, `cursor`. Facts p
 - `claude`: the vendor introduced `/goal` in Claude Code 2.1.139: the changelog entry "Added
   `/goal` command" sits under `## 2.1.139` in
   https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md (checked 2026-11-30). That is
-  the introduction version, not the number detect uses: detect labels `/goal` `available` only from
-  the `version_floor` of the session-wake matrix row (`matrix --json`), which is higher, so a host
-  between the two reads `unverified`. Read the live floor from `matrix --json`, never from this
-  page. An earlier research run found the `/goal`, `/loop`, `CronCreate`, `ScheduleWakeup` and
+  the introduction version, not the matrix's `version_floor` (`matrix --json`). Meeting that floor
+  makes `/goal` a candidate only: detect labels workspace availability `unverified`. The vendor's
+  [requirements](https://code.claude.com/docs/en/goal#requirements) say workspace hook trust is
+  required and effective `disableAllHooks` or managed `allowManagedHooksOnly` prevents `/goal`.
+  Confirm availability in the target workspace before using it; the script does not read host
+  configuration, so the saved example is not runnable and a surviving manual fallback is provided.
+  An earlier research run found the `/goal`, `/loop`, `CronCreate`, `ScheduleWakeup` and
   `RemoteTrigger` strings in one installed binary (binary strings; version and date not recorded).
   The matrix tool rows are `CronCreate one-shot`, `CronCreate recurring` and `ScheduleWakeup`:
   `available` only when their names are in `--tools`, else `not seen`. `Monitor`, `RemoteTrigger`

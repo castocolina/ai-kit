@@ -376,9 +376,10 @@ def _by(prims, name):
 
 
 class TestPrimitives(unittest.TestCase):
-    def test_goal_is_available_at_or_above_its_floor_with_official_docs(self):
+    def test_goal_version_is_only_a_candidate_not_workspace_availability(self):
         goal = _by(_prims(), "/goal")
-        self.assertEqual(goal["availability"], "available")
+        self.assertEqual(goal["availability"], "unverified")
+        self.assertIn("version", goal["note"])
         self.assertEqual(goal["usage_source"], "official docs")
 
     def test_a_seen_tool_name_is_available(self):
@@ -439,7 +440,7 @@ class TestPrimitives(unittest.TestCase):
         self.assertEqual((timer["availability"], timer["usage_source"]), ("available", "live"))
         goal = _by(_prims(), "/goal")
         self.assertEqual(
-            (goal["availability"], goal["usage_source"]), ("available", "official docs")
+            (goal["availability"], goal["usage_source"]), ("unverified", "official docs")
         )
 
     def test_non_current_verified_row_keeps_live_usage_but_unverified_availability(self):

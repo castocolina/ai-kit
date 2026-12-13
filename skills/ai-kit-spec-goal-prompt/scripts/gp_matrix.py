@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-__all__ = ["MAX_STRATEGIES", "RULES", "MatrixInputs", "derive", "fallback_plain", "select",
-           "wake_primitive"]
+__all__ = ["MAX_STRATEGIES", "RULES", "MatrixInputs", "autonomous_verified", "derive",
+           "fallback_plain", "goal_supported", "select", "wake_primitive"]
 
 OPENGSD = ("opengsd",)
 NON_OPENGSD = ("superpowers", "gsd-unproven", "none")
@@ -295,6 +295,29 @@ def fallback_plain(primitives: list[dict[str, Any]]) -> dict[str, Any]:
     shared QUOTA A wake line names (flagged with its label), or says to resume by hand."""
     row = next(row for row in RULES if row.get("fallback"))
     return _strategy(row, MatrixInputs("none", None, primitives, False, False))
+
+
+def autonomous_verified(
+    scope_kind: str, identity: str | None, primitives: list[dict[str, Any]]
+) -> bool:
+    """True only for verified OpenGSD identity plus one available `/gsd-autonomous` row.
+
+    The name must be that command exactly. Identity or a host match alone is not enough.
+    """
+    if scope_kind != "opengsd" or identity != "opengsd":
+        return False
+    return any(
+        prim.get("primitive") == "/gsd-autonomous" and prim.get("availability") == "available"
+        for prim in primitives
+    )
+
+
+def goal_supported(primitives: list[dict[str, Any]]) -> bool:
+    """True only for an available goal command. Unverified, not seen and absent are not support."""
+    return any(
+        prim.get("kind") == "goal" and prim.get("availability") == "available"
+        for prim in primitives
+    )
 
 
 def wake_primitive(primitives: list[dict[str, Any]]) -> dict[str, Any]:

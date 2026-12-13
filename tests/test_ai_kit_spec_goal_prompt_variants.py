@@ -70,6 +70,8 @@ def make_detect(**overrides):
     """A hand-built detect object carrying every field render reads (27-PATTERNS Contracts)."""
     detect = {
         "schema_version": 1,
+        "host": {"current": "claude", "target": "claude"},
+        "primitives": [{"primitive": "/gsd-autonomous", "availability": "available"}],
         "scope": {
             "kind": "opengsd",
             "identity": "opengsd",
@@ -471,7 +473,7 @@ class TestCrossAiVariants(_RenderCase):
             "label": "",
         }
         result, text = self._render(make_detect(readiness=readiness))
-        self.assertEqual(result["warnings"], ["cross-AI readiness failed: runner script missing"])
+        self.assertIn("cross-AI readiness failed: runner script missing", result["warnings"])
         self.assertIn("First step, before any execution", text)
         self.assertNotIn("cross-AI readiness failed", text)
 
@@ -479,7 +481,9 @@ class TestCrossAiVariants(_RenderCase):
         readiness = {"runner_ok": True, "cli_listed": True, "reviewers_ok": True,
                      "problems": [], "label": ""}
         result, _ = self._render(make_detect(readiness=readiness))
-        self.assertEqual(result["warnings"], [])
+        self.assertFalse(
+            any(w.startswith("cross-AI readiness failed:") for w in result["warnings"])
+        )
 
     def test_native_execution_gives_no_readiness_warnings(self):
         readiness = {"runner_ok": False, "cli_listed": False, "reviewers_ok": False,
@@ -487,7 +491,9 @@ class TestCrossAiVariants(_RenderCase):
         result, _ = self._render(
             make_detect(readiness=readiness), make_answers(native_execution=True)
         )
-        self.assertEqual(result["warnings"], [])
+        self.assertFalse(
+            any(w.startswith("cross-AI readiness failed:") for w in result["warnings"])
+        )
 
     def test_one_phase_renders_only_and_a_range_renders_from_to(self):
         detect = make_detect(scope=opengsd_scope(phase("16"), phase("16.1"), phase("17")))

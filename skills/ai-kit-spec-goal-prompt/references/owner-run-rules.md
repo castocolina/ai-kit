@@ -19,10 +19,11 @@ wording. A wrong type or an empty value exits 2 naming the field, never its valu
   cleanup rail merges nothing into main, pushes nothing (with `push_after_fold`, it folds and
   pushes the working branch only), reports the working branch to merge and keeps it and its
   worktree. Set it when the user asks that this run not merge.
-- `turn_cap`: a whole number from 1, used exactly in STOP IF and in every `/goal` condition.
-  `null` means no turn cap anywhere. Absent means 40 turns per work item with a total of never
-  below 60: `max(60, 40 × items)`, where items are the phases, else the plans, else one free-text
-  task.
+- `turn_cap`: a whole number from 1, used exactly in the file's STOP IF rails. The `/goal` pointer
+  has no independent turn-limit clause, so enforcement depends on the host following those rails;
+  whether it follows the pointer is unverified. `null` means no turn cap anywhere. Absent means
+  40 turns per work item with a total of never below 60: `max(60, 40 × items)`, where items are
+  the phases, else the plans, else one free-text task.
 - `models`: `{"planner": {"model": "...", "effort": "..."}, "executor": {"model": "...", "effort":
   "..."}}`; one RULES line names both.
 - `review_lens`: `{"name": "...", "skill": "...", "questions": "..."}` (`questions` optional;

@@ -206,7 +206,9 @@ class TestSkillText(unittest.TestCase):
         excerpts = [
             block
             for block in _fenced_blocks(text)
-            if block and block[0].startswith("/gsd-autonomous")
+            if block and block[0].startswith("/goal read")
+            and "2026-01-02-phases-16-16-1-17.md" in block[0]
+            and "Full objective" not in "\n".join(block)
         ]
         self.assertEqual(len(excerpts), 1)
         self.assertLessEqual(len(excerpts[0]), 25)
@@ -215,16 +217,18 @@ class TestSkillText(unittest.TestCase):
     def test_pointer_form_prose_matches_the_code_constants(self):
         skill = SKILL_MD.read_text(encoding="utf-8")
         matrix = (REFS / "strategy-matrix.md").read_text(encoding="utf-8")
-        threshold = f"{gp_render.GOAL_POINTER_THRESHOLD:,}"
         for text in (skill, matrix):
-            self.assertIn(threshold, text)
             self.assertIn(gp_render.FULL_GOAL_HEADING, text)
             self.assertIn("goal_form", text)
-        for style in gp_render.GOAL_STYLES:
-            self.assertIn(f"`{style}`", skill)
-            self.assertIn(f"`{style}`", matrix)
-        self.assertIn("GOAL_POINTER_THRESHOLD", matrix)
-        self.assertIn(f"{gp_render.GOAL_BUDGET:,}", skill)
+            self.assertIn('"pointer"', text)
+            self.assertIn("`chars`", text)
+            self.assertIn("`full_chars`", text)
+            self.assertIn("do not paste", text)
+        self.assertIn("every known value writes the pointer", skill)
+        self.assertIn("unknown value is refused", skill)
+        self.assertIn("not a length switch", matrix)
+        self.assertNotIn("1,000", skill)
+        self.assertNotIn("1,800", skill)
 
     def test_pointer_form_is_labelled_unverified_in_skill_and_matrix(self):
         skill = SKILL_MD.read_text(encoding="utf-8")
@@ -415,12 +419,13 @@ class TestRound4Highs(unittest.TestCase):
         self.assertIn('--detect "<run dir>/detect.json" --answers "<run dir>/answers.json"', skill)
         self.assertIn("remove only that folder after the hand-off", " ".join(skill.split()))
 
-    def test_unseen_autonomous_with_a_dropped_request_hands_off_nothing(self):
-        # D8-1: M02b re-adds autonomous when the requested primitive is missing
+    def test_unseen_autonomous_hands_off_only_a_runnable_fallback(self):
+        # D8-1: never hand off an unseen autonomous command as runnable.
         flat = " ".join("\n".join(_section(SKILL_MD.read_text(encoding="utf-8"),
                                            "4. Hand off")).split())
-        self.assertIn("When that render still recommends `autonomous` (the request is in "
-                      "`dropped`), no usable block exists", flat)
+        self.assertIn("do not offer the block as runnable", flat)
+        self.assertIn("hand off the recommended runnable block there, including "
+                      "the plain manual fallback when applicable", flat)
 
     def test_plain_block_is_manual_unless_the_timer_is_armed(self):
         # D8-2: an unverified timer row must not read as a promised wake

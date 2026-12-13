@@ -305,7 +305,7 @@
    "queries": 22
   },
   "ai-kit-spec-goal-prompt": {
-   "evals": 16,
+   "evals": 20,
    "modules": [
     "tests/test_ai_kit_caller_text.py",
     "tests/test_ai_kit_commit_fold.py",
@@ -319,6 +319,7 @@
     "tests/test_ai_kit_spec_goal_prompt_evals.py",
     "tests/test_ai_kit_spec_goal_prompt_golden.py",
     "tests/test_ai_kit_spec_goal_prompt_host.py",
+    "tests/test_ai_kit_spec_goal_prompt_learned.py",
     "tests/test_ai_kit_spec_goal_prompt_matrix.py",
     "tests/test_ai_kit_spec_goal_prompt_objective.py",
     "tests/test_ai_kit_spec_goal_prompt_pointer.py",
@@ -607,6 +608,7 @@
    "evals": 17,
    "modules": [
     "tests/test_ai_kit_gsd_spec_discuss.py",
+    "tests/test_ai_kit_spec_goal_prompt_evals.py",
     "tests/test_ai_kit_spec_goal_prompt_render.py",
     "tests/test_ai_kit_spec_goal_prompt_variants.py",
     "tests/test_arch_hardcoded_models.py",
@@ -630,6 +632,7 @@
    "evals": 12,
    "modules": [
     "tests/test_ai_kit_caller_text.py",
+    "tests/test_ai_kit_spec_goal_prompt_render.py",
     "tests/test_arch.py",
     "tests/test_arch_hardcoded_models.py",
     "tests/test_arch_no_grok_runtime.py",

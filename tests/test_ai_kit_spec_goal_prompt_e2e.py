@@ -181,7 +181,10 @@ class TestRealCli(unittest.TestCase):
         detect_path = self.root / "detect.json"
         detect_path.write_text(detect_run.stdout, encoding="utf-8")
         answers_path = self.root / "answers.json"
-        answers_path.write_text(json.dumps(ANSWERS), encoding="utf-8")
+        answers_path.write_text(
+            json.dumps({**ANSWERS, "target_host": detect_doc["host"]["target"]}),
+            encoding="utf-8",
+        )
         render_run = self.run_cli(
             "render", "--repo", str(self.repo),
             "--detect", str(detect_path), "--answers", str(answers_path),
@@ -191,8 +194,12 @@ class TestRealCli(unittest.TestCase):
         self.assertTrue(payload["path"].startswith(".planning/goals/"), payload["path"])
         text = (self.repo / payload["path"]).read_text(encoding="utf-8")
         first_fence_line = text.split("````\n", 1)[1].split("\n", 1)[0]
-        self.assertTrue(first_fence_line.startswith("/gsd-autonomous --from 16 --to 17 --converge"),
-                        first_fence_line)
+        self.assertIn(f"{payload['path']} section Rails", first_fence_line)
+        self.assertNotIn("/gsd-autonomous", first_fence_line)
+        self.assertNotIn("/gsd-autonomous --from", text)
+        full_goal = text.partition("\n## Full goal\n")[2]
+        self.assertIn("\n### Rails\n", full_goal)
+        self.assertIn(ANSWERS["objective"], full_goal)
         new_lines = git_status(self.repo) - before
         self.assertEqual(new_lines, {f"?? {payload['path']}"})
 

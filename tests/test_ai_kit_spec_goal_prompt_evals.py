@@ -376,9 +376,10 @@ class TestFixtureDetect(unittest.TestCase):
         self.assertIn(f"`{result['path']}`", goal_lines[0])
         self.assertTrue(goal_lines[0].endswith("DONE WHEN conditions hold"))
         tail = text.partition("\n## Full goal\n")[2]
+        self.assertIn("\n### Rails\n", tail)
         self.assertIn("Unit tests alone never count as done.", " ".join(tail.split()))
-        self.assertIn("never touch my real configuration files", " ".join(tail.split()))
-        self.assertTrue(all(len(line) <= 100 for line in tail.split("\n")))
+        self.assertIn(f"{result['path']} section Full objective", " ".join(tail.split()))
+        self.assertTrue(all(len(line) <= 200 for line in tail.split("\n")))
         self.assertTrue(any("unverified" in warning for warning in result["warnings"]))
         self.assertTrue(result["full_objective"])
         self.assertIn("section Full objective)", text)
@@ -433,7 +434,9 @@ class TestFixtureDetect(unittest.TestCase):
                     "native_execution": False, "mockups": [], "strategy": None,
                     "objective": "", "output_dir": out_dir})
                 results[out_dir] = result
-                self.assertEqual(text.count("````") // 2, len(result["strategies"]))
+                copy_blocks = text.split("▼▼▼ COPY FROM HERE ▼▼▼", 1)[1].split(
+                    "▲▲▲ COPY TO HERE ▲▲▲", 1)[0]
+                self.assertEqual(copy_blocks.count("````") // 2, len(result["strategies"]))
         self.assertTrue(results["notes/goals"]["path"].startswith("notes/goals/"))
         self.assertTrue(results["notes/goals"]["committable"])
         self.assertFalse(results["tmp/goals"]["committable"])
@@ -527,6 +530,32 @@ class TestFixtureDetect(unittest.TestCase):
         self.assertIn("No e2e command was detected.", flat)
         self.assertIn("checks for an existing suite that launches the real app and reuses it; "
                       "if none exists, it creates one", flat)
+
+    def test_gray_area_eval_with_and_without_classifier(self):
+        for usable in (True, False):
+            with self.subTest(usable=usable), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "home").mkdir()
+                repo = stage_project("opengsd-mixed", root / "repo")
+                caps = stage_captures(root / "caps", repo)
+                detect = run_cli("detect", "--repo", str(repo), "--work-set", "phases:16",
+                                 "--roadmap", str(caps / "roadmap.json"),
+                                 "--identity", str(caps / "identity.json"),
+                                 "--phase-op", str(caps / "phase-op"), "--tools", "",
+                                 home=str(root / "home"))
+                doc = self._json(detect)
+                doc["jev"] = {"usable": usable, "reason": "synthetic"}
+                detect.stdout = json.dumps(doc)
+                _, text = self._render(root, repo, detect, {
+                    "work_set": {"kind": "phases", "numbers": ["16"]},
+                    "target_host": "claude", "native_execution": False, "mockups": [],
+                    "strategy": None, "objective": "", "output_dir": None})
+                flat = " ".join(text.split())
+                self.assertIn("Gray areas: ask the decisions-advisor skill;", flat)
+                self.assertIn("with no answer you decide", flat)
+                self.assertIn("ask the decisions-advisor skill one choice item", flat)
+                self.assertIn("A missing classifier does not prevent advisor reasoning", flat)
+                self.assertNotIn("The advisory closeness check was omitted", flat)
 
     def test_owner_rules_eval_renders_its_asserted_lines(self):
         """`precise-owner-rules-from-agents-md`: the owner fields from its AGENTS.md fixture give

@@ -20,9 +20,10 @@ own tool list) instead of citing it.
   greater than 4000 UTF-16 units (JavaScript `length`). Read from binary strings, not run live;
   another version may count differently. To check a host live, paste a `/goal` whose condition
   holds emoji near the limit and see whether the host accepts it.
-- Limit: the renderer counts code points and keeps its own 1,800-character budget as a margin. If
-  the host counts UTF-16 units, an emoji counts as two, so a condition full of emoji reaches the host
-  limit sooner than the renderer's count suggests.
+- Limit: the saved `/goal` line is always a short pointer to `## Full goal`, not the full
+  condition, so the 4,000-character host limit applies to that pointer text. If the host counts
+  UTF-16 units, an emoji counts as two. Host pointer-following remains unverified; this evidence
+  does not prove it.
 
 ## A pasted multi-line block
 

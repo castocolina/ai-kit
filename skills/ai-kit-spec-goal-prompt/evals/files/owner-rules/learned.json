@@ -1,0 +1,1 @@
+{"schema_version": 1, "rails": [{"session": "previous", "source": "rails", "evidence": "duplicate-1", "rule": "Check the release notes before reporting."}]}

@@ -727,11 +727,19 @@ def _rules_and_order(
 
 
 def rail_sections(
-    detect: Mapping[str, Any], answers: Mapping[str, Any], work: Work, path: str = ""
+    detect: Mapping[str, Any],
+    answers: Mapping[str, Any],
+    work: Work,
+    path: str = "",
+    learned: Sequence[str] = (),
 ) -> list[tuple[str, list[str]]]:
-    """The labeled sections of D-28 for one work family; ORDER is present only when it has lines."""
+    """The labeled sections of D-28 for one work family; ORDER is present only when it has lines.
+
+    `learned` is appended after every fixed rule. Callers drop what does not fit before
+    passing it, so a fixed rail is never trimmed here.
+    """
     rules, order = _rules_and_order(detect, answers, work)
-    rules = [*rules, *owner_rule_lines(answers)]
+    rules = [*rules, *owner_rule_lines(answers), *learned]
     order = [*order, *phase_end_lines(answers.get("phase_end") or [], work.family)]
     sections: list[tuple[str, list[str]]] = [
         ("OBJECTIVE", objective_lines(answers, work.scope_desc, path)),

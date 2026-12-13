@@ -15,8 +15,9 @@ Load when: before overriding or explaining a strategy (SKILL.md §2), or when de
   prints it as `derived`.
 - A row fires when its scope, request, needs, outlive and provable columns all match; a column set
   to `None` matches anything. A `needs` column means a primitive of that kind is not `absent`.
-- One strategy per id: the lower rank wins, and on equal rank the earlier row wins. The result is
-  ordered by rank, then by row order, capped at three. Exactly one is recommended.
+- These rows produce preliminary candidates, not necessarily saved blocks. One candidate per id:
+  the lower rank wins, and on equal rank the earlier row wins. Candidates are ordered by rank,
+  then row order, capped at three, with one preliminary recommendation.
 - If no row fires, the fallback row M09 fires.
 - A requested goal or loop whose primitive is missing goes to `dropped`. It is never emitted.
 - A scope with an open question (`scope.ask`) has no strategies until the question is answered.
@@ -46,23 +47,24 @@ Load when: before overriding or explaining a strategy (SKILL.md §2), or when de
 - M11g: a non-OpenGSD scope, user asked for `goal`. Strategy `goal`, rank 0.
 - M11l: a non-OpenGSD scope, user asked for `loop`. Strategy `loop`, rank 0.
 
-## Why an OpenGSD scope gets only `autonomous`
+## From candidates to saved blocks
 
-M01 fires for every OpenGSD scope with no request, and its strategy is `autonomous`. The goal and
-loop rows fire only when the user asked for them. So an OpenGSD run with no request has one
-strategy when the target is the current host. Its first line carries only the flags, because the
-workflow greps all of its arguments.
+M01 produces an `autonomous` candidate for OpenGSD without a request; goal and loop rows there
+fire only when requested. Non-OpenGSD rows can produce goal, loop and unverified autonomous
+candidates. If all candidates are unverified, selection adds a plain alternative.
 
-The OpenGSD identity proves the project, not the target host's slash command. When the target is
-not the current host, or the current host is unknown, every `autonomous` strategy is labelled
-`unverified` (its reason says why); the wrapper says so when autonomous is the recommended block,
-otherwise only its heading label does. Whenever every strategy is then `unverified` (this case, or
-M08 alone on a host with no goal primitive), a plain strategy is added as the alternative: row M09
-for the same primitive table, so it names the same OS-timer row as the shared QUOTA A wake line
-(flagged with that row's label, as a wake that works only once armed) or, with none, says to
-resume by hand. Either way the plain block itself is a manual resume, so the user always has a
-path that needs no unverified command. With the target equal to the known current host, an OpenGSD file holds
-the autonomous block alone; SKILL.md §4 has the agent check that the session lists the command.
+Render adds a goal candidate when the target has an available goal primitive and none is present.
+It retains goal only when runnable, autonomous only with verified OpenGSD identity, a known current
+target, an available exact `/gsd-autonomous` primitive and a valid command line, and loop only
+with a primitive and a label other than `unverified`. If nothing survives, it inserts a plain
+manual fallback. It recommends a surviving requested strategy first, otherwise an available goal,
+otherwise the first survivor. Inspect render's `strategies` and saved blocks; `dropped` diagnoses
+requests and need not account for every filtered candidate. The plain block names the OS-timer wake
+when present, as a wake that works only once armed; otherwise it says to resume by hand.
+
+OpenGSD identity alone does not prove the slash command exists. An autonomous block's first line
+carries only flags because the workflow greps all its arguments; SKILL.md §4 requires checking
+that this session lists the command.
 
 What `/gsd-autonomous` skips on its own (installed gsd-core 1.22.0 `workflows/autonomous.md`,
 read 2026-12-02; re-read the target's copy when its version differs): it drops from its queue
@@ -82,24 +84,29 @@ command (`/gsd-verify-work <N>`, `/gsd-plan-phase <N> --gaps`).
 - `loop` uses M06, M07 or M11l, depending on whether the work outlives the session and on
   provability.
 
-## Inline and pointer form of a `/goal` block
+## The saved `/goal` pointer
 
-Only the `goal` strategy has two forms; loop, autonomous and plain blocks never change.
+The file writer always saves two segments. This is not a length switch. Loop, autonomous and
+plain blocks do not replace those segments.
 
-- Inline: the whole condition is on the `/goal` line. The renderer refuses an inline condition
-  over `GOAL_BUDGET` (1,800 characters) and over `GOAL_CAP` (4,000 code points).
 - Pointer: the `/goal` line is `/goal read document` + the file's own repository-relative path
   (the final unique path from `choose_path`) + `at section` + `Full goal` + `and finish only when
-  that section's DONE WHEN conditions hold`. The condition moves, unchanged, to a `## Full goal`
-  section at the bottom of the file, wrapped at about 100 columns with no per-line cap. The
-  1,800 and 4,000 refusals do not apply to it. The `## Rails` line caps still do.
-- `goal_style` in the answers picks the form: `auto` (default) uses the pointer when the inline
-  condition is longer than `GOAL_POINTER_THRESHOLD` (1,000 characters: below the 1,800 budget, and above the fixed text of about 300
-  characters plus the scope clause cut at 600, so only a long objective crosses it); `inline` and
-  `pointer` force one.
-- Render prints `goal_form` (`inline`, `pointer` or `null` when no `/goal` block exists) and, in the
-  pointer form, `full_chars` in the `conditions` entry and a warning that the host's behaviour is
-  unverified.
+  that section's DONE WHEN conditions hold`. The complete instructions are the `## Full goal`
+  section at the bottom of the file. Its preamble names the Rails section; the rails sit under
+  `### Rails`.
+- A caller may still send `goal_style`. Every known value (`auto`, `inline`, `pointer`) writes
+  that pointer. An unknown value is refused and nothing is written.
+- Render prints `goal_form` `"pointer"`. The one `conditions` entry has `chars` (the pointer text
+  after `/goal `) and `full_chars` (the rails under `## Full goal`). It also prints a warning that
+  the host's behaviour is unverified.
+- The pointer is a pasteable block only when a goal primitive is `available`. Otherwise it is
+  written under `## Unavailable /goal example (do not paste)`, after the copy markers, and the
+  pasteable choice is the recommended surviving strategy; a plain fallback is inserted only when
+  no candidate survives. A requested loop stays when its primitive is present and not `unverified`.
+  A `/gsd-autonomous` block is written only for verified OpenGSD
+  (`scope.kind` and `scope.identity` both `opengsd`), the current known target, and a primitive
+  row whose name is exactly `/gsd-autonomous` with `availability` `available`. Put that exact
+  name in `--tools` only when this session's tool or command list shows it.
 
 ## The loop block
 
@@ -128,7 +135,7 @@ SKILL.md §3:
 - The skip-hook flag anywhere, a sentence that skips a test tier, or jev in DONE WHEN or STOP IF,
   or named without "advisory": these come only from owner text; reword it.
 - A secret or a home path in the text: remove it from the answers.
-- An inline `/goal` condition over 1,800 characters or 4,000 code points: `goal_style` `auto`.
+- An unknown `goal_style`: use a known value, or omit the field. Every known value writes the pointer.
 
 ## A long objective
 
@@ -138,6 +145,23 @@ where `<path>` is the file's final unique path. The file then ends with a `## Fu
 section (before `## Full goal`) that holds the whole objective, wrapped at about 100 columns
 with no line cap. Render prints `full_objective` as `true` in that case. A cut scope clause
 (many plan titles) does not add the section: the titles are in the plan files.
+
+## Learned rails
+
+`--learned PATH` opts in only to an explicitly supplied sanitized schema 1 artifact that is not a
+corrections file. A `correction` entry needs an explicit opt-in: `--corrections PATH` together
+with the opt-in flag that `goal_prompt.py render --help` prints beside `--corrections`. Either
+one alone leaves that file closed. Keep provenance,
+refuse unsafe text without echoing it, keep `privacy: shareable` on memory entries, and drop a
+rail already stated by AGENTS.md or its generated block without editing either file. This is
+textual deduplication, not semantic contradiction detection. The invoking agent must review each
+sanitized rail against other learned rails, owner and fixed rules, and filter contradictions before
+render; ask the owner when ambiguous. The script conservatively drops direct push directives and
+some exact opposing forms, but cannot guarantee conflict-free output. Never discover raw session sources. The optional `lesson-learned` host skill may use only user-selected
+current and previous ranges and sanitized diffs, or a sanitized lesson result; otherwise skip it
+with a warning, with no automatic Git traversal. `LINE_CAP` stays 200, `RULE_CAP` stays 60 and
+`INLINE_CAP` stays 7000. Drop the lowest-ranked learned rails before the fixed rails. When the
+fixed rails alone exceed a cap, refuse rather than weaken them.
 
 ## Unverified
 

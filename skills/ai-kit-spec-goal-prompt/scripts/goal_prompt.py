@@ -24,7 +24,7 @@ import gp_host
 import gp_matrix
 import gp_render
 import gp_scope
-from gp_common import GuardError, is_machine_path, phase_key
+from gp_common import GuardError, is_machine_path, phase_key, plan_name
 from gp_e2e import detect_e2e
 from gp_host import HostSeams
 from gp_matrix import MatrixInputs
@@ -157,6 +157,14 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument("--out-dir",
                         help="repo-relative directory when answers give no output_dir "
                              "(default: .planning/goals, docs/superpowers/goals or tmp)")
+    render.add_argument("--learned",
+                        help="explicit sanitized learned-rails JSON (schema 1); not opened "
+                             "when omitted")
+    render.add_argument("--corrections",
+                        help="explicit sanitized correction artifact; opened only together "
+                             "with --corrections-consent")
+    render.add_argument("--corrections-consent", action="store_true",
+                        help="consent to read --corrections; without it that file stays closed")
     return parser
 
 
@@ -357,7 +365,7 @@ def _gsd_captures(args: argparse.Namespace, seams: CliSeams, tokens: Sequence[st
 
 def _restrict_plans(repo: str, scope: dict[str, Any], files: Sequence[str]) -> dict[str, Any]:
     """Keep only the named superpowers plans, in dependency order (WINDOWS #2)."""
-    names = {os.path.basename(path) for path in files}
+    names = {plan_name(path) for path in files}
     chosen = [plan for plan in gp_scope.load_plans(repo) if plan.file in names]
     if len(chosen) != len(names):
         raise UsageError("a plan named in --work-set is not in docs/superpowers/plans")
@@ -379,7 +387,7 @@ def _scope(repo: str, work: Mapping[str, Any] | None, captures: Captures) -> dic
         work_kind=kind,
         numbers=numbers,
         plan_files=(
-            [os.path.basename(f) for f in work["files"]] if work and kind == "plans" else None
+            [plan_name(f) for f in work["files"]] if work and kind == "plans" else None
         ),
     )
     try:
@@ -404,7 +412,12 @@ def _target(args: argparse.Namespace, current: str | None) -> str:
 
 
 def _host_part(seams: CliSeams, args: argparse.Namespace, tools: list[str]) -> dict[str, Any]:
-    """The host object, the primitive table, the matrix source and the unrecognized tools."""
+    """The host object, the primitive table, the matrix source and the unrecognized tools.
+
+    On the known current host, a `--tools` name that is exactly `/gsd-autonomous` is a
+    visible slash command. The session-wake matrix has no row for it, so an available
+    slash-command row is appended. Any other name stays unrecognized.
+    """
     current = gp_host.current_host(seams.host, _sibling(seams, args.spec_cli, gp_host.SPEC_CLI))
     target = _target(args, current)
     version = gp_host.host_version(seams.host, current) if current else None
@@ -420,11 +433,28 @@ def _host_part(seams: CliSeams, args: argparse.Namespace, tools: list[str]) -> d
             rows, target=target, current=current, version=version, seen=seen
         )
         source = "session-wake"
+    known = current in gp_host.HOST_BINARY and target == current and source == "session-wake"
+    if known and "/gsd-autonomous" in tools:
+        primitives.append({
+            "host": target,
+            "primitive": "/gsd-autonomous",
+            "kind": "slash-command",
+            "surface": "slash-command",
+            "availability": "available",
+            "usage_source": "session list",
+            "survives_stall": False,
+            "survives_process_death": False,
+            "survives_reboot": False,
+            "rank": 0,
+            "note": "named by --tools on the current host",
+        })
     return {
         "host": {"current": current, "target": target, "current_version": version},
         "primitives": primitives,
         "matrix_source": source,
-        "unrecognized_tools": gp_host.unrecognized_tools(tools, rows),
+        "unrecognized_tools": [
+            name for name in gp_host.unrecognized_tools(tools, rows) if name != "/gsd-autonomous"
+        ],
     }
 
 
@@ -437,19 +467,41 @@ def _derived(count: int, e2e_none: bool, mockups: int) -> dict[str, bool]:
     return gp_matrix.derive(count, unattended=False, e2e_none=e2e_none, mockups=mockups)
 
 
+def _mark_autonomous(strategy: Mapping[str, Any], known: bool, verified: bool) -> dict[str, Any]:
+    """Leave a non-autonomous row alone. Autonomous needs the current host and the command."""
+    if strategy["id"] != "autonomous" or strategy.get("label") == "unverified":
+        return dict(strategy)
+    if not known:
+        return {**strategy, "label": "unverified",
+                "reason": f"{strategy['reason']}; {AUTONOMOUS_TARGET}"}
+    if not verified:
+        return {
+            **strategy, "label": "unverified",
+            "reason": f"{strategy['reason']}; /gsd-autonomous is not a verified available command",
+        }
+    return dict(strategy)
+
+
 def _for_target(strategies: list[dict[str, Any]], host: Mapping[str, Any],
-                primitives: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """/gsd-autonomous is a slash command of the target host, not of the project: unverified
-    unless the target is the known current host. When every strategy is then unverified, a plain
-    block for the same primitive table is added, so the file never offers only unverified ones."""
+                primitives: list[dict[str, Any]], scope: Mapping[str, Any] | None = None,
+                ) -> list[dict[str, Any]]:
+    """/gsd-autonomous is a slash command of the target host, not of the project.
+
+    Verified only when the target is the known current host, the scope identity is
+    OpenGSD, and a primitive row names `/gsd-autonomous` as available. A host match
+    or the identity alone is not enough. When every strategy is then unverified, a
+    plain block for the same primitive table is added.
+    """
     current = host.get("current")
     # The spec CLI prints "unknown" when no host signal matches: not a known current host.
     known = current in gp_host.HOST_BINARY and host.get("target") == current
-    marked = [
-        {**s, "label": "unverified", "reason": f"{s['reason']}; {AUTONOMOUS_TARGET}"}
-        if not known and s["id"] == "autonomous" and s.get("label") != "unverified" else s
-        for s in strategies
-    ]
+    identity = scope.get("identity") if isinstance(scope, Mapping) else None
+    verified = gp_matrix.autonomous_verified(
+        str(scope.get("kind") or "") if isinstance(scope, Mapping) else "",
+        identity if isinstance(identity, str) else None,
+        primitives,
+    )
+    marked = [_mark_autonomous(strategy, known, verified) for strategy in strategies]
     if (marked and all(s.get("label") == "unverified" for s in marked)
             and all(s["id"] != "plain" for s in marked)
             and len(marked) < gp_matrix.MAX_STRATEGIES):
@@ -461,7 +513,8 @@ def _strategies(scope: Mapping[str, Any], primitives: list[dict[str, Any]],
                 derived: Mapping[str, bool], request: str | None,
                 host: Mapping[str, Any]) -> tuple[list, list]:
     """Ranked strategies for the scope, honouring the user's request, and the dropped requests.
-    A scope with an open question (`ask`) has no strategies yet."""
+    A scope with an open question (`ask`) has no strategies yet. Autonomous is verified only
+    for the known current host with OpenGSD identity and a visible available command."""
     chosen = gp_matrix.select(
         MatrixInputs(scope["kind"], request, primitives,
                      derived["must_outlive"], derived["provable"])
@@ -469,7 +522,9 @@ def _strategies(scope: Mapping[str, Any], primitives: list[dict[str, Any]],
     dropped = list(chosen["dropped"])
     if request == "autonomous" and not any(s["id"] == "autonomous" for s in chosen["strategies"]):
         dropped.append({"id": "autonomous", "reason": AUTONOMOUS_DROPPED})
-    strategies = [] if scope.get("ask") else _for_target(chosen["strategies"], host, primitives)
+    strategies = [] if scope.get("ask") else _for_target(
+        chosen["strategies"], host, primitives, scope
+    )
     return strategies, dropped
 
 
@@ -665,6 +720,27 @@ def _check_answers(answers: Any) -> None:
     _check_owner_fields(answers)
 
 
+def _explicit_path(path: str | None, flag: str, home: str) -> str | None:
+    """A path the user named. None stays closed. The path itself is never printed."""
+    del flag, home
+    return path
+
+
+def _learned_inputs(
+    args: argparse.Namespace, seams: CliSeams
+) -> tuple[str | None, bool, str | None]:
+    """Open --learned always. Open --corrections only with consent, as its own file."""
+    learned = _explicit_path(getattr(args, "learned", None), "--learned", seams.home)
+    corrections = getattr(args, "corrections", None)
+    consent = bool(getattr(args, "corrections_consent", False))
+    if corrections is not None and not consent:
+        raise UsageError("--corrections requires --corrections-consent; the file was not opened")
+    if consent and corrections is None:
+        raise UsageError("--corrections-consent needs --corrections")
+    opened = _explicit_path(corrections, "--corrections", seams.home) if consent else None
+    return learned, consent, opened
+
+
 def _merged_skills(detect: Mapping[str, Any], answers: Mapping[str, Any]) -> list[str]:
     extra = answers.get("skills") or []
     return sorted(set(detect.get("candidate_skills") or []) | set(extra))
@@ -681,6 +757,9 @@ def run_render(args: argparse.Namespace, seams: CliSeams) -> dict[str, Any]:
         raise UsageError("--detect file is not a schema 1 detect result")
     answers = _read_json(args.answers, "--answers")
     _check_answers(answers)
+    wanted, target = answers.get("target_host"), detect["host"].get("target")
+    if wanted is not None and wanted != target:
+        raise UsageError(TARGET_MISMATCH.format(wanted=wanted, target=target))
     _check_output_dir(args.out_dir)
     _checked_repo(args.repo)
     derived = _derived(_count(detect["scope"]), detect["e2e"]["none"],
@@ -690,19 +769,19 @@ def run_render(args: argparse.Namespace, seams: CliSeams) -> dict[str, Any]:
     )
     detect = {**detect, "strategies": strategies,
               "candidate_skills": _merged_skills(detect, answers)}
+    learned_path, corrections, corrections_path = _learned_inputs(args, seams)
     ctx = RenderContext(
         repo=args.repo,
         today=seams.today,
         home=seams.home,
         secrets=seams.secrets,
         out_dir=args.out_dir,
+        learned_path=learned_path,
+        corrections=corrections,
+        corrections_path=corrections_path,
     )
     result = gp_render.render(detect, answers, ctx)
     result["dropped"] = dropped
-    # The labels come from detect's target; an answers file naming another host is warned about.
-    wanted, target = answers.get("target_host"), detect["host"].get("target")
-    if wanted is not None and wanted != target:
-        result["warnings"].append(TARGET_MISMATCH.format(wanted=wanted, target=target))
     # detect derives with zero mockups; these are the flags the strategies were selected with.
     result["derived"] = derived
     return result

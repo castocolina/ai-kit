@@ -255,6 +255,8 @@ def _availability(row: dict, host_match: bool, seen: Seen, version: str | None) 
         return "unverified"
     if row["kind"] == "none":
         return "absent" if seen.help_seen is False else "unverified"
+    if row["host"] == "claude" and row["primitive"] == "/goal":
+        return "unverified"
     if row["surface"] == "tool":
         return "available" if _tool_name(row) in seen.tools else "not seen"
     if row.get("version_floor") is None:
@@ -282,7 +284,10 @@ def _primitive(row: dict, host_match: bool, seen: Seen, version: str | None) -> 
         "survives_process_death": bool(row["survives_process_death"]),
         "survives_reboot": bool(row["survives_reboot"]),
         "rank": row["rank"],
-        "note": row["evidence"],
+        "note": (f"{row['evidence']}; version meets floor, workspace availability unverified"
+                 if row["host"] == "claude" and row["primitive"] == "/goal"
+                 and host_match and row.get("version_floor")
+                 and version_ge(version, row["version_floor"]) else row["evidence"]),
     }
 
 

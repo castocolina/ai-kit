@@ -45,6 +45,14 @@ class GuardError(ValueError):
     """A goal-prompt guard refused an input."""
 
 
+def plan_name(path: str) -> str:
+    """Accept a basename or a top-level superpowers plan path, never another directory."""
+    name = os.path.basename(path)
+    if not name or path not in (name, f"docs/superpowers/plans/{name}") or name in (".", ".."):
+        raise GuardError("plan must be a filename or a top-level path in docs/superpowers/plans")
+    return name
+
+
 def phase_key(number: str) -> tuple[int, ...]:
     """Numeric sort key for a dotted phase number (16 < 16.1 < 17). ValueError otherwise."""
     text = str(number)

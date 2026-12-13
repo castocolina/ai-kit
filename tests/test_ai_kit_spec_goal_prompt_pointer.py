@@ -1,8 +1,9 @@
-"""Tests for the pointer form of the `/goal` block (a long condition moves to `## Full goal`).
+"""Tests for the `/goal` pointer form.
 
-The inline form keeps the whole condition on the `/goal` line; the pointer form puts a short
-pointer there and the condition in a `## Full goal` section at the bottom of the file. Everything
-is pure text or a temporary git repository: no model call, no network, no real HOME.
+`render` always writes a short `/goal` pointer, even for a short or explicitly inline objective,
+and the rails under `## Full goal` / `### Rails`. `build_blocks` still switches on length for a
+direct caller. Everything is pure text or a temporary git repository: no model call, no network,
+no real HOME.
 """
 
 import contextlib
@@ -59,6 +60,12 @@ def full_goal_body(text):
     """The whitespace-normalised body of the `## Full goal` section ("" when absent)."""
     _, found, rest = text.partition(f"\n{FULL}\n")
     return " ".join(rest.split()) if found else ""
+
+
+def nested_rails(text):
+    """Lines under `### Rails` inside `## Full goal` ([] when that heading is absent)."""
+    _, found, rest = text.partition("\n### Rails\n")
+    return rest.strip("\n").split("\n") if found else []
 
 
 def goal_line_of(text):
@@ -141,11 +148,12 @@ class TestRenderPointer(_RepoCase):
         result = gp_render.render(detect, answers, self.ctx())
         return result, self.read(result)
 
-    def test_a_short_goal_keeps_the_inline_form(self):
+    def test_a_short_goal_still_uses_the_pointer(self):
         result, text = self._render("Finish it.")
-        self.assertIn("Done when every DONE WHEN item", goal_line_of(text))
-        self.assertNotIn(FULL, text)
-        self.assertEqual(result["goal_form"], "inline")
+        self.assertEqual(goal_line_of(text), pointer_line(result["path"]))
+        self.assertIn(FULL, text)
+        self.assertIn("### Rails", text)
+        self.assertEqual(result["goal_form"], "pointer")
         self.assertEqual(self.problems(text), [])
 
     def test_a_long_goal_gets_the_pointer_and_a_full_goal_section_at_the_bottom(self):
@@ -154,24 +162,25 @@ class TestRenderPointer(_RepoCase):
         self.assertEqual(goal_line_of(text), pointer_line(result["path"]))
         self.assertEqual(result["goal_form"], "pointer")
         self.assertEqual(lines.count(FULL), 1)
-        self.assertGreater(lines.index(FULL), lines.index("## Rails"))
-        self.assertEqual([l for l in lines if l.startswith("## ")][-1], FULL)
+        self.assertGreater(lines.index(FULL), lines.index(gp_render.CLOSE_MARKER))
+        self.assertIn("### Rails", lines[lines.index(FULL):])
         self.assertEqual(self.problems(text), [])
 
-    def test_the_full_goal_equals_what_the_inline_form_would_have_carried(self):
-        objective = "y" * 1200  # over the threshold, under the budget: both forms render
-        inline_result, inline_text = self._render(objective, "inline")
-        pointer_result, pointer_text = self._render(objective, "pointer")
-        expected = goal_line_of(inline_text)[len("/goal "):].replace(
-            inline_result["path"], pointer_result["path"])
-        self.assertEqual(full_goal_body(pointer_text), expected)
+    def test_the_full_goal_keeps_the_objective_under_nested_rails(self):
+        objective = "y" * 1200  # over the old inline threshold; render still uses the pointer
+        result, text = self._render(objective, "inline")
+        self.assertEqual(result["goal_form"], "pointer")
+        self.assertEqual(goal_line_of(text), pointer_line(result["path"]))
+        self.assertIn("y" * 1200, text)
+        self.assertIn(gp_render.FULL_OBJECTIVE_HEADING, text)
+        self.assertIn("### Rails", text)
 
-    def test_the_full_goal_body_wraps_at_about_100_columns_with_no_line_cap(self):
+    def test_the_nested_rails_stay_within_the_line_cap(self):
         _, text = self._render(LONG)
-        body = text.partition(f"\n{FULL}\n")[2].strip("\n").split("\n")
-        self.assertGreater(len(body), 10)
-        self.assertTrue(all(len(line) <= 100 for line in body))
-        self.assertGreater(len(" ".join(body)), gp_sections.LINE_CAP)
+        rails = nested_rails(text)
+        self.assertGreater(len(rails), 10)
+        self.assertTrue(all(len(line) <= gp_sections.LINE_CAP for line in rails))
+        self.assertIn(LONG.strip(), " ".join(text.split()))
 
     def test_the_pointer_uses_the_final_unique_path(self):
         first, first_text = self._render(LONG)
@@ -185,21 +194,21 @@ class TestRenderPointer(_RepoCase):
     def test_the_4000_code_point_refusal_no_longer_applies_to_the_pointer_form(self):
         result, text = self._render("y" * 5000)
         self.assertEqual(result["goal_form"], "pointer")
-        self.assertIn("y" * 5000, full_goal_body(text))
+        self.assertIn("y" * 5000, text)
         self.assertEqual(self.problems(text), [])
 
-    def test_forced_inline_keeps_the_refusals(self):
-        write_plans(self.repo, [("a.md", "Plan A", None)])
-        detect = make_detect(plans_scope(self.repo), [strategy("goal", recommended=True)])
-        answers = plan_answers(["a.md"], objective="y" * 5000, goal_style="inline")
-        with self.assertRaisesRegex(GuardError, r"/goal condition is \d{4} code points"):
-            gp_render.render(detect, answers, self.ctx())
-        self.assertFalse(Path(self.repo, "docs/superpowers/goals").exists())
+    def test_forced_inline_still_uses_the_pointer(self):
+        result, text = self._render("y" * 5000, goal_style="inline")
+        self.assertEqual(result["goal_form"], "pointer")
+        self.assertEqual(goal_line_of(text), pointer_line(result["path"]))
+        self.assertIn("y" * 5000, text)
+        self.assertEqual(self.problems(text), [])
 
-    def test_forced_inline_between_the_threshold_and_the_budget_is_inline(self):
+    def test_forced_inline_between_the_threshold_and_the_budget_is_still_a_pointer(self):
         result, text = self._render("y" * 1200, goal_style="inline")
-        self.assertEqual(result["goal_form"], "inline")
-        self.assertNotIn(FULL, text)
+        self.assertEqual(result["goal_form"], "pointer")
+        self.assertIn(FULL, text)
+        self.assertEqual(goal_line_of(text), pointer_line(result["path"]))
 
     def test_forced_pointer_on_a_short_goal(self):
         result, text = self._render("Finish it.", goal_style="pointer")
@@ -214,27 +223,31 @@ class TestRenderPointer(_RepoCase):
             gp_render.render(detect, plan_answers(["a.md"], goal_style="wide"), self.ctx())
         self.assertFalse(Path(self.repo, "docs/superpowers/goals").exists())
 
-    def test_no_goal_block_reports_no_goal_form(self):
+    def test_a_plain_strategy_still_reports_the_pointer_form(self):
         write_plans(self.repo, [("a.md", "Plan A", None)])
         detect = make_detect(plans_scope(self.repo), [strategy("plain", recommended=True)])
         result = gp_render.render(detect, plan_answers(["a.md"]), self.ctx())
-        self.assertIsNone(result["goal_form"])
-        self.assertNotIn(FULL, self.read(result))
+        text = self.read(result)
+        self.assertEqual(result["goal_form"], "pointer")
+        self.assertIn(FULL, text)
+        self.assertIn("### Rails", text)
+        self.assertIn(pointer_line(result["path"]), text)
+        self.assertIn("Unavailable /goal example", text)
 
     def test_the_pointer_form_warns_that_the_host_behaviour_is_unverified(self):
         result, text = self._render(LONG)
         self.assertTrue(any("unverified" in w and "Full goal" in w for w in result["warnings"]))
         self.assertFalse(any(w in text for w in result["warnings"]))
         short, _ = self._render("Finish it.")
-        self.assertFalse(any("Full goal" in w for w in short["warnings"]))
+        self.assertTrue(any("Full goal" in w for w in short["warnings"]))
 
-    def test_conditions_report_the_pointer_and_the_full_length(self):
+    def test_conditions_report_the_pointer_and_the_rails_length(self):
         result, text = self._render(LONG)
         (entry,) = result["conditions"]
         self.assertEqual(entry["chars"], len(goal_line_of(text)) - len("/goal "))
-        self.assertEqual(entry["full_chars"], len(full_goal_body(text)))
+        self.assertEqual(entry["full_chars"], len("\n".join(nested_rails(text)).strip("\n")))
 
-    def test_a_goal_with_loop_keeps_the_loop_line_and_one_shared_rails_section(self):
+    def test_a_goal_with_loop_keeps_the_loop_line_and_nested_rails(self):
         write_plans(self.repo, [("a.md", "Plan A", None)])
         detect = make_detect(plans_scope(self.repo), [
             strategy("goal", recommended=True),
@@ -242,7 +255,8 @@ class TestRenderPointer(_RepoCase):
             strategy("loop", rank=2, primitive="/loop")])
         result = gp_render.render(detect, plan_answers(["a.md"], objective=LONG), self.ctx())
         text = self.read(result)
-        self.assertEqual(text.count("## Rails"), 1)
+        self.assertEqual(text.count("### Rails"), 1)
+        self.assertNotIn("\n## Rails\n", text)
         self.assertIn(f"/loop 30m Continue the work described in {result['path']} section Rails",
                       text)
         self.assertEqual(self.problems(text), [])
@@ -252,8 +266,14 @@ class TestCheckText(unittest.TestCase):
     def _document(self, full_body, rail_line="- short rule"):
         return (
             "# Goal\n\nSummary.\n\n▼▼▼ COPY FROM HERE ▼▼▼\n\n## Strategy 1: goal\n\n````\n"
-            f"{pointer_line('g.md')}\n````\n\n▲▲▲ COPY TO HERE ▲▲▲\n\n## Rails\n\n"
-            f"ROLE\n{rail_line}\n\n{FULL}\n\n{full_body}\n"
+            f"{pointer_line('g.md')}\n````\n\n▲▲▲ COPY TO HERE ▲▲▲\n\n{FULL}\n\n"
+            f"Stop when every DONE WHEN item holds.\n\n### Rails\n\n"
+            f"ROLE\n{rail_line}\nOBJECTIVE\n- Finish it.\n"
+            "RULES FOR EVERY PLAN\n- one rule\nORDER\n- one order\nQUOTA\n- one quota\n"
+            "DECISIONS\n- one decision\nSAFETY\n- one safety\n"
+            "DONE WHEN\n- Unit tests alone never count as done.\nCLEANUP\n- one cleanup\n"
+            "STOP IF\n- one stop\nREPORT\n- one report\n\n"
+            f"## Full objective\n\n{full_body}\n"
         )
 
     def _problems(self, text):
@@ -268,7 +288,8 @@ class TestCheckText(unittest.TestCase):
         self.assertTrue(any("rule line over 200" in p for p in problems))
 
     def test_a_pointer_without_a_full_goal_section_is_flagged(self):
-        text = self._document("ok").replace(f"\n{FULL}\n\nok\n", "\n")
+        text = self._document("ok").replace(
+            f"\n{FULL}\n\nStop when every DONE WHEN item holds.\n\n### Rails\n", "\n")
         self.assertTrue(any("Full goal" in p for p in self._problems(text)))
 
     def test_a_skipped_test_tier_split_across_wrapped_lines_is_still_flagged(self):
@@ -328,7 +349,7 @@ class TestCliGoalStyle(unittest.TestCase):
     def test_default_style_is_auto_and_a_short_goal_reports_inline(self):
         code, out, err = self._render()
         self.assertEqual(code, 0, err)
-        self.assertEqual(json.loads(out)["goal_form"], "inline")
+        self.assertEqual(json.loads(out)["goal_form"], "pointer")
 
     def test_a_long_objective_reports_pointer_and_writes_the_section(self):
         code, out, err = self._render(objective=LONG)
@@ -344,7 +365,7 @@ class TestCliGoalStyle(unittest.TestCase):
         code, out, err = self._render(goal_style="pointer")
         self.assertEqual((code, json.loads(out)["goal_form"]), (0, "pointer"), err)
         code, out, err = self._render(goal_style="inline", objective="y" * 1100)
-        self.assertEqual((code, json.loads(out)["goal_form"]), (0, "inline"), err)
+        self.assertEqual((code, json.loads(out)["goal_form"]), (0, "pointer"), err)
 
     def test_an_invalid_goal_style_exits_two_naming_the_field(self):
         code, _out, err = self._render(goal_style="huge")
@@ -353,15 +374,17 @@ class TestCliGoalStyle(unittest.TestCase):
 
     def test_a_null_goal_style_means_auto(self):
         code, out, err = self._render(goal_style=None)
-        self.assertEqual((code, json.loads(out)["goal_form"]), (0, "inline"), err)
+        self.assertEqual((code, json.loads(out)["goal_form"]), (0, "pointer"), err)
 
     def test_the_body_is_wrapped_like_textwrap_at_100_columns(self):
         code, out, err = self._render(objective=LONG)
         self.assertEqual(code, 0, err)
         text = (self.repo / json.loads(out)["path"]).read_text(encoding="utf-8")
-        body = text.partition(f"\n{FULL}\n")[2].strip("\n")
-        self.assertEqual(body, textwrap.fill(" ".join(body.split()), width=100,
-                                             break_long_words=False, break_on_hyphens=False))
+        objective = text.partition(f"\n{gp_render.FULL_OBJECTIVE_HEADING}\n")[2]
+        objective = objective.partition(f"\n{FULL}\n")[0].strip("\n")
+        self.assertEqual(objective, textwrap.fill(
+            " ".join(objective.split()), width=100,
+            break_long_words=False, break_on_hyphens=False))
 
 
 if __name__ == "__main__":

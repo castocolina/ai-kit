@@ -1,13 +1,28 @@
 # Goal prompt: phases 16, 16.1, 17
 
-This project is OpenGSD, so the run uses /gsd-autonomous with convergence. Paste the block between the markers into a fresh session in this repository.
+The recommended block is a plain paragraph, resumed by hand unless the OS-timer wake of QUOTA A (systemd user timer) is armed. Paste one block between the markers into a fresh session in this repository.
 
 ▼▼▼ COPY FROM HERE ▼▼▼
 
-## Strategy 1 (recommended): autonomous
+## Strategy 1 (recommended): plain (flagged: no goal, loop or schedule primitive)
 
 ````
-/gsd-autonomous --from 16 --to 17 --converge
+Continue the work described in .planning/goals/2026-01-02-phases-16-16-1-17.md section Rails; stop and report once DONE WHEN holds. Resume this session by hand unless the OS-timer wake of QUOTA A (systemd user timer) is armed; only then does that wake re-enter this session.
+````
+
+▲▲▲ COPY TO HERE ▲▲▲
+
+## Unavailable /goal example (do not paste)
+
+````
+/goal read document `.planning/goals/2026-01-02-phases-16-16-1-17.md` at section `Full goal` and finish only when that section's DONE WHEN conditions hold
+````
+
+## Full goal
+
+Stop when every DONE WHEN item in .planning/goals/2026-01-02-phases-16-16-1-17.md section Rails holds.
+
+### Rails
 
 OBJECTIVE
 - Finish phases 16, 16.1, 17, each verified. Then leave the repository clean.
@@ -88,6 +103,3 @@ REPORT
 - Advisory (not a gate): ask the decisions-advisor skill one choice item (follow its SKILL.md), objectives all, mostly, partly or not met, from text summaries only.
 - Report the advisory answer; without the advisor judge it yourself. A missing classifier does not prevent advisor reasoning.
 - In every progress or resume ping give the local time, the running step and when it started.
-````
-
-▲▲▲ COPY TO HERE ▲▲▲

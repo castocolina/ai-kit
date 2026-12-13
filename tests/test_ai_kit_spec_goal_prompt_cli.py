@@ -194,6 +194,26 @@ class TestCli(unittest.TestCase):
         self.assertEqual([p["file"] for p in result["scope"]["plans"]], ["a.md", "b.md"])
         self.assertEqual(result["scope"]["order"], ["a.md", "b.md"])
 
+    def test_plan_paths_do_not_select_a_different_same_named_file(self):
+        fx.superpowers_project(self.repo, {"a.md": fx.plan_text("Top")})
+        fx.write(self.repo, "other/a.md", fx.plan_text("Other"))
+        for path in ("other/a.md", "docs/superpowers/plans/nested/a.md"):
+            with self.subTest(path=path):
+                code, _, err = self.call("detect", "--repo", str(self.repo),
+                                         "--work-set", f"plans:{path}")
+                self.assertEqual(code, 2)
+                self.assertIn("docs/superpowers/plans", json.loads(err)["error"])
+        detected = self.detect("--work-set", "plans:docs/superpowers/plans/a.md")
+        self.assertEqual(detected["scope"]["plans"][0]["title"], "Top")
+        for path in ("other/a.md", "docs/superpowers/plans/nested/a.md"):
+            result = answers(work_set={"kind": "plans", "files": [path]})
+            code, _, err = self.render(detected, result)
+            self.assertEqual(code, 2)
+            self.assertIn("docs/superpowers/plans", json.loads(err)["error"])
+        code, _, err = self.render(detected, answers(work_set={
+            "kind": "plans", "files": ["docs/superpowers/plans/a.md"]}))
+        self.assertEqual(code, 0, err)
+
     def test_a_plan_cycle_is_named_and_does_not_block_an_unrelated_selection(self):
         fx.superpowers_project(
             self.repo,
@@ -244,7 +264,7 @@ class TestCli(unittest.TestCase):
             self.assertIn(prim["availability"], AVAILABILITY)
             self.assertIn(prim["usage_source"], USAGE_SOURCES)
         goal = [p for p in result["primitives"] if p["primitive"] == "/goal"]
-        self.assertEqual({p["availability"] for p in goal}, {"available"})
+        self.assertEqual({p["availability"] for p in goal}, {"unverified"})
 
     def test_non_current_target_makes_every_primitive_unverified(self):
         result = self.detect("--target-host", "codex")
@@ -451,7 +471,11 @@ class TestCli(unittest.TestCase):
 
     def test_render_writes_one_goal_file_and_prints_the_contract(self):
         fx.opengsd_project(self.repo, PHASES)
-        detect_doc = self.detect(*self.captures())
+        detect_doc = self.detect(*self.captures(), "--tools", "/gsd-autonomous")
+        autonomous = next(
+            p for p in detect_doc["primitives"] if p["primitive"] == "/gsd-autonomous"
+        )
+        self.assertEqual(autonomous["usage_source"], "session list")
         code, out, err = self.render(detect_doc, answers())
         self.assertEqual(code, 0, err)
         payload = json.loads(out)
@@ -616,7 +640,7 @@ class TestCli(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("--detect", json.loads(err)["error"])
 
-    def test_goal_request_without_a_goal_primitive_is_dropped_not_rendered(self):
+    def test_goal_request_without_a_goal_primitive_is_dropped_and_pointer_unavailable(self):
         self.host_run.routes = host_routes(rows=[r for r in MATRIX_ROWS if r["kind"] != "goal"])
         fx.opengsd_project(self.repo, PHASES)
         detect_doc = self.detect(*self.captures())
@@ -626,7 +650,9 @@ class TestCli(unittest.TestCase):
         self.assertIn("goal", [d["id"] for d in payload["dropped"]])
         self.assertNotIn("goal", [s["id"] for s in payload["strategies"]])
         text = (self.repo / payload["path"]).read_text(encoding="utf-8")
-        self.assertFalse(any(line.startswith("/goal ") for line in text.split("\n")))
+        self.assertIn("/goal read document `", text)
+        self.assertIn("unavailable", text.lower())
+        self.assertIn("## Full goal", text)
 
     def test_autonomous_request_on_superpowers_is_reported_as_dropped(self):
         fx.superpowers_project(self.repo, {"a.md": fx.plan_text("Plan A")})
@@ -644,7 +670,7 @@ class TestCli(unittest.TestCase):
     def test_autonomous_for_a_non_current_target_is_unverified_with_a_manual_plain_block(self):
         fx.opengsd_project(self.repo, PHASES)
         caps = self.captures()
-        same = self.detect(*caps)
+        same = self.detect(*caps, "--tools", "/gsd-autonomous")
         self.assertEqual([(s["id"], s["label"]) for s in same["strategies"]], [("autonomous", "")])
         other = self.detect(*caps, "--target-host", "codex")
         autonomous, plain = other["strategies"]
@@ -656,9 +682,11 @@ class TestCli(unittest.TestCase):
         code, out, err = self.render(other, answers(target_host="codex"))
         self.assertEqual(code, 0, err)
         payload = json.loads(out)
-        self.assertEqual(payload["strategies"][0]["label"], "unverified")
+        self.assertFalse(any(s["id"] == "autonomous" and s["label"] != "unverified"
+                             for s in payload["strategies"]))
         text = (self.repo / payload["path"]).read_text(encoding="utf-8")
-        self.assertIn(gp_render.WRAPPER_TARGET, text)
+        self.assertNotIn("/gsd-autonomous --", text)
+        self.assertIn("## Full goal", text)
         self.assertNotIn(gp_render.WRAPPER_OPENGSD, text)
         timer = other["wake"]["primitive"]
         self.assertIn(f"unless the OS-timer wake of QUOTA A ({timer}) is armed" if timer
@@ -681,14 +709,14 @@ class TestCli(unittest.TestCase):
         line = next(x for x in block.text.split("\n") if x.startswith("/goal "))
         self.assertIn("DONE WHEN conditions hold. Primitive unverified on this host: /goal.", line)
 
-    def test_render_warns_when_answers_name_another_target(self):
+    def test_render_refuses_stale_target_before_writing(self):
         fx.opengsd_project(self.repo, PHASES)
         detect_doc = self.detect(*self.captures())
         code, out, err = self.render(detect_doc, answers(target_host="codex"))
-        self.assertEqual(code, 0, err)
-        warning = goal_prompt.TARGET_MISMATCH.format(
-            wanted="codex", target=detect_doc["host"]["target"])
-        self.assertIn(warning, json.loads(out)["warnings"])
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertIn("rerun detect", json.loads(err)["error"].lower())
+        self.assertFalse((self.repo / ".planning/goals").exists())
 
     def test_an_unknown_current_host_never_verifies_autonomous(self):
         # The spec CLI prints "unknown" with no host signal; null means it is missing.
@@ -704,7 +732,12 @@ class TestCli(unittest.TestCase):
                                  [("autonomous", "unverified"), ("plain", "unverified")])
                 # The added plain block names the same OS timer as the QUOTA A wake line.
                 self.assertEqual(marked[1]["primitive"], "systemd user timer")
-        same = goal_prompt._for_target([auto], {"current": "claude", "target": "claude"}, [timer])
+        host = {"current": "claude", "target": "claude"}
+        scope = {"kind": "opengsd", "identity": "opengsd"}
+        unverified = goal_prompt._for_target([auto], host, [timer], scope)
+        self.assertEqual(unverified[0]["label"], "unverified")
+        visible = {"primitive": "/gsd-autonomous", "availability": "available"}
+        same = goal_prompt._for_target([auto], host, [timer, visible], scope)
         self.assertEqual(same, [auto])
         # Every strategy unverified on the current host (M08 alone) also gets the plain block.
         m08 = {**auto, "label": "unverified", "row": "M08"}

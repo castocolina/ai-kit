@@ -35,39 +35,26 @@ phase its `must_outlive` is false.
 
 ## The strategy chosen
 
-An OpenGSD scope with no request fires row M01. The result has one strategy, `autonomous`,
-recommended, with the reason "OpenGSD scope: /gsd-autonomous with --from/--to/--only and
---converge". It has no `/goal` condition, so render reports no condition lengths.
+An OpenGSD scope with no request fires row M01. That row names `autonomous`, but the saved file
+writes a `/gsd-autonomous` block only when `--tools` includes the exact name `/gsd-autonomous`
+and that row is `available` on the current known target. The golden fixture does not pass that
+name, so the file has no autonomous block. It writes the `/goal` pointer and a plain fallback.
 
 ## The paste block (excerpt)
 
-The first 19 lines of the block, copied from `tests/fixtures/goal_prompt/golden/opengsd-recommended.md`
-(golden lines 10 to 28). The rest of the block, from ORDER to REPORT, is in that file:
+The pasteable pointer, copied from `tests/fixtures/goal_prompt/golden/opengsd-recommended.md`
+(golden line 10). The complete instructions, from OBJECTIVE through REPORT, are in that file
+under `## Full goal`. Golden line 16 is the plain fallback, pasted only when the pointer is not
+runnable:
 
 ```
-/gsd-autonomous --from 16 --to 17 --converge
-
-OBJECTIVE
-- Finish phases 16, 16.1, 17, each verified. Then leave the repository clean.
-- Ship phases 16 to 17 with the curated config checks green.
-
-ROLE
-- You are the orchestrator: the session that received this prompt. Dispatch plan work to subagents, reusing one or starting a fresh one, as you judge best.
-- Verify every result yourself; never accept a reported pass.
-
-RULES FOR EVERY PLAN
-- Every PLAN.md frontmatter carries cross_ai: true, so GSD delegates it to cross-AI.
-- First step, before any execution: confirm .planning/config.json enables workflow.cross_ai_execution and sets workflow.cross_ai_command.
-- Then confirm the runner script exists, that its argv listing names at least one installed CLI, and that every default reviewer CLI is installed.
-- These checks prove installation only, never quota or auth. If any check fails, stop and report what to fix.
-- Reviewers come from .planning/config.json. Probe each one once before the first review. Record any failure; never substitute a model.
-- Read AGENTS.md first, then each phase SPEC and CONTEXT. Their decisions are locked; never re-discuss them.
-- Read a skill only when the task needs it. Candidate skills: ai-kit-gsd-spec-discuss, ai-kit-session-wake.
-- With ai-kit-commit-fold, reopen an earlier phase via fold.py start --phase <N>, then fold.py guard --phase <N>, before planning or executing it; never move a branch or edit the stack record by hand.
+/goal read document `.planning/goals/2026-01-02-phases-16-16-1-17.md` at section `Full goal` and finish only when that section's DONE WHEN conditions hold
 ```
 
-"Each verified" covers the phases `/gsd-autonomous` runs: it skips complete and deferred phases
-on its own, and a `--to` run that leaves milestone phases incomplete skips the milestone cleanup
+Paste one block. The pointer is pasteable only when a goal primitive is `available`; otherwise
+paste the plain fallback on golden line 16. "Each verified" in the rails covers the phases
+`/gsd-autonomous` would run when that block is present: it skips complete and deferred phases on
+its own, and a `--to` run that leaves milestone phases incomplete skips the milestone cleanup
 ([strategy-matrix.md](strategy-matrix.md), What `/gsd-autonomous` skips on its own).
 
 ## Render relay
@@ -75,22 +62,31 @@ on its own, and a `--to` run that leaves milestone phases incomplete skips the m
 - Path: the file is `<date>-<slug>.md` in the output directory; for the fixture,
   `.planning/goals/<date>-phases-16-16-1-17.md` (the pointer golden names that path). The recorded
   `phases:27` run above wrote `<date>-phases-27.md` into a scratch directory.
-- Strategies: one entry, `autonomous`, recommended, with the reason above and an empty label.
+- Strategies: `goal` is recommended; `plain` is the alternative. The preliminary `autonomous`
+  candidate is not rendered because the fixture supplies no command evidence.
 - Derived: `must_outlive` true and `provable` true (no mockups were given; with a mockup render
   prints `provable` false and selects again).
-- Goal form: `null`, because the file has no `/goal` block. Conditions: none. On a goal run each
-  `conditions` entry gives `chars`, the characters on the `/goal` line, and for the pointer form
-  `full_chars`, the length of the whole condition in `## Full goal`.
+- Goal form: `"pointer"`. The one `conditions` entry gives `chars`, the characters of the pointer
+  text after `/goal `, and `full_chars`, the length of the rails under `## Full goal`.
 - Full objective: `false`; the objective fit one rule line.
 - Dropped: none, because the answers asked for no strategy.
-- Warnings: only readiness problems, such as a missing runner or reviewer. They are printed, never
-  written into the file.
+- Warnings: relay the pointer-following warning and each absent or skipped learned-source
+  diagnostic, plus any readiness problems such as a missing runner or reviewer. They are printed,
+  never written into the file.
 
 ## Hand off
 
-Give the path, then say why: "This repository is an OpenGSD project, so the run uses
-`/gsd-autonomous` with convergence." Tell the user to paste the block between the markers into a
-new session at the repository root. Offer to commit the file. Then stop.
+Give the path, then say: "The available `/goal` pointer is recommended; plain is the manual
+alternative because `/gsd-autonomous` was not evidenced." Tell the user to paste only the chosen
+block between the markers into a new session at the repository root, keep the file at that path,
+and note that following the pointer is unverified. Offer to commit the file. Then stop.
+
+A separate verified-command scenario in `tests/test_ai_kit_spec_goal_prompt_strategies.py`
+provides an available `/gsd-autonomous` primitive for verified OpenGSD and renders the
+`/gsd-autonomous --from 16 --to 17 --converge` line. It is not the golden fixture above.
+If that command is verified but no goal primitive is available, autonomous can be the only
+surviving pasteable block even without a requested strategy; the unavailable pointer is never
+pasteable, and no plain fallback is inserted.
 
 ## A superpowers run, in prose
 
@@ -100,28 +96,39 @@ two named files and ordered by their dependencies.
 
 - If the user asks for `autonomous`, the request is dropped with the reason that `/gsd-autonomous`
   needs a GSD phases work set. Nothing is emitted for it.
-- If the host has a `goal` primitive that is not `absent`, and the work is provable, row M04 fires
-  and the file gets a `/goal` block. Render prints the condition's length in characters and
-  `goal_form`. An inline condition over 1,800 characters or 4,000 code points is refused; a
-  condition over 1,000 characters becomes the pointer form instead (see the strategy matrix).
+- If the host has a `goal` primitive that is `available`, and the work is provable, row M04 fires
+  and the file gets a pasteable `/goal` pointer. Render prints `"goal_form": "pointer"`, `chars`
+  and `full_chars` (see the strategy matrix). A goal primitive that is not `available` leaves the
+  pointer under `## Unavailable /goal example (do not paste)`.
 - If the work must outlive the session and a loop primitive is not `absent`, M06 fires when the
   work is not provable. When it is provable and both primitives are not `absent`, M04 and M07 both
-  fire: the file holds a `/goal` block (rank 1, recommended) and a loop block (rank 2, the `/loop`
-  row when the host has one), each labelled as the primitive table says (an `unverified` or
-  `not seen` row still fires, with that label). Name the recommended strategy from render's `strategies`, call the other
-  an alternative, and tell the user to paste only the chosen fenced block and keep the file at its
-  printed path.
+  produce candidates. Render filters them: a goal must be available, and a loop needs a primitive
+  and a label other than `unverified`. Name the recommended strategy and any alternatives from
+  render's `strategies`, and tell the user to paste only the chosen fenced block and keep the file
+  at its printed path.
 
-## A long goal, in the pointer form
+## A long objective, still a pointer
 
-The user asked for `strategy: "goal"` with a long `objective` (about 1,000 characters or more).
-With `goal_style` left at `auto`, render prints `"goal_form": "pointer"`. The first block line is a
-short pointer to the file's own section, copied from the committed pointer golden:
+The user asked for `strategy: "goal"` with an `objective` longer than one rule line. Render still
+prints `"goal_form": "pointer"`; the length does not change the `/goal` line, which stays the
+pointer quoted above. The file also has `## Full objective` with the whole objective, then
+`## Full goal` with the rails. Tell the user the file must stay at that path, and that whether
+the host follows the pointer is unverified.
 
+## An optional learned rail
+
+The user also passes `--learned` with one sanitized artifact that is not a corrections file:
+
+```json
+{"schema_version": 1, "rails": [
+  {"session": "previous", "source": "memory", "evidence": "review-17", "rule": "Check the end-to-end count before reporting success.", "privacy": "shareable"}
+]}
 ```
-/goal read document `.planning/goals/2026-01-02-phases-16-16-1-17.md` at section `Full goal` and finish only when that section's DONE WHEN conditions hold
-```
 
-The file ends with a `## Full goal` section that holds the whole condition, wrapped at about 100
-columns. Tell the user the file must stay at that path, and that whether the host follows the
-pointer is unverified.
+The accepted rail in `## Full goal` keeps previous, memory, `review-17` and `shareable`. A rail
+already stated by AGENTS.md or its generated block is omitted, and neither file is edited. No raw
+session is read. A `correction` entry needs `--corrections PATH` together with the opt-in flag
+that `goal_prompt.py render --help` prints beside `--corrections`. The optional `lesson-learned` host skill needs user-selected
+current and previous ranges and sanitized diffs, or a sanitized lesson result; otherwise skip it
+with a warning and do not traverse Git. Add a delegation-brief pointer only when
+`docs/run-book/playbooks/delegation-brief.md` exists.
