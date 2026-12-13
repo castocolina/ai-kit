@@ -16,6 +16,10 @@ check() { local desc="$1"; shift
   if "$@"; then printf 'ok   - %s\n' "$desc"; pass=$((pass + 1))
   else printf 'FAIL - %s\n' "$desc"; fail=$((fail + 1)); fi
 }
+contains_all() { local text="$1"; shift
+  local part
+  for part in "$@"; do [[ "$text" == *"$part"* ]] || return 1; done
+}
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -33,7 +37,7 @@ PY
 help_out="$(env -i HOME="$WORK" PATH="$PATH" AI_KIT_DIR="$FIXTURE" AI_KIT_SKIP_FETCH=1 \
   bash "$INSTALL_SH" --help 2>&1)"
 check "help names dist and recorded replay" \
-  bash -c '[[ "$1" == *"dist/skills"* && "$1" == *"replay"* ]]' _ "$help_out"
+  contains_all "$help_out" "dist/skills" "replay"
 
 # --- 1. LOCAL mode (AI_KIT_SKIP_FETCH=1) skips fetch and execs setup.py ------
 out="$(env -i HOME="$WORK" PATH="$PATH" AI_KIT_DIR="$FIXTURE" AI_KIT_SKIP_FETCH=1 \
@@ -78,9 +82,8 @@ help_boot="$(env -i HOME="$WORK" PATH="$HELPBIN:$PATH" HELP_LOG="$WORK/help-fetc
 check "bootstrap help succeeds without checkout" test "$help_rc" -eq 0
 check "bootstrap help does not fetch" test ! -e "$WORK/help-fetch.log"
 check "bootstrap help lists independent selectors and replay scope" \
-  bash -c '[[ "$1" == *"--skill-hosts"* && "$1" == *"--with-statusline"* && \
-    "$1" == *"bare"* && "$1" == *"replay"* ]]' _ "$help_boot"
-check "local help reaches setup" bash -c '[[ "$1" == *"SETUP_RAN --help"* ]]' _ "$help_out"
+  contains_all "$help_boot" "--skill-hosts" "--with-statusline" "bare" "replay"
+check "local help reaches setup" contains_all "$help_out" "SETUP_RAN --help"
 mkdir -p "$FIXTURE/.git"
 help_rc=0
 help_existing="$(env -i HOME="$WORK" PATH="$HELPBIN:$PATH" HELP_LOG="$WORK/existing-help-git.log" \
@@ -88,7 +91,7 @@ help_existing="$(env -i HOME="$WORK" PATH="$HELPBIN:$PATH" HELP_LOG="$WORK/exist
 check "bootstrap help with checkout succeeds" test "$help_rc" -eq 0
 check "bootstrap help with checkout does not call git" test ! -e "$WORK/existing-help-git.log"
 check "bootstrap help with checkout reaches setup" \
-  bash -c '[[ "$1" == *"SETUP_RAN --help"* ]]' _ "$help_existing"
+  contains_all "$help_existing" "SETUP_RAN --help"
 KITREAL="$WORK/kitreal"; mkdir -p "$KITREAL/tools"
 cat > "$KITREAL/tools/setup.py" <<'PY'
 import os
