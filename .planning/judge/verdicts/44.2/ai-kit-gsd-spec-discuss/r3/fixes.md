@@ -22,3 +22,4 @@ the `--assumptions` and `--auto` routing facts), D1-1, D6-1.
 Every commit that touched `skills/ai-kit-gsd-spec-discuss/` after the commit this round judged (2065a63), named for the judged-digest check (closing fix, 2026-12-02):
 
 - 12dc22c: the two round-3 highs above.
+- Closing-gate fix in this commit (44.2-12 task 1b, corrected): after a confident conflict and a low second opinion, keep the lock verbatim and flag the disputed advice, not the lock, `needs confirmation` in both ledger and discussion log; do not label jev overridden. A confident second opinion siding with the lock is unflagged and logs the first answer as **jev overridden**; ordinary agreement without conflict is unflagged. SKILL.md §4 and `references/decision-table.md` row 1 agree with the jev reference and the edge-locked-decision-conflict eval. Pinned by `tests/test_ai_kit_gsd_spec_discuss.py` `test_one_needs_confirmation_rule_in_both_places`. Digest stale by design until the next loop.

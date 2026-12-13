@@ -24,11 +24,13 @@ overrides either without that flag. A blocking item that stays unresolved still 
 1. **The item would change or contradict a user-locked decision** (a decision from an earlier
    interactive CONTEXT or one the user stated): decide provisionally, flag `needs
    confirmation`, put it on the ledger. Never a silent override, whatever jev says. An
-   answer that agrees with a user-locked decision is not flagged. A confident answer that
-   contradicts the lock is handled by row 3 first (the lock is evidence): when a confident second
-   opinion sides with the lock and your decision keeps it verbatim, log **jev overridden** with
-   no flag; the flag is for a provisional decision that would change the lock, or for advice you
-   cannot settle.
+   answer that agrees with a user-locked decision without a preceding conflict is not flagged.
+   A confident answer that contradicts the lock is handled by row 3 first (the lock is evidence):
+   when a confident second opinion sides with the lock and your decision keeps it verbatim, log
+   **jev overridden** with no flag. If the second opinion is low, follow row 4, keep the lock verbatim,
+   and flag the disputed advice `needs confirmation` in both the ledger and the DISCUSSION-LOG,
+   not the lock itself; do not label jev overridden. The flag also applies to advice or a provisional
+   decision that would change or contradict the lock.
 2. **jev's answer is confident and consistent with the evidence** → take it provisionally.
    Log `choice 0.NN`.
 3. **jev's answer is confident but contradicts the evidence** → ask jev for a second opinion on

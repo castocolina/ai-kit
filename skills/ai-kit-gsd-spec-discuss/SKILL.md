@@ -360,7 +360,11 @@ you go, and mark each ledgered row in the committed DISCUSSION-LOG ("own reasoni
 planning is ledgered with `Blocks: <what>`. User-owned preconditions (land or shelve a branch)
 go on the ledger. An item that would change or contradict a **user-locked** decision is
 decided provisionally and flagged "needs confirmation" — never a silent override; an answer
-that agrees with the locked decision is not flagged (decision-table row 1, same rule). The ledger is a
+that agrees with the locked decision without a preceding conflict is not flagged (decision-table row 1, same rule).
+After a confident first answer conflicts with the lock and the second opinion is low, keep the lock verbatim;
+flag the disputed advice `needs confirmation` in both the ledger and the DISCUSSION-LOG, not the lock itself,
+and do not label jev overridden. A confident second opinion siding with the lock instead needs no flag and
+logs the first answer as **jev overridden**. The ledger is a
 temp file; after a context reset, resumption relies on the "own reasoning … ledger" and "advisor … ledger" marks in
 the committed DISCUSSION-LOGs.
 

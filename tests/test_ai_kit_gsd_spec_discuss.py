@@ -569,6 +569,14 @@ class TestSkillContract(unittest.TestCase):
             self.assertIn(not_flagged, text)
         self.assertIn("decision-table row 1, same rule", skill)
         self.assertIn("**The item would change or contradict a user-locked decision**", table)
+        # A kept lock does not settle advice disputed by a low second opinion.
+        for text in (skill, table):
+            self.assertIn("flag the disputed advice `needs confirmation` in both the "
+                          "ledger and the DISCUSSION-LOG", text)
+            self.assertIn("keep the lock verbatim", text)
+            self.assertIn("do not label jev overridden", text)
+        self.assertIn("log **jev overridden** with no flag", table)
+        self.assertNotIn("A low second opinion is not unsettled advice", table)
 
     def test_low_answer_points_to_jev_and_no_answer_to_own_reasoning(self):
         # A low or item-error jev answer follows jev's rule (decision-table row 4);
