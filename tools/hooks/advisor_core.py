@@ -510,16 +510,39 @@ def _code_scope(value):
     return value in _CODE_TYPES or value.rsplit(".", 1)[-1] in _CODE_EXTENSIONS
 
 
+def _syntax_example(scope, rewrite=False):
+    language = str(scope or "").lower().rsplit(".", 1)[-1]
+    examples = {
+        "py": ("python", "print($VALUE)", "log($VALUE)", "example.py", ""),
+        "java": ("java", "System.out.println($VALUE)", "logger.info($VALUE)",
+                 "Example.java", ""),
+        "js": ("javascript", "console.log($VALUE)", "logger.info($VALUE)", "example.js", ""),
+        "sh": ("bash", "echo $VALUE", r'printf "%s\n" "$VALUE"', "example.sh", ""),
+        "go": ("go", "func f() { fmt.Println($VALUE) }", "log.Println($VALUE)",
+               "example.go", " --selector call_expression"),
+    }
+    language = {"python": "py", "javascript": "js", "bash": "sh", "golang": "go"}.get(
+        language, language)
+    lang, pattern, replacement, path, selector = examples.get(language, examples["py"])
+    command = f"ast-grep run -l {lang}{selector} -p '{pattern}'"
+    if rewrite:
+        command += f" -r '{replacement}'"
+    return f"{lang} example: {command} {path}"
+
+
 def _syntax_advice(event, installed):
     if "ast-grep" not in installed:
         return []
     tool = event.get("tool")
     scoped = False
+    scope = None
     if tool == "grep":
         filters = [event.get(key) for key in ("glob", "type")
                    if isinstance(event.get(key), str) and event.get(key)
                    and not event.get(key).startswith("!")]
-        scoped = any(_code_scope(value) for value in (filters or [event.get("search_path")]))
+        scope = next((value for value in (filters or [event.get("search_path")])
+                      if _code_scope(value)), None)
+        scoped = bool(scope)
     elif tool == "bash" and isinstance(event.get("command"), str):
         for name, tail in _command_words(_command_tokens(event["command"])):
             args = _arguments(tail)
@@ -529,20 +552,21 @@ def _syntax_advice(event, installed):
                     for arg in args):
                 continue
             paths, filters = _search_scope(name, tail)
-            if any(_code_scope(value) for value in (filters or paths)):
+            scope = next((value for value in (filters or paths) if _code_scope(value)), None)
+            if scope:
                 scoped = True
                 break
     if scoped:
-        return [("syntax-search", "ai-kit advice: use ast-grep for syntax-aware searches. "
-                "Use rg or Grep for literal text.")]
+        return [("syntax-search", "ai-kit advice: use ast-grep for syntax-aware searches; "
+                f"{_syntax_example(scope)}. Use rg or Grep for literal text.")]
     path = event.get("path")
     cwd = event.get("cwd")
     resolved = (os.path.join(cwd, path) if isinstance(path, str) and not os.path.isabs(path)
                 and isinstance(cwd, str) else path)
     if tool in ("write", "edit") and _code_scope(path) and os.path.isfile(resolved):
         return [("syntax-edit", "ai-kit advice: use ast-grep for structural source rewrites. "
-                "Preview on a narrow path before applying. Use native edits for targeted or "
-                "prose changes.")]
+                f"Preview on a narrow path: {_syntax_example(path, rewrite=True)}. "
+                "Use native edits for targeted or prose changes.")]
     return []
 
 
@@ -564,9 +588,9 @@ def _complex_command_advice(event):
             if not arg.startswith("-") or arg == "--":
                 break
     if heredoc or inline:
-        return [("complex-command", "ai-kit advice: heredocs and inline interpreter commands "
-                "increase trust and scanner complexity; use direct bounded commands or an "
-                "existing or scratch script file.")]
+        return [("complex-command", "ai-kit advice: heredocs, inline commands and nested scripts "
+                "increase scanner complexity; runtimes can flag inline shell as untrusted. "
+                "Use direct bounded commands or an existing or scratch script file.")]
     return []
 
 

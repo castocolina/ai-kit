@@ -86,6 +86,41 @@ class AdvisorCoreTests(unittest.TestCase):
                 self.assertEqual(any(key == "syntax-search" for key, _ in lines), expected)
         self.assertFalse(core._candidate_advice(cases[0][0], {"sg"}, {}))
 
+    def test_syntax_examples_are_safe_and_language_matched(self):
+        cases = (("py", "python"), ("java", "java"), ("js", "javascript"),
+                 ("sh", "bash"), ("go", "go"), ("rs", "python"))
+        with tempfile.TemporaryDirectory() as root:
+            for suffix, language in cases:
+                with self.subTest(suffix=suffix):
+                    path = os.path.join(root, f"private.{suffix}")
+                    with open(path, "w", encoding="utf-8") as handle:
+                        handle.write("original\n")
+                    search = dict(core._candidate_advice(
+                        {"tool": "grep", "search_path": path}, {"ast-grep"}, {}))["syntax-search"]
+                    edit = dict(core._candidate_advice(
+                        {"tool": "edit", "path": path}, {"ast-grep"}, {}))["syntax-edit"]
+                    for advice in (search, edit):
+                        self.assertIn(f"-l {language}", advice)
+                        self.assertIn("ast-grep run", advice)
+                        self.assertNotIn(path, advice)
+                        self.assertNotIn("--update-all", advice)
+                        self.assertLess(len(advice), 500)
+                    self.assertIn("literal", search)
+                    self.assertIn("rg", search)
+                    self.assertIn(" -r ", edit)
+                    self.assertIn("preview", edit.lower())
+                    if suffix == "sh":
+                        self.assertIn(r'''-r 'printf "%s\n" "$VALUE"' ''', edit)
+                    with open(path, encoding="utf-8") as handle:
+                        self.assertEqual(handle.read(), "original\n")
+
+    def test_complex_advice_explains_nested_scripts_and_trust(self):
+        advice = dict(core._candidate_advice(
+            {"tool": "bash", "command": "bash -c 'echo ok'"}, set(), {}))["complex-command"]
+        self.assertIn("nested scripts", advice)
+        self.assertIn("untrusted", advice)
+        self.assertIn("inline shell", advice)
+
     def test_syntax_edits_and_complex_commands(self):
         with tempfile.TemporaryDirectory() as root:
             source = os.path.join(root, "app.py")
