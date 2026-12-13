@@ -63,7 +63,8 @@ UPSTREAM = {
 CONVERGE = re.compile(r"(?:^|[ \t])--converge(?:[ \t]|$)")
 FLAGS_LINE = re.compile(r"^/gsd-autonomous( --(from|to|only) [0-9][0-9.]*| --converge)+$")
 PHASES = [
-    fx.phase_spec("16", "Foundation", plans=2, cross_ai=2, verification=True),
+    fx.phase_spec("16", "Foundation", plans=2, cross_ai=2, verification=True,
+                  disk_status="complete"),
     fx.phase_spec("16.1", "Hotfix", plans=1),
     fx.phase_spec("17", "Surfaces", spec=False, plans=2),
 ]

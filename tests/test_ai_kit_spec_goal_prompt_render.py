@@ -59,7 +59,8 @@ E2E_UNITTEST = {
 }
 
 
-def phase(number, *, spec=True, context=True, plans=0, verification=False):
+def phase(number, *, spec=True, context=True, plans=0, verification=False,
+          disk_status="no_directory"):
     """A scope Phase as detect emits it (gp_scope.Phase field names, JSON form)."""
     return {
         "number": number,
@@ -70,7 +71,7 @@ def phase(number, *, spec=True, context=True, plans=0, verification=False):
         "plan_count": plans,
         "has_reviews": False,
         "has_verification": verification,
-        "disk_status": "no_directory",
+        "disk_status": disk_status,
         "cross_ai_plans": 0,
     }
 
@@ -204,7 +205,8 @@ class TestTemplateAndSections(unittest.TestCase):
         lines = gp_sections.plan_rule_lines([], False)
         self.assertEqual(
             lines[0],
-            "Every PLAN.md frontmatter carries cross_ai: true, so GSD delegates it to cross-AI.",
+            "Every PLAN.md being executed carries cross_ai: true in frontmatter, so GSD delegates "
+            "it to cross-AI.",
         )
         joined = "\n".join(lines)
         self.assertIn("First step, before any execution", joined)
@@ -227,8 +229,59 @@ class TestTemplateAndSections(unittest.TestCase):
         self.assertEqual(lines[0], "Phases in numeric order: 16, 16.1, 17.")
         self.assertIn("No SPEC (spec, then discuss, then plan): 17.", lines)
         self.assertIn("Plans already exist (execute them; the plan checker still runs): 17.", lines)
-        self.assertIn("Already verified (verify only): 16.", lines)
+        self.assertIn(
+            "Check verdict first (pass: verify only; gaps: in-scope fixes only; "
+            "unclear: report): 16.",
+            lines,
+        )
         self.assertFalse(any(line.startswith("No CONTEXT") for line in lines))
+
+    def test_completed_and_reported_phases_do_not_enter_unconditional_work_rails(self):
+        phases = [
+            phase("17", spec=False, context=False, plans=2),
+            phase("16.1", spec=False, context=False, plans=2, verification=True),
+            phase("16", spec=False, context=False, plans=1, disk_status="complete"),
+            phase("18", spec=False, context=False, plans=1, verification=True,
+                  disk_status="complete"),
+        ]
+        for native in (False, True):
+            with self.subTest(native=native):
+                lines = gp_sections.order_lines(phases, native=native)
+                self.assertEqual(lines[0], "Phases in numeric order: 16, 16.1, 17, 18.")
+                self.assertIn("Complete (verify only): 16, 18.", lines)
+                self.assertIn(
+                    "Check verdict first (pass: verify only; gaps: in-scope fixes only; "
+                    "unclear: report): 16.1.",
+                    lines,
+                )
+                for prefix in ("No CONTEXT", "No SPEC", "Plans already exist"):
+                    self.assertEqual([line.split(": ")[-1] for line in lines
+                                      if line.startswith(prefix)], ["17."])
+                retrofit = [line for line in lines if line.startswith("Existing plans missing")]
+                self.assertEqual(bool(retrofit), not native)
+                if retrofit:
+                    self.assertTrue(retrofit[0].endswith(": 17."))
+                text = " ".join(lines)
+                self.assertIn("pass: verify only", text)
+                self.assertIn("gaps: in-scope fixes only", text)
+                self.assertIn("unclear: report", text)
+
+    def test_order_lines_handle_empty_and_single_phase_categories(self):
+        self.assertEqual(gp_sections.order_lines([]), ["Phases in numeric order: ."])
+        for row, label in (
+            (phase("1", disk_status="complete"), "Complete (verify only): 1."),
+            (
+                phase("1", verification=True),
+                "Check verdict first (pass: verify only; gaps: in-scope fixes only; "
+                "unclear: report): 1.",
+            ),
+            (
+                phase("1", plans=1),
+                "Plans already exist (execute them; the plan checker still runs): 1.",
+            ),
+        ):
+            with self.subTest(label=label):
+                self.assertIn(label, gp_sections.order_lines([row]))
 
     def test_quota_lines_hold_both_directives_as_separate_bullets(self):
         lines = gp_sections.quota_lines(
@@ -883,7 +936,7 @@ class TestRenderOpenGsd(unittest.TestCase):
         result = gp_render.render(make_detect(), make_answers(), self._ctx())
         text = self._read(result)
         self.assertIn(
-            "\nRULES FOR EVERY PLAN\n- Every PLAN.md frontmatter carries cross_ai: true,",
+            "\nRULES FOR EVERY PLAN\n- Every PLAN.md being executed carries cross_ai: true",
             text,
         )
         self.assertIn("2026-10-31-phases-16-16-1-17", result["path"])

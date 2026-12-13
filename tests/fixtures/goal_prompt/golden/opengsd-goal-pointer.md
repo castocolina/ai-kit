@@ -51,7 +51,7 @@ ROLE
 - Verify every result yourself; never accept a reported pass.
 
 RULES FOR EVERY PLAN
-- Every PLAN.md frontmatter carries cross_ai: true, so GSD delegates it to cross-AI.
+- Every PLAN.md being executed carries cross_ai: true in frontmatter, so GSD delegates it to cross-AI.
 - First step, before any execution: confirm .planning/config.json enables workflow.cross_ai_execution and sets workflow.cross_ai_command.
 - Then confirm the runner script exists, that its argv listing names at least one installed CLI, and that every default reviewer CLI is installed.
 - These checks prove installation only, never quota or auth. If any check fails, stop and report what to fix.
@@ -62,9 +62,9 @@ RULES FOR EVERY PLAN
 
 ORDER
 - Phases in numeric order: 16, 16.1, 17.
+- Complete (verify only): 16.
 - No SPEC (spec, then discuss, then plan): 17.
-- Plans already exist (execute them; the plan checker still runs): 16, 16.1, 17.
-- Already verified (verify only): 16.
+- Plans already exist (execute them; the plan checker still runs): 16.1, 17.
 - Existing plans missing cross_ai: true (add it, then execute): 16.1, 17.
 
 QUOTA

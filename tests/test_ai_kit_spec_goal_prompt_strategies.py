@@ -376,7 +376,8 @@ class TestBlocks(_RepoCase):
         self.assertIn("/gsd-autonomous --from 16 --to 17 --converge", text)
         self.assertEqual([item["id"] for item in result["strategies"]], ["autonomous"])
         self.assertIn("## Unavailable /goal example (do not paste)", text)
-        self.assertIn("RULES FOR EVERY PLAN\n- Every PLAN.md frontmatter", text)
+        self.assertIn("RULES FOR EVERY PLAN\n- Every PLAN.md being executed carries cross_ai: true",
+                      text)
 
     def test_autonomous_with_goal_holds_rails_inline_and_shared(self):
         detect = make_detect(

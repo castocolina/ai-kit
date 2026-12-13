@@ -1678,7 +1678,7 @@
   },
   "ai-kit-spec-goal-prompt/scripts/gp_sections.py": {
     "mode": 420,
-    "sha256": "381c4475a959332249d365032688b6ff18b1719cd3312e0efadd05cf94fabede",
+    "sha256": "9b9c9ac4cba1a184c2c1a938fa0de58ec836f4889bfc9fe5551ca2dfecb84049",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/scripts/secret_shapes.py": {

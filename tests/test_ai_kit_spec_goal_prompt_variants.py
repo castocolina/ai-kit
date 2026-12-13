@@ -454,12 +454,12 @@ class TestCrossAiVariants(_RenderCase):
         )
         _, text = self._render(detect, answers)
         self.assertIn(
-            "Native execution was chosen when this prompt was written: plans omit cross_ai: true "
-            "and run in this session.",
+            "Native execution was chosen when this prompt was written: plans being executed omit "
+            "cross_ai: true and run in this session.",
             text,
         )
         self.assertNotIn("First step, before any execution", text)
-        self.assertNotIn("- Every PLAN.md frontmatter carries cross_ai: true", text)
+        self.assertNotIn("- Every PLAN.md being executed carries cross_ai: true", text)
         self.assertNotIn("Existing plans missing cross_ai", text)
         self.assertNotIn("adapter", text.lower())
         self.assertNotIn("not installed", text.lower())
@@ -566,11 +566,11 @@ class TestLongLists(_RenderCase):
         self.assertTrue(all(len(line) <= 200 for line in fenced))
 
     def test_wrapped_lists_past_sixty_lines_are_still_refused(self):
-        numbers = [f"30.{i}" for i in range(1, 121)]
+        numbers = [f"30.{i:030d}" for i in range(1, 121)]
         phases = []
         for number in numbers:
             row = phase(number, plans=1)
-            row.update(has_spec=False, has_context=False, has_verification=True)
+            row.update(has_spec=False, has_context=False)
             phases.append(row)
         answers = make_answers(work_set={"kind": "phases", "numbers": numbers})
         with self.assertRaises(GuardError) as caught:

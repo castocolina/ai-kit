@@ -103,11 +103,12 @@ class Work(NamedTuple):
 
 
 CROSS_AI_RULE = (
-    "Every PLAN.md frontmatter carries cross_ai: true, so GSD delegates it to cross-AI."
+    "Every PLAN.md being executed carries cross_ai: true in frontmatter, so GSD delegates it to "
+    "cross-AI."
 )
 NATIVE_RULE = (
-    "Native execution was chosen when this prompt was written: plans omit cross_ai: true "
-    "and run in this session."
+    "Native execution was chosen when this prompt was written: plans being executed omit "
+    "cross_ai: true and run in this session."
 )
 READINESS_RULES = (
     "First step, before any execution: confirm .planning/config.json enables "
@@ -124,7 +125,6 @@ GAP_KINDS = (
         "Plans already exist (execute them; the plan checker still runs)",
         lambda p: p["plan_count"] > 0,
     ),
-    ("Already verified (verify only)", lambda p: p["has_verification"]),
 )
 CREATE_FIRST = (
     "No e2e command was detected. The first task, before any feature plan, checks for an existing "
@@ -405,17 +405,33 @@ def order_lines(phases: Sequence[Mapping[str, Any]], native: bool = False) -> li
     """Numeric order, then one line per gap kind that has at least one phase. Native execution
     keeps its plans without cross_ai: true, so it never lists the cross_ai gap."""
     ordered = sorted(phases, key=lambda p: phase_key(p["number"]))
+    complete, review, unfinished = [], [], []
+    for phase in ordered:
+        if phase.get("disk_status") == "complete":
+            complete.append(phase)
+        elif phase.get("has_verification"):
+            review.append(phase)
+        else:
+            unfinished.append(phase)
     lines = wrap_items(
         "Phases in numeric order: ", [p["number"] for p in ordered], ".", section="ORDER"
     )
+    if complete:
+        lines += wrap_items("Complete (verify only): ", [p["number"] for p in complete],
+                            ".", section="ORDER")
+    if review:
+        lines += wrap_items(
+            "Check verdict first (pass: verify only; gaps: in-scope fixes only; unclear: report): ",
+            [p["number"] for p in review], ".", section="ORDER",
+        )
     for label, applies in GAP_KINDS:
-        listed = [p["number"] for p in ordered if applies(p)]
+        listed = [p["number"] for p in unfinished if applies(p)]
         if listed:
             lines += wrap_items(f"{label}: ", listed, ".", section="ORDER")
     if not native:
         missing = [
             p["number"]
-            for p in ordered
+            for p in unfinished
             if p["plan_count"] > 0 and p["cross_ai_plans"] < p["plan_count"]
         ]
         if missing:
