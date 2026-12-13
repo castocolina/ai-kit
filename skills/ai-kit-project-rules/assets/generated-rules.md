@@ -24,15 +24,15 @@ Use codebase-memory-mcp for code and graphify for documents and planning. Index 
 
 ## Asking
 
-In an autonomous run, ask the owner only for a locked-decision ambiguity, a package or security gate, or a call only human eyes can make. Otherwise verify, decide and report. Every owner-facing question starts with one line per item saying what it is and who uses it. A package question states the dependency's purpose and the alternatives it beat before approve or reject. A choice question lists the option the rule or the verified evidence recommends first, labelled (Recommended). Verify a host capability limit before stating it.
+In an autonomous run, ask the owner only for a locked-decision ambiguity, a package or security gate, or a call only human eyes can make. Otherwise verify, decide and report. A CLI reviewer handles objective checks. Every owner-facing question starts with one line per item saying what it is and who uses it. A package question states the dependency's purpose and the alternatives it beat before approve or reject. A choice question lists the option the rule or the verified evidence recommends first, labelled (Recommended). Verify a host capability limit before stating it.
 
 ## Writing
 
-Name items in plain words by what they check or decide, never by letter-number codes outside history files. Define a term once. Write trade-offs as one header per option with pros and cons, never a markdown pipe table. A finding report leads with the plain title, not a bare id.
+Name items in plain words by what they check or decide, never by letter-number codes outside history files. Define a term once. Capture the owner's open questions in the todo list or backlog in plain words. Write trade-offs as one header per option with pros and cons as bullets, never a markdown pipe table. A finding report leads with the plain title, not a bare id.
 
 ## Run
 
-A permissive run must never end a turn with a waiting message and must keep doing independent work while a background agent runs. decisions-advisor is the only advisory entry. An advisory result is not a gate: verify, decide and record the rationale, including when the advisor is missing, unavailable or unsure.
+A permissive run must never end a turn with a waiting message and must keep doing independent work while a background agent runs. decisions-advisor is the only advisory entry. Call the advisor when available for each of these decision points, including gray areas, proceed-anyway gates, revision conflicts, checkpoints, review triage and ambiguous quota routing. The advisor may use the optional classifier only with authorization. The advisor never grants that authorization itself. Log each advisory call in the run ledger with its outcome. Apply one cheap check before acting on usable advice. An advisory result is not a gate. Independently verify, decide and record the rationale when the advisor is missing, unavailable or unsure.
 
 ## Never
 

@@ -64,11 +64,15 @@ class PolicyTextTest(unittest.TestCase):
         self._has("ask the owner only for a locked-decision ambiguity")
         self._has("a package or security gate")
         self._has("a call only human eyes can make")
+        self._has("Otherwise verify, decide and report")
+        self._has("A CLI reviewer handles objective checks")
         self._has("one line per item saying what it is and who uses it")
         self._has("the dependency's purpose and the alternatives it beat")
         self._has("plain words by what they check or decide")
         self._has("never by letter-number codes")
-        self._has("one header per option with pros and cons")
+        self._has("Define a term once")
+        self._has("Capture the owner's open questions in the todo list or backlog in plain words")
+        self._has("one header per option with pros and cons as bullets")
         self._has("never a markdown pipe table")
         self._has("option the rule or the verified evidence recommends first")
         self._has("(Recommended)")
@@ -78,12 +82,30 @@ class PolicyTextTest(unittest.TestCase):
         self._has("never end a turn with a waiting message")
         self._has("keep doing independent work while a background agent runs")
         self._has("decisions-advisor is the only advisory entry")
+        self._has("Call the advisor when available for each of these decision points")
+        self._has(
+            "gray areas, proceed-anyway gates, revision conflicts, checkpoints, "
+            "review triage and ambiguous quota routing"
+        )
+        self._has("The advisor may use the optional classifier only with authorization")
+        self._has("The advisor never grants that authorization itself")
+        self._has("Log each advisory call in the run ledger with its outcome")
+        self._has("Apply one cheap check before acting on usable advice")
         self._has("An advisory result is not a gate")
-        self._has("verify, decide and record the rationale")
-        self._has("Never read or copy a real credential file")
-        self._has("Never execute a command string read from project configuration")
-        self._has("resolve the repository root")
-        self._has("A text rule is pinned to its policy source by a test")
+        self._has("Independently verify, decide and record the rationale")
+        self._has("when the advisor is missing, unavailable or unsure")
+        never = self.mod._section(self.source, "Never")
+        for phrase in (
+            "Never read or copy a real credential file; synthetic fixtures prove behaviour",
+            "Never execute a command string read from project configuration; "
+            "probe only known shapes",
+            "Scripts resolve the repository root themselves and search hidden planning folders "
+            "with --hidden",
+            "A text rule is pinned to its policy source by a test",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, never)
+                self._has(phrase)
 
     def test_test_run_rules_and_kind(self):
         self._has("Parallel runs exist to save time")
