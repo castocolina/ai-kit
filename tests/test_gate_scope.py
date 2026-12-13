@@ -511,7 +511,7 @@ class TestGateScope(unittest.TestCase):
         import subprocess
 
         with tempfile.TemporaryDirectory() as tmp:
-            engine = pathlib.Path(tmp) / "engine"
+            engine = pathlib.Path(tmp) / "fake engine"
             log = pathlib.Path(tmp) / "calls"
             engine.write_text('#!/bin/sh\necho "$*" >> "$ENGINE_LOG"\n', encoding="utf-8")
             engine.chmod(0o755)

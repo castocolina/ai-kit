@@ -44,10 +44,10 @@ setup-dev:
 # Prefer Docker when installed; otherwise use Podman.
 container-image:
 	@test -n "$(CONTAINER_ENGINE)" || { echo "err: neither docker nor podman found on PATH" >&2; exit 1; }
-	$(CONTAINER_ENGINE) build -f tests/e2e/docker/Dockerfile -t ai-kit-e2e .
+	"$(CONTAINER_ENGINE)" build -f tests/e2e/docker/Dockerfile -t ai-kit-e2e .
 
 setup-docker: container-image
-	$(CONTAINER_ENGINE) info >/dev/null
+	"$(CONTAINER_ENGINE)" info >/dev/null
 
 reconfigure:
 	bash $(INSTALL_SH) reconfigure
@@ -175,4 +175,4 @@ validate: ruff pylint pyright vulture shellcheck py-compile unittest unittest-wi
 # pre-existing ~/.claude/~/.cursor/~/.config/opencode/~/.codex) and runs the
 # full `make test`+`make lint` suite inside it — see tests/e2e/docker/.
 e2e-docker: container-image
-	$(CONTAINER_ENGINE) run --rm ai-kit-e2e
+	"$(CONTAINER_ENGINE)" run --rm ai-kit-e2e
