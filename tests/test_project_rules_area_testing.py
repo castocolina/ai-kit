@@ -92,6 +92,8 @@ class AreaTestingTest(unittest.TestCase):
 
     def _init_git(self) -> None:
         self._git("init", "-q")
+        self._git("config", "maintenance.auto", "false")
+        self._git("config", "gc.auto", "0")
         self._git("config", "user.email", "test@example.com")
         self._git("config", "user.name", "Test")
 
