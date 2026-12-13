@@ -21,7 +21,7 @@ from .liveness import cross_ai_ancestor, is_alive
 from .matrix import matrix_json, render_matrix
 from .platform_notice import platform_refusal
 from .reset_parse import iso_z
-from .state import Seams, default_seams, read_state, session_paths, state_dir
+from .state import Seams, default_seams, lock_session, read_state, session_paths, state_dir
 from .units import linger_enabled, systemctl, unit_names
 
 EXIT_OK = 0
@@ -87,6 +87,9 @@ def _parser() -> argparse.ArgumentParser:
         sub_parser = sub.add_parser(name, help=help_text)
         sub_parser.add_argument("--host", help="runtime label (default: detect from the env)")
         sub_parser.add_argument("--session-id", help="session id (default: the host's env var)")
+    refresh = sub.add_parser("quota-refresh", help="refresh quota slots for an existing Claude arm")
+    refresh.add_argument("--session-id", required=True)
+    refresh.add_argument("--reset-at", required=True, type=int)
     sub.add_parser("quota-fire", help="deliver a registered quota slot").add_argument(
         "--slot-id", required=True
     )
@@ -138,6 +141,51 @@ def _dispatch(
     if command == "fire":
         return fire(host, session_id, seams)
     return done(host, session_id, seams)
+
+
+def _refresh_allowed(args: argparse.Namespace, seams: Seams) -> bool:
+    refusal = platform_refusal(sys.platform)
+    if refusal is not None:
+        print(refusal, file=sys.stderr)
+        return False
+    return (
+        seams.env.get("AI_KIT_CROSS_AI_CHILD", "") in ("", "0")
+        and cross_ai_ancestor(os.getpid(), seams) is None
+        and args.session_id == seams.env.get("CLAUDE_CODE_SESSION_ID")
+    )
+
+
+def _quota_refresh(args: argparse.Namespace, seams: Seams) -> int:
+    try:
+        if not _refresh_allowed(args, seams):
+            return EXIT_REFUSED
+        paths = session_paths(seams.env, "claude", args.session_id)
+        lock = lock_session(paths, blocking=False)
+        if lock is None:
+            return EXIT_REFUSED
+        try:
+            state, _ = read_state(paths.state, "claude", args.session_id)
+            evidence = seams.evidence_for("claude", args.session_id)
+            if state is None or state.get("wake_source") != "hourly" or os.path.exists(paths.done):
+                return EXIT_REFUSED
+            if (
+                not isinstance(evidence, dict)
+                or evidence.get("reset_at") != args.reset_at
+                or not quota_schedule.quota_policy.eligible(evidence, int(seams.now()))
+            ):
+                return EXIT_REFUSED
+            quota_schedule.refresh(
+                "claude",
+                args.session_id,
+                state["arm_id"],
+                seams,
+                (default_shim_path(), args.reset_at),
+            )
+            return EXIT_OK
+        finally:
+            os.close(lock)
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        return EXIT_REFUSED
 
 
 def _quota_fire(slot_id: str, seams: Seams) -> int:
@@ -227,6 +275,8 @@ def _route(args: argparse.Namespace, seams: Seams) -> int:
         return _status(args, seams)
     if args.command == "quota-fire":
         return _quota_fire(args.slot_id, seams)
+    if args.command == "quota-refresh":
+        return _quota_refresh(args, seams)
     return _route_target(args, seams)
 
 

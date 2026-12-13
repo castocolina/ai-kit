@@ -232,6 +232,7 @@
     "tests/test_claude_session_wake_hook.py",
     "tests/test_dist_closure.py",
     "tests/test_dist_sync.py",
+    "tests/test_hook_registry_e2e.py",
     "tests/test_project_rules_playbooks.py",
     "tests/test_quota_policy_text.py",
     "tests/test_secret_shapes_copy_install.py",
@@ -325,7 +326,7 @@
    "queries": 22
   },
   "ai-kit-spec-goal-prompt": {
-   "evals": 20,
+   "evals": 21,
    "modules": [
     "tests/test_ai_kit_caller_text.py",
     "tests/test_ai_kit_commit_fold.py",

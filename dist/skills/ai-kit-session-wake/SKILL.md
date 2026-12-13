@@ -123,10 +123,12 @@ checks. If it is alive, the fire logs only; do not claim a live usage-limit stal
 A reset line, 429, host name or timestamp alone is not account evidence. `--reset-text` and
 `--reset-at` do not prove a personal subscription and matching personal-window evidence; the same
 approved window must be confirmed again at arm, refresh and fire. Enterprise, API, mixed, stale,
-contradictory and unknown evidence deny quota work. The default evidence adapter returns unknown, so production
-quota scheduling is unavailable. Grid slots and a 60-second pre-expiry wake exist only behind a
-synthetic trusted adapter: the first window anchor is stored immutably for seven days. There is
-no native guarded companion. See `references/reset-time.md`.
+contradictory and unknown evidence deny quota work. An owner can enroll an exact Claude session
+using a personally verified individual plan and current five-hour reset; live authentication must
+corroborate the attested organization. Enrollment is fresh for five minutes, including at delivery:
+a later timer needs fresh enrollment or it refuses delivery. The first window anchor is stored
+immutably for seven days; an evidenced session deadline uses a 60-second margin. There is no native
+guarded companion. For the required owner steps and limitations, see `references/reset-time.md`.
 
 **Never create an in-session quota job.** No fire-time guard is verified. A printed companion
 line is not authorization. See `references/companion.md`.
@@ -149,9 +151,11 @@ not a shim subcommand. The owner must explicitly register it in the setup wizard
 `python3 tools/setup.py install --headless --with-hooks=wake-capture:claude`, and separately
 control consent with `python3 tools/hooks/claude_wake_capture.py enable`, `revoke` or `location`.
 A successful capture writes one `capture.json` of structural field-presence booleans under the XDG
-state `session-wake/capture` directory. Raw values are never stored. The default evidence adapter
-returns unknown, so a real event is not captured. The older `session-wake` StopFailure hook
-fails closed and does not process an unverified event. For a capture request, load
+state `session-wake/capture` directory. Raw values are never stored. Capture requires fresh independent enrollment, the same exact session, and a supported five-hour
+reset message matching the enrolled reset to the minute. The event format is locally observed,
+not an official structured reset contract. The `session-wake` hook refreshes quota slots for an
+existing arm only; it never changes the independent generic timer or forwards event text. Existing
+hook registrations need their setup-provided shim argument refreshed; see `references/reset-time.md`. For a capture request, load
 `references/optional-recovery.md`.
 
 ### Notices and macOS

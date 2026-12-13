@@ -37,9 +37,9 @@ def _epoch(value):
     return True
 
 
-def _evidence(seams):
+def _evidence(seams, host, session_id):
     now = int(seams.now())
-    evidence = seams.quota_evidence()
+    evidence = seams.evidence_for(host, session_id)
     if not quota_policy.eligible(evidence, now):
         return None
     anchor = evidence.get("first_window_at")
@@ -196,7 +196,7 @@ def delivery_valid(delivery, seams):
     """Check fresh matching evidence and, for deadlines, the exact session deadline."""
     if not _valid_member(delivery) or delivery.get("kind") not in ("grid", "deadline"):
         return False
-    evidence = _evidence(seams)
+    evidence = _evidence(seams, delivery["host"], delivery["session_id"])
     if evidence is None or not quota_policy.matches(
         evidence, delivery.get("binding"), int(seams.now())
     ):
@@ -213,41 +213,45 @@ def delivery_valid(delivery, seams):
 
 
 def schedule(host, session_id, arm_id, seams, shim_path):
+    return _schedule(host, session_id, arm_id, seams, (shim_path, None))
+
+
+def refresh(host, session_id, arm_id, seams, target):
+    """Refresh after checking the approved reset again under the registry lock."""
+    return _schedule(host, session_id, arm_id, seams, target)
+
+
+def _schedule(host, session_id, arm_id, seams, target):
     # pylint: disable=too-many-locals,too-many-branches,too-many-statements,unsubscriptable-object
     """Add or refresh an exact arm; failed installs remain retryable."""
+    shim_path, expected_reset = target
     member = {"host": host, "session_id": session_id, "arm_id": arm_id}
     if not _valid_member(member):
         raise ValueError("invalid quota subscriber")
     if not os.path.isabs(shim_path):
         raise ValueError("shim path must be absolute")
     with _registry(seams, create=False) as (path, registry):
-        evidence = _evidence(seams)
+        evidence = _evidence(seams, host, session_id)
         if registry is None and evidence is None:
             return []
     with _registry(seams) as (path, registry):
         if registry is None:
             raise RuntimeError("quota registry unavailable")
-        evidence = _evidence(seams)
+        evidence = _evidence(seams, host, session_id)
+        if expected_reset is not None and (
+            evidence is None or evidence.get("reset_at") != expected_reset
+        ):
+            return []
         now = int(seams.now())
         identity = {k: evidence[k] for k in _KEYS} if evidence else None
         key = _hash(list(identity.values())) if identity else None
-        # Remove only the exact subscriber without evidence; a proven account change
-        # may retire subscriptions for the old account from the same source.
+        # Evidence for one session cannot revoke another session's subscription.
         for slot, record in registry["slots"].items():
-            old = record["identity"]
-            different_account = (
-                identity
-                and old["source"] == identity["source"]
-                and old["account_id"] != identity["account_id"]
-            )
             remove_exact = identity is None or record["binding"] != key
             record["members"] = [
                 m
                 for m in record["members"]
-                if not (
-                    different_account
-                    or (remove_exact and m["host"] == host and m["session_id"] == session_id)
-                )
+                if not (remove_exact and m["host"] == host and m["session_id"] == session_id)
             ]
             if not record["members"] and not record["consumed"]:
                 record["consumed"] = True
@@ -314,7 +318,7 @@ def pending_times(host, session_id, arm_id, seams):
     if not _valid_member(member):
         return None
     with _registry(seams, create=False) as (_path, registry):
-        evidence = _evidence(seams)
+        evidence = _evidence(seams, host, session_id)
         if registry is None or evidence is None:
             return None
         slots: dict = registry.get("slots", {})
@@ -356,9 +360,7 @@ def due(slot_id, seams):
                 write_json_atomic(path, registry)
             return []
         now = int(seams.now())
-        evidence = _evidence(seams)
-        matching = evidence is not None and quota_policy.matches(evidence, record["identity"], now)
-        if matching and now < record["at"]:
+        if now < record["at"]:
             return []
         record["consumed"] = True
         write_json_atomic(path, registry)
@@ -367,8 +369,6 @@ def due(slot_id, seams):
             record["installed"] = False
             record["pending"] = False
             write_json_atomic(path, registry)
-        if not matching or evidence is None:
-            return []
         deliveries = [
             {
                 **m,
@@ -379,12 +379,4 @@ def due(slot_id, seams):
             }
             for m in record["members"]
         ]
-        if record["kind"] == "deadline":
-            deliveries = [
-                d
-                for d in deliveries
-                if _deadline_valid(
-                    evidence.get("session_deadline"), d["host"], d["session_id"], now, d["deadline"]
-                )
-            ]
-        return deliveries
+    return [delivery for delivery in deliveries if delivery_valid(delivery, seams)]

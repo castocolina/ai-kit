@@ -398,6 +398,77 @@ class TestResetTracer(_Scratch):
         self.assertIsNone(state["reset_evidence"])
 
 
+class TestWakeAuthAndState(_Scratch):
+    def setUp(self):
+        super().setUp()
+        from tools.hooks import wake_shared
+        self.shared = wake_shared
+        self.org = str(uuid.uuid4())
+        self.status = {"loggedIn": True, "authMethod": "claude.ai", "apiProvider": "firstParty",
+                       "subscriptionType": "Pro", "orgId": self.org}
+
+    def auth(self, status, env=None):
+        result = mock.Mock(returncode=0, stdout=json.dumps(status).encode())
+        with mock.patch.object(self.shared.shutil, "which", return_value="/synthetic/claude"), \
+                mock.patch.object(self.shared.subprocess, "run", return_value=result) as run:
+            value = self.shared._auth(env if env is not None else self.env, "Pro")
+        return value, run
+
+    def test_expiration_is_a_future_aware_instant(self):
+        for expiry, accepted in ((None, True), ("9999-01-01T00:00:00.000Z", True),
+                                 ("2000-01-01T00:00:00Z", False),
+                                 ("9999-01-01T00:00:00", False), ("bad", False),
+                                 (123, False)):
+            with self.subTest(expiry=expiry):
+                value, _ = self.auth({**self.status, "loginExpiresAt": expiry})
+                self.assertEqual(accepted, value is not None)
+        self.assertIsNotNone(self.auth(self.status)[0])
+
+    def test_auth_uses_trusted_home_and_rejects_unshared_config(self):
+        value, run = self.auth(self.status)
+        self.assertIsNotNone(value)
+        self.assertEqual(self.env["HOME"], run.call_args.kwargs["cwd"])
+        for change in ({"HOME": ""}, {"HOME": "relative"},
+                       {"CLAUDE_CONFIG_DIR": os.path.join(self.root, "other")}):
+            value, run = self.auth(self.status, {**self.env, **change})
+            self.assertIsNone(value)
+            run.assert_not_called()
+        for key in ("CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD",
+                    "CLAUDE_CODE_USE_MANTLE", "CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST"):
+            self.assertIsNone(self.auth(self.status, {**self.env, key: "1"})[0])
+
+    def test_auth_process_starts_in_home_not_project(self):
+        executable = os.path.join(self.bin_dir, "claude")
+        marker = os.path.join(self.root, "cwd")
+        with open(executable, "w", encoding="utf-8") as script:
+            script.write("#!/bin/sh\npwd > \"$MARKER\"\nprintf '%s' \"$STATUS\"\n")
+        os.chmod(executable, 0o700)
+        env = {**self.env, "PATH": self.bin_dir, "MARKER": marker,
+               "STATUS": json.dumps(self.status)}
+        os.makedirs(env["HOME"], exist_ok=True)
+        self.assertIsNotNone(self.shared._auth(env, "Pro"))
+        with open(marker, encoding="utf-8") as stream:
+            self.assertEqual(os.path.realpath(env["HOME"]), stream.read().strip())
+
+    def test_home_alias_is_resolved_but_state_symlinks_are_rejected(self):
+        home = os.path.join(self.root, "real-home")
+        alias = os.path.join(self.root, "home-alias")
+        os.mkdir(home)
+        os.symlink(home, alias)
+        for xdg in (None, os.path.join(alias, "custom-state")):
+            env = {"HOME": alias}
+            if xdg:
+                env["XDG_STATE_HOME"] = xdg
+            with self.subTest(xdg=xdg):
+                fd = self.shared._directory(env, create=True)
+                os.close(fd)
+                self.assertTrue(self.shared.state_dir(env).startswith(home + os.sep))
+        os.symlink(os.path.join(self.root, "elsewhere"), os.path.join(home, "unsafe"))
+        with self.assertRaises(OSError):
+            self.shared._directory({"HOME": alias, "XDG_STATE_HOME": os.path.join(alias, "unsafe")},
+                                   create=True)
+
+
 class TestQuotaPolicy(unittest.TestCase):
     def test_only_fresh_bound_personal_evidence_qualifies(self):
         evidence = {

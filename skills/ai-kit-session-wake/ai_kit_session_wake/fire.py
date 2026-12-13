@@ -303,7 +303,7 @@ def _quota_safe(state: dict, seams: Seams) -> bool:
         return True
     if state.get("wake_source") != "reset_inferred":
         return False
-    evidence = seams.quota_evidence()
+    evidence = seams.evidence_for(state["host"], state["session_id"])
     reset_at = evidence.get("reset_at") if isinstance(evidence, dict) else None
     return (
         isinstance(reset_at, int) and not isinstance(reset_at, bool)

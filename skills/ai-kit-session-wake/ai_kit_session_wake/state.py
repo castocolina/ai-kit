@@ -43,6 +43,12 @@ class Seams:
     proc_root: str = "/proc"
     quota_evidence: Callable[[], object] = quota_evidence
 
+    def evidence_for(self, host: str, session_id: str) -> object:
+        """Bind production evidence to the target, preserving synthetic providers."""
+        if self.quota_evidence is quota_evidence:
+            return quota_evidence(host, session_id, self.env, int(self.now()))
+        return self.quota_evidence()
+
 
 def default_seams() -> Seams:
     """Seams bound to this process's real environment and clock."""

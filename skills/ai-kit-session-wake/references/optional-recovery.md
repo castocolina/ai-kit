@@ -39,7 +39,7 @@ field-presence booleans. Unknown keys are discarded. Raw values, identifiers, pa
 transcripts and exception text are not stored or printed. Delete `capture.json` before enabling
 another capture.
 
-The default evidence adapter returns unknown, so the hook does not capture a real event.
-Synthetic callers can supply independent personal matching-window evidence; that is not live
-proof. The older `session-wake` StopFailure hook fails closed: it does not read or process an
-unverified event and does not arm or refresh a wake.
+Capture requires fresh exact-session owner enrollment and a locally observed five-hour reset
+message matching the enrolled reset to the minute. The documented event has no structured reset
+field. See `reset-time.md` for enrollment. The separate `session-wake` hook refreshes quota slots
+only for an existing arm and never changes its generic timer or forwards event text.

@@ -1,11 +1,11 @@
 """Private one-shot capture, separately opted in from the Claude hook registry.
 
-Run this script with enable, revoke, or location. Delete capture.json at the
-shown location before enabling another capture. The production evidence adapter
-currently returns unknown, so no real event is captured. Synthetic callers can
-supply independent evidence; raw payload values are never stored.
+Run this script with enable, revoke, location, enroll or revoke-evidence.
+Delete capture.json before enabling another capture. Independent exact-session
+owner evidence is required; raw payload values are never stored.
 """
 
+import argparse
 import contextlib
 import fcntl
 import importlib
@@ -16,17 +16,19 @@ import stat
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 
 import claude_session_wake as _wake
 from wake_shared import eligible as _eligible
-from wake_shared import quota_evidence, state_dir
+from wake_shared import enroll, matches_event, quota_evidence, revoke_evidence, state_dir
 
 
 def default_seams():
     """Capture's environment, clock and fail-closed evidence adapter."""
     return SimpleNamespace(env=dict(os.environ), now=time.time, quota_evidence=quota_evidence)
+
 
 _MAX_EVENT = 65536
 _FIELDS = {"error": "error_present", "error_details": "error_details_present"}
@@ -130,7 +132,7 @@ def enable_location(path):
         return False
 
 
-def handle_event(directory, raw, evidence, now):
+def handle_event(directory, raw, evidence, now, *, gate=None):
     """Accept only the expected hook event, with independently supplied evidence."""
     try:
         if not isinstance(raw, bytes) or len(raw) > _MAX_EVENT:
@@ -138,9 +140,9 @@ def handle_event(directory, raw, evidence, now):
         event = json.loads(raw)
         if not isinstance(event, dict) or event.get("hook_event_name") != "StopFailure":
             return False
-        if event.get("error") != "rate_limit":
+        if not matches_event(event, evidence):
             return False
-        return capture(directory, raw, evidence, now)
+        return capture(directory, raw, evidence, now, gate=gate)
     except (OSError, ValueError, UnicodeError):
         return False
 
@@ -153,7 +155,8 @@ def capture(directory, raw, evidence, now, *, gate=None):
         data = json.loads(raw)
         record = (
             {output: True for field, output in _FIELDS.items() if field in data}
-            if isinstance(data, dict) else {}
+            if isinstance(data, dict)
+            else {}
         )
         if not record:
             return False
@@ -187,28 +190,77 @@ def capture(directory, raw, evidence, now, *, gate=None):
         return False
 
 
+def _owner_control(args, seams, path):
+    if args and args[0] in ("enroll", "revoke-evidence"):
+        parser = argparse.ArgumentParser()
+        parser.add_argument("command")
+        parser.add_argument("--session-id", required=True)
+        if args[0] == "enroll":
+            parser.add_argument("--org-id", required=True)
+            parser.add_argument("--plan", choices=("Pro", "Max", "Ultra"), required=True)
+            parser.add_argument("--observed-at", type=int, required=True)
+            parser.add_argument("--reset-at", type=int, required=True)
+            parser.add_argument("--deadline", type=int)
+        options = parser.parse_args(args)
+        if options.command == "revoke-evidence":
+            return 0 if revoke_evidence(seams.env, options.session_id) else 1
+        return (
+            0
+            if enroll(
+                seams.env,
+                options.session_id,
+                options.org_id,
+                {
+                    "plan": options.plan,
+                    "observed": options.observed_at,
+                    "reset": options.reset_at,
+                    "deadline": options.deadline,
+                },
+                int(seams.now()),
+            )
+            else 1
+        )
+    if args == ["location"]:
+        print(path)
+        return 0
+    if args == ["enable"]:
+        return 0 if enable_location(path) else 1
+    if args == ["revoke"]:
+        return 0 if revoke(path) else 1
+    return 1
+
+
 def main(argv=None):
     """Owner controls or silent hook entry, never accepting evidence from input."""
     args = sys.argv[1:] if argv is None else argv
     try:
         seams = default_seams()
         path = capture_location(seams.env)
-        if args == ["location"]:
-            print(path)
-            return 0
-        if args == ["enable"]:
-            return 0 if enable_location(path) else 1
-        if args == ["revoke"]:
-            return 0 if revoke(path) else 1
         if args:
-            return 1
+            return _owner_control(args, seams, path)
         read_stdin = importlib.import_module("claude_session_start").read_stdin
-        evidence = seams.quota_evidence()
-        if not _eligible(evidence, int(seams.now())):
-            return 0
         raw = read_stdin(_MAX_EVENT + 1)
         if _wake.enabled(raw, "wake-capture"):
-            handle_event(path, raw, evidence, int(seams.now()))
+            event = json.loads(raw)
+            if (
+                not isinstance(event, dict)
+                or not event.get("session_id")
+                or event.get("session_id") != seams.env.get("CLAUDE_CODE_SESSION_ID")
+            ):
+                return 0
+            sid = event["session_id"]
+            gate: Callable[[object, int], bool] | None = None
+            if seams.quota_evidence is quota_evidence:
+                evidence = quota_evidence("claude", sid, seams.env, int(seams.now()))
+
+                def recheck(original, _now):
+                    current = quota_evidence("claude", sid, seams.env, int(seams.now()))
+                    return current == original and _eligible(current, int(seams.now()))
+
+                gate = recheck
+            else:
+                evidence = seams.quota_evidence()
+            handle_event(path, raw, evidence, int(seams.now()), gate=gate)
     except (OSError, ValueError, TypeError, RuntimeError, ImportError, subprocess.SubprocessError):
         # The executable hook must never expose failure details to the host.
         pass

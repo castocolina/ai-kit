@@ -78,6 +78,26 @@ class ScheduleTests(unittest.TestCase):
         self.assertEqual({d["session_id"] for d in deliveries}, {"one", "two"})
         self.assertEqual(quota_schedule.due(slot, self.seams), [])
 
+    def test_due_checks_each_members_own_evidence(self):
+        slot = quota_schedule.schedule("claude", "one", "0123456789abcdef", self.seams, "/shim")[0]
+        quota_schedule.schedule("claude", "two", "0123456789abcdef", self.seams, "/shim")
+        original = Seams.evidence_for
+
+        def evidence_for(seams, host, session_id):
+            return None if session_id == "two" else original(seams, host, session_id)
+
+        from unittest.mock import patch
+
+        with patch.object(Seams, "evidence_for", evidence_for):
+            deliveries = quota_schedule.due(slot, self.seams)
+        self.assertEqual([delivery["session_id"] for delivery in deliveries], ["one"])
+
+    def test_refresh_does_not_schedule_changed_reset(self):
+        self.evidence["reset_at"] = 11000
+        self.assertEqual(quota_schedule.refresh("claude", "one", "0123456789abcdef", self.seams,
+                                                ("/shim", 11001)), [])
+        self.assertFalse(self.log.exists())
+
     def test_rearm_replaces_member_and_consumed_slot_is_not_returned(self):
         first = quota_schedule.schedule("claude", "one", "0123456789abcdef", self.seams, "/shim")
         quota_schedule.schedule("claude", "one", "fedcba9876543210", self.seams, "/shim")
@@ -95,6 +115,7 @@ class ScheduleTests(unittest.TestCase):
             self.log.read_text().count(f"disable --now ai-kit-session-wake-quota-{slot}"), before
         )
 
+        self.evidence["account_id"] = self.evidence["window_account_id"] = "second"
         slot = quota_schedule.schedule("claude", "two", "0123456789abcdef", self.seams, "/shim")[0]
         systemctl = Path(self.tmp.name) / "systemctl"
         systemctl.write_text('#!/bin/sh\ncase "$2" in disable) exit 1;; esac\nexit 0\n')
@@ -113,7 +134,7 @@ class ScheduleTests(unittest.TestCase):
         unit_dir = Path(self.tmp.name) / ".config/systemd/user"
         old_timers = list(unit_dir.glob("*-quota-*.timer"))
         self.assertTrue(old_timers)
-        systemctl.write_text('#!/bin/sh\nexit 0\n')
+        systemctl.write_text("#!/bin/sh\nexit 0\n")
         self.evidence["account_id"] = self.evidence["window_account_id"] = "new"
         quota_schedule.schedule("claude", "one", "0123456789abcdef", self.seams, "/shim")
         self.assertTrue(all(not timer.exists() for timer in old_timers))

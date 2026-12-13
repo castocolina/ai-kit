@@ -86,7 +86,7 @@ discovery. [Marketplace guide](https://code.claude.com/docs/en/plugins/create-ma
 | [`cst-refactor`](skills/cst-refactor/SKILL.md) | skill | LibCST-based Python codemod helper — multi-file renames and signature changes that survive comments and formatting. |
 | [`markdown-to-pdf`](skills/markdown-to-pdf/SKILL.md) | skill | Convert a Markdown document with embedded mermaid diagrams into a **PDF** (or a **marp** slide deck) — every ` ```mermaid ` block is auto-rendered with `mmdc` and embedded; auto-selects the best installed backend (Pandoc+LaTeX > Typst > WeasyPrint > Chromium) and never auto-installs. |
 | [`ai-kit-cross-ai`](skills/ai-kit-cross-ai/SKILL.md) | skill | Canonical guide to calling, waiting for and chaining the cross-AI runner, with the caller-owned hard tier and never switching harness, provider or model. It also covers the per-call settings report (applied, ignored or unknown with a reason), session ids for a second round, the `--argv-file` lane, optional herdr hosting, the opt-in idle watchdog, the run lock (`locked`), the execute result checks (`partial` and findings) and the `--sweep` cleanup after a killed run. |
-| [`ai-kit-session-wake`](skills/ai-kit-session-wake/SKILL.md) | skill | Manages a Linux systemd wake for an exact session after its host exits; a live host is logged, not resumed. The 24-fire safety ceiling is independent of quota. `watch-network --interface IFACE` is a foreground opt-in that uses the generic arm and revokes on Ctrl-C. Quota grid and pre-expiry wakes need a synthetic trusted adapter; production quota and real capture are unavailable. Darwin arm refuses; notices are fake-platform only. Not for cross-AI subprocess limits. |
+| [`ai-kit-session-wake`](skills/ai-kit-session-wake/SKILL.md) | skill | Exact-session Linux systemd wake after the host exits; a live host is only logged. The hourly wake has a 24-fire safety ceiling independent of quota. Foreground network watching and structural capture are separate opt-ins; production quota scheduling and real capture are unavailable. See [wake limits](#session-wake). Not for cross-AI subprocess limits. |
 | [`ai-kit-spec-review`](skills/ai-kit-spec-review/SKILL.md) | skill | Review-and-fix loop over (runtime, model) pairs: native when the host can select the model, otherwise the supervised runner; a pair is skipped only for a named fact (for example, the runner has no exec formula for it). With no lanes it runs `config-status` and offers `ai-kit-spec-config` once; `--no-cross-ai` runs on the session model. Each subprocess lane's prompt carries a capability block from its own final argv and child PATH, lens skills from the shared role table ride the runner's skill flags, and a prompt over a lane's known window or a bad embedded value is refused before the spawn; an opt-in after-approval pass runs editing lenses with a diff the owner accepts. Loops until approved. |
 | [`ai-kit-spec-config`](skills/ai-kit-spec-config/SKILL.md) | skill | Wizard for the cross-AI lanes: picks (runtime, model) pairs and writes the `[lanes]` roster of ai-kit's `config.toml`; a runtime outside the runner table is a trust-gated custom command; first builds a labeled model catalog (listing source, usability, tier, class, cost band, context per runtime, attribution) through `catalog-report`, then proposes a review set and an execute set with `propose-lanes` (jev ranks when installed, the owner picks) and writes each role's order (`[lanes.policy.review]`, `[lanes.policy.execute]`), an effort per lane where the runner can pass it, opt-in escalation flags and, for a zero-price model, its pool, the owner's usage-limit answer and a data-use note the owner confirmed, an optional step that proposes a role for each unsorted skill (`classify-skills`, jev when installed, advisory) and writes only the owner's confirmed sort (`confirm-skill-role`, `[skills.roles]`); with no way to ask it prints its pending questions and writes nothing. |
 | [`ai-kit-spec-execute`](skills/ai-kit-spec-execute/SKILL.md) | skill | Router: detects which framework (GSD, superpowers, …) generated a plan/phase, then hands a GSD phase to GSD's own `/gsd-execute-phase` and a superpowers plan to `ai-kit-spec-execute-superpowers`. |
@@ -202,7 +202,7 @@ A clean `Ctrl-C`, `q`, or `esc` abort leaves the original config intact.
 
 The picks screen includes a **HOOKS** group with one row per hook knob:
 `session-briefing`, `tool-advisor`, `tool-reminder`, `decision-probe`,
-`precompact` and `session-wake`. Defaults set the initial checkboxes. Checked rows are installed;
+`precompact`, `session-wake` and `wake-capture`. Defaults set the initial checkboxes. Checked rows are installed;
 unchecked rows remove that ai-kit hook from every host where it is installed.
 The precompact row wires Claude's `PreCompact` producer and compact
 `SessionStart` injector, plus symlinks the pi extension and experimental
@@ -717,17 +717,20 @@ limitation is backlog 999.22. The wizard can select them.
   default. Defaults: `session-briefing`, `tool-advisor` and `tool-reminder` on;
   `decision-probe` off; `precompact` follows each host's recorded verdict.
   `--with-hooks=<id[:host],...>` (for example `--with-hooks=tool-advisor`) is
-  additive: it only adds the named hooks and never removes existing ones. The six ids are documented here:
+  additive: it only adds the named hooks and never removes existing ones. Wiring
+  alone does not enable settings. Set `[hooks.enabled]` as needed; `precompact`
+  and `decision-probe` also require affirmative personal settings, which the wizard
+  records when selected. The seven ids are:
 
   | Id | What it does | Hosts | Default |
   |---|---|---|---|
   | `session-briefing` | Installed-tool briefing to user/model | Claude Code, Cursor | on |
-  | `tool-advisor` | Advice for grep/cat/sed/find, large reads, and code searches (Bash, Grep, Glob) in a checkout with a codebase-memory-mcp index | Claude Code, pi; Cursor gap; opencode gap pending S-OC | on |
-  | `tool-reminder` | Output-size reminder with a better installed tool | Claude Code, pi; Cursor gap; opencode gap pending S-OC | on |
+  | `tool-advisor` | Advice on tool substitutions, large reads, structural searches and source edits | Claude Code; pi after tool results | on |
+  | `tool-reminder` | Output-size reminder with a better installed tool | Claude Code; pi after tool results | on |
   | `decision-probe` | Reports usable decision backends | Claude Code | off |
   | `precompact` | Decision-system pre-summary before compaction | Claude Code, pi, experimental opencode | Per recorded host verdict |
-  | `session-wake` | Fail-closed StopFailure hook: does not process an unverified rate-limit event or refresh a wake (experimental) | Claude Code | off |
-  | `wake-capture` | Separate off-by-default capture. Owner runs `tools/hooks/claude_wake_capture.py` `enable`, `revoke` or `location`. Writes structural `capture.json` only; raw values absent; default adapter captures nothing (experimental) | Claude Code | off |
+  | `session-wake` | Opt-in, fail-closed StopFailure hook: refreshes quota slots of an existing armed wake using independently enrolled exact-session Claude personal five-hour evidence and corroborating auth (experimental) | Claude Code | off |
+  | `wake-capture` | Separate opt-in, one-shot structural capture requiring exact-session evidence and auth. Owner controls consent and location with `tools/hooks/claude_wake_capture.py` `enable`, `revoke` or `location`; writes structural `capture.json` without raw values (experimental) | Claude Code | off |
 
   `python3 tools/setup.py uninstall --hooks=<ids>` removes only those hook
   ids (comma-separated, with optional `:host` selectors). Claude Code settings
@@ -735,8 +738,8 @@ limitation is backlog 999.22. The wizard can select them.
   hosts are skipped. The pre-summary fails open without blocking compaction.
 
   Run `python3 tools/setup.py hooks status` to inspect configured ai-kit rows for
-  each registered host. This reads global installer-managed configuration only;
-  it does not establish project configuration, host trust or actual firing.
+  each registered host. Status checks installer-managed wiring and layered settings;
+  it does not establish host trust or actual firing.
   Installed legacy Cursor CLI bundle evidence points to `$HOME/.cursor/hooks.json`
   for user hooks and `.cursor/hooks.json` for project hooks. Desktop locations
   are documented only, and desktop runtime behavior is untested. CLI config may
@@ -803,6 +806,10 @@ is ai-kit's old entry; data arguments, backup suffixes, other scripts and shell 
 untouched. It moves the old TOML only when the new TOML is absent. If both TOMLs exist, neither is
 changed; merge them by hand.
 
+## Session wake
+
+The [session-wake skill](skills/ai-kit-session-wake/SKILL.md#quota-reconnect-and-capture) ships an exact-session Linux systemd wake; macOS arm refuses. `watch-network --interface IFACE` is a separate, manually opted-in foreground watch, not an internet or VPN check. Live timer delivery and capture remain unverified; capture requires separate registration and consent, and the default evidence adapter does not permit real capture or production quota scheduling. See the skill's [quota guidance](skills/ai-kit-session-wake/SKILL.md#quota-reconnect-and-capture) and [reset-time reference](skills/ai-kit-session-wake/references/reset-time.md) for evidence and enrollment requirements. Re-run setup to rewire existing hook registrations after updating.
+
 ## Other tools
 
 Skills follow the [Agent Skills](https://agentskills.io/specification) format.
@@ -817,6 +824,19 @@ Session-start hooks in [`tools/hooks/`](tools/hooks/README.md) inject a live
 briefing of which curated modern CLI tools are actually on PATH. Claude Code
 and Cursor are wired. The same directory documents the pre-summary hook, which
 uses the local decision backend to classify context before compaction.
+
+Advisor and reminder routes are wired for Claude Code and pi, not Cursor or opencode;
+Claude lifecycle routes have synthetic coverage only. See the hook guide for
+host-specific gaps and settings.
+
+For editing, use native Write and Edit for new files and targeted changes, `rg`
+or native Grep for literal text, and ast-grep for syntax-aware search and
+structural rewrites. Preview a rewrite on a narrow path without `--update-all`,
+check its scope, then apply and inspect the diff; AST matches are syntactic, not
+semantic. See the [hook guide](tools/hooks/README.md#structural-search-and-edits)
+for examples. Prefer a direct command or a reviewed script file to nested inline
+shell, interpreter commands or heredocs; this does not guarantee avoiding an
+approval prompt.
 
 `tools/setup.py --config-doctor` opens a read-only Checks Catalog for Claude
 Code, opencode, Codex, and Cursor — retention, sandboxing, telemetry, and

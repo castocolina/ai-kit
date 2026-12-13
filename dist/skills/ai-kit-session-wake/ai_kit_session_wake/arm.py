@@ -338,7 +338,9 @@ def _legacy_reset_eligible(evidence: object, now: int) -> bool:
     )
 
 
-def _reset_fields(reset: ResetArg | None, seams: Seams) -> tuple[dict | None, str | None]:
+def _reset_fields(
+    reset: ResetArg | None, seams: Seams, host: str = "", session_id: str = ""
+) -> tuple[dict | None, str | None]:
     """The fields an arm applies for the reset flags (D-29, D-30).
 
     `(None, None)`: no flags, keep whatever exists. `(fields, None)`: an
@@ -347,7 +349,7 @@ def _reset_fields(reset: ResetArg | None, seams: Seams) -> tuple[dict | None, st
     if reset is None:
         return None, None
     now = seams.now()
-    evidence = seams.quota_evidence()
+    evidence = seams.evidence_for(host, session_id)
     if not isinstance(evidence, dict) or not _legacy_reset_eligible(evidence, int(now)):
         return None, "personal subscription and matching window unverified"
     result = (
@@ -589,7 +591,7 @@ def _arm_fields(
     opts: ArmOptions, target: _ArmTarget, old_state: dict | None, seams: Seams
 ) -> dict | None:
     """Reset fields, or the hourly defaults after an unsafe timer was cleared."""
-    fields, reset_reason = _reset_fields(opts.reset, seams)
+    fields, reset_reason = _reset_fields(opts.reset, seams, target.host, target.session_id)
     if _quota_unsafe(old_state, seams) and fields is None:
         fields = _hourly_fields(seams.now())
     if reset_reason is not None:

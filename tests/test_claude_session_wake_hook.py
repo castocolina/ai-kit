@@ -101,7 +101,8 @@ class _HookScratch(unittest.TestCase):
 
     def _run_hook(self, stdin: bytes, env: dict) -> subprocess.CompletedProcess:
         return subprocess.run(
-            [sys.executable, "-S", _HOOK],
+            [sys.executable, "-S", _HOOK, "--shim", os.path.join(
+                _REPO, "skills", "ai-kit-session-wake", "ai-kit-session-wake.py")],
             input=stdin,
             capture_output=True,
             env=env,
@@ -123,6 +124,60 @@ class TestStopFailureHook(_HookScratch):
     def _payload(self, sid: str, **fields) -> bytes:
         body = {"session_id": sid, "cwd": self.root, "error": "rate_limit", **fields}
         return json.dumps(body).encode("utf-8")
+
+    def test_enrolled_hook_refreshes_only_quota_and_preserves_generic(self):
+        sid = uuid.uuid4().hex
+        env = self._armed_env(sid)
+        self._arm(env)
+        org = str(uuid.uuid4())
+        fakes.write_fake(self.bin_dir, "claude", "print(" + repr(json.dumps({
+            "loggedIn": True, "authMethod": "claude.ai", "apiProvider": "firstParty",
+            "subscriptionType": "pro", "orgId": org,
+        })) + ")\n")
+        now = int(time.time())
+        reset = now + 3600
+        enroll = os.path.join(_REPO, "tools", "hooks", "claude_wake_capture.py")
+        result = subprocess.run([sys.executable, enroll, "enroll", "--session-id", sid,
+                                 "--org-id", org, "--plan", "Pro", "--observed-at", str(now),
+                                 "--reset-at", str(reset)], env=env, capture_output=True,
+                                check=False, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        timer, _ = units.unit_names("claude", sid)
+        timer_path = os.path.join(units.unit_dir(env), timer)
+        with open(timer_path, "rb") as stream:
+            before = stream.read()
+        dt = datetime.fromtimestamp(reset, UTC)
+        clock = f"{dt.hour % 12 or 12}:{dt.minute:02d}{'am' if dt.hour < 12 else 'pm'}"
+        payload = self._payload(sid, hook_event_name="StopFailure", shim="/nonexistent/shim",
+                                last_assistant_message=(
+            f"You've hit your 5-hour limit · resets {clock} (UTC)"))
+        registry = os.path.join(env["XDG_STATE_HOME"], "ai-kit", "session-wake", "quota-grid.json")
+        old = subprocess.run([sys.executable, "-S", _HOOK], input=payload, env=env,
+                             capture_output=True, timeout=30, check=False)
+        self.assertEqual((old.returncode, old.stdout, old.stderr), (0, b"", b""))
+        self.assertFalse(os.path.exists(registry))
+        result = self._run_hook(payload, env)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, b"", b""))
+        with open(timer_path, "rb") as stream:
+            self.assertEqual(before, stream.read())
+        registry = os.path.join(env["XDG_STATE_HOME"], "ai-kit", "session-wake", "quota-grid.json")
+        with open(registry, encoding="utf-8") as stream:
+            slots = json.load(stream)["slots"]
+        self.assertTrue(any(m["session_id"] == sid for s in slots.values() for m in s["members"]))
+
+    def test_quota_refresh_refuses_darwin_and_cross_ai_child(self):
+        sid = uuid.uuid4().hex
+        env = self._armed_env(sid)
+        self._arm(env)
+        before = len(self._systemctl_calls())
+        from unittest.mock import patch
+        with patch.object(cli.sys, "platform", "darwin"):
+            self.assertEqual(2, cli.main(["quota-refresh", "--session-id", sid, "--reset-at", "1"],
+                                         seams=fakes.fixed_seams(env, _NOW)))
+        env["AI_KIT_CROSS_AI_CHILD"] = "1"
+        self.assertEqual(2, cli.main(["quota-refresh", "--session-id", sid, "--reset-at", "1"],
+                                     seams=fakes.fixed_seams(env, _NOW)))
+        self.assertEqual(before, len(self._systemctl_calls()))
 
     def test_personal_switch_stops_an_armed_refresh(self):
         sid = uuid.uuid4().hex
@@ -290,7 +345,8 @@ class TestHookDeadline(_HookScratch):
         super().setUp()
         hooks_dir = os.path.join(self.root, "tools", "hooks")
         os.makedirs(hooks_dir)
-        for name in ("claude_session_wake.py", "claude_session_start.py", "hook_settings.py"):
+        for name in ("claude_session_wake.py", "claude_session_start.py", "hook_settings.py",
+                     "wake_shared.py"):
             shutil.copyfile(
                 os.path.join(_REPO, "tools", "hooks", name), os.path.join(hooks_dir, name)
             )
@@ -349,7 +405,7 @@ class TestHookDeadline(_HookScratch):
     def test_slow_child_is_killed_with_its_group_before_the_deadline(self):
         started = time.monotonic()
         result = subprocess.run(
-            [sys.executable, "-S", self.hook],
+            [sys.executable, "-S", self.hook, "--shim", self.shim],
             input=self._payload(),
             capture_output=True,
             env=self._hook_env(),
@@ -365,7 +421,7 @@ class TestHookDeadline(_HookScratch):
 
     def test_slow_input_exits_before_the_deadline(self):
         proc = subprocess.Popen(
-            [sys.executable, "-S", self.hook],
+            [sys.executable, "-S", self.hook, "--shim", self.shim],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

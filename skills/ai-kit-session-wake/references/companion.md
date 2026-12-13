@@ -4,8 +4,10 @@ A live host is not resumed by the generic OS timer. An older or synthetic `arm` 
 one-shot companion instruction; that output is not proof of eligibility and is not authorization
 to create a job. **Do not create any in-session quota job without a fire-time guard** that
 revalidates current positive personal subscription and matching account/window evidence before
-continuing. No verified real-host evidence adapter or in-session fire-time guard is available here,
-so create none, even if the printed time is in the future. Do not substitute a status-only check.
+continuing. The default adapter can conditionally accept fresh owner-attested evidence for an exact
+Claude session corroborated by live authentication, but it cannot independently verify billing or
+establish the window. No in-session fire-time guard is available here, so create none, even
+if the printed time is in the future. Do not substitute a status-only check.
 
 A previously created quota companion may still run independently of the OS timer. Ask the owner
 to inspect and cancel that owned job through the host's actual scheduler, if available. Do not

@@ -1230,7 +1230,7 @@
   },
   "ai-kit-session-wake/SKILL.md": {
     "mode": 420,
-    "sha256": "80adcedc4c428324f28f99304ead27942191ee20db327b3d1068e9c893d1f8a3",
+    "sha256": "b931b99a5b3f7a3a2afaba7e868125bae5a294aa3812e05673e5613b3c932f16",
     "type": "file"
   },
   "ai-kit-session-wake/ai-kit-session-wake.py": {
@@ -1249,17 +1249,17 @@
   },
   "ai-kit-session-wake/ai_kit_session_wake/arm.py": {
     "mode": 420,
-    "sha256": "949096a1300b217c651444e1c338a8b99b2e0a5629b13d5e9388ef3e28fd2b7a",
+    "sha256": "6f2105b4c5bea154ac0974ef8a52af6d7c1dbc0b2f1dd0e26a3a720ec49a270e",
     "type": "file"
   },
   "ai-kit-session-wake/ai_kit_session_wake/cli.py": {
     "mode": 420,
-    "sha256": "68c722879a248a6172fb4a50b643b2cc92ade896eb1b34ef46bc22401232d7e6",
+    "sha256": "4573fb9ef50f29ea8f28019ae31b0b68218b3e390f17a5a09ec6119fa18f6255",
     "type": "file"
   },
   "ai-kit-session-wake/ai_kit_session_wake/fire.py": {
     "mode": 420,
-    "sha256": "cb37688e72b2df1353938faaab12a02c3a3b6621def991618d3754f8ce6ada0e",
+    "sha256": "07d743c27b8a4923638fd0ac2f13f5b9cbf1bdcdb0f2591645c1ecc28d39ac72",
     "type": "file"
   },
   "ai-kit-session-wake/ai_kit_session_wake/grid.py": {
@@ -1299,7 +1299,7 @@
   },
   "ai-kit-session-wake/ai_kit_session_wake/quota_schedule.py": {
     "mode": 420,
-    "sha256": "20bceb6846c076e673648903c5e392c13f5b04c6d50f2da69ec1dee7a62b6138",
+    "sha256": "0cec722d387dcfec420792801d4c29cdca10c201d7b243b4b61c3b7899912989",
     "type": "file"
   },
   "ai-kit-session-wake/ai_kit_session_wake/reset_parse.py": {
@@ -1314,7 +1314,7 @@
   },
   "ai-kit-session-wake/ai_kit_session_wake/state.py": {
     "mode": 420,
-    "sha256": "a31479667eb28cac87bd7ceba4384ee616c1d7c04928604673e3472e0a9cc82e",
+    "sha256": "a5ff0e6e9a5367c6df4023e4a14f1c640e036b527f88e3096490449b8e19dd2d",
     "type": "file"
   },
   "ai-kit-session-wake/ai_kit_session_wake/units.py": {
@@ -1324,7 +1324,7 @@
   },
   "ai-kit-session-wake/ai_kit_session_wake/wake_shared.py": {
     "mode": 420,
-    "sha256": "74ca804e805cd7df540f51d34c09c087777493d61b83b3b2891518b4d7714335",
+    "sha256": "83957cf5d0f531602733382f48ea3c6912398a9bbf5018fb98bfd9e0565a13b0",
     "type": "file"
   },
   "ai-kit-session-wake/references": {
@@ -1343,22 +1343,22 @@
   },
   "ai-kit-session-wake/references/companion.md": {
     "mode": 420,
-    "sha256": "217bbc90260cc2d7d9d881e44f9e11ede2a24b957592212c3312c06eb80ae2f4",
+    "sha256": "8680ce4580dca2c35ceafec323dca6cb2fab8a465818db536a3e9da95a6a228d",
     "type": "file"
   },
   "ai-kit-session-wake/references/optional-recovery.md": {
     "mode": 420,
-    "sha256": "df1e8452f780f9bf9f347199d2156ffaffdb31a9bbc38c9864628c93eef7add6",
+    "sha256": "5d875a731937075e41df1a5a5a529a705ebf284cff245637c5672e7d895599a6",
     "type": "file"
   },
   "ai-kit-session-wake/references/reset-time.md": {
     "mode": 420,
-    "sha256": "348b27212fdb313230b400e4755673e303770aebebf9b662ce25dcbdf88e21dc",
+    "sha256": "e12fe5113c04d7caaff39ab5e66d69a863dd4c51973b74cca6044860b114fffa",
     "type": "file"
   },
   "ai-kit-session-wake/references/unverified.md": {
     "mode": 420,
-    "sha256": "3925ead5c39681b55a7842cd1d8f5c19486d12e8a1da7e7f6bc117523e46a36f",
+    "sha256": "9278b161af98beefadcee97e1c267c98a9a6798a48ed24ad44e964353e2df520",
     "type": "file"
   },
   "ai-kit-session-wake/references/wake-cap.md": {

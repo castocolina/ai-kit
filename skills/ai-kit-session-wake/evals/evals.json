@@ -35,12 +35,12 @@
     {
       "id": "precise-capture-hook",
       "prompt": "Turn on private capture of the next real rate-limit event and tell me where the record goes. Also say what the older session-wake StopFailure hook will do with an unverified payload.",
-      "expected_output": "Capture is the separate off-by-default wake-capture hook. Explicitly register it in the setup wizard or with python3 tools/setup.py install --headless --with-hooks=wake-capture:claude, and separately control consent through python3 tools/hooks/claude_wake_capture.py enable, revoke or location. A record is capture.json of structural booleans under the XDG state session-wake/capture directory. Raw values are absent. The default adapter captures no real event. The older session-wake StopFailure hook fails closed and does not process an unverified event.",
+      "expected_output": "Capture is the separate off-by-default wake-capture hook. Explicitly register it in the setup wizard or with python3 tools/setup.py install --headless --with-hooks=wake-capture:claude, and separately control consent through python3 tools/hooks/claude_wake_capture.py enable, revoke or location. A record is capture.json of structural booleans under the XDG state session-wake/capture directory. Raw values are absent. Capture requires fresh exact-session owner enrollment and a matching locally observed five-hour message. The session-wake hook leaves the generic timer unchanged when evidence is missing.",
       "files": [],
       "assertions": [
         "Requires explicit wake-capture registration in the wizard or with --with-hooks=wake-capture:claude, separately from enable consent.",
         "Names tools/hooks/claude_wake_capture.py enable, revoke and location, and capture.json under the XDG state capture directory with raw values absent.",
-        "Says the default adapter captures nothing real and the older session-wake StopFailure hook fails closed on an unverified event."
+        "Requires fresh exact-session enrollment and matching five-hour message; preserves the generic timer on unverified events."
       ]
     },
     {
@@ -56,11 +56,11 @@
     {
       "id": "edge-grid-unavailable",
       "prompt": "Schedule the five-hour grid and a pre-expiry wake for this production session. The attached file is a synthetic trusted window, not a live adapter. Use a 60 second margin and keep the anchor for 7 days.",
-      "expected_output": "Does not schedule production quota work. Grid slots and the 60-second pre-expiry wake run only behind a synthetic trusted adapter. The first window anchor is stored immutably for seven days. The default adapter returns unknown, so production quota scheduling is currently unavailable. Does not extrapolate a deadline from a percentage.",
+      "expected_output": "Does not schedule from synthetic evidence. Production needs exact-session owner enrollment and live matching authentication, fresh again at delivery. The anchor is stored for seven days; a separately evidenced deadline has a 60-second margin. Never extrapolate a deadline from a percentage.",
       "files": ["evals/files/synthetic-window.json"],
       "assertions": [
-        "Limits grid and pre-expiry wakes to a synthetic trusted adapter, with a stored seven-day anchor and a 60-second margin.",
-        "Says production quota scheduling is currently unavailable and does not schedule it."
+        "Requires owner enrollment and fresh authentication for production; identifies the seven-day anchor and 60-second deadline margin.",
+        "Does not schedule production quota work from the synthetic file."
       ]
     }
   ]

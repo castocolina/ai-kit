@@ -13,8 +13,10 @@ Nothing below is verified on this machine:
   (reverse-engineered or from help text), and the shape of opencode's JSON session listing.
 - The StopFailure hook payload.
 - The codex session-id source (`CODEX_THREAD_ID`) and the codex resume command.
-- A real-host source proving both personal subscription and matching personal window. The default
-  adapter returns unknown, so production quota scheduling and real capture stay unavailable.
+- Independent real-host proof of both personal subscription and matching personal window, and
+  live quota capture. The default adapter conditionally accepts a fresh owner attestation for an
+  exact Claude session, corroborated by live first-party authentication; it cannot independently
+  verify billing or establish the window. See `reset-time.md` for enrollment and freshness limits.
   Synthetic trusted evidence is not live proof. A reset argument still needs that same window.
 - A real local VPN or internet event. `watch-network` sees only an observed named-interface
   `up` or `down`.
