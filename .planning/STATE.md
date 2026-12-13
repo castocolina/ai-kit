@@ -4,18 +4,18 @@ milestone: v2.0
 milestone_name: Skill Refactor
 current_phase: 45
 current_phase_name: Project rules, one skill and AGENTS.md only
-status: planning
-stopped_at: "Phase 44.2 closing fix done (round highs fixed or deferred with fixes.md, narrowings kept, backlog moved); next: phase 44.2 verification"
-last_updated: "2026-12-02T04:00:02.105Z"
-last_activity: 2026-11-30
-last_activity_desc: Phase 44.1 complete, transitioned to Phase 45
-state_head: 0a8cb90d042fc141366e2006e98d4963814956c0
+status: in_progress
+stopped_at: "Phase 45 in progress; phases 44.2–44.4 remain open"
+last_updated: "2026-12-13"
+last_activity: 2026-12-13
+last_activity_desc: Phase 44.4 integrated checks and additive installation recorded; parallel work continues
+state_head: ff71a42
 progress:
-  total_phases: 43
-  completed_phases: 26
-  total_plans: 370
-  completed_plans: 369
-  percent: 60
+  total_phases: 45
+  completed_phases: 29
+  tracked_plans: 373
+  plans_with_summaries: 373
+  percent: 64
 ---
 
 # Project State
@@ -25,22 +25,23 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-02)
 
 **Core value:** ai-kit must never corrupt uz's AI-CLI configuration and must never claim more certainty than it has
-**Current focus:** Phase 35 — Model discovery and catalog
+**Current focus:** Phase 45 — Project rules, one skill and AGENTS.md only
 
 ## Current Position
 
-Phase: 45 — Project rules, one skill and AGENTS.md only
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-11-30 — Phase 44.1 complete, transitioned to Phase 45
+Phase 45 is in progress; parallel work on phases 45.1–53 is underway. Phases 44.2, 44.3 and 44.4 remain open.
 
-Progress: [██████░░░░] 60%
+- Phase 44.2: gaps remain in the strict judge gate, single-candidate coverage and owner-attended/live verification. Owner decision D-14 accepts the recorded B grades for this phase, not as A; it does not close the gaps.
+- Phase 44.3: installed GSD capability executable matches the shipped version, but its installed manifest remains 0.3.1 with planner text stale against 0.3.2; refresh requires consent. Formal integration remains open.
+- Phase 44.4: integrated tests, dogfood, scratch dry run and additive installation are recorded in its plan summaries; staged pending formal closure, without an aggregate milestone pass.
+
+Roadmap progress: 29 of 45 phase checkboxes checked (64% rounded down). Tracked milestone artifacts: 373 plans have 373 matching summaries; a summary is not proof of plan or phase closure. These counts exclude backlog directories and do not infer plans on parallel branches.
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 291
+- Tracked plan summaries: 373 of 373 tracked milestone plans (artifact count, not a closure verdict)
 - Average duration: ~36 min
 - Total execution time: ~1h 59min
 
@@ -91,8 +92,8 @@ Progress: [██████░░░░] 60%
 
 **Recent Trend:**
 
-- Last 5 plans: 05-06, 05-05, 05-04, 05-03, 05-02 (v1.0 close-out)
-- Trend: v1.0/v1.1/v1.2 complete; v1.3 roadmap created, no plans executed yet
+- v1.0–v1.3 are shipped with carried owner items; v2.0 is in progress.
+- Phase 45 and parallel phases 45.1–53 are underway; the preceding inserted phases remain open.
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -288,10 +289,11 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 
 ## Session Continuity
 
-Last session: 2026-12-02T03:59:59.483Z
-Stopped at: Phase 44.2 closing fix done (round highs fixed or deferred with fixes.md, narrowings kept, backlog moved); next: phase 44.2 verification
+Last activity: 2026-12-13
+Position: Phase 45 in progress; parallel phases 45.1–53 underway. Phases 44.2–44.4 remain open.
 Resume file: None
 
 ## Operator Next Steps
 
-- Spec and discuss phases 28-32 (`/gsd-spec-phase`, `/gsd-discuss-phase`), then `/gsd-autonomous`
+- Continue phase 45 and parallel work without assuming open phases are closed.
+- Resolve phase 44.2's recorded verification gaps, address phase 44.3's installed manifest drift with the required consent, and complete formal closure of phase 44.4.
