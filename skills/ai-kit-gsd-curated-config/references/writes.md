@@ -1,6 +1,6 @@
 # What the v2 plan writes
 
-Read this before relaying the plan's defaults, graphify, skill and lens entries, its notes, or the Step 6 effort-sync rows. Every `file:line` citation of an installed gsd-core doc below was read from a project-local gsd-core `1.22.0` (2026-11); another version, or the public tag's files, can hold the same text on other lines, so quote the text you find, not the line. Every entry names its source; the `effect` of a default starts with its label: `installed docs` (quoted or named from the installed gsd-core docs), `ai-kit seed` (ai-kit's own choice) or `unverified`.
+Read this before relaying the plan's defaults, graphify, skill and lens entries, its notes, or the Step 6 effort-sync rows. Unless otherwise stated, every `file:line` citation of an installed gsd-core doc below was read from a project-local gsd-core `1.22.0` (2026-11); another version, or the public tag's files, can hold the same text on other lines, so quote the text you find, not the line. Every entry names its source; the `effect` of a default starts with its label: `installed docs` (quoted or named from the installed gsd-core docs), `ai-kit seed` (ai-kit's own choice) or `unverified`.
 
 ## Defaults
 
@@ -52,6 +52,6 @@ In a linked worktree, `followups` lists two `effort_sync` rows: the checkout (`-
 
 Every plan carries this `plan_check_citation` note; nothing is written for it:
 
-> installed docs: gsd-core re-runs the plan checker after a review replan by default (workflows/plan-phase.md:346, :975, :1072, :1274; workflows/plan-review-convergence.md:610); workflow.plan_check is the only key; nothing written for it
+> installed docs: gsd-core re-runs the plan checker after a review replan by default (workflows/plan-phase.md:635, :977, :1074, :1278; workflows/plan-review-convergence.md:606); workflow.plan_check is the only key; nothing written for it
 
-The cited lines were read from the installed gsd-core `1.22.0`; if the installed version differs, the lines may have moved, and the public `v1.22.0` tag's files can put the same text on other lines too (the read was a project-local install), so quote the text you find, not the line number. The re-run happens only while the checker is on: `--skip-verify` or an owner-set `false` turns the checker off. The preset still writes `workflow.plan_check: true`, and an owner-set `false` is kept and shown. Execute adds no second check: the re-run belongs to planning.
+The cited lines were read from the installed gsd-core `1.24.0`; if the installed version differs, or another install places the text on different lines, quote the text you find, not the line number. The re-run happens only while the checker is on: `--skip-verify` or an owner-set `false` turns the checker off. The preset still writes `workflow.plan_check: true`, and an owner-set `false` is kept and shown. Execute adds no second check: the re-run belongs to planning.

@@ -225,7 +225,8 @@ class TestDocsStep(unittest.TestCase):
                       step0)
         for phrase in ("so run it only after Step 0's yes",
                        "skip it and offer inventory's `unsorted` skills "
-                       "for the user to sort by hand"):
+                       "for the user to sort by hand",
+                       "that offer is one of the questions a fast request still asks"):
             self.assertIn(phrase, roles_line)
         self.assertLess(roles_line.index("so run it only after Step 0's yes"),
                         roles_line.index("confirm-skill-role"))
@@ -254,6 +255,10 @@ class TestDocsStep(unittest.TestCase):
         self.assertIn("and that a yes runs every exec target with full permissions", step3)
         self.assertLess(step3.index("full permissions"),
                         step3.index("plan-set plan:cross-ai.exec y"))
+        # Step 0 and the cascade come first, so a network-silent request cannot ask this
+        # in its first reply (precise-opencode-routers-no-catalog).
+        self.assertIn("not the run's first reply when Step 0 or the cascade still has a question",
+                      step3)
         for phrase in ("and with execution on, Step 3's full-permissions line again",
                        "no dry run confirms them, so offer to create the config first"):
             self.assertIn(phrase, step4)

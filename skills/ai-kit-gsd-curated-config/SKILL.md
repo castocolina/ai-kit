@@ -140,7 +140,7 @@ python3 "$ENTRYPOINT" plan-set git.base_branch <branch> --plan "$WORK/plan.json"
 
 3. **Review the plan with the user**: (3a, header) first the header `recommend` printed (`profile`, `rigor`
    and each `cross_ai` answer with `defaulted`). Before any other Step 3 edit, ask one yes/no
-   confirming cross-AI execution, showing the header's execution answer, `defaulted` and that a yes
+   confirming cross-AI execution (not the run's first reply when Step 0 or the cascade still has a question), showing the header's execution answer, `defaulted` and that a yes
    runs every exec target with full permissions (Step 4 repeats it), and record it with
    `plan-set plan:cross-ai.exec y` or `n` even when it equals the default (an explicit answer
    survives a rebuild; a defaulted one does not). Change the header before any other Step 3 edit with
@@ -344,7 +344,7 @@ than `ok` comes up.
   check). A wiring that rests on reachability alone carries an `effect` flag. The agent
   session also needs `GSD_PATH_JEV_TIMEOUT_SECONDS`; jev runs unless ai-kit's `[jev] enabled`
   is false, and `GSD_PATH_JEV=1` or `0` overrides that for one session.
-- **Skill roles:** inventory's `skill_roles` gives each host's skills and MCP servers a role; for an `unsorted` skill run `python3 "$ENTRYPOINT" classify-skills --cwd "<target>"` (advisory proposals when jev is installed, none without it) and show each proposal. With jev installed it sends jev each unsorted skill's name and redacted description, so run it only after Step 0's yes; after a no, no answer, or an offline or no-write request, skip it and offer inventory's `unsorted` skills for the user to sort by hand. Before asking, name the file a sort writes: `<target>/.aikit/config.toml`, the project selected by `--project-dir` (without `--cwd` the command writes the current directory's file instead). Run `python3 "$ENTRYPOINT" confirm-skill-role --name <n> --role <r> --cwd "<target>"` only for a sort the user accepts, and `--global` in place of `--cwd` only when the user asks for the user file.
+- **Skill roles:** inventory's `skill_roles` gives each host's skills and MCP servers a role; for an `unsorted` skill run `python3 "$ENTRYPOINT" classify-skills --cwd "<target>"` (advisory proposals when jev is installed, none without it) and show each proposal. With jev installed it sends jev each unsorted skill's name and redacted description, so run it only after Step 0's yes; after a no, no answer, or an offline or no-write request, skip it and offer inventory's `unsorted` skills for the user to sort by hand; that offer is one of the questions a fast request still asks. Before asking, name the file a sort writes: `<target>/.aikit/config.toml`, the project selected by `--project-dir` (without `--cwd` the command writes the current directory's file instead). Run `python3 "$ENTRYPOINT" confirm-skill-role --name <n> --role <r> --cwd "<target>"` only for a sort the user accepts, and `--global` in place of `--cwd` only when the user asks for the user file.
 - **Limit:** skills kept only in a project's `.claude/skills` are **not** scanned; plugin skills,
   `ponytail_visibility` and unknown skills: `references/skills.md`.
 

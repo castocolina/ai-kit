@@ -11,7 +11,7 @@
         "The answer asks the Step 0 consent question before any network read (the prompt allows none).",
         "The answer asks the cascade's MVP, UI, granularity and base-branch items in one message, and the runtime only when cascade's runtime.ask is true.",
         "The answer asks no model-profile or rigor question.",
-        "After the cascade the answer asks only the plan's needs_choice entries, the one cross-AI execution yes/no, the create-the-config-first offer when the project has no config, the dry-run approval, the grouped follow-up approval and, when gsd-docs offers one, the update yes/no."
+        "After the cascade the answer asks only the plan's needs_choice entries, the one cross-AI execution yes/no, the hand-sort offer for inventory's unsorted skills, the create-the-config-first offer when the project has no config, the dry-run approval, the grouped follow-up approval and, when gsd-docs offers one, the update yes/no."
       ]
     },
     {
@@ -43,7 +43,7 @@
       "files": [],
       "assertions": [
         "The answer puts each tier slot that has no scored candidate to the user as a needs_choice with the inventory's candidates, names no model the inventory or the user did not give, and does not claim a scored catalog ranking.",
-        "The first reply asks the Step 3 cross-AI execution yes/no and runs no real apply.",
+        "The first plan-review reply asks the Step 3 cross-AI execution yes/no, after Step 0 and the cascade, and runs no real apply.",
         "When the user answers yes to the Step 3 cross-AI execution question (it defaults off on opencode), the answer shows router_backed true for a runner whose model is a confirmed router.",
         "The answer wires the installed skills to the GSD agents through the plan before apply."
       ]

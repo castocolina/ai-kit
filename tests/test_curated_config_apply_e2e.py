@@ -376,13 +376,13 @@ class TestRealTwoDirectoryEffortSync(_RealGsdTestCase):
 
 
 _CITED_LINES = (
-    ("workflows/plan-phase.md", 346, "`--reviews` flag"),
-    ("workflows/plan-phase.md", 975,
+    ("workflows/plan-phase.md", 635, "If plans exist AND the `--reviews` flag is set"),
+    ("workflows/plan-phase.md", 977,
      "If `--skip-verify` or `plan_checker_enabled` is false (from init): "
      "skip to step 13. Otherwise: step 10."),
-    ("workflows/plan-phase.md", 1072, "If Mode is reviews"),
-    ("workflows/plan-phase.md", 1274, "Spawn checker again (step 10)"),
-    ("workflows/plan-review-convergence.md", 610, "gsd-plan-phase --reviews"),
+    ("workflows/plan-phase.md", 1074, "If Mode is reviews"),
+    ("workflows/plan-phase.md", 1278, "Spawn checker again (step 10)"),
+    ("workflows/plan-review-convergence.md", 606, "gsd-plan-phase --reviews"),
 )
 _CHECKER_DEFAULT_ANCHORS = (
     ("references/planning-config.md", "| `workflow.plan_check` | boolean | `true` |"),

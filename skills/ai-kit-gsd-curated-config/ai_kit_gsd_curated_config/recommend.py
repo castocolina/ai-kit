@@ -1424,8 +1424,8 @@ PLAN_CHECK_CITATION = {
     "key": "workflow.plan_check",
     "text": (
         f"{workflow_defaults.LABEL_INSTALLED}: gsd-core re-runs the plan checker after a "
-        "review replan by default (workflows/plan-phase.md:346, :975, :1072, :1274; "
-        "workflows/plan-review-convergence.md:610); workflow.plan_check is the only key; "
+        "review replan by default (workflows/plan-phase.md:635, :977, :1074, :1278; "
+        "workflows/plan-review-convergence.md:606); workflow.plan_check is the only key; "
         "nothing written for it"
     ),
 }
