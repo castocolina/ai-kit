@@ -55,7 +55,7 @@ Rubric: loop 51: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-gsd-spec-discuss | 32.4 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 89.6 | B | 0 | 2 | 0 | met: grade B or better; lowest percent 89.6, loop 44.1 base 85.6 | 3.2 | f3b29fea1283 |
 | ai-kit-spec-goal-prompt | 32.4 | 47.2 | 3 | 3 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 92.0 | A | 0 | 2 | 0 | met: grade B or better; lowest percent 92.0, loop 44.2 base 89.6 | - | 247f0f3c2a02 |
 | ai-kit-commit-fold | 39.2 | 44.3 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 92.0 | A | 0 | 3 | 0 | met: grade B or better; lowest percent 92.0, loop 44.2 base 85.6 | - | 098937805712 |
-| decisions-advisor | 44.4 | 44.4 | 2 | 2 | 1 (second judge unavailable) | 2: no rubric-v4 verdict | 95.2 | A | 0 | 1 | 0 | met: grade B or better | - | 42775007991e |
+| decisions-advisor | 44.4 | 44.4 | 3 | 3 | 1 (second judge unavailable) | 2: no rubric-v4 verdict | 94.4 | A | 0 | 0 | 0 | met: no critical or high finding | - | 8f248aca985d |
 | decisions-classifier | 44.4 | 44.4 | 1 | 1 | 1 (second judge unavailable) | 2: no rubric-v4 verdict | 88.0 | B | 0 | 3 | 0 | met: grade B or better | - | 58d5d8b30426 |
 | ai-kit-project-rules | 45 | 47.1 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 92.0 | A | 0 | 3 | 0 | met: grade B or better; lowest percent 92.0, loop 45 base 87.2 | - | 8d1dd2f63d66 |
 
@@ -92,7 +92,7 @@ Rubric: loop 51: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-gsd-spec-discuss | 44.2 | 3 | native:opus-high | native Opus high (owner D-01) | - | 116/125 | 92.8 | A | 0 | 0 |
 | ai-kit-spec-goal-prompt | 47.2 | 3 | native:gpt-6.2-sol-medium | Independent Codex gpt-6.2-sol medium native subagent | - | 115/125 | 92.0 | A | 0 | 2 |
 | ai-kit-commit-fold | 44.3 | 1 | native:gpt-6.2-sol-medium | Independent Codex gpt-6.2-sol medium native subagent | - | 115/125 | 92.0 | A | 0 | 3 |
-| decisions-advisor | 44.4 | 2 | native:gpt-6.2-sol-medium | Native Codex gpt-6.2-sol medium, same verdict with percentage rounded to one decimal per schema | - | 119/125 | 95.2 | A | 0 | 1 |
+| decisions-advisor | 44.4 | 3 | native:gpt-6.2-sol-medium | Native Codex gpt-6.2-sol medium, independent subagent, ping passed | - | 118/125 | 94.4 | A | 0 | 0 |
 | decisions-classifier | 44.4 | 1 | native:gpt-6.2-sol-medium | Native Codex gpt-6.2-sol medium, independent subagent, requested model and effort | - | 110/125 | 88.0 | B | 0 | 3 |
 | ai-kit-project-rules | 47.1 | 1 | native:gpt-6.2-sol-medium | Independent Codex gpt-6.2-sol medium native subagent | - | 115/125 | 92.0 | A | 0 | 3 |
 
@@ -138,7 +138,7 @@ Rubric: loop 51: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-gsd-spec-discuss | 24 evals | 21 | 11 | 15 | - |
 | ai-kit-spec-goal-prompt | 20 evals | 20 | 10 | 55 | - |
 | ai-kit-commit-fold | none | none | none | 31 | not named |
-| decisions-advisor | 17 evals | 16 | 8 | 17 | - |
+| decisions-advisor | 18 evals | 16 | 8 | 17 | - |
 | decisions-classifier | 12 evals | 20 | 10 | 18 | - |
 | ai-kit-project-rules | 13 evals | 20 | 8 | 70 | - |
 
