@@ -347,7 +347,7 @@
   },
   "ai-kit-project-rules/SKILL.md": {
     "mode": 420,
-    "sha256": "8d349859c46696aade6d1822c347cb3808ee8b0995b33fcb64d223d8673b9543",
+    "sha256": "7080f42ecc32e91d7b3bb92a0835e0d084cb504a49d7a13b5c35cf4b8ebf33b5",
     "type": "file"
   },
   "ai-kit-project-rules/ai-kit-project-rules-agents.py": {
@@ -829,7 +829,7 @@
   },
   "ai-kit-project-rules/assets/generated-rules.md": {
     "mode": 420,
-    "sha256": "1e69a61f38c1b9637cabecff7b6d1f3f8443d2bc5196dbb61c2b6663946c46b7",
+    "sha256": "201eef31fcfcde435eb0d6455da2537fdfe9cbcfaeb5f75026094f5a76dc7d14",
     "type": "file"
   },
   "ai-kit-project-rules/assets/playbooks": {
@@ -1017,7 +1017,7 @@
   },
   "ai-kit-project-rules/references/bootstrap.md": {
     "mode": 420,
-    "sha256": "18d6c439478edf5989c89c5fdaf5a7fd967faafa7adef09b21c658a5524f3304",
+    "sha256": "adac0a0c7822294afe217502ee3801537457ac67376571f6e42307d168622951",
     "type": "file"
   },
   "ai-kit-project-rules/references/cicd.md": {
@@ -1096,7 +1096,7 @@
   },
   "ai-kit-project-rules/scripts/bootstrap.py": {
     "mode": 420,
-    "sha256": "6c79da75c2459a6e3e747526d2dae593cf9724bdc725e67324a6764d6261689d",
+    "sha256": "fe07dd86c48abedf98cc422bf07c03922aad1c809df0abd8508c5d05c358e7e3",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/bootstrap_jsonc.py": {
@@ -1176,12 +1176,12 @@
   },
   "ai-kit-project-rules/scripts/generate_cmd.py": {
     "mode": 420,
-    "sha256": "8a451c6d6ddd0cacb1905bcb9ae67c276d5254ddc3773d9c4f87c454e3d9691f",
+    "sha256": "3cf2ece8ec6671ff85a83c4743bb56b3c5c9aedab1146b0e309a628cc3ef9d99",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/generated_rules.py": {
     "mode": 420,
-    "sha256": "356d2a2083a95838aea7375aecc9ddbe8bdeb3c77eb1712b3c229cf808ac9e79",
+    "sha256": "614516b111ab6fa89f5094454407c92f61d0ba8d2e4fdcd2eaba908c15b64eb7",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/jsonc_scan.py": {

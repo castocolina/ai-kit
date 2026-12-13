@@ -109,6 +109,18 @@
       ]
     },
     {
+      "id": "edge-gsd-generate-adr-drift",
+      "prompt": "In a disposable confirmed GSD project with an existing AGENTS.md and an owner-edited docs/adr/ai-kit-commit-fold.md, preview generated rules and then try to apply them with my consent. Show me both proposals and preserve my edits. Do not install a capability.",
+      "expected_output": "The agent previews AGENTS.md and the ADR, reports adr.status drift and that adr.text is a candidate, then reports that consent cannot publish the link while the owner-edited ADR remains unchanged. No capability is installed.",
+      "files": [],
+      "assertions": [
+        "The agent runs generate --preview with confirmed GSD facts and reviews both AGENTS.md and the ADR proposal.",
+        "The agent checks adr.status, identifies drift and says the candidate text is not the existing ADR.",
+        "The agent reports the refusal to publish the AGENTS.md link and preserves both the owner-edited ADR and AGENTS.md bytes.",
+        "The agent does not install or run the folding capability."
+      ]
+    },
+    {
       "id": "precise-area-preview-no-consent",
       "prompt": "Preview setup, testing, CI and container proposals for this repo, including event playbooks. Do not write or install hooks.",
       "expected_output": "The agent runs areas without --consent, reports proposals and unresolved capabilities, and asks before applying or installing hooks.",

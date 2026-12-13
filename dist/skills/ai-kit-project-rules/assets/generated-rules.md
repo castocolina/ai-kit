@@ -52,6 +52,8 @@ Written artifacts are in one language, English by default. A project may choose 
 
 Only a confirmed GSD project changes GSD settings, and only through the project-local gsd-tools: config-set, and effort sync --apply for agent model and effort. Run the tool from the project root. Sync the agent folders the session loads and check them afterwards. claude_md_path names the real file, never a symlink.
 
+Before folding commits, pushing a unit branch, or closing a unit, read [the commit folding decision](docs/adr/ai-kit-commit-fold.md) and follow its policy and unit flow.
+
 ## GSD pending
 
 GSD status is unverified. Verify the project classification before adding GSD settings or a .planning directory.

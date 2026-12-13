@@ -58,7 +58,7 @@ Rubric: loop 54: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-commit-fold | 39.2 | 44.3 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 92.0 | A | 0 | 3 | 0 | met: grade B or better; lowest percent 92.0, loop 44.2 base 85.6 | - | 098937805712 |
 | decisions-advisor | 44.4 | 44.4 | 3 | 3 | 1 (second judge unavailable) | 2: no rubric-v4 verdict | 94.4 | A | 0 | 0 | 0 | met: no critical or high finding | - | 8f248aca985d |
 | decisions-classifier | 44.4 | 44.4 | 1 | 1 | 1 (second judge unavailable) | 2: no rubric-v4 verdict | 88.0 | B | 0 | 3 | 0 | met: grade B or better | - | 58d5d8b30426 |
-| ai-kit-project-rules | 45 | 47.1 | 2 | 2 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 92.0 | A | 0 | 1 | 0 | met: grade B or better; lowest percent 92.0, loop 45 base 87.2 | - | a0313d2d2b37 |
+| ai-kit-project-rules | 45 | 54 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 94.4 | A | 0 | 2 | 0 | met: grade B or better; lowest percent 94.4, loop 47.1 base 92.0 | - | 70fa248dc081 |
 
 ## Verdicts
 | Skill | Loop | Round | Judge | Lane status | Substitute | Score | Percent | Grade | Critical | High |
@@ -95,7 +95,7 @@ Rubric: loop 54: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-commit-fold | 44.3 | 1 | native:gpt-6.2-sol-medium | Independent Codex gpt-6.2-sol medium native subagent | - | 115/125 | 92.0 | A | 0 | 3 |
 | decisions-advisor | 44.4 | 3 | native:gpt-6.2-sol-medium | Native Codex gpt-6.2-sol medium, independent subagent, ping passed | - | 118/125 | 94.4 | A | 0 | 0 |
 | decisions-classifier | 44.4 | 1 | native:gpt-6.2-sol-medium | Native Codex gpt-6.2-sol medium, independent subagent, requested model and effort | - | 110/125 | 88.0 | B | 0 | 3 |
-| ai-kit-project-rules | 47.1 | 2 | native:gpt-6.2-sol-medium | Independent Codex gpt-6.2-sol medium native subagent | - | 115/125 | 92.0 | A | 0 | 1 |
+| ai-kit-project-rules | 54 | 1 | native:gpt-6.2-sol-medium | Independent Codex gpt-6.2-sol medium native subagent | - | 118/125 | 94.4 | A | 0 | 2 |
 
 ## Judge count inputs
 | Skill | Loop | Last v4 percent | Critical | High | Base commit | Source | jev | Count | Reasons |
@@ -118,7 +118,7 @@ Rubric: loop 54: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-commit-fold | 44.3 | 85.6 | 0 | 3 | 4cd6928f33b7b0229e7315ead8edbd69369ab622 | verdicts/44.2/ai-kit-commit-fold/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 |
 | decisions-advisor | 44.4 | - | - | - | - | - | not asked (deterministic two) | 2 | no rubric-v4 verdict |
 | decisions-classifier | 44.4 | - | - | - | - | - | not asked (deterministic two) | 2 | no rubric-v4 verdict |
-| ai-kit-project-rules | 47.1 | 87.2 | 0 | 3 | - | verdicts/45/ai-kit-project-rules/r2/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
+| ai-kit-project-rules | 54 | 92.0 | 0 | 1 | - | verdicts/47.1/ai-kit-project-rules/r2/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 
 ## Evals and tests
 | Skill | evals.json | Trigger queries | Near-misses | Test modules | Brought to the bar by |
