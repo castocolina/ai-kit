@@ -5,11 +5,11 @@ milestone_name: Skill Refactor
 current_phase: 54
 current_phase_name: Owner-attended live checks and consent items
 status: in_progress
-stopped_at: "Candidate tests passed; dogfood blocked; phase 54-01 and phase closures remain open"
+stopped_at: "Current candidate automated gate passed; dogfood, strict gate and owner checks remain open"
 last_updated: "2026-12-13"
 last_activity: 2026-12-13
-last_activity_desc: Recorded integrated candidate results and remaining owner gates
-state_head: c47ed5e114704b0b981a78e27c56fd8bde5047a6
+last_activity_desc: Recorded current candidate and offline follow-up evidence
+state_head: 55231a387d5e740239f97e4903c034e68852a1e3
 progress:
   total_phases: 45
   completed_phases: 29
@@ -29,11 +29,16 @@ See: .planning/PROJECT.md (updated 2026-11-02)
 
 ## Current Position
 
-On `gsd/v2-integrated`, candidate `c47ed5e114704b0b981a78e27c56fd8bde5047a6` integrates phases 52–53 and Cursor FEAT-02. Phases 45–51, including 47.2, are implemented; no formal phase closures are claimed. Phase 54-01 remains partial without a summary. `make -k test` exited 0 (`tmp/all2.log`): 251 unit, 3 unit-uv, 9 integration, 30 e2e and 3 arch modules, plus 57 shell installer tests; the matrix took 169.8 seconds. Pyright, Vulture and dist-check passed. A synthetic Claude markdown-to-pdf dry run left temporary HOME empty; health warnings were resolved. `make check-dogfood` (`tmp/dogfood5.log`) passed 3/3 no-write checks but failed on the missing `ai-kit-commit-fold` capability in this checkout. The integration release gate remains open.
+On `gsd/v2-integrated`, candidate `55231a387d5e740239f97e4903c034e68852a1e3` integrates phases 52–53 and Cursor FEAT-02. Phases 45–51, including 47.2, are implemented; no formal phase closures are claimed. Phase 54-01 remains partial without a summary. Historical candidate `c47ed5e` passed `make -k test` (`tmp/all2.log`): 251 unit, 3 unit-uv, 9 integration, 30 e2e and 3 arch modules, plus 57 shell installer tests; the matrix took 169.8 seconds. Pyright, Vulture and dist-check also passed then. The current candidate has a verified **CLEAN-ROOM PASS** for the automated gate (`tmp/clean-release.log`): `make e2e-docker` exited 0 on Podman with Python 3.12 and Node 24; `make test` passed 251 + 3 + 9 + 30 + 3 = 296 modules and 57 installer tests, with the curated matrix at 176.3 seconds; `make lint` passed shellcheck and py-compile. The orchestrator verified SHA256 of all 26 changed files in `tools`, `skills`, `tests`, `dist` and `Makefile` against the image using `tmp/files-final.sha` (relative to `d7337d5`). This is not an overall release pass; dogfood, the strict gate and owner checks remain open.
 
-- Phase 44.2: gaps remain in the strict judge gate, single-candidate coverage and owner-attended/live verification. Owner decision D-14 accepts the recorded B grades for this phase, not as A; it does not close the gaps.
-- Phase 44.3: installed GSD capability executable matches the shipped version, but its installed manifest remains 0.3.1 with planner text stale against 0.3.2; refresh requires consent. Formal integration remains open.
-- Phase 44.4: integrated tests, dogfood, scratch dry run and additive installation are recorded in its plan summaries; staged pending formal closure, without an aggregate milestone pass.
+The later `tmp/final-live.log` shows 3/3 no-write guards executed and dogfood failed on the missing `ai-kit-commit-fold` capability, with judge digest and round-cap notices also printed. `tmp/capability-preview.log` aborted: its executable command module has no pinned hash; a computed SHA-512 is recorded at install. Explicit owner consent is required before installation. The release gate remains blocked.
+
+- Phase 44.2: [judge reconciliation](phases/44.2-worked-skills-reach-grade-a/44.2-JUDGE-RECONCILIATION.md) records historical strict failures at `d7337d5`. Single-candidate coverage and live checks remain open; D-14 accepts recorded B grades for this phase, not as A or a strict-gate waiver.
+- Phase 44.3: the previously verified installed capability executable matched the shipped version, but its manifest remained 0.3.1 with planner text stale against 0.3.2; refresh requires consent. Formal integration remains open.
+- Phase 44.4: advisor r2 scored A 95.2; one high, two medium and two low findings were fixed at `f5359c8`. The grade check succeeds but its digest is stale after fixes. The [behavioral eval](phases/44.4-decisions/44.4-ADVISOR-EVAL.md) records a partial replay with the approved route still insufficient; installed links point to the earlier primary version. Formal closure and live behavior remain open.
+- Phase 45: safe Makefile fragment handling and the [integration record](phases/45-project-rules/45-INTEGRATION.md) report zero parity findings after the advisory policy update. The architecture `no_parse_call` advisory, eight unclassified hooks and unverified GSD checks remain.
+- Phase 52: the [inventory](phases/52-script-ownership-and-dist/52-SCRIPT-INVENTORY.md) lists 357 script paths, not a dead-code verdict. The scratchpad is retained; its deletion requirement remains unresolved.
+- Phase 53: the [offline host matrix](phases/53-install-and-readme/53-HOST-MATRIX.md) records the fresh selected Pi root fix and RPC discovery of all eight eligible skills and the empty selection. When Pi is unselected it can still discover shared skills; other host discovery and public transport remain open.
 
 Roadmap progress: 29 of 45 v2.0 phase checkboxes checked (64% rounded down). The git index lists 387 non-backlog plans; 386 have matching summaries. Only 54-01 lacks one. A summary is not proof of plan or phase closure.
 
@@ -95,7 +100,7 @@ Skill-judge grades and high findings remain as recorded in `.planning/judge/REJU
 **Recent Trend:**
 
 - v1.0–v1.3 are shipped with carried owner items; v2.0 is in progress.
-- Phases 45–53 and partial Cursor work are in the integrated candidate. The aggregate suite passed; dogfood, owner checks and formal closures remain open.
+- Phases 45–53 and partial Cursor work are in the integrated candidate. The automated gate passed in a clean room on `55231a3`; the historical aggregate pass at `c47ed5e` is separate. Dogfood, the strict gate, owner checks and formal closures remain open.
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -256,11 +261,11 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 ## Session Continuity
 
 Last activity: 2026-12-13
-Position: `gsd/v2-integrated` candidate `c47ed5e114704b0b981a78e27c56fd8bde5047a6`; aggregate tests passed, dogfood is blocked, and phases 44.2–44.4 and 54-01 remain open.
+Position: `gsd/v2-integrated` candidate `55231a387d5e740239f97e4903c034e68852a1e3` has an automated clean-room pass; dogfood is blocked, the strict gate and owner checks remain open, and phases 44.2–44.4 and 54-01 remain open.
 Resume file: None
 
 ## Operator Next Steps
 
-- Resolve the missing `ai-kit-commit-fold` capability and rerun dogfood; reconcile strict judge/eval gates on one candidate. Resolve the phase 52 ownership conflict and phase 53 publication and host-discovery checks before claiming completion.
+- Obtain explicit consent before installing the unpinned `ai-kit-commit-fold` capability, then rerun dogfood; reconcile strict judge/eval gates on one candidate. Resolve the phase 52 scratchpad requirement and phase 53 publication and host-discovery checks before claiming completion.
 - Keep 54-01 open; follow `54-VERIFICATION.md` for the remaining owner-attended checks and consent items, including live Cursor acceptance.
 - Resolve phase 44.2's recorded gaps and phase 44.3's manifest drift. Disclose the active primary `.gsd` capability 0.3.1 and obtain approval before refresh or owner rollout; complete formal closure of phase 44.4 and other phases only when their evidence supports it.
