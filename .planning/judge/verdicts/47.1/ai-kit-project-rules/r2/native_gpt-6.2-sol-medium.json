@@ -1,0 +1,232 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent Codex gpt-6.2-sol medium native subagent",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-project-rules\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":14,\"D6\":14,\"D7\":12,\"D8\":11},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":115,\"max_total\":125,\"percent\":92.0,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":52,\"evidence\":\"\\\"If the thread pool fails, the audit falls back to serial dispatch internally\\\" repeats the serial row at line 45 in the same short section.\",\"fix\":\"Keep the thread-pool fallback in the serial row and remove the duplicate sentence from the assignments paragraph. Record the removed duplicate.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/references/area-workflow.md\",\"line\":11,\"evidence\":\"\\\"See the generated vertical-slices runbook for stage roles\\\" assumes the project already generated that runbook, even when the agent loads the guide during the initial preview.\",\"fix\":\"On a vertical-slice task, link to the bundled assets/vertical-slices.md as the stage-role source when docs/run-book/vertical-slices.md does not exist yet.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/references/fold.md\",\"line\":62,\"evidence\":\"\\\"Where the host has a subagent, dispatch the fold to it\\\" makes availability the only criterion for handing off a history rewrite, although both execution modes run the same command.\",\"fix\":\"Use inline mode by default. Use subagent mode when native delegation is authorized and the host can preserve the same execution scope and return the complete fold report.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/evals/trigger-queries.json\",\"line\":2,\"evidence\":\"The array has 12 positives and 8 negatives. The positives cover Makefile, pre-commit, architecture and CI, but none asks a focused Docker Compose rules question.\",\"fix\":\"Replace a redundant positive with a focused Compose house-rules query and include a near-miss ordinary Compose editing request among the negatives.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/fold-evals/evals.json\",\"line\":8,\"evidence\":\"The retained fold evals point to \\\"evals/files/make-fold-repo.sh\\\" and other old evals/files paths, while the fold fixtures live under fold-evals/files at the consolidated skill root.\",\"fix\":\"Update all retained fold eval fixture references and matching prompt paths to the current skill-relative locations, and extend the eval shape test to check that each referenced fixture resolves.\"},{\"id\":\"D7-3\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/scripts/generate_cmd.py\",\"line\":86,\"evidence\":\"Running the documented top-level generate command with --help returns \\\"generate: missing --project\\\" instead of showing its flags. The top-level help exists and the command has subprocess coverage.\",\"fix\":\"Make generate --help print its usage and exit successfully without performing work. Smoke-test that specific invocation.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":39,\"evidence\":\"The synopsis \\\"[--assign domain=path ...]\\\" implies one flag can take multiple assignments. Running mode delegated with \\\"--assign agents=a makefile=b\\\" exits 2 with \\\"unrecognized arguments: makefile=b\\\". Repeating --assign parses both operands.\",\"fix\":\"Document \\\"[--assign domain=path]...\\\" and show two repeated --assign flags for delegated mode. Match the top-level CLI usage string to the corrected synopsis.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":31,\"evidence\":\"\\\"audit runs every domain check, keeps links, and records whether README.md exists\\\" has no unreadable README branch. A UnicodeDecodeError from README reading propagates out of audit after the domain checks finish, discarding their report before JSON is printed.\",\"fix\":\"Have _readme_assessment return an explicit unreadable state for read and decode failures, preserve the domain and link results, and tell the caller to leave README quality unchecked in that state. Add a malformed-README audit fixture.\"}]}"
+  }
+ ],
+ "digest": "a0313d2d2b37822234fbd2f8f420f7ad2e91d334d1d2bb8380f4a23ce3120e18",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "47.1",
+ "modules": [
+  "tests/test_agents_md_links.py",
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_project_rules_agents.py",
+  "tests/test_ai_kit_project_rules_all.py",
+  "tests/test_ai_kit_project_rules_all_e2e.py",
+  "tests/test_ai_kit_project_rules_arch.py",
+  "tests/test_ai_kit_project_rules_cicd.py",
+  "tests/test_ai_kit_project_rules_consolidation.py",
+  "tests/test_ai_kit_project_rules_docker.py",
+  "tests/test_ai_kit_project_rules_makefile.py",
+  "tests/test_ai_kit_project_rules_precommit.py",
+  "tests/test_ai_kit_rules_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_skilltext.py",
+  "tests/test_ai_kit_spec_jsonc_read.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_atomic_json_shared.py",
+  "tests/test_config_design_record.py",
+  "tests/test_dist_closure.py",
+  "tests/test_flow_boundary.py",
+  "tests/test_flow_brief.py",
+  "tests/test_flow_checkpoint.py",
+  "tests/test_flow_checkpoint_2.py",
+  "tests/test_flow_contract.py",
+  "tests/test_flow_contract_2.py",
+  "tests/test_flow_contract_3.py",
+  "tests/test_flow_docs.py",
+  "tests/test_flow_index.py",
+  "tests/test_flow_index_e2e.py",
+  "tests/test_flow_show_all.py",
+  "tests/test_flow_stack.py",
+  "tests/test_flow_stack_2.py",
+  "tests/test_flow_stack_3.py",
+  "tests/test_flow_stack_4.py",
+  "tests/test_flow_unit_refusals.py",
+  "tests/test_fold_migration.py",
+  "tests/test_gate_scope.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_project_rules_area_ci.py",
+  "tests/test_project_rules_area_container.py",
+  "tests/test_project_rules_area_setup.py",
+  "tests/test_project_rules_area_testing.py",
+  "tests/test_project_rules_areas.py",
+  "tests/test_project_rules_bootstrap.py",
+  "tests/test_project_rules_content.py",
+  "tests/test_project_rules_generated.py",
+  "tests/test_project_rules_generated_cli.py",
+  "tests/test_project_rules_playbooks.py",
+  "tests/test_project_rules_playbooks_close.py",
+  "tests/test_project_rules_playbooks_lifecycle.py",
+  "tests/test_project_rules_policy.py",
+  "tests/test_project_rules_routes.py",
+  "tests/test_rules_docs.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_setup_dev.py",
+  "tests/test_sibling_resolution.py",
+  "tests/test_skill_evals_shape.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_discuss_branch_flow.py",
+  "tests/test_tool_advisor_core.py"
+ ],
+ "prompt_sha256": "54b05914db0bf76333e172a17b6ebf434812181a7854d23db168dca996e2172a",
+ "round": 2,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-project-rules",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "\"If the thread pool fails, the audit falls back to serial dispatch internally\" repeats the serial row at line 45 in the same short section.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Keep the thread-pool fallback in the serial row and remove the duplicate sentence from the assignments paragraph. Record the removed duplicate.",
+    "id": "D1-1",
+    "line": 52,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "\"See the generated vertical-slices runbook for stage roles\" assumes the project already generated that runbook, even when the agent loads the guide during the initial preview.",
+    "file": "skills/ai-kit-project-rules/references/area-workflow.md",
+    "fix": "On a vertical-slice task, link to the bundled assets/vertical-slices.md as the stage-role source when docs/run-book/vertical-slices.md does not exist yet.",
+    "id": "D5-1",
+    "line": 11,
+    "severity": "low"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "\"Where the host has a subagent, dispatch the fold to it\" makes availability the only criterion for handing off a history rewrite, although both execution modes run the same command.",
+    "file": "skills/ai-kit-project-rules/references/fold.md",
+    "fix": "Use inline mode by default. Use subagent mode when native delegation is authorized and the host can preserve the same execution scope and return the complete fold report.",
+    "id": "D6-1",
+    "line": 62,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The array has 12 positives and 8 negatives. The positives cover Makefile, pre-commit, architecture and CI, but none asks a focused Docker Compose rules question.",
+    "file": "skills/ai-kit-project-rules/evals/trigger-queries.json",
+    "fix": "Replace a redundant positive with a focused Compose house-rules query and include a near-miss ordinary Compose editing request among the negatives.",
+    "id": "D7-1",
+    "line": 2,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The retained fold evals point to \"evals/files/make-fold-repo.sh\" and other old evals/files paths, while the fold fixtures live under fold-evals/files at the consolidated skill root.",
+    "file": "skills/ai-kit-project-rules/fold-evals/evals.json",
+    "fix": "Update all retained fold eval fixture references and matching prompt paths to the current skill-relative locations, and extend the eval shape test to check that each referenced fixture resolves.",
+    "id": "D7-2",
+    "line": 8,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "Running the documented top-level generate command with --help returns \"generate: missing --project\" instead of showing its flags. The top-level help exists and the command has subprocess coverage.",
+    "file": "skills/ai-kit-project-rules/scripts/generate_cmd.py",
+    "fix": "Make generate --help print its usage and exit successfully without performing work. Smoke-test that specific invocation.",
+    "id": "D7-3",
+    "line": 86,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The synopsis \"[--assign domain=path ...]\" implies one flag can take multiple assignments. Running mode delegated with \"--assign agents=a makefile=b\" exits 2 with \"unrecognized arguments: makefile=b\". Repeating --assign parses both operands.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Document \"[--assign domain=path]...\" and show two repeated --assign flags for delegated mode. Match the top-level CLI usage string to the corrected synopsis.",
+    "id": "D8-1",
+    "line": 39,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "\"audit runs every domain check, keeps links, and records whether README.md exists\" has no unreadable README branch. A UnicodeDecodeError from README reading propagates out of audit after the domain checks finish, discarding their report before JSON is printed.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Have _readme_assessment return an explicit unreadable state for read and decode failures, preserve the domain and link results, and tell the caller to leave README quality unchecked in that state. Add a malformed-README audit fixture.",
+    "id": "D8-2",
+    "line": 31,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 92.0,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 14,
+   "D6": 14,
+   "D7": 12,
+   "D8": 11
+  },
+  "skill": "ai-kit-project-rules",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 115
+ }
+}

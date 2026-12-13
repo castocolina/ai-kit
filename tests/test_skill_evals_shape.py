@@ -148,6 +148,14 @@ class TestEvalsShape(unittest.TestCase):
         self.assertEqual(report["block"], "conflict")
         self.assertTrue(report["lines"][0].startswith("Generated block was edited"))
 
+    def test_project_rules_fold_eval_fixtures_exist(self):
+        skill = SKILLS / "ai-kit-project-rules"
+        data = _load(skill / "fold-evals" / "evals.json")
+        for case in data["evals"]:
+            for path in case["files"]:
+                with self.subTest(case=case["id"], path=path):
+                    self.assertTrue((skill / path).is_file(), f"missing fixture: {path}")
+
     def test_every_skill_passes_every_rule(self):
         for skill in skill_dirs():
             evals_path = skill / "evals" / "evals.json"

@@ -38,9 +38,12 @@ def _check_domain(domain, repo_root):
 
 def _readme_assessment(repo_root):
     path = Path(repo_root) / "README.md"
-    if not path.is_file():
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (FileNotFoundError, IsADirectoryError):
         return {"path": "README.md", "status": "absent"}
-    text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return {"path": "README.md", "status": "unreadable"}
     headings = [line[2:].strip() for line in text.splitlines() if line.startswith("## ")]
     return {
         "path": "README.md",
@@ -96,8 +99,8 @@ def migration_report(repo_root):
     }
 
 
-def _assignments(repo_root):
-    root = Path(repo_root)
+def _assignments():
+    root = Path()
     return {
         "agents": root / "AGENTS.md",
         "makefile": root / "Makefile",
@@ -111,10 +114,10 @@ def _assignments(repo_root):
 def _reject_shared(assignments):
     seen = {}
     for domain, path in assignments.items():
-        key = os.path.realpath(path)
-        if key in seen:
-            raise ValueError(f"shared path {key}: {seen[key]} and {domain}")
-        seen[key] = domain
+        for prior, owner in seen.items():
+            if path == prior or path in prior.parents or prior in path.parents:
+                raise ValueError(f"shared path {path}: {owner} and {domain}")
+        seen[path] = domain
 
 
 def _runbook_edited(path):
@@ -179,7 +182,7 @@ def run_mode(mode, repo_root, *, assignments=None, workers=None, mutate=False):
         report["order"] = list(DOMAIN_ORDER)
         report["writes"] = "refused: serial mode is the read-only fallback"
         return report
-    chosen = assignments if assignments is not None else _assignments(repo_root)
+    chosen = assignments if assignments is not None else _assignments()
     root = Path(repo_root).resolve()
     chosen = {domain: (root / path).resolve() for domain, path in chosen.items()}
     if any(not path.is_relative_to(root) for path in chosen.values()):
@@ -258,7 +261,7 @@ def _usage() -> None:
         "--facts JSON [--preview|--consent] [--advice JSON]\n"
         "       ai-kit-project-rules.py audit-generated --project DIR\n"
         "       ai-kit-project-rules.py mode strong|delegated|serial|weak REPO "
-        "[--mutate] [--assign domain=path ...]\n"
+        "[--mutate] [--assign domain=path]...\n"
         "       ai-kit-project-rules.py areas --project DIR "
         "[--kind KIND] [--consent --approved-sha256 SHA256 | --install-hooks --consent]\n"
         "       ai-kit-project-rules.py playbooks list|show|propose|counts|diff|hook-target|"

@@ -44,6 +44,35 @@ class ConsolidationTest(unittest.TestCase):
         self.assertIn("Install", report["readme"]["headings"])
         self.assertEqual(report["failed"], [])
 
+    def test_audit_preserves_results_when_readme_is_not_utf8(self):
+        with tempfile.TemporaryDirectory() as root:
+            repo = Path(root)
+            (repo / "README.md").write_bytes(b"\xff")
+            (repo / "AGENTS.md").write_text("[missing](missing.md)\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(ENTRY), "audit", root],
+                capture_output=True, text=True, check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["readme"]["status"], "unreadable")
+        self.assertIn("agents", report["domains"])
+        self.assertTrue(any(row["target"] == "missing.md" for row in report["links"]))
+
+    def test_generate_help_exits_without_writing(self):
+        with tempfile.TemporaryDirectory() as root:
+            result = subprocess.run(
+                [sys.executable, str(ENTRY), "generate", "--help"],
+                cwd=root, capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(list(Path(root).iterdir()), [])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--project", result.stdout)
+        self.assertIn("--facts", result.stdout)
+        self.assertIn("--preview", result.stdout)
+        self.assertIn("--consent", result.stdout)
+        self.assertIn("--advice", result.stdout)
+
     def test_migration_detects_claude_file_without_writing(self):
         repo = SKILL / "evals" / "files" / "repo"
         before = (repo / "CLAUDE.md").read_text(encoding="utf-8")
@@ -78,6 +107,83 @@ class ConsolidationTest(unittest.TestCase):
             entry.run_mode("delegated", str(repo), assignments=one, mutate=True)
         after = {path: path.read_bytes() for path in repo.rglob("*") if path.is_file()}
         self.assertEqual(before, after)
+
+    def test_delegated_relative_repo_defaults_and_nested_conflicts(self):
+        with tempfile.TemporaryDirectory() as parent:
+            repo = Path(parent, "project")
+            repo.mkdir()
+            def call(*args):
+                return subprocess.run(
+                    [sys.executable, str(ENTRY), "mode", "delegated", "project", "--mutate", *args],
+                    cwd=parent, capture_output=True, text=True, check=False,
+                )
+            result = call()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            assignments = json.loads(result.stdout)["assignments"]
+            self.assertEqual(assignments["agents"], str(repo / "AGENTS.md"))
+            self.assertEqual(assignments["arch"], str(repo / "tests" / "test_arch.py"))
+            for first, second in (("out", "out/child"), ("out/child", "out"),
+                                  ("out/../out", "out/child")):
+                result = call("--assign", f"agents={first}", "--assign", f"makefile={second}")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("shared path", result.stderr)
+            self.assertEqual(list(repo.iterdir()), [])
+            absolute = entry.run_mode("delegated", repo, assignments={"agents": repo / "report"},
+                                      mutate=True)
+            self.assertEqual(absolute["assignments"]["agents"], str(repo / "report"))
+
+    def test_delegated_synthetic_two_domain_handoff(self):
+        with tempfile.TemporaryDirectory() as root:
+            repo = Path(root)
+            shared = repo / "Makefile"
+            shared.write_text("all:\n\ttrue\n", encoding="utf-8")
+            (repo / "subject.py").write_text("value = 1\n", encoding="utf-8")
+            (repo / "arch_check.py").write_text(
+                "import ast\nfrom pathlib import Path\n"
+                "assert isinstance(ast.parse(Path('subject.py').read_text()), ast.Module)\n",
+                encoding="utf-8",
+            )
+            before = shared.read_bytes()
+            result = subprocess.run(
+                [sys.executable, str(ENTRY), "mode", "delegated", root, "--mutate",
+                 "--assign", "makefile=makefile-report.json", "--assign", "arch=arch-report.json"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            paths = json.loads(result.stdout)["assignments"]
+            self.assertEqual(shared.read_bytes(), before)
+            self.assertFalse(any(Path(path).exists() for path in paths.values()))
+            for domain in ("makefile", "arch"):
+                proposal = subprocess.run(
+                    [sys.executable, str(ENTRY), "remediate", domain, root],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(proposal.returncode, 0, proposal.stderr)
+                with Path(paths[domain]).open("x", encoding="utf-8") as artifact:
+                    json.dump(json.loads(proposal.stdout), artifact)
+            reports = {domain: json.loads(Path(path).read_text(encoding="utf-8"))
+                       for domain, path in paths.items()}
+            self.assertTrue(reports["makefile"]["remediate"])
+            self.assertIn("arch_test_target_missing", [
+                finding["issue"] for finding in reports["arch"]["remediate"]
+            ])
+            self.assertEqual(shared.read_bytes(), before)
+            # Parent reviews the reports and approves this shared-file change.
+            shared.write_text(
+                "all:\n\ttrue\n\ntest: arch-test\n\narch-test:\n\tpython3 arch_check.py\n",
+                encoding="utf-8",
+            )
+            self.assertIn("arch-test:", shared.read_text(encoding="utf-8"))
+            for domain in ("makefile", "arch"):
+                check = subprocess.run(
+                    [sys.executable, str(ENTRY), "check", domain, root],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(check.returncode, 0, check.stderr)
+                checked = json.loads(check.stdout)
+                self.assertIsInstance(checked, dict)
+                if domain == "arch":
+                    self.assertEqual(checked["arch"], [])
 
     def test_serial_is_read_only_and_ordered(self):
         with tempfile.TemporaryDirectory() as root:

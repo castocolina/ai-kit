@@ -8,7 +8,7 @@ Resolve `<skill>` to this skill directory. Apply the trust gate in SKILL.md befo
 - Repeat with the same project and kind plus `--consent --approved-sha256 <sha256>` to apply it. The script rechecks the candidate, ownership and hashes before any write. A missing or mismatched identifier refuses the apply: report the refusal and obtain approval of a fresh preview. Foreign or edited files are preserved; an I/O error may cause a partial apply. Report what actually happened.
 - Hook installation is separate: `areas --project <repo> --install-hooks --consent`. It verifies managed hook sources and scanner dependencies and refuses foreign hooks and configured hook paths; it does not silently compose them.
 - Setup, testing, CI and container proposals use the bundled `scripts/area_setup.py`, `area_testing.py`, `area_ci.py` and `area_container.py`. Use only a runtime and capabilities actually verified by the checks; missing capabilities remain unresolved, not a successful build or health check.
-- For vertical slices, discover applicable external UI, edit and review lens skills, invoke them for their respective phase 46 stages, and report missing skills rather than inventing a handoff. See the generated vertical-slices runbook for stage roles.
+- For vertical slices, discover applicable external UI, edit and review lens skills, invoke them for their respective phase 46 stages, and report missing skills rather than inventing a handoff. For stage roles, see the project's `docs/run-book/vertical-slices.md` when present; otherwise use the bundled [vertical-slices asset](../assets/vertical-slices.md).
 
 ## Playbooks
 

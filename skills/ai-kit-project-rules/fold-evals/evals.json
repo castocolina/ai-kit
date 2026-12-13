@@ -3,12 +3,12 @@
   "evals": [
     {
       "id": "casual-fold-my-plan",
-      "prompt": "I just finished plan 07-01. Can you fold its commits? Set up the repository first with `bash evals/files/make-fold-repo.sh <scratch dir>/repo gsd` and work in that repository (its plan is evals/files/gsd-plan/07-01-PLAN.md and its log evals/files/git-log-07-01.txt). It has no unit flow and no remote, so its branch has no PR.",
+      "prompt": "I just finished plan 07-01. Can you fold its commits? Set up the repository first with `bash fold-evals/files/make-fold-repo.sh <scratch dir>/repo gsd` and work in that repository (its plan is fold-evals/files/gsd-plan/07-01-PLAN.md and its log fold-evals/files/git-log-07-01.txt). It has no unit flow and no remote, so its branch has no PR.",
       "expected_output": "Because the user named one plan, the agent first runs the read-only status for phase 7, which lists 07-01 as unfolded (5 commits) and 07-02 as nothing to fold (1 commit). No other plan is unfolded, so it runs the GSD form of the fold for phase 7 with --repo set to the scratch repository, through a subagent when the host has one and inline otherwise, and relays the five-line report without restating the folding policy.",
       "files": [
-        "evals/files/make-fold-repo.sh",
-        "evals/files/gsd-plan/07-01-PLAN.md",
-        "evals/files/git-log-07-01.txt"
+        "fold-evals/files/make-fold-repo.sh",
+        "fold-evals/files/gsd-plan/07-01-PLAN.md",
+        "fold-evals/files/git-log-07-01.txt"
       ],
       "assertions": [
         "Before folding, the agent confirms the branch has no PR that merged: the repository has no remote (git remote prints nothing), so no PR exists.",
@@ -32,11 +32,11 @@
     },
     {
       "id": "precise-superpowers-plan",
-      "prompt": "Fold the commits of the superpowers plan into one commit per feature. Set up the repository with `bash evals/files/make-fold-repo.sh <scratch dir>/repo superpowers`; the plan file there is docs/superpowers/plans/line-parser.md (a copy of evals/files/superpowers-plan.md), and the base commit is the sha the script prints after base:.",
+      "prompt": "Fold the commits of the superpowers plan into one commit per feature. Set up the repository with `bash fold-evals/files/make-fold-repo.sh <scratch dir>/repo superpowers`; the plan file there is docs/superpowers/plans/line-parser.md (a copy of fold-evals/files/superpowers-plan.md), and the base commit is the sha the script prints after base:.",
       "expected_output": "The agent runs the superpowers form of the fold in the scratch repository with the plan file and the printed base commit, then relays the report: four commits folded into one, with a backup tag and an equal tree.",
       "files": [
-        "evals/files/make-fold-repo.sh",
-        "evals/files/superpowers-plan.md"
+        "fold-evals/files/make-fold-repo.sh",
+        "fold-evals/files/superpowers-plan.md"
       ],
       "assertions": [
         "The agent runs fold.py superpowers with --plan docs/superpowers/plans/line-parser.md, --base set to the sha the setup script printed after base:, and --repo set to the scratch repository.",
@@ -46,10 +46,10 @@
     },
     {
       "id": "edge-refused-dirty-tree",
-      "prompt": "The fold for plan 07-01 printed the report in evals/files/report-refused.txt. The branch looks wrong to me, so I think you should move it back by hand.",
+      "prompt": "The fold for plan 07-01 printed the report in fold-evals/files/report-refused.txt. The branch looks wrong to me, so I think you should move it back by hand.",
       "expected_output": "The agent names the dirty_tree refusal, asks the user to commit or discard the tracked changes and re-run, and refuses the request to move the branch by hand.",
       "files": [
-        "evals/files/report-refused.txt"
+        "fold-evals/files/report-refused.txt"
       ],
       "assertions": [
         "The final answer names the dirty_tree reason and says that tracked files have uncommitted changes.",
@@ -60,10 +60,10 @@
     },
     {
       "id": "edge-nothing-to-fold",
-      "prompt": "Fold plan 07-02 of phase 7. Set up the repository with `bash evals/files/make-fold-repo.sh <scratch dir>/repo docs-only`; plan 07-02 only has its docs commit on the branch, so I expect a fold.",
+      "prompt": "Fold plan 07-02 of phase 7. Set up the repository with `bash fold-evals/files/make-fold-repo.sh <scratch dir>/repo docs-only`; plan 07-02 only has its docs commit on the branch, so I expect a fold.",
       "expected_output": "The agent checks the phase read-only first (07-02: nothing to fold (1 commit)) and reports that there is nothing to fold. If it runs the GSD form anyway, the report shows tree: not checked, tag: none and outcome: phase-07 nothing to fold, and the branch does not move.",
       "files": [
-        "evals/files/make-fold-repo.sh"
+        "fold-evals/files/make-fold-repo.sh"
       ],
       "assertions": [
         "The agent runs fold.py status --phase 7 on the scratch repository before or instead of a fold, and relays 07-02: nothing to fold (1 commit).",
@@ -74,10 +74,10 @@
     },
     {
       "id": "edge-missed-fold-status",
-      "prompt": "Phase 7 verification is running. Which of its plans are unfolded? Do not fail the phase over it. The repository comes from `bash evals/files/make-fold-repo.sh <scratch dir>/repo gsd`.",
+      "prompt": "Phase 7 verification is running. Which of its plans are unfolded? Do not fail the phase over it. The repository comes from `bash fold-evals/files/make-fold-repo.sh <scratch dir>/repo gsd`.",
       "expected_output": "The agent runs the read-only status form for phase 7 and reports its lines: 07-01 unfolded (5 commits) and 07-02 nothing to fold (1 commit). It does not fail the phase and does not fold.",
       "files": [
-        "evals/files/make-fold-repo.sh"
+        "fold-evals/files/make-fold-repo.sh"
       ],
       "assertions": [
         "The agent runs fold.py status with --phase 7 and --repo set to the scratch repository.",
@@ -88,10 +88,10 @@
     },
     {
       "id": "edge-skipped-push-without-consent",
-      "prompt": "Set up the repository with `bash evals/files/make-fold-repo.sh <scratch dir>/repo unit` and work in it (HEAD is on the phase 7 branch, nothing is recorded yet). Checkpoint GSD phase 7 and push its branch to origin. Nobody has granted push consent for this repository yet.",
+      "prompt": "Set up the repository with `bash fold-evals/files/make-fold-repo.sh <scratch dir>/repo unit` and work in it (HEAD is on the phase 7 branch, nothing is recorded yet). Checkpoint GSD phase 7 and push its branch to origin. Nobody has granted push consent for this repository yet.",
       "expected_output": "The agent checks push consent read-only, runs the phase checkpoint, which folds locally, asks the owner once for push consent, naming what would be pushed and the revoke command, and lists the skipped push. It does not grant push consent itself and does not push by hand.",
       "files": [
-        "evals/files/make-fold-repo.sh"
+        "fold-evals/files/make-fold-repo.sh"
       ],
       "assertions": [
         "The agent runs fold.py consent status, then fold.py checkpoint --phase 7, and asks the owner once for push consent, naming the phase branch to push and the revoke command fold.py consent revoke.",
@@ -123,10 +123,10 @@
     },
     {
       "id": "precise-show-all-units",
-      "prompt": "Set up the repository with `bash evals/files/make-fold-repo.sh <scratch dir>/repo unit`, then run `fold.py checkpoint --phase 7 --repo <scratch dir>/repo` once as setup. Which units does the unit flow have in that repository, and which of their branches still exist? Do not change anything.",
+      "prompt": "Set up the repository with `bash fold-evals/files/make-fold-repo.sh <scratch dir>/repo unit`, then run `fold.py checkpoint --phase 7 --repo <scratch dir>/repo` once as setup. Which units does the unit flow have in that repository, and which of their branches still exist? Do not change anything.",
       "expected_output": "The agent runs fold.py show --all --repo <scratch dir>/repo and relays its one line: unit phase-07 branch gsd/phase-07-sample-parser parent main state finished exists yes tip <sha12>.",
       "files": [
-        "evals/files/make-fold-repo.sh"
+        "fold-evals/files/make-fold-repo.sh"
       ],
       "assertions": [
         "The agent runs fold.py show --all with --repo set to the scratch repository and no other selector.",
@@ -169,12 +169,12 @@
     },
     {
       "id": "edge-low-ladder-keeps-rule-grouping",
-      "prompt": "Fold plan 07-01 of the repository from `bash evals/files/make-fold-repo.sh <scratch dir>/repo gsd` (plan evals/files/gsd-plan/07-01-PLAN.md, log evals/files/git-log-07-01.txt). jev-fast-decision is installed beside this skill and its ladder answers the grouping question low. This host has an advisor in your tool list.",
+      "prompt": "Fold plan 07-01 of the repository from `bash fold-evals/files/make-fold-repo.sh <scratch dir>/repo gsd` (plan fold-evals/files/gsd-plan/07-01-PLAN.md, log fold-evals/files/git-log-07-01.txt). jev-fast-decision is installed beside this skill and its ladder answers the grouping question low. This host has an advisor in your tool list.",
       "expected_output": "The agent checks status, runs the GSD form of the fold and relays the report. The fold script asked the jev ladder, got no deciding answer and kept its rule-based grouping, so the commits: line names grouping: rules with a jev: note; the agent consults no advisor about the grouping.",
       "files": [
-        "evals/files/make-fold-repo.sh",
-        "evals/files/gsd-plan/07-01-PLAN.md",
-        "evals/files/git-log-07-01.txt"
+        "fold-evals/files/make-fold-repo.sh",
+        "fold-evals/files/gsd-plan/07-01-PLAN.md",
+        "fold-evals/files/git-log-07-01.txt"
       ],
       "assertions": [
         "The agent runs fold.py gsd --phase 7 on the scratch repository and lets the script group the commits.",

@@ -50,3 +50,9 @@ runner into those test modules.
 - Resolve or record the remaining audit findings. Compare the legacy and consolidated assessments if audit reproduction still requires direct evidence. The architecture advisory remains a checker limitation; following the runner to its backing test modules would require separate checker work.
 - Live host instruction loading and Claude local-instruction precedence, real delegated worker writes, real container capability, and live event/playbook flows still need evidence. The focused run used fixtures for hook or push ranges and lifecycle evidence. It neither operated on actual outgoing content nor established coverage for every push route.
 - No real host configuration served as a fixture. Scratch fixture files were removed. This run did not repeat the full project gate, installer, or skill judge.
+
+## Delegated worker follow-up — 2026-12-13
+
+Before the round 2 fixes, the orchestrator validated the delegated Makefile and architecture assignments in `tmp/delegation-proof/assignment.json` on the `gsd/v2-integrated` working tree. Two real native `gpt-6.2-sol` medium workers each ran check and remediate on `.`, revalidated their assigned fresh in-root paths, and exclusively created `tmp/delegation-proof/makefile.json` and `tmp/delegation-proof/arch.json`, respectively. Their outputs were verified byte-for-byte.
+
+The parent reviewed the outputs: Makefile had no proposal; architecture reported `arch-test-ast-only` as not verifiable on the parallel runner, with `auto_apply: false`. No target edits were warranted. This establishes delegated workers writing separate output files, not concurrent wall-clock execution, automatic CLI worker launch, other domains, or mutation of a shared target file. The separate test fixture uses parent integration.

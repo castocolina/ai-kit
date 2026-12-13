@@ -84,6 +84,9 @@ def audit(args) -> int:
 
 
 def main(argv) -> int:
+    if argv and argv[0] == "generate" and any(arg in ("-h", "--help") for arg in argv[1:]):
+        print("usage: generate --project DIR --facts JSON [--preview|--consent] [--advice JSON]")
+        return 0
     try:
         if argv and argv[0] == "audit":
             return audit(argv[1:])

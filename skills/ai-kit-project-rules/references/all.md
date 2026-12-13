@@ -198,6 +198,32 @@ domain):
    it never means anything was applied. When the user asks to fix them, invoke the sibling that owns
    that `kind` (a single-domain request), not this skill.
 
+## Host delegation
+
+Use this procedure when the user explicitly authorizes native delegation for remediation. The host launches workers and controls permissions. Give each applicable domain a read-only assessment brief with its scope and verification, then run the assessments in parallel.
+Follow the [delegation brief](../assets/playbooks/delegation-brief.md). If the host lacks workers
+or a launch fails, wait for running work to settle, then sequentially finish outstanding domains.
+Report the reason for each failed or incomplete report.
+
+After assessment, obtain explicit authorization for each remedial domain and its one fresh report
+artifact through the normal trust gate. The CLI validates all approved paths together and prints the
+assignments. Each assigned worker rechecks its one fresh path, exclusively creates it, and reports
+proposals there. Workers have read-only access to other repository files and run their domain's
+`remediate`. The parent waits for and reviews reports before applying approved edits, owns shared
+files, and reruns relevant tests. Do not use this workflow to change `weak` mode.
+
+For example, after approval for makefile and arch reports, assign repo-relative
+`tmp/rules-makefile.json` and `tmp/rules-arch.json` (ensure `tmp/` exists) and validate them together.
+
+```bash
+python3 <skill>/ai-kit-project-rules.py mode delegated <repo> --mutate --assign makefile=tmp/rules-makefile.json --assign arch=tmp/rules-arch.json
+```
+
+Each worker independently runs `remediate makefile <repo>` or `remediate arch <repo>`, rechecks
+its assigned path and exclusively creates its report with the proposal. After reviewing both, the
+parent may add an approved `arch-test` target to the shared Makefile, then run the makefile and
+arch checks. This example describes a handoff.
+
 ## Limits
 
 1. **Dispatch runs concurrently with fixed result order**, falling back to sequential dispatch if

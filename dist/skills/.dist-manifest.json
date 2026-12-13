@@ -347,7 +347,7 @@
   },
   "ai-kit-project-rules/SKILL.md": {
     "mode": 420,
-    "sha256": "1968c5aaed2a1a4bb495e69a8a5ae346f0df9eecfc72a5c71a9ed4dbadb3c964",
+    "sha256": "8d349859c46696aade6d1822c347cb3808ee8b0995b33fcb64d223d8673b9543",
     "type": "file"
   },
   "ai-kit-project-rules/ai-kit-project-rules-agents.py": {
@@ -387,7 +387,7 @@
   },
   "ai-kit-project-rules/ai-kit-project-rules.py": {
     "mode": 420,
-    "sha256": "dd62dbf791ef31e257ea807cba6032c538a2ac2097e5094250777f861e6f8226",
+    "sha256": "795474d61d02ea0ed99824061d79d08500ef59b6b1b61503bccb156d8db5f2b7",
     "type": "file"
   },
   "ai-kit-project-rules/ai_kit_project_rules_agents": {
@@ -922,7 +922,7 @@
   },
   "ai-kit-project-rules/fold-evals/evals.json": {
     "mode": 420,
-    "sha256": "60a961001932b39cd72a21c79fad04b2c52e0dbf44a63f75e8c1ec03dc162094",
+    "sha256": "f2453219a0de67aa1531c3d349ff16b65106f98d9ca8adad40b7fdf02e969007",
     "type": "file"
   },
   "ai-kit-project-rules/fold-evals/files": {
@@ -997,7 +997,7 @@
   },
   "ai-kit-project-rules/references/all.md": {
     "mode": 420,
-    "sha256": "5e35098aa9c6710a97b1fe71112aab29667dbbe0a72ac2694b38d18f3a3325b2",
+    "sha256": "186eec5f3731b1b8c157e042a5966736275d3e121432398051312cd765f16d18",
     "type": "file"
   },
   "ai-kit-project-rules/references/arch.md": {
@@ -1007,7 +1007,7 @@
   },
   "ai-kit-project-rules/references/area-workflow.md": {
     "mode": 420,
-    "sha256": "ebaf52948a8bf8614b1e3da96f5dee51a068bbc54f54a456582284bb71569e70",
+    "sha256": "7bd57dfaf3055507e68333f4f9db9f17545302a2d2e73105b28a17335afdd411",
     "type": "file"
   },
   "ai-kit-project-rules/references/assessment.md": {
@@ -1032,7 +1032,7 @@
   },
   "ai-kit-project-rules/references/fold.md": {
     "mode": 420,
-    "sha256": "cafb629e44a2b6e1d972aa62e130f2d219a1b10f70f8f2d722a1597936c10ca8",
+    "sha256": "1a5d00028130a110cabecc50d5502553e27ab26d83d86e530a1cf4cd7f0b3c11",
     "type": "file"
   },
   "ai-kit-project-rules/references/folding-policy.md": {
@@ -1176,7 +1176,7 @@
   },
   "ai-kit-project-rules/scripts/generate_cmd.py": {
     "mode": 420,
-    "sha256": "825ee2b22c12dcd2b5b72dd1422cc442a4bbe068e762614a1bdf2e391fe7823d",
+    "sha256": "8a451c6d6ddd0cacb1905bcb9ae67c276d5254ddc3773d9c4f87c454e3d9691f",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/generated_rules.py": {

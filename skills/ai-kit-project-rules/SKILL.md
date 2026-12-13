@@ -28,7 +28,7 @@ Before any command, including audit, checks, remediation, bootstrap and fold, id
 
 For a single-domain result, open only its matching guide when applicability, schema or remediation needs clarification: [agents](references/agents.md), [makefile](references/makefile.md), [precommit](references/precommit.md), [arch](references/arch.md), [docker](references/docker.md), or [cicd](references/cicd.md). `check all` is the cross-domain remediate merge; consult the [aggregate guide](references/all.md) for its follow-up. It does not include the agents `links` list.
 
-`audit` runs every domain check, keeps `links`, and records whether `README.md` exists, has a title, and which `##` headings it has. **Gotcha:** inspect `failed` before interpreting counts; if the agents domain failed, report links as unchecked, not clean. Score the README with [the assessment checklist](references/assessment.md); use [the assessment record](assets/assessment-base.md) for a structured assessment or weak-mode README record. Do not treat a heading list as a quality verdict.
+`audit` runs every domain check, keeps `links`, and records whether `README.md` exists, has a title, and which `##` headings it has. An `unreadable` README status means reading or UTF-8 decoding failed; leave README quality unchecked. **Gotcha:** inspect `failed` before interpreting counts; if the agents domain failed, report links as unchecked, not clean. Score a readable README with [the assessment checklist](references/assessment.md); use [the assessment record](assets/assessment-base.md) for a structured assessment or weak-mode README record. Do not treat a heading list as a quality verdict.
 
 `migration` only lists `CLAUDE.md`, `.claude/CLAUDE.md`, and `CLAUDE.local.md`. Bootstrap writes only with `--consent`. It never reads or writes `~/.claude`. The committed block ends with `@AGENTS.local.md`. Claude following that line is **unverified**. A missing `AGENTS.local.md` is not a failure. A Claude file that comes back is critical. Hosts other than opencode are recorded unwired and unverified. Details: [bootstrap](references/bootstrap.md).
 
@@ -36,7 +36,9 @@ For a single-domain result, open only its matching guide when applicability, sch
 
 Use `audit` for an ordinary whole-repo assessment. Select a mode only for its stated purpose.
 
-`python3 <skill>/ai-kit-project-rules.py mode <mode> <repo> [--mutate] [--assign domain=path ...]`
+`python3 <skill>/ai-kit-project-rules.py mode <mode> <repo> [--mutate] [--assign domain=path]...`
+
+Example: `python3 <skill>/ai-kit-project-rules.py mode delegated <repo> --mutate --assign agents=agents-report.json --assign makefile=makefile-report.json`
 
 | Mode | What it does |
 | --- | --- |
@@ -47,7 +49,9 @@ Use `audit` for an ordinary whole-repo assessment. Select a mode only for its st
 
 Without `--mutate`, strong and delegated refuse to write. Serial never writes. Weak never writes.
 
-Assignments are repo-relative `--assign domain=path` pairs, one per domain; repeated domains or overlapping resolved paths are refused. No subagents are launched by this CLI. Run user-selected `weak` mode even without subagents; its templates remain pending. Use `serial` when requested or as the fallback for delegated work when subagents are unavailable. If the thread pool fails, the audit falls back to serial dispatch internally. Assessment itself does not edit the target.
+For authorized native host delegation, read [Host delegation](references/all.md#host-delegation).
+
+Assignments are repo-relative `--assign domain=path` pairs, one per domain; repeated domains or overlapping resolved paths are refused. No subagents are launched by this CLI. Run user-selected `weak` mode even without subagents; its templates remain pending. Use `serial` when requested or as the fallback for delegated work when subagents are unavailable. Assessment itself does not edit the target.
 
 ## Fold
 

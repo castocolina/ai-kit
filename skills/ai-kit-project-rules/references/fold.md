@@ -59,11 +59,12 @@ Before any standalone fold (`gsd`, `superpowers` or `fold`):
 `fold.py index` and `fold.py gsd-health` are maintenance commands that hooks and gates run; the
 `gsd-tools ai-kit-fold run --phase N` verb runs the `gsd` form. Add `--repo DIR` for another
 repository. `--mode` belongs to the `gsd`, `superpowers` and `fold` forms only; the unit-flow
-commands take none. Where the host has a subagent, dispatch the fold to it
-with this instruction: "run `python3 <skill>/scripts/fold.py <form> --repo <repo> --mode subagent`
-and reply with its output only", then relay its report verbatim. On a host without subagents, run
-the same command yourself with `--mode inline`. The outcome line ends with the `--mode` value it
-was given, in parentheses.
+commands take none. Run the fold yourself with `--mode inline` by default. Use native subagent
+mode only when delegation is authorized by the owner and the host can preserve the same execution
+scope and return the complete fold report. In that case, follow the project's delegation policy and
+instruct the subagent: "run `python3 <skill>/scripts/fold.py <form> --repo <repo> --mode subagent`
+and reply with its complete output", then relay its report verbatim. The outcome line ends with
+the `--mode` value it was given, in parentheses.
 
 ## Read the report
 
