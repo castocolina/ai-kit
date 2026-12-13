@@ -1941,9 +1941,9 @@ HOOK_SUMMARIES = {
     "decision-probe": "Reports whether jev-fast-decision backends are usable; off by default.",
     "precompact": "PreCompact pre-summary (local Laya).",
     "session-wake": (
-        "StopFailure rate_limit: passes the host's reset text to an armed session wake; "
-        "off by default, payload unverified."
+        "StopFailure wake refresh is unavailable without trusted quota evidence; off by default."
     ),
+    "wake-capture": "Optional one-shot structural rate-limit capture; off by default.",
 }
 
 HOOK_REGISTRY = (
@@ -1998,6 +1998,10 @@ HOOK_REGISTRY = (
     HookRow(
         id="session-wake", host="claude", event="StopFailure", matcher="rate_limit",
         script="tools/hooks/claude_session_wake.py", default=False,
+        experimental=True, verdict=None, timeout=10),
+    HookRow(
+        id="wake-capture", host="claude", event="StopFailure", matcher="rate_limit",
+        script="tools/hooks/claude_wake_capture.py", default=False,
         experimental=True, verdict=None, timeout=10),
 )
 

@@ -69,7 +69,7 @@ class TestRegistryShape(unittest.TestCase):
                 self.assertEqual(row.experimental, row.host == "opencode")
         self.assertEqual(setup.HOOK_IDS, (
             "session-briefing", "tool-advisor", "tool-reminder",
-            "decision-probe", "precompact", "session-wake"))
+            "decision-probe", "precompact", "session-wake", "wake-capture"))
         expected = {
             "session-briefing": {"claude", "cursor"},
             "tool-advisor": {"claude", "pi"},
@@ -111,6 +111,28 @@ class TestRegistryShape(unittest.TestCase):
         self.assertTrue(wake.experimental)
         self.assertFalse(wake.default)
         self.assertIsNone(wake.verdict)
+        capture = next(row for row in setup.HOOK_REGISTRY if row.id == "wake-capture")
+        self.assertEqual((capture.host, capture.event, capture.matcher),
+                         ("claude", "StopFailure", "rate_limit"))
+        self.assertFalse(capture.default)
+        self.assertFalse(setup._sibling("hooks.hook_settings").BUILTIN_DEFAULTS["wake-capture"])
+
+
+class TestWakeRegistryIsolation(unittest.TestCase):
+    def test_capture_and_wake_can_be_wired_and_removed_independently(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = _wire_settings(tmp)
+            wake = setup.hook_rows([("session-wake", "claude")])
+            capture = setup.hook_rows([("wake-capture", "claude")])
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertTrue(setup.wire_claude_rows(settings, wake, _REPO, False))
+                self.assertTrue(setup.wire_claude_rows(settings, capture, _REPO, False))
+                self.assertTrue(setup.wire_claude_rows(settings, capture, _REPO, False))
+            entries = _read(settings)["hooks"]["StopFailure"]
+            commands = [hook["command"] for entry in entries for hook in entry["hooks"]]
+            self.assertEqual(len(commands), 2)
+            self.assertEqual(sum("claude_wake_capture.py" in command for command in commands), 1)
+            self.assertEqual(sum("claude_session_wake.py" in command for command in commands), 1)
 
 
 class TestParseHookSelector(unittest.TestCase):
@@ -450,7 +472,7 @@ class TestHookSelectionItems(unittest.TestCase):
         self.assertEqual(items, [("hooks", hook_id, on) for hook_id, on in (
             ("session-briefing", False), ("tool-advisor", False),
             ("tool-reminder", False), ("decision-probe", False),
-            ("precompact", False), ("session-wake", False))])
+            ("precompact", False), ("session-wake", False), ("wake-capture", False))])
         self.assertFalse(initial[("hooks", "precompact")])
         os.makedirs(self.claude)
         with contextlib.redirect_stdout(io.StringIO()):

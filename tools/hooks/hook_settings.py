@@ -31,6 +31,7 @@ BUILTIN_DEFAULTS = {
     "decision-probe": False,
     "precompact": False,
     "session-wake": False,
+    "wake-capture": False,
     "guard": False,
 }
 

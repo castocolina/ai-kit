@@ -1,0 +1,10 @@
+{
+  "note": "Synthetic trusted evidence only. Not a live host window and not production proof.",
+  "verified": true,
+  "account_type": "personal",
+  "window_type": "personal",
+  "source": "synthetic",
+  "account_id": "acct-synthetic",
+  "window_id": "win-synthetic",
+  "window_account_id": "acct-synthetic"
+}

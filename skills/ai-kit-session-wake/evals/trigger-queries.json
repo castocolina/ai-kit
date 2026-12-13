@@ -1,0 +1,20 @@
+[
+  {"query": "Arm a wake to resume this exact session if the host dies during an unattended run", "should_trigger": true},
+  {"query": "My session hit a usage limit and the host printed a reset time; can it continue after reset?", "should_trigger": true},
+  {"query": "What does wakes 24/24 mean, and why did the generic wake give up?", "should_trigger": true},
+  {"query": "Check or disarm the session wake armed for this exact session id", "should_trigger": true},
+  {"query": "Run watch-network on a named interface so this session resumes when that link comes back", "should_trigger": true},
+  {"query": "Enable the private wake-capture hook and show where capture.json will be written", "should_trigger": true},
+  {"query": "Does session wake support macOS, and what does the give-up desktop notice contain?", "should_trigger": true},
+  {"query": "Can the five-hour quota grid schedule a pre-expiry wake for this personal window?", "should_trigger": true},
+  {"query": "The older session-wake StopFailure hook saw an unverified rate-limit event; what does it do?", "should_trigger": true},
+  {"query": "My cross-AI reviewer lane hit a quota limit and returned retry_after_s for that subprocess", "should_trigger": false},
+  {"query": "Add retry backoff with jitter to our HTTP API client after a 429", "should_trigger": false},
+  {"query": "Schedule a recurring weekday reminder to check my personal email inbox", "should_trigger": false},
+  {"query": "Configure the reviewer models and fallback order for the cross-AI lanes", "should_trigger": false},
+  {"query": "Write a systemd user timer that backs up the home directory every night", "should_trigger": false},
+  {"query": "Explain how Linux network namespaces isolate a container from the host routes", "should_trigger": false},
+  {"query": "Parse this nginx access log and count requests that returned status 429", "should_trigger": false},
+  {"query": "Draft a status update about the deployment window for tomorrow morning's release", "should_trigger": false},
+  {"query": "Find unused Python functions in the billing package and list them for deletion", "should_trigger": false}
+]

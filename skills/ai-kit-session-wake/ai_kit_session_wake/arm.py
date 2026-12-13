@@ -10,15 +10,20 @@ import contextlib
 import os
 import secrets
 import shutil
+import subprocess
 import sys
 from collections.abc import Callable, Mapping
 from typing import NamedTuple
 
 from ai_kit_spec.detection import RUNTIMES, detect_current_runtime
 
+from . import quota_schedule
+from .fire import _quota_safe
 from .hosts import HOSTS, permission_from_cmdline, session_exists
 from .liveness import cross_ai_ancestor, find_host_ancestor, identify, launch_cwd, read_cmdline
 from .matrix import best_primitive
+from .platform_notice import platform_refusal
+from .quota_policy import eligible
 from .reset_parse import RESET_MARGIN_S, calendar_line, iso_z, parse_reset_at, parse_reset_text
 from .state import (
     ARM_WINDOW_S,
@@ -322,29 +327,46 @@ def _hourly_fields(now: float) -> dict:
     }
 
 
+def _legacy_reset_eligible(evidence: object, now: int) -> bool:
+    """A verified window whose reset instant is a real int (bool is excluded)."""
+    reset_at = evidence.get("reset_at") if isinstance(evidence, dict) else None
+    return (
+        eligible(evidence, now)
+        and isinstance(evidence, dict)
+        and isinstance(reset_at, int)
+        and not isinstance(reset_at, bool)
+    )
+
+
 def _reset_fields(reset: ResetArg | None, seams: Seams) -> tuple[dict | None, str | None]:
     """The fields an arm applies for the reset flags (D-29, D-30).
 
     `(None, None)`: no flags, keep whatever exists. `(fields, None)`: an
-    accepted reset. `(hourly_fields, reason)`: a refused reset — the hourly
-    wake stands (SC 5), and the caller prints the reason."""
+    accepted reset. `(None, reason)`: a refused reset leaves existing fields
+    alone; a new wake uses the hourly defaults."""
     if reset is None:
         return None, None
     now = seams.now()
+    evidence = seams.quota_evidence()
+    if not isinstance(evidence, dict) or not _legacy_reset_eligible(evidence, int(now)):
+        return None, "personal subscription and matching window unverified"
     result = (
         parse_reset_text(reset.value, now)
         if reset.kind == "text"
         else parse_reset_at(reset.value, now)
     )
     if result.reason is not None:
-        return _hourly_fields(now), result.reason
+        return None, result.reason
     assert result.at is not None  # a result without a reason always carries one
+    if result.at != evidence["reset_at"]:
+        return None, "reset does not match the verified window"
     not_before = result.at + RESET_MARGIN_S
     return {
         "not_before": not_before,
         "wake_source": "reset_inferred",
-        "reset_evidence": result.evidence,
+        "reset_evidence": None,
         "reset_at": iso_z(result.at),
+        "quota_binding": {key: evidence[key] for key in ("source", "account_id", "window_id")},
     }, None
 
 
@@ -377,6 +399,7 @@ def _arm_payload(
         "wake_source": applied["wake_source"],
         "reset_evidence": applied["reset_evidence"],
         "reset_at": applied["reset_at"],
+        "quota_binding": applied.get("quota_binding"),
         "launch_cwd": target.cwd,
         "launch_cwd_verified": True,
         "cli_path": target.cli_path,
@@ -431,6 +454,7 @@ def _refresh_payload(
             "wake_source": previous["wake_source"],
             "reset_evidence": previous["reset_evidence"],
             "reset_at": previous.get("reset_at"),
+            "quota_binding": previous.get("quota_binding"),
         }
     )
     payload.update(
@@ -443,6 +467,7 @@ def _refresh_payload(
             "wake_source": applied["wake_source"],
             "reset_evidence": applied["reset_evidence"],
             "reset_at": applied["reset_at"],
+            "quota_binding": applied.get("quota_binding"),
             "last_resume_exit": previous["last_resume_exit"],
             "permission_mode": target.mode if opts.permission_mode else previous["permission_mode"],
             "permission_source": target.source
@@ -516,17 +541,10 @@ def _report_arm(target: _ArmTarget, payload: dict, refreshed: bool, seams: Seams
         )
     if best is not None:
         print(f"primitive: {best['primitive']} (unverified: {', '.join(best['unverified'])})")
-        if payload["wake_source"] == "reset_inferred":
-            print(
-                "companion: create one one-shot in-session wake at "
-                f"{iso_z(payload['not_before'])} (inferred); a fire inside the limit is lost "
-                "(spike 004)"
-            )
-        else:
-            print(
-                "companion: none (the OS timer is the wake; an in-session fire during a usage "
-                "limit is lost, spike 004)"
-            )
+        print(
+            "companion: none (no in-session fire-time guard is available; "
+            "a live host is not resumed by the OS timer)"
+        )
     linger = linger_enabled(seams)
     if linger is False:
         user = seams.env.get("USER") or seams.env.get("LOGNAME") or "<user>"
@@ -535,39 +553,81 @@ def _report_arm(target: _ArmTarget, payload: dict, refreshed: bool, seams: Seams
         print("linger: unknown")
 
 
-def arm(opts: ArmOptions, seams: Seams, shim_path: str) -> int:
-    """Arm (or idempotently refresh) the wake for one session (D-13, D-30)."""
-    resolved = _resolve_target(opts, seams)
-    if isinstance(resolved, int):
-        return resolved
-    target = resolved
-    env = seams.env
-    old_state, state_reason = read_state(target.paths.state, target.host, target.session_id)
-    if state_reason not in ("ok", "missing"):
-        return _refuse(f"invalid state ({state_reason}); run disarm first")
-    if not systemd_available(seams):
-        fallback = best_primitive(target.host, systemd_ok=False)
-        print(f"no surviving primitive for {target.host}")
-        if fallback is not None:
-            print(
-                f"fall back to the in-session primitive {fallback['primitive']} "
-                "(survives a stall only; dies with the process)"
-            )
-            print("warning: the wake will not outlive the session")
-        return 3
-    fields, refusal = _reset_fields(opts.reset, seams)
-    if refusal is not None:
-        print(f"reset refused: {refusal}; the hourly wake stands")
+def _setup_fallback(target: _ArmTarget, seams: Seams) -> str | None:
+    """Why systemd cannot arm this host, or None when the timer path is open."""
+    if systemd_available(seams):
+        return None
+    fallback = best_primitive(target.host, systemd_ok=False)
+    print(f"no surviving primitive for {target.host}")
+    if fallback is not None:
+        print(
+            f"fall back to the in-session primitive {fallback['primitive']} "
+            "(survives a stall only; dies with the process)"
+        )
+        print("warning: the wake will not outlive the session")
+    return "systemd unavailable"
+
+
+def _quota_unsafe(old_state: dict | None, seams: Seams) -> bool:
+    """A recorded wake that fails the fire-time quota safety check."""
+    return old_state is not None and not _quota_safe(old_state, seams)
+
+
+def _clear_unsafe_timer(target: _ArmTarget, old_state: dict | None, seams: Seams) -> str | None:
+    """Disable a non-hourly timer whose quota no longer matches. None when it
+    was already hourly, matched, or disable succeeded."""
+    if not _quota_unsafe(old_state, seams):
+        return None
+    timer, _service = unit_names(target.host, target.session_id)
+    disabled = systemctl(seams, "disable", "--now", timer)
+    if disabled.returncode != 0:
+        return "unsafe quota timer cleanup failed; timer may still fire"
+    return None
+
+
+def _arm_fields(
+    opts: ArmOptions, target: _ArmTarget, old_state: dict | None, seams: Seams
+) -> dict | None:
+    """Reset fields, or the hourly defaults after an unsafe timer was cleared."""
+    fields, reset_reason = _reset_fields(opts.reset, seams)
+    if _quota_unsafe(old_state, seams) and fields is None:
+        fields = _hourly_fields(seams.now())
+    if reset_reason is not None:
+        print(f"reset refused: {reset_reason}; the hourly wake stands")
     if old_state is None:
         # a `.done` with no state is stale; left in place, the first fire would disarm unresumed
         with contextlib.suppress(FileNotFoundError):
             os.unlink(target.paths.done)
-    payload = _arm_payload(target, seams, env, fields)
-    refreshed = old_state is not None
-    if refreshed:
-        return _refresh_arm(seams, shim_path, _ArmRefresh(opts, target, old_state, payload), fields)
-    plan = _FinishPlan(rollback=lambda changed: _rollback_first_arm(seams, target))
-    return _finish_arm(seams, shim_path, target, payload, plan)
+    return fields
+
+
+def arm(opts: ArmOptions, seams: Seams, shim_path: str) -> int:  # pylint: disable=too-many-return-statements
+    """Arm (or idempotently refresh) the wake for one session (D-13, D-30).
+
+    Each return is one ordered refusal (platform, resolve, invalid state,
+    no systemd, unsafe timer) or the refresh/first-arm finish. Sharing them
+    would hide which gate stopped the arm."""
+    refusal = platform_refusal(sys.platform)
+    if refusal is not None:
+        return _refuse(refusal)
+    resolved = _resolve_target(opts, seams)
+    if isinstance(resolved, int):
+        return resolved
+    target = resolved
+    old_state, state_reason = read_state(target.paths.state, target.host, target.session_id)
+    if state_reason not in ("ok", "missing"):
+        return _refuse(f"invalid state ({state_reason}); run disarm first")
+    if _setup_fallback(target, seams) is not None:
+        return 3
+    blocked = _clear_unsafe_timer(target, old_state, seams)
+    if blocked is not None:
+        return _refuse(blocked)
+    fields = _arm_fields(opts, target, old_state, seams)
+    payload = _arm_payload(target, seams, seams.env, fields)
+    if old_state is None:
+        plan = _FinishPlan(rollback=lambda changed: _rollback_first_arm(seams, target))
+        return _finish_arm(seams, shim_path, target, payload, plan)
+    return _refresh_arm(seams, shim_path, _ArmRefresh(opts, target, old_state, payload), fields)
 
 
 def _rollback_first_arm(seams: Seams, target: _ArmTarget) -> str | None:
@@ -647,6 +707,12 @@ def _refresh_arm(
     )
 
     def rollback(changed: bool) -> str | None:
+        if _quota_unsafe(refresh.old_state, seams):
+            timer_name, _ = unit_names(target.host, target.session_id)
+            result = systemctl(seams, "disable", "--now", timer_name)
+            return (
+                "unsafe quota timer cleanup failed" if result.returncode else "quota timer disabled"
+            )
         return _rollback_refresh(seams, target, refresh.old_state, saved, changed)
 
     payload = _refresh_payload(
@@ -687,4 +753,14 @@ def _finish_arm(
             return _refuse(f"{failure}; previous wake restored")
         return _refuse(failure)
     _report_arm(target, payload, plan.refreshed, seams)
+    if payload["wake_source"] == "hourly":
+        try:
+            slots = quota_schedule.schedule(
+                target.host, target.session_id, payload["arm_id"], seams, shim_path
+            )
+        except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+            print("generic timer armed")
+            return _refuse("quota schedule failed")
+        if slots:
+            print(f"{len(slots)} verified quota slots")
     return 0

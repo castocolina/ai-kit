@@ -5,16 +5,21 @@ session id defaults to the host row's session-env value."""
 
 import argparse
 import os
+import subprocess
 import sys
 from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from ai_kit_spec.detection import detect_current_runtime
 
+from . import network_recovery, quota_schedule
 from .arm import ArmOptions, ResetArg, arm
-from .fire import disarm, done, fire
+from .fire import _quota_safe, disarm, done, fire
 from .hosts import HOSTS
-from .liveness import is_alive
+from .liveness import cross_ai_ancestor, is_alive
 from .matrix import matrix_json, render_matrix
+from .platform_notice import platform_refusal
 from .reset_parse import iso_z
 from .state import Seams, default_seams, read_state, session_paths, state_dir
 from .units import linger_enabled, systemctl, unit_names
@@ -77,10 +82,15 @@ def _parser() -> argparse.ArgumentParser:
         ("done", "write the done marker so the next wake disarms"),
         ("status", "show recorded wake state"),
         ("matrix", "show wake survival by host"),
+        ("watch-network", "watch an opted-in local network interface"),
     ):
         sub_parser = sub.add_parser(name, help=help_text)
         sub_parser.add_argument("--host", help="runtime label (default: detect from the env)")
         sub_parser.add_argument("--session-id", help="session id (default: the host's env var)")
+    sub.add_parser("quota-fire", help="deliver a registered quota slot").add_argument(
+        "--slot-id", required=True
+    )
+    sub.choices["watch-network"].add_argument("--interface", required=True)
     sub.choices["matrix"].add_argument("--json", action="store_true")
     sub.choices["arm"].add_argument("--pid", type=int, help="the host process id")
     sub.choices["arm"].add_argument(
@@ -97,7 +107,7 @@ def _parser() -> argparse.ArgumentParser:
     reset = sub.choices["arm"].add_mutually_exclusive_group()
     reset.add_argument(
         "--reset-text",
-        help="the host's limit text; its reset time sets the wake (inferred; D-30)",
+        help="host reset text; accepted only with verified matching quota evidence",
     )
     reset.add_argument(
         "--reset-at",
@@ -130,15 +140,108 @@ def _dispatch(
     return done(host, session_id, seams)
 
 
+def _quota_fire(slot_id: str, seams: Seams) -> int:
+    _quota_errors = (
+        OSError, RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError
+    )
+    try:
+        deliveries = quota_schedule.due(slot_id, seams)
+    except _quota_errors:  # Evidence and registry errors may contain private data.
+        print("ai-kit-session-wake: quota slot unavailable or invalid", file=sys.stderr)
+        return EXIT_REFUSED
+
+    def deliver(delivery):
+        if quota_schedule.delivery_valid(delivery, seams):
+            return fire(
+                delivery["host"], delivery["session_id"], seams,
+                expected_arm_id=delivery["arm_id"],
+                cause_guard=lambda: quota_schedule.delivery_valid(delivery, seams),
+            )
+        return EXIT_OK
+
+    result = EXIT_OK
+    with ThreadPoolExecutor() as executor:
+        futures = [executor.submit(deliver, delivery) for delivery in deliveries]
+        for future in futures:
+            try:
+                code = future.result()
+                if code != EXIT_OK:
+                    result = code
+            except _quota_errors:  # Never expose evidence or malformed deliveries.
+                print("ai-kit-session-wake: quota delivery failed", file=sys.stderr)
+                result = EXIT_REFUSED
+    return result
+
+
+def _watch_network(host: str, session_id: str, interface: str, seams: Seams) -> int:
+    paths = session_paths(seams.env, host, session_id)
+    state, _ = read_state(paths.state, host, session_id)
+    if state is None or state.get("wake_source") != "hourly" or not state.get("arm_id"):
+        print("ai-kit-session-wake: no armed hourly session", file=sys.stderr)
+        return EXIT_REFUSED
+    arm_id = state["arm_id"]
+
+    def active() -> bool:
+        current, _ = read_state(paths.state, host, session_id)
+        return (
+            current is not None and current.get("arm_id") == arm_id
+            and current.get("wake_source") == "hourly" and not os.path.exists(paths.done)
+        )
+
+    def request_wake() -> None:
+        fire(
+            host, session_id, seams, expected_arm_id=arm_id,
+            cause_guard=lambda: active()
+            and network_recovery.local_source_status(interface, Path("/sys")) == "up",
+        )
+
+    try:
+        result = network_recovery.watch(interface, active=active, request_wake=request_wake)
+    except KeyboardInterrupt:
+        return EXIT_OK
+    if result == "unsupported":
+        print("ai-kit-session-wake: network interface unsupported", file=sys.stderr)
+        return EXIT_NO_PRIMITIVE
+    return EXIT_OK
+
+
 def main(argv: list[str], seams: Seams | None = None) -> int:
     """Run one subcommand; every refusal is an exit code, never an exception."""
     seams = seams if seams is not None else default_seams()
+    if argv and argv[0] == "quota-fire" and not (
+        (len(argv) == 3 and argv[1] == "--slot-id" and not argv[2].startswith("-"))
+        or (len(argv) == 2 and argv[1].startswith("--slot-id="))
+        or (len(argv) == 2 and argv[1] in ("-h", "--help"))
+    ):
+        print("ai-kit-session-wake: invalid quota-fire arguments", file=sys.stderr)
+        return EXIT_REFUSED
     args = _parser().parse_args(argv)
+    return _route(args, seams)
+
+
+def _route(args: argparse.Namespace, seams: Seams) -> int:
     if args.command == "matrix":
         print(matrix_json() if args.json else render_matrix())
         return EXIT_OK
     if args.command == "status":
         return _status(args, seams)
+    if args.command == "quota-fire":
+        return _quota_fire(args.slot_id, seams)
+    return _route_target(args, seams)
+
+
+def _route_target(args: argparse.Namespace, seams: Seams) -> int:
+    if args.command in ("arm", "watch-network"):
+        refusal = platform_refusal(sys.platform)
+        if refusal is not None:
+            print(refusal, file=sys.stderr)
+            return EXIT_REFUSED
+    if args.command == "watch-network" and (
+        seams.env.get("AI_KIT_CROSS_AI_CHILD", "") not in ("", "0")
+        or cross_ai_ancestor(os.getpid(), seams) is not None
+    ):
+        print("ai-kit-session-wake: cross-AI children cannot watch network", file=sys.stderr)
+        return EXIT_REFUSED
     if args.command == "arm" and args.host == "cursor":
         print("no surviving primitive for cursor")
         return EXIT_NO_PRIMITIVE
@@ -146,6 +249,8 @@ def main(argv: list[str], seams: Seams | None = None) -> int:
     if target is None:
         return EXIT_REFUSED
     host, session_id = target
+    if args.command == "watch-network":
+        return _watch_network(host, session_id, args.interface, seams)
     return _dispatch(args.command, host, session_id, args, seams)
 
 
@@ -162,13 +267,23 @@ def _status_entry(path: str, seams: Seams) -> None:
     status = "alive" if is_alive(state, seams) else "gone"
     print(f"host process: {status} ({state.get('liveness_source', 'proc')})")
     print(f"wakes: {state['wake_count']}/{state['cap']}")
-    if state.get("wake_source") == "reset_inferred":
+    if state.get("wake_source") == "reset_inferred" and _quota_safe(state, seams):
         print(
             f"next wake: {iso_z(state['not_before'])} UTC (inferred: host-reported reset + 60 s; "
             "the host did not state this wake time), then hourly"
         )
-    else:
+    elif state.get("wake_source") != "reset_inferred":
         print("next wake: hourly")
+    try:
+        times = quota_schedule.pending_times(host, sid, state.get("arm_id"), seams)
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError):
+        times = None
+    if times is None:
+        print("quota grid: unknown")
+    else:
+        labels = {"grid": "quota grid", "deadline": "pre-expiry"}
+        for kind, when in times:
+            print(f"{labels[kind]}: {iso_z(when)} UTC")
     print(
         f"permission_mode: {state['permission_mode']} ({state.get('permission_source', 'unknown')})"
     )
@@ -196,7 +311,7 @@ def _status(args: argparse.Namespace, seams: Seams) -> int:
         files = [
             os.path.join(directory, name)
             for name in sorted(os.listdir(directory))
-            if name.endswith(".json")
+            if name.endswith(".json") and name != "quota-grid.json"
         ]
     if not files:
         print("nothing armed")

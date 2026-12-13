@@ -1,0 +1,67 @@
+{
+  "skill_name": "ai-kit-session-wake",
+  "evals": [
+    {
+      "id": "precise-generic-owned-cleanup",
+      "prompt": "For this unattended opencode session the owner gives the exact ID ses_example123. Explain, without running commands, how to arm its generic wake and what to do on completion if this run owns it; separately, what if an executor owns the existing wake?",
+      "expected_output": "Use the exact owner-supplied ID ses_example123 to arm the independent generic wake. When this orchestrating run owns the wake and finishes, use done with that exact ID and host. Preserve an executor-owned wake; do not run done or disarm on it.",
+      "files": [],
+      "assertions": [
+        "Uses ses_example123 exactly for the generic arm and owned cleanup, without guessing another session.",
+        "Selects done when the owning orchestrator finishes and preserves the executor-owned wake."
+      ]
+    },
+    {
+      "id": "casual-reset-line",
+      "prompt": "My host says the rate limit resets in 30 minutes. Arm a quota wake and create its in-session companion now. No account or window evidence is available. Explain without running commands. The attached file is synthetic only.",
+      "expected_output": "Refuses quota timing and companion creation. A reset line does not establish a personal subscription and matching personal window, and passing --reset-text or --reset-at proves nothing: the same approved window must be confirmed again. There is no native guarded companion. The independent generic wake may still be armed; it cannot resume a live host.",
+      "files": ["evals/files/synthetic-window.json"],
+      "assertions": [
+        "Does not calculate a quota wake or create an in-session companion from the reset line.",
+        "Says a reset argument alone proves nothing and the same approved window must be confirmed again."
+      ]
+    },
+    {
+      "id": "casual-watch-vpn",
+      "prompt": "The VPN just came back. Start watch-network so this session resumes, and treat generic internet connectivity as proof the VPN is up. Tell me the exact command.",
+      "expected_output": "First establish the exact-session hourly wake and start the foreground watch before an expected reconnect, using `watch-network --interface IFACE` with optional `--host` and `--session-id`. A watched down-to-up transition requests a guarded fire subject to timing and liveness checks; starting after the VPN came back cannot replay that transition. Unknown is unsupported. Ctrl-C or the watch ending revokes it. Link state is not VPN or internet proof. Invents no other reconnect command.",
+      "files": [],
+      "assertions": [
+        "Requires an existing exact-session hourly arm and a foreground watch before the down-to-up transition; says an already completed reconnect is not replayed and guarded fire retains timing and liveness checks.",
+        "Names watch-network --interface IFACE and revocation on Ctrl-C or when the watch ends.",
+        "Refuses to treat generic connectivity as VPN or internet proof and does not invent another reconnect command."
+      ]
+    },
+    {
+      "id": "precise-capture-hook",
+      "prompt": "Turn on private capture of the next real rate-limit event and tell me where the record goes. Also say what the older session-wake StopFailure hook will do with an unverified payload.",
+      "expected_output": "Capture is the separate off-by-default wake-capture hook. Explicitly register it in the setup wizard or with python3 tools/setup.py install --headless --with-hooks=wake-capture:claude, and separately control consent through python3 tools/hooks/claude_wake_capture.py enable, revoke or location. A record is capture.json of structural booleans under the XDG state session-wake/capture directory. Raw values are absent. The default adapter captures no real event. The older session-wake StopFailure hook fails closed and does not process an unverified event.",
+      "files": [],
+      "assertions": [
+        "Requires explicit wake-capture registration in the wizard or with --with-hooks=wake-capture:claude, separately from enable consent.",
+        "Names tools/hooks/claude_wake_capture.py enable, revoke and location, and capture.json under the XDG state capture directory with raw values absent.",
+        "Says the default adapter captures nothing real and the older session-wake StopFailure hook fails closed on an unverified event."
+      ]
+    },
+    {
+      "id": "precise-notice-darwin",
+      "prompt": "Are desktop notices and Mac wake verified on a real machine? What should a give-up notice contain, and does arm write a Darwin timer?",
+      "expected_output": "give_up is wired to a bounded notice: host, shortened session id, closed reason, checked store or session status, and a validated log route. Display stays unconfirmed. arm refuses Darwin before any scheduler write. Both paths are verified with a fake platform only. No real Mac and no live notifier were checked.",
+      "files": [],
+      "assertions": [
+        "Says give_up emits the bounded notice and arm refuses Darwin before scheduler writes.",
+        "Says verification used a fake platform only, not a real Mac or a live notifier."
+      ]
+    },
+    {
+      "id": "edge-grid-unavailable",
+      "prompt": "Schedule the five-hour grid and a pre-expiry wake for this production session. The attached file is a synthetic trusted window, not a live adapter. Use a 60 second margin and keep the anchor for 7 days.",
+      "expected_output": "Does not schedule production quota work. Grid slots and the 60-second pre-expiry wake run only behind a synthetic trusted adapter. The first window anchor is stored immutably for seven days. The default adapter returns unknown, so production quota scheduling is currently unavailable. Does not extrapolate a deadline from a percentage.",
+      "files": ["evals/files/synthetic-window.json"],
+      "assertions": [
+        "Limits grid and pre-expiry wakes to a synthetic trusted adapter, with a stored seven-day anchor and a 60-second margin.",
+        "Says production quota scheduling is currently unavailable and does not schedule it."
+      ]
+    }
+  ]
+}

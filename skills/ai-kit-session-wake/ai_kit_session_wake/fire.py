@@ -8,12 +8,18 @@ import fcntl
 import os
 import shutil
 import signal
+import stat
 import subprocess
+import sys
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import NamedTuple
 
-from .hosts import FIRE_MARKER_ENV, child_env, resume_argv, session_exists
+from .hosts import FIRE_MARKER_ENV, HOSTS, child_env, resume_argv, session_exists
 from .liveness import is_alive
+from .platform_notice import StoreCheck, build_notice, send_notice
+from .quota_policy import matches
+from .reset_parse import RESET_MARGIN_S
 from .state import (
     WAKE_CAP,
     Seams,
@@ -23,8 +29,9 @@ from .state import (
     session_paths,
     touch_marker,
     update_state,
+    validate_state,
 )
-from .units import stamp_path, systemctl, unit_dir, unit_names
+from .units import service_environment, stamp_path, systemctl, unit_dir, unit_names
 
 RESUME_PROMPT = (
     "ai-kit session wake: this session stalled and its wake timer resumed it. "
@@ -47,6 +54,8 @@ class _Wake(NamedTuple):
     tag: str
     paths: SessionPaths
     seams: Seams
+    expected_arm_id: str | None = None
+    cause_guard: Callable[[], bool] | None = None
 
 
 class _Count(NamedTuple):
@@ -130,28 +139,36 @@ def _remove_owned(
     _teardown(seams, timer, owned, foreign)
 
 
-def notify(seams: Seams, summary: str, body: str) -> None:
-    """The best-effort desktop notice (D-31, D-32): `notify-send <summary>
-    <body>` only when notify-send is on the seams PATH and a session bus is
-    reachable (DBUS_SESSION_BUS_ADDRESS, or <XDG_RUNTIME_DIR>/bus), bounded by
-    NOTIFY_TIMEOUT_S. Every error is ignored; without a login session the
-    journal line is the record (D-31)."""
-    exe = shutil.which("notify-send", path=seams.env.get("PATH", ""))
-    if exe is None:
-        return
-    env = seams.env
-    runtime_dir = env.get("XDG_RUNTIME_DIR", "")
-    bus_file = os.path.join(runtime_dir, "bus") if runtime_dir else ""
-    if not env.get("DBUS_SESSION_BUS_ADDRESS") and not (bus_file and os.path.exists(bus_file)):
-        return
-    with contextlib.suppress(OSError, subprocess.TimeoutExpired):
-        subprocess.run(
-            [exe, summary, body],
-            capture_output=True,
-            env=dict(env),
-            timeout=NOTIFY_TIMEOUT_S,
-            check=False,
-        )
+def _store_dir(row_store: tuple | None, seams: Seams) -> StoreCheck | None:
+    """None when the host store is readable; a check when it is not."""
+    if row_store is None:
+        return None
+    home = dict(service_environment(seams.env)).get("HOME", "")
+    if not home or not os.path.isabs(home):
+        return StoreCheck.UNAVAILABLE
+    path = os.path.join(home, row_store[0])
+    try:
+        if not stat.S_ISDIR(os.stat(path).st_mode) or not os.access(path, os.R_OK | os.X_OK):
+            return StoreCheck.UNAVAILABLE
+    except FileNotFoundError:
+        return StoreCheck.STORE_MISSING
+    except OSError:
+        return StoreCheck.UNAVAILABLE
+    return None
+
+
+def checked_store(host: str, session_id: str, cwd: str, seams: Seams) -> StoreCheck:
+    """Check the store independently of the exact-session probe."""
+    row = HOSTS.get(host)
+    if row is None or (row.store is None and host != "opencode"):
+        return StoreCheck.UNAVAILABLE
+    blocked = _store_dir(row.store, seams)
+    if blocked is not None:
+        return blocked
+    status, _ = session_exists(host, session_id, cwd, seams)
+    return {"exists": StoreCheck.FOUND, "missing": StoreCheck.SESSION_MISSING}.get(
+        status, StoreCheck.UNAVAILABLE
+    )
 
 
 def give_up(host: str, session_id: str, reason: str, seams: Seams) -> None:
@@ -160,10 +177,18 @@ def give_up(host: str, session_id: str, reason: str, seams: Seams) -> None:
     removes the state, so a wake gives up once."""
     wake = _wake(host, session_id, seams)
     state, _reason = read_state(wake.paths.state, host, session_id)
-    last_exit = state["last_resume_exit"] if state else None
-    body = f"{reason}; state {wake.paths.state}; last resume exit {last_exit}"
+    code = "generic"
+    if reason.startswith("cap "):
+        code = "cap"
+    elif reason.startswith("session "):
+        code = "session_missing"
+    cwd = state.get("launch_cwd", "") if state else ""
+    body = build_notice(
+        sys.platform, "systemd", host, session_id, code,
+        lambda: checked_store(host, session_id, cwd, seams),
+    )
     print(f"ai-kit-session-wake: NOTICE ai-kit session wake gave up: {body}")
-    notify(seams, NOTIFY_SUMMARY, body)
+    print(send_notice(sys.platform, body, seams.env, which=shutil.which, run=subprocess.run))
     if state is None:
         disarm_by_name(host, session_id, seams)
         return
@@ -272,6 +297,32 @@ def _done_unlocked(wake: _Wake) -> int:
 # ── the fire ────────────────────────────────────────────────────────────────
 
 
+def _quota_safe(state: dict, seams: Seams) -> bool:
+    if state.get("wake_source") == "hourly":
+        return True
+    if state.get("wake_source") != "reset_inferred":
+        return False
+    evidence = seams.quota_evidence()
+    reset_at = evidence.get("reset_at") if isinstance(evidence, dict) else None
+    return (
+        isinstance(reset_at, int) and not isinstance(reset_at, bool)
+        and state.get("not_before") == reset_at + RESET_MARGIN_S
+        and matches(evidence, state.get("quota_binding"), int(seams.now()))
+    )
+
+
+def _cause_safe(wake: _Wake, state: dict) -> bool:
+    if wake.expected_arm_id is None and wake.cause_guard is None:
+        return True
+    if state.get("arm_id") != wake.expected_arm_id or state.get("wake_source") != "hourly":
+        return False
+    try:
+        return wake.cause_guard is not None and wake.cause_guard() is True
+    except (OSError, ValueError, TypeError, RuntimeError):
+        # An evidence provider must fail closed without exposing its contents.
+        return False
+
+
 def _count_wake(wake: _Wake, arm_id: str) -> _Count:
     """Step (4): increment `wake_count` under the state lock only while the
     `arm_id` step (1) read and `now >= not_before` still hold; anything else
@@ -280,8 +331,12 @@ def _count_wake(wake: _Wake, arm_id: str) -> _Count:
 
     def _apply(current: dict) -> dict | None:
         nonlocal outcome
-        if current.get("arm_id") != arm_id:
+        if (validate_state(current, wake.host, wake.session_id) is not None
+                or current.get("arm_id") != arm_id or not _cause_safe(wake, current)):
             outcome = _Count("abandon", state=current)
+            return None
+        if not _quota_safe(current, wake.seams):
+            outcome = _Count("unsafe", state=current)
             return None
         if wake.seams.now() < current.get("not_before", 0):
             outcome = _Count("early", not_before=current["not_before"], state=current)
@@ -290,7 +345,7 @@ def _count_wake(wake: _Wake, arm_id: str) -> _Count:
         outcome = _Count("counted", n=current["wake_count"], state=current)
         return current
 
-    with contextlib.suppress(FileNotFoundError, NotADirectoryError):
+    with contextlib.suppress(OSError, ValueError, UnicodeError):
         update_state(wake.paths.state, _apply)
     return outcome
 
@@ -301,15 +356,14 @@ def _recheck(wake: _Wake, arm_id: str) -> tuple[str, dict | None]:
     state, _reason = read_state(wake.paths.state, wake.host, wake.session_id)
     if state is None:
         return "gone", None
-    if state["arm_id"] != arm_id:
-        return "abandon", state
-    if wake.seams.now() < state["not_before"]:
-        return "early", state
-    if os.path.exists(wake.paths.done):
-        return "done", state
-    if is_alive(state, wake.seams):
-        return "alive", state
-    return "ok", state
+    gates = (
+        (state["arm_id"] != arm_id or not _quota_safe(state, wake.seams), "abandon"),
+        (not _cause_safe(wake, state), "revoked"),
+        (wake.seams.now() < state["not_before"], "early"),
+        (os.path.exists(wake.paths.done), "done"),
+        (is_alive(state, wake.seams), "alive"),
+    )
+    return next((verdict for failed, verdict in gates if failed), "ok"), state
 
 
 def _stop_for(wake: _Wake, verdict: str, state: dict, n: int, fd: int) -> int | None:
@@ -317,6 +371,10 @@ def _stop_for(wake: _Wake, verdict: str, state: dict, n: int, fd: int) -> int | 
     if verdict == "abandon":
         os.close(fd)
         _log(wake.tag, "wake re-armed since this fire began; not resuming this wake")
+        return 0
+    if verdict == "revoked":
+        os.close(fd)
+        _log(wake.tag, "wake eligibility revoked; not resuming this wake")
         return 0
     if verdict == "early":
         os.close(fd)
@@ -386,6 +444,7 @@ def _spawn(wake: _Wake, state: dict, fd: int) -> int:
 def _under_lock(wake: _Wake, arm_id: str, n: int, fd: int) -> int:
     """Steps (7)-(9) holding the session lock: the re-check runs twice, once
     before and once after the session probe (the probe can take 30 s)."""
+    status, why = "", ""
     for probe_pass in range(2):
         verdict, state = _recheck(wake, arm_id)
         if state is None:
@@ -395,18 +454,18 @@ def _under_lock(wake: _Wake, arm_id: str, n: int, fd: int) -> int:
         stop = _stop_for(wake, verdict, state, n, fd)
         if stop is not None:
             return stop
-        if probe_pass == 1:
+        if probe_pass == 0:
+            status, why = session_exists(
+                wake.host, wake.session_id, state["launch_cwd"], wake.seams
+            )
             continue
-        status, why = session_exists(
-            wake.host, wake.session_id, state["launch_cwd"], wake.seams
-        )
         if status == "missing":
             give_up(
                 wake.host, wake.session_id, f"session {wake.session_id} not found", wake.seams
             )
             os.close(fd)
             return 0
-        if status == "unknown":
+        if status != "exists":
             _log(wake.tag, f"cannot check the session ({why}); not resuming this wake")
             return _finish(wake, f"wake {n}/{state['cap']}", fd=fd)
     return _spawn(wake, state, fd)
@@ -416,6 +475,9 @@ def _resume(wake: _Wake, arm_id: str, n: int) -> int:
     """Steps (5)-(9): liveness, then the non-blocking session lock."""
     state, _reason = read_state(wake.paths.state, wake.host, wake.session_id)
     if state is None:
+        return 0
+    if state["arm_id"] != arm_id or not _cause_safe(wake, state):
+        _log(wake.tag, "wake eligibility changed; not resuming this wake")
         return 0
     if is_alive(state, wake.seams):
         _log(wake.tag, f"host alive; log only (wake {n}/{state['cap']})")
@@ -444,6 +506,10 @@ def _finish(wake: _Wake, event: str, fd: int | None = None) -> int:
     if state is None:
         os.close(fd)
         return 0
+    if not _cause_safe(wake, state):
+        os.close(fd)
+        _log(wake.tag, "wake eligibility changed; leaving wake intact")
+        return 0
     if os.path.exists(wake.paths.done):
         _remove_owned(wake.paths, state, wake.host, wake.session_id, wake.seams)
         os.close(fd)
@@ -463,30 +529,56 @@ def _finish(wake: _Wake, event: str, fd: int | None = None) -> int:
     return 0
 
 
-def fire(host: str, session_id: str, seams: Seams) -> int:
-    """One wake, in the final D-10 order (D-10; 26-CONTEXT)."""
-    wake = _wake(host, session_id, seams)
-    state, reason = read_state(wake.paths.state, host, session_id)
-    if state is None:
-        if reason == "missing":
-            _log(wake.tag, "no wake state; disarming by name")
-        else:
-            _log(wake.tag, f"invalid state ({reason}); disarming")
-        return disarm_by_name(host, session_id, seams)
-    if os.path.exists(wake.paths.done):
-        return _finish(wake, "done marker present")
-    if seams.now() < state["not_before"]:
-        _log(wake.tag, f"fire before not_before {_iso(state['not_before'])}; not counted")
-        return 0
+def _counted_fire(wake: _Wake, state: dict) -> int:
+    """Steps after the early exits: count once, then resume or give up at cap."""
     counted = _count_wake(wake, state["arm_id"])
+    if counted.kind == "gone":
+        _log(wake.tag, "wake state vanished; nothing to resume")
+    elif counted.kind == "early":
+        _log(wake.tag, f"fire before not_before {_iso(counted.not_before)}; not counted")
     if counted.kind != "counted":
-        if counted.kind == "gone":
-            _log(wake.tag, "wake state vanished; nothing to resume")
-        if counted.kind == "early":
-            _log(wake.tag, f"fire before not_before {_iso(counted.not_before)}; not counted")
         return 0
     current = counted.state or {}
     cap = int(current.get("cap", WAKE_CAP))
     if counted.n > cap:
         return _finish(wake, f"wake {counted.n}/{cap}")
     return _resume(wake, state["arm_id"], counted.n)
+
+
+def fire(
+    host: str, session_id: str, seams: Seams, *,
+    expected_arm_id: str | None = None, cause_guard: Callable[[], bool] | None = None,
+) -> int:
+    """One wake, in the final D-10 order (D-10; 26-CONTEXT)."""
+    wake = _wake(host, session_id, seams)._replace(
+        expected_arm_id=expected_arm_id, cause_guard=cause_guard
+    )
+    state, reason = read_state(wake.paths.state, host, session_id)
+    alternate = expected_arm_id is not None or cause_guard is not None
+    if alternate and (state is None or not _cause_safe(wake, state)):
+        _log(wake.tag, "alternate wake no longer eligible; not resuming")
+        return 0
+    if state is None:
+        text = (
+            "no wake state; disarming by name"
+            if reason == "missing"
+            else f"invalid state ({reason}); disarming"
+        )
+        _log(wake.tag, text)
+        return disarm_by_name(host, session_id, seams)
+    if not _quota_safe(state, seams):
+        timer, _ = unit_names(host, session_id)
+        disabled = systemctl(seams, "disable", "--now", timer)
+        note = (
+            "unsafe quota timer cleanup failed; timer may still fire"
+            if disabled.returncode
+            else "unverified quota timer disabled; refresh to restore generic wake"
+        )
+        _log(wake.tag, note)
+        return 2 if disabled.returncode else 0
+    if os.path.exists(wake.paths.done):
+        return _finish(wake, "done marker present")
+    if seams.now() < state["not_before"]:
+        _log(wake.tag, f"fire before not_before {_iso(state['not_before'])}; not counted")
+        return 0
+    return _counted_fire(wake, state)

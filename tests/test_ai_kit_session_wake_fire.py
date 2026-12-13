@@ -530,6 +530,113 @@ class TestFireInterleaving(_Scratch):
         self.assert_wake_intact(env, paths, new_state)
 
 
+class TestAlternateCause(TestFireInterleaving):
+    def _alternate(self, sid, env, arm_id, guard):
+        with _silence():
+            return fire_mod.fire(
+                "claude", sid, fakes.fixed_seams(env, FIRE_AT),
+                expected_arm_id=arm_id, cause_guard=guard,
+            )
+
+    def test_guard_expiring_during_probe_refuses_spawn(self):
+        sid = uuid.uuid4().hex
+        env, paths = self._gone_session(sid)
+        arm_id = _read(paths.state)["arm_id"]
+        valid = [True]
+        real_probe = fire_mod.session_exists
+
+        def probe(*args):
+            result = real_probe(*args)
+            valid[0] = False
+            return result
+
+        with mock.patch.object(fire_mod, "session_exists", probe):
+            self.assertEqual(0, self._alternate(sid, env, arm_id, lambda: valid[0]))
+        self.assertEqual([], self.host_calls())
+        self.assertTrue(os.path.exists(paths.state))
+
+    def test_mismatched_arm_does_not_mutate_artifacts(self):
+        sid = uuid.uuid4().hex
+        env, paths = self._gone_session(sid)
+        before = _read(paths.state)
+        self.assertEqual(0, self._alternate(sid, env, "0" * 16, lambda: True))
+        self.assertEqual(before, _read(paths.state))
+        self.assert_wake_intact(env, paths, before)
+        self.assertEqual([], self.host_calls())
+
+    def test_eligible_alternate_resumes_exact_session(self):
+        sid = uuid.uuid4().hex
+        env, paths = self._gone_session(sid)
+        arm_id = _read(paths.state)["arm_id"]
+        self.assertEqual(0, self._alternate(sid, env, arm_id, lambda: True))
+        self.assertEqual(1, len(self.host_calls()))
+        self.assertEqual(["--resume", sid], self.host_calls()[0]["argv"][:2])
+        self.assertEqual(1, _read(paths.state)["wake_count"])
+
+    def test_missing_invalid_and_legacy_state_leave_artifacts_untouched(self):
+        for kind in ("missing", "invalid", "legacy"):
+            with self.subTest(kind=kind):
+                sid = uuid.uuid4().hex
+                env, paths = self._gone_session(sid)
+                state = _read(paths.state)
+                if kind == "missing":
+                    os.unlink(paths.state)
+                else:
+                    state["wake_source" if kind == "legacy" else "cap"] = (
+                        "reset_inferred" if kind == "legacy" else None
+                    )
+                    write_json_atomic(paths.state, state)
+                before_calls = self.systemctl_calls()
+                self.assertEqual(0, self._alternate(sid, env, state["arm_id"], lambda: True))
+                self.assertEqual(before_calls, self.systemctl_calls())
+                if kind != "missing":
+                    self.assertEqual(state, _read(paths.state))
+                self.assertTrue(os.path.exists(paths.lock))
+                self.assertEqual([], self.host_calls())
+
+    def test_regular_quota_eligibility_lost_during_probe_does_not_spawn(self):
+        sid = uuid.uuid4().hex
+        env, paths = self._gone_session(sid)
+        update_state(paths.state, lambda state: {**state, "wake_source": "reset_inferred"})
+        eligible = [True]
+        real_probe = fire_mod.session_exists
+
+        def probe(*args):
+            result = real_probe(*args)
+            eligible[0] = False
+            return result
+
+        with (mock.patch.object(fire_mod, "_quota_safe", lambda *_: eligible[0]),
+              mock.patch.object(fire_mod, "session_exists", probe)):
+            code, _ = self.fire_claude(sid, env)
+        self.assertEqual(0, code)
+        self.assertEqual([], self.host_calls())
+        self.assertTrue(os.path.exists(paths.state))
+
+    def test_regular_unsafe_quota_disable_failure_is_reported(self):
+        sid = uuid.uuid4().hex
+        env, paths = self._gone_session(sid)
+        update_state(paths.state, lambda state: {**state, "wake_source": "reset_inferred"})
+        failure = subprocess.CompletedProcess([], 1, stderr="failed")
+        with mock.patch.object(fire_mod, "systemctl", return_value=failure):
+            code, out = self.fire_claude(sid, env)
+        self.assertEqual(2, code)
+        self.assertIn("cleanup failed", out)
+        self.assertEqual([], self.host_calls())
+        self.assertTrue(os.path.exists(paths.state))
+
+    def test_guard_malformed_or_raising_does_not_count(self):
+        sid = uuid.uuid4().hex
+        env, paths = self._gone_session(sid)
+        state = _read(paths.state)
+        def broken():
+            raise ValueError("private evidence")
+        for guard in (lambda: "true", broken):
+            self.assertEqual(0, self._alternate(sid, env, state["arm_id"], guard))
+            self.assertEqual(state, _read(paths.state))
+        self.assertEqual([], self.host_calls())
+
+
 class TestFireSequence(_Scratch):
     """The fixed D-10 order: liveness edges (D-08), done first, the arm
     window boundary (D-29), the missing-state empty edge."""
@@ -675,6 +782,16 @@ class TestGiveUp(_Scratch):
             env = {**env, "XDG_RUNTIME_DIR": runtime}
         return env, paths
 
+    def _assert_notice(self, text, sid, reason, store):
+        notice = next(
+            (line for line in text.splitlines() if ": NOTICE " in line), text
+        )
+        self.assertIn(f"claude {sid[:8]}", notice)
+        self.assertIn(reason, notice)
+        self.assertIn(store, notice)
+        self.assertIn("journalctl --user", notice)
+        self.assertNotIn(os.path.commonpath((self.root,)), notice)
+
     def notify_calls(self):
         if not os.path.exists(self.env["AI_KIT_FAKE_LOG"]):
             return []
@@ -691,8 +808,10 @@ class TestGiveUp(_Scratch):
         self.assertEqual(0, code)
         self.assertEqual(1, len(self.host_calls()))  # the 24th wake ran
         self.assertIn("gave up", out)
-        self.assertIn(paths.state, out)
-        self.assertIn("last resume exit 0", out)
+        self._assert_notice(
+            out, sid, "wake attempt limit reached", "session found"
+        )
+        self.assertNotIn("last resume exit 0", out)
         self.assert_no_wake_files(env, paths)
 
     def test_state_already_at_cap_gives_up_without_resuming(self):
@@ -713,8 +832,14 @@ class TestGiveUp(_Scratch):
         self.assertIn("gave up", out)
         notices = self.notify_calls()
         self.assertEqual(1, len(notices))
-        self.assertEqual("ai-kit session wake gave up", notices[0]["argv"][0])
-        self.assertIn(paths.state, notices[0]["argv"][1])
+        argv = notices[0]["argv"]
+        self.assertEqual(
+            ["--expire-time=30000", "ai-kit session wake gave up"], argv[:2]
+        )
+        self._assert_notice(
+            argv[2], sid, "wake attempt limit reached", "session found"
+        )
+        self.assertNotIn(paths.state, argv[2])
 
     def test_no_session_bus_no_notification(self):
         sid = uuid.uuid4().hex
@@ -739,10 +864,9 @@ class TestGiveUp(_Scratch):
         sid = uuid.uuid4().hex
         fakes.fake_notify_send(self.bin_dir)
         env, _paths = self._gone_at_count(sid, 24, bus=True)
-        env = {**env, "FAKE_NOTIFY_SLEEP": "5"}
+        env = {**env, "FAKE_NOTIFY_SLEEP": "0.2"}
         started = time.monotonic()
-        with mock.patch.object(fire_mod, "NOTIFY_TIMEOUT_S", 0.5):
-            code, out = self.fire_claude(sid, env)
+        code, out = self.fire_claude(sid, env)
         elapsed = time.monotonic() - started
         self.assertEqual(0, code)
         self.assertEqual(1, len(self.notify_calls()))
@@ -762,7 +886,10 @@ class TestGiveUp(_Scratch):
         code, out = self.fire_claude(sid, env)
         self.assertEqual(0, code)
         self.assertIn("gave up", out)
-        self.assertIn(f"session {sid} not found", out)
+        self._assert_notice(
+            out, sid, "session not found", "session not found"
+        )
+        self.assertNotIn(f"session {sid} not found", out)
         self.assertEqual([], self.host_calls())
         self.assert_no_wake_files(env, paths)
 
@@ -791,7 +918,10 @@ class TestGiveUp(_Scratch):
         code, out = self.fire_claude(sid, env)
         self.assertEqual(0, code)
         self.assertIn("gave up", out)
-        self.assertIn("last resume exit 127", out)
+        self._assert_notice(
+            out, sid, "wake attempt limit reached", "session found"
+        )
+        self.assertNotIn("last resume exit 127", out)
         self.assertEqual([], self.host_calls())  # nothing was spawned
         self.assertEqual(1, len(self.notify_calls()))
         self.assert_no_wake_files(env, paths)

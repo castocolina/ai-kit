@@ -12,7 +12,9 @@ with `pass --pid`. Do NOT load it for a plain `arm` (`--ref` included; SKILL.md 
 - `--permission-mode` is claude-only: it overrides the permission mode the claude resume replays
   (by default copied from the claude host command line: `bypassPermissions`, another explicit
   mode, `default`, or `unknown`; the resume adds no mode flag for `default` or `unknown`, and a
-  claude resume always runs with `--permission-prompts none`). Do not pass it on pi, opencode or
+  generated claude resume includes `--permission-prompts none`). Before relying on unattended
+  resume behavior, check the installed `claude --help` for `--permission-prompts`; the generated
+  argument alone does not establish CLI support. Do not pass `--permission-mode` on pi, opencode or
   codex: `arm` prints `(not applied: no verified permission flag for <host>)` and the resume
   omits the flag.
 - `--only-if-armed` refreshes an existing wake only; with none it prints `not armed; nothing

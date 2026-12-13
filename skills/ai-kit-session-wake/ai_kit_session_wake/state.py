@@ -39,6 +39,7 @@ class Seams:
     env: Mapping[str, str]
     now: Callable[[], float] = time.time
     proc_root: str = "/proc"
+    quota_evidence: Callable[[], object] = lambda: None
 
 
 def default_seams() -> Seams:

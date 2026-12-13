@@ -810,7 +810,7 @@ class TestPhase2E2E(unittest.TestCase):
         self.assertIn("hooks ", all_output,
                       msg="Choose: expected the 'hooks N/M' tab")
         hook_ids = ("session-briefing", "tool-advisor", "tool-reminder",
-                    "decision-probe", "precompact", "session-wake")
+                    "decision-probe", "precompact", "session-wake", "wake-capture")
         # Match only the HOOKS rows (a bullet, then the id): a bare substring also matches the
         # skill row `ai-kit-session-wake` that the skills list renders earlier (26-10).
         plain = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", all_output)
@@ -825,7 +825,10 @@ class TestPhase2E2E(unittest.TestCase):
                          msg=f"Choose: hook rows are out of registry order: {positions!r}")
         for description in ("SessionStart briefing names", "PreToolUse advisor:",
                             "After grep/cat/sed/find", "Reports whether jev-fast-decision",
-                            "PreCompact pre-summary", "StopFailure rate_limit"):
+                            "PreCompact pre-summary",
+                            "StopFailure wake refresh is unavailable "
+                            "without trusted quota evidence",
+                            "Optional one-shot structural rate-limit capture; off by default."):
             self.assertIn(description, all_output,
                           msg=f"Choose: missing hook description {description!r}")
         # Arrange board border titles

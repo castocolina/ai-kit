@@ -207,7 +207,7 @@
    "queries": 20
   },
   "ai-kit-session-wake": {
-   "evals": null,
+   "evals": 6,
    "modules": [
     "tests/test_ai_kit_session_wake.py",
     "tests/test_ai_kit_session_wake_fire.py",
@@ -225,10 +225,15 @@
     "tests/test_secret_shapes_copy_install.py",
     "tests/test_setup.py",
     "tests/test_skill_text_history.py",
+    "tests/test_wake_cli_integration.py",
+    "tests/test_wake_network_recovery.py",
+    "tests/test_wake_platform_notice.py",
+    "tests/test_wake_quota_grid.py",
+    "tests/test_wake_quota_grid_schedule.py",
     "tests/test_wizard_pty.py"
    ],
-   "near_misses": null,
-   "queries": null
+   "near_misses": 9,
+   "queries": 18
   },
   "ai-kit-spec-config": {
    "evals": 27,
@@ -544,7 +549,8 @@
     "tests/test_spec_config_lane_json.py",
     "tests/test_spec_discuss_branch_flow.py",
     "tests/test_staged_mapper.py",
-    "tests/test_toml_splice.py"
+    "tests/test_toml_splice.py",
+    "tests/test_wake_cli_integration.py"
    ],
    "near_misses": 10,
    "queries": 20

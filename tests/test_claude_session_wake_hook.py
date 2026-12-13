@@ -157,11 +157,11 @@ class TestStopFailureHook(_HookScratch):
         state, reason = read_state(paths.state, "claude", sid)
         self.assertEqual("ok", reason)
         assert state is not None
-        self.assertEqual("reset_inferred", state["wake_source"])
+        self.assertEqual("hourly", state["wake_source"])
         with open(timer_path, encoding="utf-8") as handle:
             timer_text = handle.read()
         self.assertEqual(
-            2, sum(1 for line in timer_text.splitlines() if line.startswith("OnCalendar="))
+            1, sum(1 for line in timer_text.splitlines() if line.startswith("OnCalendar="))
         )
 
     def test_an_unarmed_session_writes_nothing(self):
@@ -236,17 +236,11 @@ with open(tmp, "w", encoding="utf-8") as handle:
 os.replace(tmp, PIDS)
 time.sleep(60)
 """
-# The deadline tests run the real hook through this driver with its timers scaled down;
 # TestHookDeadlinePins pins the real 8 s deadline, 1 s child minimum and 5 s read cap.
 _SCALED_DEADLINE_S = 1.0
-_SCALED_MIN_CHILD_S = 0.2
-_SCALED_READ_CAP_S = 0.3
-_DRIVER = f"""import importlib, os, sys
+_DRIVER = """import importlib, os, sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 hook = importlib.import_module("claude_session_wake")
-hook.HOOK_DEADLINE_S = {_SCALED_DEADLINE_S!r}
-hook.HOOK_MIN_CHILD_S = {_SCALED_MIN_CHILD_S!r}
-hook._session_start._STDIN_TOTAL_SECONDS = {_SCALED_READ_CAP_S!r}
 raise SystemExit(hook.main())
 """
 
@@ -267,7 +261,7 @@ def _assigned_numbers(path) -> dict[str, float]:
 
 
 class TestHookDeadlinePins(unittest.TestCase):
-    """Static pins of the real timers that TestHookDeadline scales through _DRIVER."""
+    """Static pins of the real timers used by the hook."""
 
     def test_real_deadline_fits_the_read_cap_and_the_registered_timeout(self):
         hook = _assigned_numbers(_HOOK)
@@ -290,8 +284,7 @@ class TestHookDeadlinePins(unittest.TestCase):
 
 
 class TestHookDeadline(_HookScratch):
-    """The real hook under _DRIVER: one deadline (8 s, scaled to 1 s here) over the stdin read
-    and the arm child, so the hook exits by itself before the row's 10 s timeout."""
+    """The hook exits silently without launching a child, even on slow input."""
 
     def setUp(self):
         super().setUp()
@@ -368,9 +361,7 @@ class TestHookDeadline(_HookScratch):
         self.assertEqual(0, result.returncode)
         self.assertEqual(b"", result.stdout)
         self.assertLess(wall, _SCALED_DEADLINE_S + 1.0)
-        shim_pid, grand = self._wait_for_pids()
-        self.assertTrue(self._dead(shim_pid), "the arm child survived the deadline")
-        self.assertTrue(self._dead(grand), "the arm child's grandchild survived the deadline")
+        self.assertEqual([], self._recorded_pids())
 
     def test_slow_input_exits_before_the_deadline(self):
         proc = subprocess.Popen(
@@ -386,7 +377,7 @@ class TestHookDeadline(_HookScratch):
 
         def trickle():
             # a complete payload, then one space every 0.1 s: the read keeps the
-            # stream open until its own (scaled) cap; trailing whitespace stays valid JSON
+            # stream open until its cap; trailing whitespace stays valid JSON
             stdin_pipe.write(self._payload())
             stdin_pipe.flush()
             while not stop.is_set():
@@ -414,12 +405,8 @@ class TestHookDeadline(_HookScratch):
 
         self.assertEqual(0, proc.returncode)
         self.assertEqual(b"", out)
-        self.assertLess(wall, _SCALED_DEADLINE_S + 1.0)
-        # the read ended at its cap with the payload complete, so the child ran
-        # and was killed at the deadline with its group
-        shim_pid, grand = self._wait_for_pids()
-        self.assertTrue(self._dead(shim_pid))
-        self.assertTrue(self._dead(grand))
+        self.assertLess(wall, 8.0)
+        self.assertEqual([], self._recorded_pids())
 
 
 if __name__ == "__main__":
