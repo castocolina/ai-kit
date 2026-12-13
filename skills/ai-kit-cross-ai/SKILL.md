@@ -53,7 +53,7 @@ Settings come from the owner's lane configuration or the calling skill's decisio
 | `--model <id>` | the id as the runtime names it; an unusual shape prints `cross-ai: note: model id shape is unusual for <runtime> (seed shape: <source>)` and still runs | `model` |
 | (no flag) | the provider part of a pi or opencode id | `provider` |
 | `--role execute` or `--role review` (`--mode` alias) | the contract | `role` |
-| `--effort <level>` (`--codex-effort` alias) | a lowercase token of 1 to 16 characters; the runner writes each runtime's own form | `effort` |
+| `--effort <level>` (`--codex-effort` alias) | a lowercase token of 1 to 16 characters; the runner writes each runtime's own form. An effort the id already holds wins (`id_carries`, Settings report): changing `--effort` alone keeps it, so only the owner removes or replaces that suffix | `effort` |
 | `--context <label>` | a lowercase label such as `1m` | `context` |
 | `--session-id <id>` | an ASCII letter or digit first, then up to 127 ASCII letters, digits, `.`, `_`, `:` or `-` (any other shape is a usage error, exit 2) | `session` |
 | `--escalate-runtime` | no value | `escalate_runtime` |
@@ -111,15 +111,14 @@ forbidden paths must be verified launches only inside a Git work tree (section 4
 
 The role picks each runtime's own restriction for the child (opencode's `plan` agent, for
 example); it is not a sandbox. The `cross-ai: capabilities` line can report write, shell or MCP
-reach as `unknown`, and a review's git tree check finds checkout changes only after the call: it
-neither prevents them nor sees paths outside the checkout. A review whose child must not write
-needs a sandbox the owner names and approves, covering the runner, its preflight, the child and
-any MCP server or extension it starts. The `--print-argv` capabilities line describes the CLI flags
-only (even `write` `none` `verified` is not containment), so without that sandbox, do not launch;
-tell the owner that the review role and post-run git tree check do not prevent writes, and ask for
-an approved sandbox. Nothing confines the runner itself (config migration, Git objects, its own state): before a
-review that must leave those untouched, read
-[`references/launch-and-wait.md`](references/launch-and-wait.md), Writes the runner makes.
+reach as `unknown`, and a review's git tree check finds checkout changes only after the call.
+A review whose child must not write needs a sandbox the owner names and approves, covering the
+runner, its preflight, the child and any MCP server or extension it starts. The `--print-argv`
+capabilities line describes the CLI flags only (even `write` `none` `verified` is not containment),
+so without that sandbox, do not launch; tell the owner that the review role and post-run git tree
+check do not prevent writes, and ask for an approved sandbox. What the tree check cannot see, and
+the writes the runner itself makes: [`references/launch-and-wait.md`](references/launch-and-wait.md),
+Writes the runner makes.
 
 ```bash
 L="$(mktemp -d)" || exit 1; printf 'lane dir: %s\n' "$L"
@@ -137,7 +136,7 @@ Runtime ids match exactly (`Claude` is not `claude`). For an id the runner has n
 Read [`references/hosting-and-locks.md`](references/hosting-and-locks.md) when a lane is hosted in herdr, a `run lock`, `cross-ai: host:` or `cross-ai: sweep:` line must be explained, or a run was killed hard. The caller rules:
 
 - An execute run that cannot take the checkout's run lock ends `locked`, a bare exit 75 (the `cross-ai: run lock` line says why): report it, or, when another run holds the lock, start the run after that run's own exit; never re-invoke in a loop. The lock is best-effort (Pitfalls), so never claim exclusive access from the absence of `locked`; a caller that needs it uses an owner-approved isolated checkout or serializes its runs before dispatch.
-- `--host auto` runs the lane in a herdr tab when herdr is available, with the same argv, report and exit code as headless; `--host none` or `AIKIT_HOST=none` switches it off (no config key). Only the launcher's `rc` is a verdict. After `cross-ai: host: kept <dir>/run.json for tab <id>` the tab may still be open: report the path and tab id, never a successful cleanup.
+- `--host auto` runs the lane in a herdr tab when herdr is available; argv and exit code match headless, and only the `host` setting line names the transport. `--host none` or `AIKIT_HOST=none` switches it off (no config key). A one-off request gets the flag on that call and writes no shell profile; a profile is only for a persistent switch the owner asked to keep. Only the launcher's `rc` is a verdict. After `cross-ai: host: kept <dir>/run.json for tab <id>` the tab may still be open: report the path and tab id, never a successful cleanup.
 - `--sweep` cleans up after runs killed hard (every real run sweeps first); it never touches a live run.
 
 ### Skills and MCP servers for a lane
@@ -235,7 +234,7 @@ Before the runtime starts, the runner prints one stderr line per setting the cal
 cross-ai: setting <name>=<value> <state> [reason=<code>]
 ```
 
-A skill line adds `form=<name|path|prose>` when it applies; an MCP line names one server; a hosting failure adds a second `host` line, `ignored` with `host_failed`, which wins. Values are redacted and lose control characters; `--print-argv` prints the same lines (section 1). A setting the call does not name prints nothing.
+A skill line adds `form=<name|path|prose>` when it applies; an MCP line names one server; a hosting failure adds a second `host` line, `ignored` with `host_failed`, which wins. Values are redacted and lose control characters; `--print-argv` prints the same lines (section 1). An unnamed setting prints nothing.
 
 The names, in print order: `model`, `provider`, `role`, `effort`, `context`, `session`, `escalate_runtime`, `escalate_model`, `host`, `skill`, `mcp`.
 
@@ -244,9 +243,9 @@ The states:
 - `ignored`: named and not fed; the reason says why.
 - `unknown`: the runner cannot tell (a provider on an id form that has none, an argv-file lane's provider).
 
-The reasons are a closed list that `--describe` also prints; read [`references/setting-reasons.md`](references/setting-reasons.md) when a line reports one not named here. Three need a caller decision: `id_carries` (the model id already holds a value, and it wins; only the owner changes the id), `mode_forbids` (the role's confinement forbids it, such as a session resume in codex review) and `host_failed` (read the `cross-ai: host:` line; the outcome is the last `AIKIT-XAI` line, never a reason to retry).
+The reasons are a closed list that `--describe` also prints; read [`references/setting-reasons.md`](references/setting-reasons.md) when a line reports one not named here. Three need a caller decision: `id_carries` (Call settings), `mode_forbids` (the role's confinement forbids it, such as a session resume in codex review) and `host_failed` (read the `cross-ai: host:` line; the outcome is the last `AIKIT-XAI` line, never a reason to retry).
 
-An `ignored` or `unknown` line is information, not a failure. Setting lines describe the resolved invocation and print before the model preflight, so they never prove the model ran: the outcome is the exit code and the last `AIKIT-XAI` line (a `bad_model` exit 69 can follow them with no model call). Report it to the owner when the setting mattered; it is never a reason to retry elsewhere (section 8).
+An `ignored` or `unknown` line is information, not a failure. Setting lines describe the resolved invocation and print before the model preflight, so they never prove the model ran: the outcome is the exit code and the last `AIKIT-XAI` line (a `bad_model` exit 69 can follow them with no model call). Report it to the owner when the setting mattered; it is never a reason to retry elsewhere (section 8). What `bad_model` does and does not catch: [`references/setting-reasons.md`](references/setting-reasons.md), Model preflight.
 
 ### Status line fields
 
@@ -282,8 +281,8 @@ pi and copilot take the caller's id, or a generated one when none is given; curs
 
 A `partial` execute lane: report its finding lines. Under GSD the answer is abort (section 7), and the owner decides the fix round. A caller that manages its own fix round:
 
-1. Stops as an owner stop when `session=-` or the prompt has no `<objective>` block.
-2. Builds the fix prompt: the original prompt unchanged (its `<objective>` block before its task blocks, which keep the coverage check) plus one plain paragraph at the end naming the missing tasks or the matched phrase. The runner keys the stored baseline on the `<objective>` text found before the prompt's last blank-line `<` block (else on the text before that block).
+1. Stops as an owner stop when `session=-`, the prompt has no `<objective>` block, or the caller is under GSD's retry prompt (section 7).
+2. Builds the fix prompt: the original prompt unchanged (its `<objective>` block before its task blocks, which keep the coverage check) plus one plain paragraph at the end naming the missing tasks or the matched phrase. The stored baseline is keyed on the `<objective>` text before the prompt's last blank-line `<` block (else the text before that block).
 3. Previews the call (the `session=` value as `--session-id`, same runtime, model and role) with `--print-argv` and requires `session` `applied`; ignored (no resume form for the role) is an owner stop.
 4. Launches once, never in a loop: a second `partial` is an owner stop.
 
@@ -314,7 +313,7 @@ fixed-interval job, and takes exactly one of the two forms at the end of this se
 confirmed one-shot job (then stop, without also waiting in the session) or the print-and-stop
 handoff, never both.
 
-The runner, not the caller, keeps the schedule; it explains a hint's `check=`. Checks come after `hard_waits_s` entry 1 (default 60 s) and entry 2 (default 300 s), then every `hard_every_s` (default 600 s) up to `capS` (at most 14400), ending with `stopped=cap` (or `stopped=hard-waits` with `hard_every_s = 0`). A stated reset time adds one check at that time plus 120 s, once per episode, when it falls inside the section 4 bounds and before the next check: the reset check replaces the wait of the check it comes before; the series then resumes from its own count. A configured hard wait under 60 s (0 included) runs inside the call when the deadline leaves 60 s after it, else it becomes a 60 s hint. Bounds, meanings and an upgraded copy's own list: [`references/subprocess-quota-policy.md`](references/subprocess-quota-policy.md), Hard tier and Configuration.
+The runner, not the caller, keeps the schedule and explains a hint's `check=`. Checks come after `hard_waits_s` entry 1 (default 60 s) and entry 2 (default 300 s), then every `hard_every_s` (default 600 s) up to `capS` (at most 14400), ending with `stopped=cap` (or `stopped=hard-waits` with `hard_every_s = 0`). A stated reset time adds one check at that time plus 120 s, once per episode, inside the section 4 bounds and before the next check: the reset check replaces the wait of the check it comes before; the series then resumes from its own count. A configured hard wait under 60 s (0 included) runs inside the call when the deadline leaves 60 s after it, else it becomes a 60 s hint. Bounds, meanings and an upgraded copy's own list: [`references/subprocess-quota-policy.md`](references/subprocess-quota-policy.md), Hard tier and Configuration.
 
 | Key in `[runner.retry]` | Default |
 |---|---|
@@ -327,8 +326,8 @@ The runner, not the caller, keeps the schedule; it explains a hint's `check=`. C
 
 On `stopped=hard-waits` or `stopped=cap`, give the owner notice (section 4), mark the lane stopped
 and schedule nothing more. A later call on that lane is refused until the owner deletes the named state file or the
-record goes stale. The refusal names the real state file (the first refusal after an episode expires prints only `cross-ai: state <path>` and `stopped=cap`), whose shape is
-`${XDG_STATE_HOME:-~/.local/state}/ai-kit/spec/cycles/<root-hash>/<cli>-<router|other>-<model-hash>.json`, `<root-hash>` from the working directory's real path:
+record goes stale. The refusal names the real state file (the first refusal after an episode expires prints only `cross-ai: state <path>` and `stopped=cap`); its path shape is in [`references/subprocess-quota-policy.md`](references/subprocess-quota-policy.md), Hard tier:
+
 
 ```
 cross-ai: lane stopped=hard-waits at <iso>; delete <state file> to start a new episode
@@ -346,18 +345,19 @@ for a restored job in `CronList` before arming another. When the time cannot be 
 exist: look for it in `CronList` and either confirm its time or delete
 it and see it gone; only then use the handoff. When neither can be
 confirmed, say that a wake may still be armed and tell the owner not to start the lane by hand
-until that is resolved, so the lane never runs twice.
+until that is resolved, so the lane never runs twice. The quoted page rules and the idle-session
+limit: Evidence.
 
 Default to the print-and-stop handoff everywhere else: a `retry_after_s` under 60 s, a session
 without that tool, and every other host, even one whose tools offer a scheduler, unless the owner
 authorizes that scheduler and it shows one fire no earlier than the due time and a cancel by job
 id. The handoff prints `retry_after_s`, the state path (the `cross-ai: state` line, printed when a
-run first touches the file; else the shape above) and the re-invoke command from the launch
-record (section 2), then stops. Whether the owner runs it is unverified.
+run first touches the file; else the path shape in [`references/subprocess-quota-policy.md`](references/subprocess-quota-policy.md), Hard tier)
+and the re-invoke command from the launch record (section 2), then stops. Whether the owner runs it is unverified.
 
 ### Blocked-until record of a limited pool
 
-A quota stop off a confirmed router lane, whose matched row carries a pool (opencode's free-usage row) or whose call passes `--pool <provider>:free`, tries to write one blocked-until record for that pool (a busy lock or a failed write prints `cross-ai: blocked-until write skipped` or `write failed`). Before reporting a pool blocked, confirm the `cross-ai: blocked-until pool=<pool>` line or `--blocked-status <pool>`. A caller of a usage-limited lane always passes `--pool`, because only an ok attempt with `--pool` for that pool deletes the record. The runner never refuses or switches a lane because of a record. Read [`references/subprocess-quota-policy.md`](references/subprocess-quota-policy.md), Blocked-until record, when `--pool` is passed or a quota stop names a pool.
+A quota stop off a confirmed router lane, whose matched row carries a pool (opencode's free-usage row) or whose call passes `--pool <provider>:free`, tries to write one blocked-until record for that pool (a busy lock or a failed write prints `cross-ai: blocked-until write skipped` or `write failed`). Before reporting a pool blocked, confirm the `cross-ai: blocked-until pool=<pool>` line or `--blocked-status <pool>`. A caller of a usage-limited lane always passes `--pool`: only an ok attempt with `--pool` for that pool deletes the record. The runner never refuses or switches a lane because of a record. Read [`references/subprocess-quota-policy.md`](references/subprocess-quota-policy.md), Blocked-until record, when `--pool` is passed or a quota stop names a pool.
 
 ## 7. GSD retry, skip, abort
 
@@ -366,14 +366,15 @@ When GSD asks retry, skip or abort, answer retry only after an exit 75 that carr
 at that prompt, never running the runner itself (GSD's retry relaunches the plan); a wake that
 cannot reach it hands off to the owner. Every other non-zero exit (a bare
 75, any 69 including `stopped=hard-waits` or `stopped=cap`, 1, 2, 124, 127) gets the section 6
-notice and the answer abort. Without a scheduler, print the section 6 handoff and leave the retry
-answer to the owner. Never answer skip: it runs the plan on the main session's executor, a
-harness switch. Whether a wake fires while that prompt is pending is unverified.
+notice and the answer abort; a bare 75 has no `retry_after_s=`, so it is never retry. Without a
+scheduler, print the section 6 handoff and leave the retry answer to the owner. Never answer skip:
+it runs the plan on GSD's normal executor, the main session's, a harness switch. Whether a wake
+fires while that prompt is pending is unverified.
 
 ## 8. Never switch
 
 Never switch harness, provider or model, on any failure, in the runner or in a caller, and never
-move the work to the native session: the owner chose each lane's runtime, account and provider, and a switch spends another account's quota, sends the prompt where the owner did not approve, and hides the failure the owner must see. The only action past a stop is to notify the owner. The one exception is the owner's own choice: ai-kit-spec-review and ai-kit-spec-execute-superpowers run the configured fallback of a lane the owner flagged usage_limited after that lane's quota stop (their references/lane-failure.md and references/dispatch-external-cli.md). That switch comes before the section 6 hard tier, and a successful switch schedules nothing for the original lane; with no switch, the regular exit routing applies.
+move the work to the native session: the owner chose each lane's runtime, account and provider, and a switch spends another account's quota, sends the prompt where the owner did not approve, and hides the failure the owner must see. Past a stop, only notify the owner. The one exception is the owner's own choice: ai-kit-spec-review and ai-kit-spec-execute-superpowers run the configured fallback of a lane the owner flagged usage_limited after that lane's quota stop (their references/lane-failure.md and references/dispatch-external-cli.md). That switch comes before the section 6 hard tier; a successful switch schedules nothing for the original lane, and with no switch the regular exit routing applies.
 
 ## Pitfalls
 
@@ -409,7 +410,7 @@ move the work to the native session: the owner chose each lane's runtime, accoun
 - The one-shot rules come from Claude Code's scheduled-tasks page, https://code.claude.com/docs/en/scheduled-tasks (checked 2026-12-01): "When a one-shot task runs early" (on `:00` or `:30`, up to 90 s early; other minutes unshifted), Jitter (the `next run` row under the scheduling call, Claude Code v2.1.299 or later) and Limitations ("Tasks only fire while Claude Code is running and idle"; a busy session runs a due task when the turn ends).
 - The idle default of 900 s is judged: healthy review lanes took 288 to 579 s in total, observed stalls printed nothing for 1800 s, and GSD was observed asking the owner after 10 minutes without commits (unverified: no such prompt was found in the installed gsd-core 1.22.0 workflows).
 - GSD's retry, skip and abort choices come from the installed gsd-core 1.22.0 `workflows/execute-phase/detail/elaboration.md` ("**skip** — fall back to normal executor for this plan"; project-local install, checked 2026-12-01).
-- The hosted-lane limits, the poll cost and the per-host output timing are in [`references/hosting-and-locks.md`](references/hosting-and-locks.md), Evidence.
+- Hosted-lane limits, poll cost and per-host output timing: [`references/hosting-and-locks.md`](references/hosting-and-locks.md), Evidence.
 - The 300 s fallback is the runner's own `GSD_DEFAULT_TIMEOUT_S`. gsd-core v1.22.0 falls back to 300 too (`CROSS_AI_TIMEOUT=$(... config-get workflow.cross_ai_timeout --raw ... || echo "300")` in https://github.com/open-gsd/gsd-core/blob/v1.22.0/gsd-core/workflows/execute-phase/detail/elaboration.md, checked 2026-12-01; the project-local 1.22.0 install matches). Another version may differ: read the installed workflow when the distinction matters.
 - The hard-tier defaults (60 and 300 s, then every 600 s to the 14400 s cap) and the 120 s reset margin are the owner's retry-policy decision of 2026-11-16, judged against 34 router cooldowns (24 cleared in under 2 minutes, 8 lasted over 4 hours).
-- The blocked-until rules (stated reset plus 120 s, 24 hours when unstated, a 24-hour floor after a second failure in a row, keyed by pool) are the owner's decision of 2026-11-16; the free-limit event shape comes from opencode's own text and one live probe, and the pool scope is unverified.
+- The blocked-until rules (stated reset plus 120 s, 24 hours when unstated, a 24-hour floor after a second failure in a row, keyed by pool) are the owner's decision of 2026-11-16; the free-limit event shape comes from opencode's own text and one live probe. Pool scope is unverified.

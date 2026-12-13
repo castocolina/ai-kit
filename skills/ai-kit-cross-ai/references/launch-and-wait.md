@@ -35,6 +35,11 @@ Git storage (a linked worktree shares Git objects) and a dedicated state directo
 requirements are separate: that checkout does not confine the child, and child containment
 (SKILL.md section 2) does not stop the runner's own writes.
 
+The review's git tree check finds checkout changes only after the call, and it neither prevents
+them nor sees paths outside the checkout: the snapshot is `git add -A` and `git ls-files` of that
+work tree (nested checkouts included), so a write outside it never changes `tree=`. `tree=clean`
+is HEAD and that snapshot unchanged; `tree=unknown` is no git work tree, or git that failed.
+
 ## Claude Code
 
 Claude Code's background Bash runs one command and posts a completion notice when that command

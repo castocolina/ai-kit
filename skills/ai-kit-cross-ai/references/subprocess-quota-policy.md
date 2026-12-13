@@ -136,7 +136,12 @@ the caller only waits.
 
 - The state record is route-keyed, so a confirmed router lane and an unconfirmed lane on the same
   CLI and model never share a record. The file is mode 0600 under the XDG state dir, written
-  atomically, and the runner prints `cross-ai: state <path>` the first time it touches it.
+  atomically, and the runner prints `cross-ai: state <path>` the first time it touches it. Its
+  shape is `${XDG_STATE_HOME:-~/.local/state}/ai-kit/spec/cycles/<root-hash>/<cli>-<router|other>-<model-hash>.json`:
+  `<root-hash>` is the first 16 hex characters of the SHA-256 of the working directory's real
+  path (the path itself when that real path cannot be read), `<router|other>` is `router` for a
+  confirmed router lane and `other` for every other route, and `<model-hash>` is the same 16
+  characters of the model id. A handoff that has no `cross-ai: state` line uses this shape.
 - Cycle n asks for a wait equal to `hard_waits_s[n]` while the list lasts, then `hard_every_s`
   for every later cycle. The defaults are 60 and 300 s, then 600 s, so the checks come about 1, 6,
   16, 26 minutes after the soft series and every 10 minutes after that. A wait of 60 s or more is

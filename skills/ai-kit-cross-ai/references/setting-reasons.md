@@ -6,7 +6,7 @@ ai-kit-cross-ai skill's Call settings and Settings report use them ([`../SKILL.m
 
 ## Model preflight
 
-An id that fails the runner's syntax floor is refused as `usage` (exit 2) before any spawn (the refusal line names the flag for a flag value, or reads `cross-ai: the model for <runtime> must match <pattern>` for a model baked in CONFIG), and an unusual but valid shape only prints a note; past those, the live preflight checks it: when the runtime's model listing succeeds, an id missing from it ends the call with `bad_model` (exit 69) before any model runs. For a runtime whose ids carry a variant suffix (opencode's `#<variant>`) the preflight checks the id without the suffix and prints `cross-ai: <runtime> preflight checks <base id>; the suffix <suffix> is not validated`: a passing preflight never validates the suffix, so read the final `AIKIT-XAI` line for that. When the listing fails the runner prints `cross-ai: <runtime> model list unavailable (<reason>); not preflighted` and runs the id as given, and a runtime with no listing command runs it unchecked.
+An id that fails the runner's syntax floor is refused as `usage` (exit 2) before any spawn (the refusal line names the flag for a flag value, or reads `cross-ai: the model for <runtime> must match <pattern>` for a model baked in CONFIG), and an unusual but valid shape only prints a note; past those, the live preflight checks it: when the runtime's model listing succeeds, an id missing from it ends the call with `bad_model` (exit 69) before any model runs. The runner owns that id: a caller passes it as given and never rewrites it, and only the owner changes it (an `id_carries` suffix included; Reasons). For a runtime whose ids carry a variant suffix (opencode's `#<variant>`) the preflight checks the id without the suffix and prints `cross-ai: <runtime> preflight checks <base id>; the suffix <suffix> is not validated`: a passing preflight never validates the suffix, so read the final `AIKIT-XAI` line for that. When the listing fails the runner prints `cross-ai: <runtime> model list unavailable (<reason>); not preflighted` and runs the id as given, and a runtime with no listing command runs it unchecked. `bad_model` is that missing-id stop only: a variant suffix is never validated, a failed or absent listing is not preflighted, and the settings lines print before the preflight, so a `bad_model` exit 69 can follow them with no model call.
 
 ## Skills and MCP servers
 
@@ -19,7 +19,7 @@ The reasons, a closed list that `--describe` also prints:
 | Reason | Meaning |
 |---|---|
 | `no_form` | the runtime has no flag or id form for the setting |
-| `id_carries` | the model id already holds a value, and it wins |
+| `id_carries` | the model id already holds a value, and it wins: changing `--effort` alone keeps it; only the owner removes or replaces that suffix |
 | `unverified_form` | an effort, context, skill or MCP form is known but not verified, so it is not fed; a session form is fed even though every one is labelled unverified ("resume not live-probed"), so `session` `applied` never proves the host resumed it |
 | `mode_forbids` | the role's confinement forbids it (a session resume in codex review or with `--codex-sandbox`, a pi skill by name, MCP in a review profile that turns MCP off) |
 | `no_slot` | an argv-file lane whose file has no placeholder for it |

@@ -226,6 +226,24 @@ class SkillShape(unittest.TestCase):
         self.assertIn("tell the owner that the review role and post-run git tree check do not "
                       "prevent writes", " ".join(launch.split()))
 
+    def test_omitted_explanations_sit_at_the_decision(self):
+        """44.2-12: four fresh runs skipped a rule that lived only in a later section."""
+        text = SKILL.read_text(encoding="utf-8")
+        flat = " ".join
+        settings = flat(_section(text, "## 1. Choose the runtime and model").split())
+        self.assertIn("changing `--effort` alone keeps it, so only the owner removes or "
+                      "replaces that suffix", settings)
+        launch = flat(_section(text, "## 2. Launch").split())
+        self.assertIn("argv and exit code match headless", launch)
+        self.assertIn("only the `host` setting line names the transport", launch)
+        self.assertIn("A one-off request gets the flag on that call and writes no shell "
+                      "profile", launch)
+        partial = flat(_section(text, "## 5. Chain review or execution").split())
+        self.assertIn("or the caller is under GSD's retry prompt", partial)
+        gsd = flat(_section(text, "## 7. GSD retry, skip, abort").split())
+        self.assertIn("a bare 75 has no `retry_after_s=`, so it is never retry", gsd)
+        self.assertIn("GSD's normal executor, the main session's, a harness switch", gsd)
+
     def test_frontmatter_name_and_description_bound(self):
         meta = _frontmatter(SKILL.read_text(encoding="utf-8"))
         self.assertEqual(meta["name"], "ai-kit-cross-ai")
