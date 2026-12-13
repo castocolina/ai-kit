@@ -1086,7 +1086,7 @@
   },
   "ai-kit-project-rules/scripts/areas.py": {
     "mode": 420,
-    "sha256": "9a85e68601b6f7851ec08299c7ab1e93358e74c0e5e19cafe51c00b9653c8e5a",
+    "sha256": "1624b72cc19565822f63a7a9dec155f912e29ab384f99794fd1f4504b72e053d",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/atomic_json.py": {
@@ -1176,12 +1176,12 @@
   },
   "ai-kit-project-rules/scripts/generate_cmd.py": {
     "mode": 420,
-    "sha256": "43911ff142783feab1428d8b36047da26a729904a8e2b614a2e1dea2550868df",
+    "sha256": "825ee2b22c12dcd2b5b72dd1422cc442a4bbe068e762614a1bdf2e391fe7823d",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/generated_rules.py": {
     "mode": 420,
-    "sha256": "2f20d8381faaa621d3002a6d5b3617152afe28f5079a25f1fcaf57679f9f31b3",
+    "sha256": "356d2a2083a95838aea7375aecc9ddbe8bdeb3c77eb1712b3c229cf808ac9e79",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/jsonc_scan.py": {

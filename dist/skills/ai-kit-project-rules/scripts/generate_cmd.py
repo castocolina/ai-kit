@@ -70,8 +70,7 @@ def audit(args) -> int:
     project = _project(args)
     agents = project / "AGENTS.md"
     text = agents.read_text(encoding="utf-8") if agents.is_file() else ""
-    status = generated_rules.propose(text, "").status
-    block = status if "ai-kit:generated" in text else "absent"
+    block = generated_rules.propose(text, None).status
     findings = rules_audit.audit_language(agents, None)
     if block == "conflict":
         findings.insert(0, {

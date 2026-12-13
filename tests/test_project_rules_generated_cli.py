@@ -87,6 +87,35 @@ class GeneratedCliTest(unittest.TestCase):
         self.assertIn("concurrency tests on shared state are optional", plain_text)
         self.assertFalse((other / ".planning").exists())
 
+    def test_audit_generated_block_integrity_is_read_only(self):
+        self._git()
+        path = self.root / "AGENTS.md"
+        path.write_text("# Owner\n", encoding="utf-8")
+        generated = self._run(
+            "generate", "--project", str(self.root), "--consent",
+            "--facts", self._facts("pending", False),
+        )
+        self.assertEqual(generated.returncode, 0, generated.stderr)
+        healthy = path.read_text(encoding="utf-8")
+        self.assertIn("Simple is not", healthy)
+        cases = (
+            ("healthy", healthy, "unchanged"),
+            ("absent", "# Owner\n", "absent"),
+            ("malformed", "# Owner\n<!-- /ai-kit:generated -->\n", "refused"),
+            ("duplicate", healthy + healthy, "refused"),
+        )
+        for name, text, expected in cases:
+            with self.subTest(name=name):
+                path.write_text(text, encoding="utf-8")
+                before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*")
+                          if p.is_file()}
+                audit = self._run("audit-generated", "--project", str(self.root))
+                self.assertEqual(audit.returncode, 0, audit.stderr)
+                self.assertEqual(json.loads(audit.stdout)["block"], expected)
+                after = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*")
+                         if p.is_file()}
+                self.assertEqual(after, before)
+
     def test_audit_reports_drift_conflict_and_plain_titles(self):
         self._git()
         (self.root / "AGENTS.md").write_text("# Owner\n\n@AGENTS.local.md\n", encoding="utf-8")
@@ -102,8 +131,9 @@ class GeneratedCliTest(unittest.TestCase):
         report = json.loads(audit.stdout)
         self.assertEqual(report["block"], "conflict")
         self.assertTrue(report["findings"])
-        self.assertTrue(report["findings"][0]["title"][:1].isalpha())
+        self.assertEqual(report["findings"][0]["title"], "Generated block was edited")
         self.assertFalse(report["lines"][0].startswith("RULE-"))
+        self.assertEqual(path.read_text(encoding="utf-8"), edited)
 
     def test_preview_with_unverified_gsd_reports_pending(self):
         (self.root / "AGENTS.md").write_text("# Owner\n", encoding="utf-8")

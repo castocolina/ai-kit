@@ -1,8 +1,11 @@
 """Ownership of the generated AGENTS.md block. Synthetic files only."""
 
 import hashlib
+import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills/ai-kit-project-rules/scripts"
 
@@ -15,7 +18,8 @@ def _load():
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    with mock.patch.dict(sys.modules, {spec.name: module}):
+        spec.loader.exec_module(module)
     return module
 
 
@@ -29,9 +33,6 @@ class GeneratedBlockTest(unittest.TestCase):
     def setUp(self):
         self.mod = _load()
         self.tmp = Path(self.id().replace(".", "_"))
-        # Tests use TemporaryDirectory via the helper below.
-        import tempfile
-
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
         self.root = Path(self.dir.name)
@@ -99,9 +100,9 @@ class GeneratedBlockTest(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
 
     def test_symlink_escape_refuses_with_no_write(self):
-        outside = self.root.parent / f"outside-{self.root.name}"
-        outside.mkdir()
-        self.addCleanup(lambda: outside.unlink() if outside.is_file() else None)
+        outside_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(outside_dir.cleanup)
+        outside = Path(outside_dir.name)
         target = outside / "AGENTS.md"
         target.write_text(HAND + LOCAL, encoding="utf-8")
         link = self.root / "AGENTS.md"

@@ -281,6 +281,64 @@ class AreasTests(unittest.TestCase):
             areas.install_hooks(self.root)
         self.assertFalse((self.root / ".git/hooks/pre-push").exists())
 
+    def test_no_container_backend_runs_make_on_repeated_apply(self):
+        (self.root / "pyproject.toml").write_text('[project]\nname="fixture"\n')
+        tests = self.root / "tests"
+        tests.mkdir()
+        (tests / "test_sample.py").write_text(
+            "import unittest\nclass Sample(unittest.TestCase):\n"
+            " def test_value(self): self.assertEqual(1 + 1, 2)\n"
+            "if __name__ == '__main__': unittest.main()\n"
+        )
+        with patch.object(areas.area_container, "_select", return_value=None):
+            for _ in range(2):
+                areas.apply(self.root, areas.propose(self.root))
+                self.assertFalse((self.root / ".aikit/container.mk").exists())
+                for target in ("validate", "test"):
+                    result = subprocess.run(["make", target], cwd=self.root,
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_previously_managed_container_fragment_survives_backend_loss(self):
+        selected = ("docker", "docker")
+        with patch.object(areas.area_container, "_select", return_value=selected), \
+             patch.object(areas.area_container, "_capabilities", return_value={}):
+            areas.apply(self.root, areas.propose(self.root))
+        fragment = self.root / ".aikit/container.mk"
+        self.assertTrue(fragment.exists())
+        with patch.object(areas.area_container, "_select", return_value=None):
+            areas.apply(self.root, areas.propose(self.root))
+            self.assertIn("include .aikit/container.mk\n", (self.root / "Makefile").read_text())
+            fragment.write_text("foreign modification\n")
+            with self.assertRaisesRegex(ValueError, "managed file edited"):
+                areas.propose(self.root)
+
+    def test_foreign_optional_fragment_is_not_executed(self):
+        directory = self.root / ".aikit"
+        directory.mkdir()
+        foreign = directory / "container.mk"
+        foreign.write_text("$(shell touch foreign-executed)\n")
+        with patch.object(areas.area_container, "_select", return_value=None):
+            areas.apply(self.root, areas.propose(self.root))
+        run = subprocess.run(["make", "validate"], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertFalse((self.root / "foreign-executed").exists())
+        self.assertEqual(foreign.read_text(), "$(shell touch foreign-executed)\n")
+
+    def test_foreign_fragments_are_not_executed_and_required_fragment_fails_closed(self):
+        directory = self.root / ".aikit"
+        directory.mkdir()
+        foreign = directory / "testing.mk"
+        foreign.write_text("$(shell touch foreign-executed)\n")
+        with patch.object(areas.area_container, "_select", return_value=None):
+            (directory / "container.mk").write_text("$(shell touch foreign-executed)\n")
+            result = areas.propose(self.root)
+            areas.apply(self.root, result)
+        run = subprocess.run(["make", "validate"], cwd=self.root, capture_output=True, text=True)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertFalse((self.root / "foreign-executed").exists())
+        self.assertEqual(foreign.read_text(), "$(shell touch foreign-executed)\n")
+
     def test_real_python_and_node_make_smoke(self):
         for name, marker, content in [
             ("python", "pyproject.toml", '[project]\nname="fixture"\n'),

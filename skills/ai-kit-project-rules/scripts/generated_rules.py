@@ -43,21 +43,23 @@ def _place(text: str, block: str) -> str:
     return f"{base}\n{block}"
 
 
-def propose(text: str, body: str) -> Result:
-    """Whole-file result. Does not touch the filesystem."""
-    block = render_block(body)
+def propose(text: str, body: str | None) -> Result:
+    """Whole-file result; None checks integrity without proposing changes."""
     matches = list(_BLOCK.finditer(text))
     begins = text.count("<!-- ai-kit:generated ")
     ends = text.count(END)
     if begins != ends or begins > 1 or (begins == 1 and not matches):
         return Result("refused", text)
     if not matches:
-        return Result("insert", _place(text, block))
+        if body is None:
+            return Result("absent", text)
+        return Result("insert", _place(text, render_block(body)))
     current = matches[0].group(2) + "\n"
     if matches[0].group(1) != _digest(current):
         return Result("conflict", text)
-    if current == (body if body.endswith("\n") else body + "\n"):
+    if body is None or current == (body if body.endswith("\n") else body + "\n"):
         return Result("unchanged", text)
+    block = render_block(body)
     return Result("update", text[: matches[0].start()] + block + text[matches[0].end() :])
 
 

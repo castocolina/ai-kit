@@ -231,6 +231,7 @@ for index in range(50):
             path = bin_dir / tool
             path.write_text("#!/bin/sh\nexit 0\n")
             path.chmod(0o700)
+        (bin_dir / "python3").symlink_to(sys.executable)
         env = dict(self.env, PATH=str(bin_dir) + os.pathsep + os.defpath,
                    AI_KIT_DIR=str(ROOT), AI_KIT_SKIP_FETCH="1")
         proc = subprocess.run(["bash", str(ROOT / "tools/install.sh"), "install", "--headless",

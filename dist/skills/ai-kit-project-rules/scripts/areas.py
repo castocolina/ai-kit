@@ -205,10 +205,19 @@ def _collect(root: Path, results: list[dict], managed: dict) -> tuple:
     return checks, unresolved, proposals, seen
 
 
-def _adjust_fragments(proposals: list[dict], unresolved: list) -> None:
+def _adjust_fragments(root: Path, managed: dict, proposals: list[dict], unresolved: list) -> None:
     by_name = {item["path"]: item for item in proposals}
     if "Makefile" in by_name:
-        by_name["Makefile"]["content"] = "".join(f"include {name}\n" for name in FRAGMENTS)
+        lines = []
+        for name in FRAGMENTS:
+            raw = _current(root, name) if name in managed and name not in by_name else None
+            if raw is not None and digest(raw) != managed[name]:
+                raise ValueError(f"managed file edited: {name}")
+            if name in by_name or raw is not None:
+                lines.append(f"include {name}\n")
+            elif name != ".aikit/container.mk":
+                lines.append(f"$(error required managed fragment unavailable: {name})\n")
+        by_name["Makefile"]["content"] = "".join(lines)
     else:
         unresolved.append("Makefile is foreign; add the area includes manually")
     if ".aikit/setup.mk" in by_name:
@@ -264,7 +273,7 @@ def propose(root: Path, kind: str = "cli") -> dict:
         raise ValueError("project must be an existing directory")
     managed = _manifest(root)
     checks, unresolved, proposals, seen = _collect(root, _area_results(root, kind), managed)
-    _adjust_fragments(proposals, unresolved)
+    _adjust_fragments(root, managed, proposals, unresolved)
     _add_hooks(root, managed, proposals, unresolved, seen)
     manifest = _current(root, MANIFEST)
     result = {"proposals": proposals, "checks": checks, "unresolved": unresolved,
