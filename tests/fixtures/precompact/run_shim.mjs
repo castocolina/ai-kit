@@ -53,7 +53,9 @@ if (host === "pi-tool") {
   }
 } else if (host === "pi") {
   const handlers = {};
-  const pi = { on(name, fn) { handlers[name] = fn; } };
+  const entries = [];
+  const pi = { on(name, fn) { handlers[name] = fn; },
+    appendEntry(type, data) { entries.push({ type, data }); } };
   mod.default(pi);
   const handler = handlers.session_before_compact;
   const controller = new AbortController();
@@ -66,6 +68,8 @@ if (host === "pi-tool") {
   };
   const event = { preparation: { ...fixture.preparation, fileOps }, signal: controller.signal };
   const ctx = {
+    getContextUsage: () => fixture.ctx.contextWindow == null ? undefined :
+      { contextWindow: fixture.ctx.contextWindow },
     sessionManager: {
       getSessionId: () => fixture.ctx.sessionId,
       getSessionName: () => fixture.ctx.sessionName,
@@ -73,7 +77,18 @@ if (host === "pi-tool") {
     },
   };
   const result = await handler(event, ctx);
-  console.log(JSON.stringify(result ?? null));
+  if (mode.startsWith("metrics")) {
+    if (mode === "metrics-abort") controller.abort();
+    if (mode === "metrics-failed") await handlers.session_compact_failed?.({}, ctx);
+    if (mode === "metrics-shutdown") await handlers.session_shutdown?.({}, ctx);
+    if (mode === "metrics-other-session") fixture.ctx.sessionId = "other-session";
+    await handlers.session_compact?.({}, ctx);
+    if (mode === "metrics-other-session") fixture.ctx.sessionId = "pi-sess-1";
+    await handlers.session_compact?.({}, ctx);
+    console.log(JSON.stringify({ result: result ?? null, entries }));
+  } else {
+    console.log(JSON.stringify(result ?? null));
+  }
 } else if (host === "opencode") {
   let client;
   if (mode === "throw") {
