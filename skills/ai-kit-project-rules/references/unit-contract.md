@@ -1,6 +1,7 @@
 # Unit contract
 
-Read this when a flow report ends `refused <reason>` with a reason `SKILL.md` does not list, when
+Read this when a flow report ends `refused <reason>` with a reason the common tables in
+[Read the report](fold.md#read-the-report) and [Unit flow](fold.md#unit-flow) do not list, when
 writing a unit or checkpoint JSON file, or when reading the stack record.
 
 The unit flow takes work from any planning system through one neutral contract. An adapter
@@ -139,7 +140,7 @@ The adapter sends three signals, in this order. Each maps to one command:
    `--unit-id` always needs a recorded unit.
 2. **Unit finished**: `checkpoint --unit FILE --checkpoint FILE --final`. The same fold and
    push as a checkpoint; the unit is marked `finished`.
-3. **Verification passed**: follow the Unit flow PR check in `SKILL.md` before `ready --unit FILE`.
+3. **Verification passed**: follow the [Unit flow PR check](fold.md#unit-flow) before `ready --unit FILE`.
    A successful MVP target push needs remote-target verification and no ready; an expected GitHub
    draft with `pr: none` needs the documented PR recovery path. Otherwise the flow marks the draft PR
    ready for review. It refuses `signal_order` before `checkpoint --final` or while a unit below is
@@ -286,7 +287,7 @@ also ends `refused conflict` (below).
 
 ## Next step by reason
 
-SKILL.md's tables cover the common reasons; this table covers every one:
+The tables in [Read the report](fold.md#read-the-report) and [Unit flow](fold.md#unit-flow) cover the common reasons; this table covers every one:
 
 | Reason | Meaning and next step |
 |--------|-----------------------|

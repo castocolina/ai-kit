@@ -143,6 +143,19 @@ class TestJudgeFixPins(unittest.TestCase):
         self.assertIn("`pr: none` on a github.com remote", skill)
         self.assertIn("Never open the PR by hand", skill)
 
+    def test_adapter_and_contract_link_to_fold_sections(self):
+        adapter = _read(_REFS / "adapter-guide.md")
+        contract = _read(_REFS / "unit-contract.md")
+        fold = _read(_REFS / "fold.md")
+        self.assertIn("## Unit flow\n", fold)
+        self.assertIn("## Read the report\n", fold)
+        self.assertEqual(adapter.count("[Unit flow PR check](fold.md#unit-flow)"), 3)
+        self.assertIn("[Unit flow PR check](fold.md#unit-flow)", contract)
+        self.assertGreaterEqual(contract.count("(fold.md#read-the-report)"), 2)
+        self.assertGreaterEqual(contract.count("(fold.md#unit-flow)"), 3)
+        self.assertNotIn("in `SKILL.md`", adapter)
+        self.assertNotIn("SKILL.md's tables", contract)
+
     def test_restack_eval_and_task_routing(self):
         import json
 

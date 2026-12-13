@@ -26,7 +26,7 @@ from ai_kit_rules_common.makefile_parse import (
     parse_makefile_recipe,
     parse_makefile_targets,
 )
-from ai_kit_rules_common.precommit_parse import parse_precommit_hooks
+from ai_kit_rules_common.precommit_parse import standalone_precommit_hooks
 from ai_kit_rules_common.tool_catalog import resolve_tool_category
 
 # D-P2 clause (ii)'s pinned vocabulary: the sibling skill's `validate-<...>`
@@ -283,7 +283,7 @@ def check_parity(repo_root: str) -> list[dict]:
     precommit_path = os.path.join(repo_root, ".pre-commit-config.yaml")
 
     targets = parse_makefile_targets(makefile_path)
-    hooks = parse_precommit_hooks(precommit_path)
+    hooks = standalone_precommit_hooks(precommit_path)
 
     normalized_targets = {normalize_name(t): t for t in targets}
     normalized_hooks = {normalize_name(h): h for h in hooks}

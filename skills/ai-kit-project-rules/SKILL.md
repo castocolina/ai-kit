@@ -1,6 +1,6 @@
 ---
 name: ai-kit-project-rules
-description: "Audit project rules for AGENTS.md, Makefiles, pre-commit, architecture tests, Docker Compose and CI; assess a README or migrate CLAUDE.md. Fold finished GSD or superpowers plans into feature commits, list unfolded plans or units, or manage recorded stacked-PR units. Not for routine branch squashes, standalone PR operations or general code reviews."
+description: "Audit project rules for AGENTS.md, Makefiles, pre-commit, architecture tests, Docker Compose and CI; assess a README or migrate CLAUDE.md. Generate rules, area scaffolding or event playbooks. Fold finished GSD or superpowers plans into feature commits, list unfolded plans or units, or manage recorded stacked-PR units. Not for routine branch squashes, standalone PR operations or general code reviews."
 ---
 
 # Project rules
@@ -20,6 +20,10 @@ Before any command, including audit, checks, remediation, bootstrap and fold, id
 | Whole-repo rules, including instructions | `python3 <skill>/ai-kit-project-rules.py audit <repo>` |
 | Would Claude files be migrated? | `python3 <skill>/ai-kit-project-rules.py migration <repo>` |
 | Migrate them, after a yes | `python3 <skill>/scripts/bootstrap.py --project <repo> --consent` |
+| Generate the top-rules block, after a yes | `python3 <skill>/ai-kit-project-rules.py generate --project <repo> --facts '<json>' --consent` |
+| Preview that block, writing nothing | `python3 <skill>/ai-kit-project-rules.py generate --project <repo> --facts '<json>' --preview` |
+| Did someone edit the generated block? | `python3 <skill>/ai-kit-project-rules.py audit-generated --project <repo>` |
+| Area proposals and event playbooks | Follow [area workflow](references/area-workflow.md): preview, obtain authorization, then apply with the approved preview's SHA-256. |
 | Fold or unit flow | `python3 <skill>/scripts/fold.py` — full steps in [fold procedures](references/fold.md) |
 
 For a single-domain result, open only its matching guide when applicability, schema or remediation needs clarification: [agents](references/agents.md), [makefile](references/makefile.md), [precommit](references/precommit.md), [arch](references/arch.md), [docker](references/docker.md), or [cicd](references/cicd.md). `check all` is the cross-domain remediate merge; consult the [aggregate guide](references/all.md) for its follow-up. It does not include the agents `links` list.
@@ -49,6 +53,14 @@ Assignments are repo-relative `--assign domain=path` pairs, one per domain; repe
 
 Capability id remains `ai-kit-commit-fold`. Entry is `python3 <skill>/scripts/fold.py` (`status`, `gsd`, `superpowers`, `start`, `checkpoint`, `ready`, and the rest in [fold procedures](references/fold.md)). Use the tool rather than editing history by hand: it creates a backup tag and verifies the pre-swap tree.
 
-## Not this skill's later phases
+## Generated rules
 
-No generated top-rules block, never-list, stack runbook, or event playbook. `RUNBOOK_TOPICS` is `instruction-files` only.
+`generate` proposes one hash-marked block in an existing `AGENTS.md`, appended to handwritten text or inserted before `@AGENTS.local.md`. `--facts` is JSON with `kind` (`multi-user`, `single-user`, or anything else, which stays pending), `language` (defaults to English), `gsd` (true only when the project is a confirmed GSD project) and `tools`. `--preview` prints the proposed whole file and writes nothing. Without `--consent` the command refuses to write. An unchanged owned block is left unchanged; an edited block, duplicate marker, missing `AGENTS.md` or symlinked target is not overwritten. Check the returned status: an edited block reports `conflict`, which can still exit successfully. The block's sentences come from [the policy source](assets/generated-rules.md).
+
+With `--consent`, the command also attempts to write `docs/run-book/vertical-slices.md` and `docs/run-book/decisions.md` through the bootstrap runbook writer, even if the block is refused or in conflict. An edited runbook is kept and reported as drift; an unedited runbook may be rewritten. Inspect output and report actual results rather than assuming an all-or-nothing write. `audit-generated` is read-only. Each finding line starts with its plain title.
+
+`decisions-advisor` is the only advisory entry named by the generated rules. Optional `--advice` supplies a JSON result; the command does not call an advisor. A missing or low-confidence advice object is reported as `verify-and-record` and is not a gate. Do not call a classifier or a retired decision skill from this command.
+
+GSD settings lines appear only when `gsd` is true. A non-GSD project does not get a `.planning` directory from this command.
+
+Area and playbook details, including the supported commands and limits, are in [area workflow](references/area-workflow.md).

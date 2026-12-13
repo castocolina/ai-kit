@@ -81,6 +81,43 @@ class TestComposeForLane(unittest.TestCase):
             self.assertEqual(json.loads(err.getvalue().splitlines()[-1]), record)
             seams.runner_fn.assert_not_called()
 
+    def test_delegation_header_reaches_review_and_execute_prompts(self):
+        runner = mock.Mock(return_value=runner_dispatch.RunnerResult(
+            0, "ok", {"status": "ok"}, None, False, [], ""))
+        spec = execute_dispatch.ExecuteDispatchSpec(
+            {"runtime": "pi", "model": MODEL}, "TASK", self.cwd, 600)
+        execute_dispatch.dispatch_execute(spec, execute_dispatch.ExecuteSeams(
+            compose_fn=lambda *_a: cb.ComposeResult(), runner_fn=runner,
+            print_fn=lambda _s: None))
+        execute_prompt = runner.call_args.args[1]
+        review = mock.Mock(return_value=runner_dispatch.RunnerResult(
+            0, "ok", {"status": "ok"}, None, False, [], ""))
+        reviewer_dispatch.dispatch_reviewer(
+            reviewer_dispatch.ReviewerDispatchSpec(
+                {"runtime": "pi", "model": MODEL}, "TASK", [600], {}, cwd=self.cwd),
+            reviewer_dispatch.ReviewerSeams(compose_fn=lambda *_a: cb.ComposeResult(),
+                                            runner_tiers_fn=review))
+        header = (
+            "Never kill a process you did not start or a PID from untrusted records.\n"
+            "No live CLI probes or real credentials; use job-owned fake binaries.\n"
+            "Scratch only in the job temp directory or ./tmp/.\n"
+            "Put more than a short command in a script, not an inline chain.\n"
+            "Pass these rails to further subagents.\n"
+            "For advice use decisions-advisor first; use decisions-classifier if available. "
+            "Never ask jev directly. Ask about setup once; if unavailable, "
+            "decide without blocking.\n"
+            "After fixes rerun failing targets; run the full suite once at the end. "
+            "Stop and report steps over twice their estimate.\n"
+            "Use available codebase-memory, then verify source; do not block on index sync or "
+            "add startup checks beyond worktree initialization.\n"
+            "Export the real-home refusal guard. Never test real configs; compare their mtimes "
+            "at close only with owner permission. Rails are advisory."
+        )
+        self.assertLessEqual(len(header), 850)
+        for prompt in (execute_prompt, review.call_args.args[2]):
+            self.assertTrue(prompt.startswith(header + "\n\n"))
+            self.assertLess(prompt.index(header), prompt.index("TASK"))
+
     def test_execute_prompt_is_block_then_reinforcement_then_prompt(self):
         compose = mock.Mock(return_value=cb.ComposeResult(block="BLOCK"))
         runner = mock.Mock(return_value=runner_dispatch.RunnerResult(
@@ -90,9 +127,10 @@ class TestComposeForLane(unittest.TestCase):
         execute_dispatch.dispatch_execute(spec, execute_dispatch.ExecuteSeams(
             compose_fn=compose, runner_fn=runner,
             build_reinforcement_fn=lambda *_a: "REINFORCE", print_fn=lambda _s: None))
-        self.assertEqual(runner.call_args.args[1], "BLOCK\n\nREINFORCE\n\nTASK")
+        header = "\n".join(execute_dispatch.DELEGATION_RAILS)
+        self.assertEqual(runner.call_args.args[1], f"BLOCK\n\n{header}\n\nREINFORCE\n\nTASK")
         request, text = compose.call_args.args[:2]
-        self.assertEqual(text, "REINFORCE\n\nTASK")
+        self.assertEqual(text, f"{header}\n\nREINFORCE\n\nTASK")
         self.assertEqual(request.role, "execute")
         self.assertEqual(request.runner_spec.mode, "exec")
         self.assertEqual(request.soft_confinement,
@@ -107,7 +145,9 @@ class TestComposeForLane(unittest.TestCase):
         execute_dispatch.dispatch_execute(spec, execute_dispatch.ExecuteSeams(
             compose_fn=compose, runner_fn=runner, build_reinforcement_fn=lambda *_a: "REINFORCE",
             build_soft_confinement_fn=lambda target: f"SOFT {target}", print_fn=lambda _s: None))
-        self.assertEqual(runner.call_args.args[1], f"REINFORCE\n\nSOFT {self.cwd}\n\nTASK")
+        header = "\n".join(execute_dispatch.DELEGATION_RAILS)
+        self.assertEqual(runner.call_args.args[1],
+                         f"{header}\n\nREINFORCE\n\nSOFT {self.cwd}\n\nTASK")
         compose.assert_not_called()
 
     def test_execute_spawn_carries_the_lens_flags(self):
@@ -390,7 +430,8 @@ class TestComposeForLane(unittest.TestCase):
         code, out, err = self.dispatch_cli(self.dispatch_args(), compose_seams=self.seams,
                                            runner_tiers_fn=runner)
         self.assertEqual(code, 0)
-        self.assertEqual(runner.call_args.args[2], "PROMPT")
+        header = "\n".join(execute_dispatch.DELEGATION_RAILS)
+        self.assertEqual(runner.call_args.args[2], f"{header}\n\nPROMPT")
         self.fake.assert_not_called()
         self.assertEqual(err.strip(), "ai-kit-spec: no capability block built: no --files given "
                          "(pass --files to get the lane's capability block)")

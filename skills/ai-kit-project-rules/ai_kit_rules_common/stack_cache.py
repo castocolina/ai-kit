@@ -25,6 +25,18 @@ import tempfile
 from datetime import UTC, datetime, timedelta
 
 STALE_AFTER_DAYS = 30
+STACK_RESEARCH_BUDGET_S = 600
+MAX_SOURCES_PER_CATEGORY = 3
+KNOWN_STACKS = ("go", "python", "node", "java", "rust")
+# Security pins move fastest; young linters next; formatters and runners last.
+CATEGORY_MAX_AGE_DAYS = {
+    "security-scanner": 14,
+    "formatter": 90,
+    "test-runner": 90,
+    "code-smell-detector": 30,
+    "duplicate-code-detector": 30,
+    "dead-code-detector": 30,
+}
 
 _STACK_ID_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 
@@ -118,6 +130,71 @@ def write_stack_cache(stack: str, data: dict, cache_root: str) -> None:
         raise
 
 
+def _pending(state: str) -> dict:
+    return {"state": state, "label": f"pending: {state}", "entry": None}
+
+
+def _category_verdict(entry, category: str) -> dict:
+    if not isinstance(entry, dict):
+        return _pending("malformed")
+    sources = entry.get("sources")
+    value = entry.get("value")
+    cited = isinstance(value, str) and _SOURCE_CITATION_RE.search(value)
+    source_ok = (
+        isinstance(sources, list)
+        and sources
+        and all(isinstance(item, str) and item for item in sources)
+        and len(sources) <= MAX_SOURCES_PER_CATEGORY
+    )
+    if not source_ok or not cited:
+        return {**_pending("unsourced"), "entry": entry}
+    cached_at = entry.get("cached_at")
+    if not isinstance(cached_at, str):
+        return {**_pending("malformed"), "entry": entry}
+    try:
+        cached_dt = datetime.fromisoformat(cached_at)
+    except ValueError:
+        return {**_pending("malformed"), "entry": entry}
+    if cached_dt.tzinfo is None:
+        cached_dt = cached_dt.replace(tzinfo=UTC)
+    limit = timedelta(days=CATEGORY_MAX_AGE_DAYS[category])
+    if datetime.now(UTC) - cached_dt > limit:
+        return {"state": "expired", "label": "pending: expired", "entry": entry}
+    return {"state": "fresh", "label": "fresh", "entry": entry}
+
+
+def category_entry_state(stack: str, category: str, cache_root: str) -> dict:
+    """Return a category's freshness. Missing, expired, malformed and
+    unsourced results stay visibly pending; a flat tooling file stays valid."""
+    if category not in CATEGORY_MAX_AGE_DAYS:
+        raise ValueError(f"unknown category: {category!r}")
+    loaded = read_stack_cache(stack, cache_root)
+    data = loaded["data"] if isinstance(loaded["data"], dict) else None
+    categories = data.get("categories") if data else None
+    if isinstance(categories, dict) and category in categories:
+        return _category_verdict(categories[category], category)
+    if loaded["state"] == "absent" and data is None and os.path.isfile(
+        cache_path(stack, cache_root)
+    ):
+        return _pending("malformed")
+    return _pending("absent")
+
+
+def write_category_cache(stack: str, category: str, entry: dict, cache_root: str) -> None:
+    """Merge one cited category into the existing stack file. At most three sources."""
+    if category not in CATEGORY_MAX_AGE_DAYS:
+        raise ValueError(f"unknown category: {category!r}")
+    sources = entry.get("sources") if isinstance(entry, dict) else None
+    if not isinstance(sources, list) or len(sources) > MAX_SOURCES_PER_CATEGORY:
+        raise ValueError(f"at most {MAX_SOURCES_PER_CATEGORY} sources for {category}")
+    loaded = read_stack_cache(stack, cache_root)
+    tooling = dict(loaded["data"]) if isinstance(loaded["data"], dict) else {}
+    categories = dict(tooling.get("categories") or {})
+    categories[category] = entry
+    tooling["categories"] = categories
+    write_stack_cache(stack, tooling, cache_root)
+
+
 def get_stack_tooling(stack: str, cache_root: str) -> tuple[dict | None, bool]:
     """Return `(tooling_or_None, needs_research)`.
 
@@ -156,11 +233,17 @@ def validate_stack_payload(data, allowed_keys) -> str | None:
 
 
 __all__ = [
+    "CATEGORY_MAX_AGE_DAYS",
+    "KNOWN_STACKS",
+    "MAX_SOURCES_PER_CATEGORY",
+    "STACK_RESEARCH_BUDGET_S",
     "STALE_AFTER_DAYS",
     "cache_path",
+    "category_entry_state",
     "default_cache_root",
     "get_stack_tooling",
     "read_stack_cache",
     "validate_stack_payload",
+    "write_category_cache",
     "write_stack_cache",
 ]

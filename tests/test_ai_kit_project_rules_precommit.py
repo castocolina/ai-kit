@@ -108,6 +108,43 @@ class TestDirectionAHookWithoutTarget(unittest.TestCase):
             self.assertEqual(hits, [])
 
 
+class TestEventBoundHooks(unittest.TestCase):
+    def test_only_standalone_hooks_require_targets_in_both_checkers(self):
+        from ai_kit_project_rules_makefile.makefile_checker import check_makefile_shape
+
+        with tempfile.TemporaryDirectory() as repo:
+            _write(os.path.join(repo, 'Makefile'), 'validate:\n\techo ok\n')
+            _write(os.path.join(repo, '.pre-commit-config.yaml'), _precommit_yaml(
+                _hook('checkout', 'tool', '        stages: [post-checkout]\n'),
+                _hook('selected', 'runner --staged', '        stages: [pre-commit]\n'),
+                _hook('deferred', 'runner --deferred-e2e', '        stages: [pre-push]\n'),
+                _hook('pushed', 'runner --pushed', '        stages: [pre-push]\n'),
+                _hook('ordinary', 'mypy .', '        stages: [pre-push]\n'),
+            ))
+            parity = parity_checker.check_parity(repo)
+            missing = {f['hook_id'] for f in parity if f.get('issue') == 'hook_without_target'}
+            self.assertEqual(missing, {'ordinary'})
+            missing_make = {f['target'] for f in check_makefile_shape(repo)
+                            if f.get('present') is False}
+            self.assertTrue({'checkout', 'selected', 'deferred', 'pushed'}.isdisjoint(missing_make))
+            self.assertIn('ordinary', missing_make)
+
+    def test_effective_default_and_block_stages(self):
+        with tempfile.TemporaryDirectory() as repo:
+            _write(os.path.join(repo, '.pre-commit-config.yaml'),
+                   'default_stages: [pre-commit, pre-push]\n' + _precommit_yaml(
+                       _hook('slow-default', 'pytest tests'),
+                       _hook('slow-block', 'pytest tests',
+                             '        stages:\n          - pre-push\n'),
+                       _hook('slow-selected', 'pytest --staged',
+                             '        stages: [pre-commit]\n'),
+                       _hook('slow-ordinary', 'pytest tests',
+                             '        stages: [pre-commit]\n')))
+            findings = precommit_checker.check_precommit_rules(repo)
+            split = [f for f in findings if f.get('issue') == 'slow_hooks_not_pushed']
+            self.assertEqual(split[0]['slow_hooks_missing_push_stage'], ['slow-ordinary'])
+
+
 class TestDirectionBTargetWithoutHook(unittest.TestCase):
     """Direction B (tool-shaped target -> hook), paired."""
 

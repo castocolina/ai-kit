@@ -10,6 +10,8 @@ Run under the git common dir lock so two worktrees do not install at once.
 import collections
 import fcntl
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -157,6 +159,72 @@ def _hooks_step(env, runner, root, out):
         out(f"hooks: install failed ({_why(rc, err)}); manual: make dev")
 
 
+def _check_hooks(env, out, root):
+    """Probe declared check-* hooks without running their project-wide commands."""
+    path = os.path.join(root, ".pre-commit-config.yaml")
+    if not os.path.exists(path):
+        return
+    try:
+        with open(path, encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+        hooks = _declared_hooks(lines)
+    except (OSError, UnicodeError, ValueError) as error:
+        out(f"checks: unavailable ({error}); manual: inspect .pre-commit-config.yaml")
+        return
+    for hook_id, command in hooks:
+        try:
+            entry = shlex.split(command, comments=True)
+            if len(entry) == 1 and " " in entry[0]:
+                entry = shlex.split(entry[0])
+        except ValueError:
+            entry = []
+        executable = entry[0] if entry else ""
+        available = bool(executable) and _on_path(executable, env)
+        if available and executable in {"python", "python3"} and len(entry) > 1:
+            available = os.path.exists(os.path.join(root, entry[1]))
+        state = "available" if available else "unavailable"
+        out(f"{hook_id}: {state} (not run)")
+
+
+def _declared_hooks(lines):
+    """Read the usual block-style pre-commit layout; reject unsupported repo syntax."""
+    hooks = []
+    in_repos = False
+    hooks_indent = None
+    hook_indent = None
+    current = []
+    for line in lines:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        text = line.strip()
+        if indent == 0:
+            in_repos = text == "repos:"
+            if text.startswith("repos:") and not in_repos:
+                raise ValueError("unsupported repos declaration")
+            hooks_indent = hook_indent = None
+        elif in_repos:
+            if hooks_indent is not None and indent <= hooks_indent:
+                hooks_indent = hook_indent = None
+            if text == "hooks:":
+                hooks_indent = indent
+                hook_indent = None
+                continue
+            if hooks_indent is None:
+                continue
+            match = re.fullmatch(r"-\s+id:\s*(['\"]?)([\w.-]+)\1\s*(?:#.*)?", text)
+            if match:
+                hook_indent = indent
+                current = [match.group(2), ""]
+                hooks.append(current)
+            elif current and hook_indent is not None and indent > hook_indent:
+                if text.startswith("entry:"):
+                    current[1] = text.partition(":")[2].strip()
+            elif indent == hook_indent:
+                hook_indent = None
+    return [(name, entry) for name, entry in hooks if name.startswith("check-")]
+
+
 def run(env, runner=subprocess.run, out=print, root=ROOT):
     """Run every guarded step in order and return 0 (the target never fails here)."""
     fd = _lock(root, env, out)
@@ -165,6 +233,7 @@ def run(env, runner=subprocess.run, out=print, root=ROOT):
         counts = collections.Counter(
             _tool_step(tool, env, runner, root, out) for tool in TOOLS)
         _hooks_step(env, runner, root, out)
+        _check_hooks(env, out, root)
     finally:
         if fd is not None:
             os.close(fd)

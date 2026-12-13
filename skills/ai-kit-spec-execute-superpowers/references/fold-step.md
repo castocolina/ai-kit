@@ -1,6 +1,6 @@
 # Fold the finished plan (Step 5)
 
-MANDATORY: read this file in full before running its block; do NOT load it at any other point.
+MANDATORY: read this file in full before running its block; do NOT load it at any other point. Before the first fold command, run `playbooks_close.py` counts and untracked checks from `end-of-unit.md`; `references/folding-policy.md` governs the fold.
 
 Closes the plan's unit: `fold.py checkpoint --plan "$PLAN_FILE" --base "$FOLD_BASE" --final` folds
 the plan's commits (`FOLD_BASE..HEAD`) into one commit per logical feature and marks the unit
@@ -14,9 +14,12 @@ the unit flow is its `references/adapter-guide.md`.
 One `Bash` call. `<SCALARS path printed by the task-paths block>` is the literal path the
 task-paths block printed.
 
+## The block
+
 ```bash
 SCALARS="<SCALARS path printed by the task-paths block>"
 while IFS= read -r l; do k=${l%%=*}; [[ $k =~ ^[A-Z][A-Z0-9_]*$ ]] || continue; printf -v "$k" '%s' "${l#*=}"; done < "$SCALARS"
+# end-of-unit.md and playbooks_close.py report verdicts and untracked files before folding.
 for n in SKILL_DIR PLAN_FILE FOLD_BASE CWD SHIM QUOTA_PATH PROJECT_KEY; do case "${!n}" in ""|"<"*)
   printf 'ERROR: %s is empty or a placeholder -- fill it from the scalar file\n' "$n"; exit 1 ;; esac; done
 CR_STATE="$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review/state.json"

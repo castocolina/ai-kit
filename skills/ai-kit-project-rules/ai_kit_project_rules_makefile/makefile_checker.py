@@ -40,8 +40,9 @@ from ai_kit_rules_common.makefile_parse import (
     parse_makefile_targets,
     recipe_mentions_target,
 )
-from ai_kit_rules_common.precommit_parse import parse_precommit_hooks
+from ai_kit_rules_common.precommit_parse import standalone_precommit_hooks
 from ai_kit_rules_common.stack_detect import detect_stacks
+from ai_kit_rules_common.tool_catalog import MAKEFILE_CATEGORY_ALIAS, TOOL_CATEGORY_INDEX
 
 from .stack_cache import REQUIRED_STATIC_TARGETS, RESEARCH_CATEGORIES
 from .stack_cache import get_stack_tooling as _default_get_stack_tooling
@@ -260,23 +261,6 @@ def _resolve_across_stacks(name, detected_stacks, get_tooling):
         return None, True, missing
     combined = "; ".join(f"{s}: {covering[s]}" for s in sorted(covering))
     return combined, False, []
-
-
-def _alias_required_targets(category: str, present_targets: set[str]) -> list[str]:
-    """Return the sorted present target names that make `category`'s
-    `validate-<...>` alias required.
-
-    A target whose lowercased name begins with `validate` never counts --
-    otherwise `validate-security` would make itself required, and
-    `validate` would trigger every category.
-    """
-    keywords = CATEGORY_KEYWORDS[category]
-    return sorted(
-        name
-        for name in present_targets
-        if not name.lower().startswith("validate")
-        and any(kw in name.lower() for kw in keywords)
-    )
 
 
 def _docker_build_before_up_findings(
@@ -665,15 +649,23 @@ def _test_unit_alias_findings(
 
 
 def _collect_required_validate_aliases(
-    present_targets: set[str],
+    present_targets: set[str], hooks: dict[str, str | None],
 ) -> list[tuple[str, str, list[str]]]:
-    required_aliases: list[tuple[str, str, list[str]]] = []
-    for category in RESEARCH_CATEGORIES:
-        triggering = _alias_required_targets(category, present_targets)
-        if not triggering:
+    tools: dict[str, dict[str, str]] = {}
+    for hook_id, entry in hooks.items():
+        if hook_id not in present_targets:
             continue
-        required_aliases.append((category, CATEGORY_ALIAS_MAP[category], triggering))
-    return required_aliases
+        haystack = f"{hook_id} {entry or ''}".casefold()
+        for tool in sorted(TOOL_CATEGORY_INDEX, key=len, reverse=True):
+            if recipe_mentions_target(haystack, tool.casefold()):
+                category = MAKEFILE_CATEGORY_ALIAS.get(TOOL_CATEGORY_INDEX[tool])
+                if category:
+                    tools.setdefault(category, {})[tool.casefold()] = hook_id
+                break
+    return [
+        (category, CATEGORY_ALIAS_MAP[category], sorted(names.values()))
+        for category, names in tools.items() if len(names) >= 2
+    ]
 
 
 def _missing_validate_alias_findings(
@@ -839,7 +831,7 @@ def check_makefile_shape(repo_root: str, get_tooling=None) -> list[dict]:
     precommit_path = os.path.join(repo_root, ".pre-commit-config.yaml")
 
     present_targets = parse_makefile_targets(makefile_path)
-    hooks = parse_precommit_hooks(precommit_path)
+    hooks = standalone_precommit_hooks(precommit_path)
     detected = detect_stacks(repo_root)
 
     makefile_text = ""
@@ -865,7 +857,7 @@ def check_makefile_shape(repo_root: str, get_tooling=None) -> list[dict]:
     findings.extend(chain_findings)
     findings.extend(_test_unit_alias_findings(makefile_path, present_targets))
 
-    required_aliases = _collect_required_validate_aliases(present_targets)
+    required_aliases = _collect_required_validate_aliases(present_targets, hooks)
     findings.extend(_missing_validate_alias_findings(present_targets, required_aliases))
     findings.extend(
         _unchained_validate_alias_findings(

@@ -5944,7 +5944,8 @@ class TestDispatchReviewer(unittest.TestCase):
         req, prompt, files = captured
         self.assertEqual((req.runtime, req.role, req.runner_spec.runtime),
                          ("codex", "review", "codex"))
-        self.assertEqual((prompt, files), ("p", ()))
+        header = "\n".join(execute_dispatch.DELEGATION_RAILS)
+        self.assertEqual((prompt, files), (f"{header}\n\np", ()))
 
     def test_custom_entry_composes_without_a_runner_spec(self):
         captured = []

@@ -1,0 +1,331 @@
+"""Integration safety and generated fixture smoke tests."""
+
+import importlib.util
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "skills/ai-kit-project-rules/scripts"
+sys.path.insert(0, str(SCRIPTS))
+spec = importlib.util.spec_from_file_location("areas", SCRIPTS / "areas.py")
+assert spec is not None and spec.loader is not None
+areas = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(areas)
+
+
+class AreasTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="areas-")
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def test_preview_apply_and_drift(self):
+        (self.root / "pyproject.toml").write_text('[project]\nname="fixture"\n')
+        result = areas.propose(self.root)
+        self.assertFalse((self.root / "Makefile").exists())
+        areas.apply(self.root, result)
+        self.assertTrue((self.root / "Makefile").exists())
+        second = areas.propose(self.root)
+        areas.apply(self.root, second)
+        (self.root / ".aikit/testing.mk").write_text("user edit\n")
+        with self.assertRaises(ValueError):
+            areas.propose(self.root)
+        self.assertEqual((self.root / ".aikit/testing.mk").read_text(), "user edit\n")
+
+    def test_cli_consent_binds_the_reviewed_preview(self):
+        entry = ROOT / "skills/ai-kit-project-rules/ai-kit-project-rules.py"
+        command = [sys.executable, str(entry), "areas", "--project", str(self.root)]
+
+        def run(*args):
+            return subprocess.run([*command, *args], capture_output=True, text=True)
+
+        preview = run()
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        approved = json.loads(preview.stdout)["sha256"]
+        self.assertRegex(approved, r"^[0-9a-f]{64}$")
+        self.assertEqual(json.loads(run().stdout)["sha256"], approved)
+        missing = run("--consent")
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertEqual(list(self.root.iterdir()), [])
+        marker = self.root / "pyproject.toml"
+        marker.write_text('[project]\nname="fixture"\n')
+        stale = run("--consent", "--approved-sha256", approved)
+        self.assertNotEqual(stale.returncode, 0)
+        self.assertIn("preview", stale.stderr.lower())
+        self.assertEqual(list(self.root.iterdir()), [marker])
+        fresh = json.loads(run().stdout)["sha256"]
+        self.assertNotEqual(fresh, approved)
+        applied = run("--consent", "--approved-sha256", fresh)
+        self.assertEqual(applied.returncode, 0, applied.stderr)
+        self.assertTrue((self.root / "Makefile").exists())
+
+    def test_manifest_drift_is_refused_before_any_write(self):
+        areas.apply(self.root, areas.propose(self.root))
+        result = areas.propose(self.root)
+        manifest = self.root / ".aikit/areas.json"
+        manifest.write_text(manifest.read_text() + " ")
+        before = (self.root / "Makefile").read_bytes()
+        with self.assertRaisesRegex(ValueError, "manifest changed"):
+            areas.apply(self.root, result)
+        self.assertEqual((self.root / "Makefile").read_bytes(), before)
+
+    def test_stale_preview_and_symlink_are_refused_before_any_write(self):
+        result = areas.propose(self.root)
+        (self.root / "Makefile").write_text("user\n")
+        with self.assertRaises(ValueError):
+            areas.apply(self.root, result)
+        self.assertFalse((self.root / ".aikit").exists())
+        (self.root / "Makefile").unlink()
+        (self.root / ".aikit").symlink_to(self.root.parent, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            areas.apply(self.root, result)
+
+    def test_scanner_dependencies_are_installed_and_foreign_files_preserved(self):
+        testing = self.root / ".aikit/testing"
+        areas.apply(self.root, areas.propose(self.root))
+        for name in ("playbooks_lifecycle.py", "secret_shapes.py"):
+            self.assertEqual((testing / name).read_bytes(), (SCRIPTS / name).read_bytes())
+        other = self.root / "other"
+        (other / ".aikit/testing").mkdir(parents=True)
+        foreign = other / ".aikit/testing/playbooks_lifecycle.py"
+        foreign.write_text("foreign\n")
+        result = areas.propose(other)
+        areas.apply(other, result)
+        self.assertEqual(foreign.read_text(), "foreign\n")
+        self.assertTrue(any("playbooks_lifecycle.py" in item for item in result["unresolved"]))
+        subprocess.run(["git", "init", "-q", str(other)], check=True)
+        with self.assertRaises(ValueError):
+            areas.install_hooks(other)
+        self.assertFalse((other / ".git/hooks/pre-push").exists())
+
+    def test_malformed_refs_fail_closed_without_running_tests(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        areas.apply(self.root, areas.propose(self.root))
+        areas.install_hooks(self.root)
+        runner = self.root / ".aikit/testing/check-tests"
+        runner.write_text("from pathlib import Path\nPath('ran').touch()\n")
+        hook = self.root / ".git/hooks/pre-push"
+        for refs in ("invalid\n", f"refs/heads/a {'0' * 40} extra\n"):
+            result = subprocess.run([str(hook), "origin", "unused"], cwd=self.root,
+                                    input=refs, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((self.root / "ran").exists())
+
+    def test_installed_hooks_execute_and_propagate_failure(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        areas.apply(self.root, areas.propose(self.root))
+        self.assertTrue((self.root / ".aikit/testing/pre-commit").stat().st_mode & 0o111)
+        self.assertTrue((self.root / ".aikit/testing/pre-push").stat().st_mode & 0o111)
+        areas.install_hooks(self.root)
+        runner = self.root / ".aikit/testing/check-tests"
+        runner.write_text(
+            "import sys\nfrom pathlib import Path\n"
+            "Path('args').write_text(' '.join(sys.argv[1:]))\nsys.exit(7)\n"
+        )
+        hook = self.root / ".git/hooks/pre-commit"
+        result = subprocess.run([str(hook)], cwd=self.root)
+        self.assertEqual(result.returncode, 7)
+        self.assertEqual((self.root / "args").read_text(), "--staged")
+        hook = self.root / ".git/hooks/pre-push"
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(self.root),
+                "-c",
+                "core.hooksPath=/dev/null",
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.com",
+                "commit",
+                "--allow-empty",
+                "-qm",
+                "base",
+            ],
+            check=True,
+        )
+        base = subprocess.check_output(
+            ["git", "-C", str(self.root), "rev-parse", "HEAD"], text=True
+        ).strip()
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(self.root),
+                "-c",
+                "core.hooksPath=/dev/null",
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.com",
+                "commit",
+                "--allow-empty",
+                "-qm",
+                "tip",
+            ],
+            check=True,
+        )
+        tip = subprocess.check_output(
+            ["git", "-C", str(self.root), "rev-parse", "HEAD"], text=True
+        ).strip()
+        branch = subprocess.check_output(
+            ["git", "-C", str(self.root), "symbolic-ref", "HEAD"], text=True
+        ).strip()
+        result = subprocess.run(
+            [str(hook)], cwd=self.root, input=f"{branch} {tip} {branch} {base}\n", text=True
+        )
+        self.assertEqual(result.returncode, 7)
+        self.assertEqual((self.root / "args").read_text(), f"--push {base} {tip}")
+        for refs in (
+            "",
+            f"refs/heads/a {tip} refs/heads/a {base}\nrefs/heads/b {tip} refs/heads/b {base}\n",
+            f"(delete) {'0' * 40} refs/heads/a {base}\n",
+        ):
+            result = subprocess.run([str(hook)], cwd=self.root, input=refs, text=True)
+            self.assertEqual(result.returncode, 7)
+            self.assertEqual((self.root / "args").read_text(), "")
+        result = subprocess.run([str(hook)], cwd=self.root, input="invalid\n", text=True)
+        self.assertNotEqual(result.returncode, 0)
+        new_ref = f"{branch} {tip} refs/heads/new {'0' * len(tip)}\n"
+        result = subprocess.run([str(hook), "origin", "unused"], cwd=self.root,
+                                input=new_ref, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertEqual((self.root / "args").read_text(), "")
+        result = subprocess.run([str(hook), "../bad", "unused"], cwd=self.root,
+                                input=new_ref, text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotEqual(result.returncode, 7)
+        result = subprocess.run([str(hook)], cwd=self.root,
+                                input=f"{branch} {'f' * len(tip)} {branch} {base}\n",
+                                text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotEqual(result.returncode, 7)
+        scanner = self.root / ".aikit/testing/playbooks_lifecycle.py"
+        scanner.write_text("raise RuntimeError('sensitive fixture')\n")
+        result = subprocess.run([str(hook), "origin", "unused"], cwd=self.root,
+                                input=new_ref, text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("sensitive fixture", result.stdout + result.stderr)
+
+    def test_hook_install_refuses_foreign_and_custom_paths(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        areas.apply(self.root, areas.propose(self.root))
+        hook = self.root / ".git/hooks/pre-commit"
+        hook.write_text("foreign")
+        with self.assertRaises(ValueError):
+            areas.install_hooks(self.root)
+        self.assertEqual(hook.read_text(), "foreign")
+        self.assertFalse((self.root / ".git/hooks/pre-push").exists())
+        hook.unlink()
+        subprocess.run(
+            ["git", "-C", str(self.root), "config", "core.hooksPath", "other"], check=True
+        )
+        with self.assertRaises(ValueError):
+            areas.install_hooks(self.root)
+
+    def test_optional_playbooks_are_collected_and_overlap_rejected(self):
+        original = areas.importlib.import_module
+
+        def load(name):
+            if name == "playbooks_lifecycle":
+                self.fail("lifecycle proposals are already included in playbooks")
+            if name == "playbooks":
+                return SimpleNamespace(
+                    propose=lambda root, kind: {
+                        "proposals": [
+                            {
+                                "path": f"{name}.md",
+                                "original_sha256": None,
+                                "content": kind,
+                                "owned": True,
+                            }
+                        ],
+                        "checks": [name],
+                        "unresolved": [],
+                    }
+                )
+            return original(name)
+
+        with patch.object(areas.importlib, "import_module", side_effect=load):
+            result = areas.propose(self.root, "api")
+        self.assertIn("playbooks", result["checks"])
+        areas.apply(self.root, result)
+        self.assertEqual((self.root / "playbooks.md").read_text(), "api")
+
+    def test_install_refuses_edited_managed_hook(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        areas.apply(self.root, areas.propose(self.root))
+        (self.root / ".aikit/testing/pre-commit").write_text("foreign hook\n")
+        with self.assertRaises(ValueError):
+            areas.install_hooks(self.root)
+        self.assertFalse((self.root / ".git/hooks/pre-commit").exists())
+
+    def test_install_requires_consent_and_rejects_symlink_hooks(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        areas.apply(self.root, areas.propose(self.root))
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS / "areas.py"), "--project", str(self.root),
+             "--install-hooks"], capture_output=True, text=True
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / ".git/hooks/pre-commit").exists())
+        (self.root / ".git/hooks/pre-commit").symlink_to(self.root / "outside")
+        with self.assertRaises(ValueError):
+            areas.install_hooks(self.root)
+        self.assertFalse((self.root / ".git/hooks/pre-push").exists())
+
+    def test_real_python_and_node_make_smoke(self):
+        for name, marker, content in [
+            ("python", "pyproject.toml", '[project]\nname="fixture"\n'),
+            ("node", "package.json", json.dumps({"name": "fixture"})),
+        ]:
+            project = self.root / name
+            project.mkdir()
+            (project / marker).write_text(content)
+            tests = project / "tests"
+            tests.mkdir()
+            if name == "python":
+                test = tests / "test_sample.py"
+                test.write_text(
+                    "import unittest\nclass Sample(unittest.TestCase):\n"
+                    " def test_value(self): self.assertEqual(1 + 1, 2)\n"
+                    "if __name__ == '__main__': unittest.main()\n"
+                )
+            else:
+                test = tests / "sample.test.js"
+                test.write_text(
+                    "const {test} = require('node:test');\nconst assert = require('node:assert');\n"
+                    "test('value', () => assert.equal(1 + 1, 2));\n"
+                )
+            areas.apply(project, areas.propose(project))
+            for target in ("validate", "test"):
+                result = subprocess.run(
+                    ["make", target], cwd=project, capture_output=True, text=True
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                if target == "test":
+                    self.assertIn("selected 1/1", result.stdout)
+            if name == "python":
+                test.write_text(
+                    "import unittest\nclass Sample(unittest.TestCase):\n"
+                    " def test_value(self): self.fail('negative control')\n"
+                    "if __name__ == '__main__': unittest.main()\n"
+                )
+            else:
+                test.write_text(
+                    "const {test} = require('node:test');\n"
+                    "test('negative control', () => { throw Error('failure'); });\n"
+                )
+            result = subprocess.run(["make", "test"], cwd=project, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

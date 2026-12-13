@@ -1,0 +1,220 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent Codex gpt-6.2-sol medium native subagent",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-project-rules\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":13,\"D6\":15,\"D7\":13,\"D8\":10},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":115,\"max_total\":125,\"percent\":92,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":54,\"evidence\":\"“Entry is `python3 <skill>/scripts/fold.py`” and the link to fold procedures repeat the route at line 27.\",\"fix\":\"Keep the capability ID and the backup-tag and tree-verification rationale beside the fold row at line 27. Consolidate the repeated entrypoint and guide link there and record the removal of the duplicate.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"high\",\"file\":\"skills/ai-kit-project-rules/references/adapter-guide.md\",\"line\":64,\"evidence\":\"“follow the Unit flow PR check in `SKILL.md`” points to a missing section. After consolidation that check lives at references/fold.md:146 under Unit flow. The same stale section target is used by adapter-guide.md:90 and :117 and unit-contract.md:142. The unit-contract.md:3 and :289 pointers to common refusal tables also still say SKILL.md.\",\"fix\":\"Link PR checks to fold.md#unit-flow and common refusal tables to their sections in fold.md. Preserve the existing instructions for MVP target pushes and expected GitHub drafts.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/evals/trigger-queries.json\",\"line\":19,\"evidence\":\"“Generate the top-rules block” and “Preview event playbooks” join the existing positives for a 12/8 split. Two negatives about unrelated application code at lines 13 and 18 are easy to reject without reading this skill's description.\",\"fix\":\"Keep the generation and playbook positives. Replace two broad negatives with near-misses such as drafting team policy without repository changes and troubleshooting an existing deployment without assessing house rules. Move two overlapping checker positives to a validation set.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/scripts/generate_cmd.py\",\"line\":87,\"evidence\":\"`ai-kit-project-rules.py audit-generated --help` returns `generate: missing --project`. `playbooks markers --help` likewise returns `evidence unreadable` from playbooks_evidence.py:206, although the root --help, structured results and CLI smoke tests are present.\",\"fix\":\"Give these noninteractive subcommands real --help output for their flags and prepared input formats. Add the help cases to the existing route or CLI tests.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-project-rules/references/area-workflow.md\",\"line\":8,\"evidence\":\"“After approval, repeat with `--consent` to apply the current proposals.” Line 3 requires authorization for each write, but scripts/areas.py:369–372 recomputes proposals after approval and immediately applies them. Its hash check protects against changes since the second proposal, not changes between the reviewed preview and the apply run.\",\"fix\":\"Bind consent to the reviewed proposal set, including paths, content and original hashes, and refuse on drift before any write. Document how to obtain and pass the preview identifier and report the refusal.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":58,\"evidence\":\"“`gsd` (true only when the project is a confirmed GSD project)” allows unknown status to remain unset, but a read-only generate --preview with facts `{}` prints `This project is not GSD` from scripts/rules_policy.py:32 and :49–52. A missing or unverified classification is presented as a verified negative in the generated instructions.\",\"fix\":\"Keep confirmed true, confirmed false and unverified states distinct. Only emit the non-GSD assertion for explicit confirmed false. Emit pending guidance for unverified status while withholding all GSD settings in that state.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/references/adapter-guide.md\",\"line\":57,\"evidence\":\"“GSD 1.22.0 would dispatch a `plan:pre` command step” and the post-verify hook ordering claim at line 67 have a check date at line 18 but no upstream source or instruction to verify on the installed host.\",\"fix\":\"Link the official versioned plan-phase and execute-phase sources with the check date, or give a live check of the relevant hook ordering before using the version-specific guidance.\"}]}"
+  }
+ ],
+ "digest": "8d1dd2f63d66318bfee36c1b8a9e3b3f9448406f1f65e72f75d5a8a4bbfcdeab",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "47.1",
+ "modules": [
+  "tests/test_agents_md_links.py",
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_project_rules_agents.py",
+  "tests/test_ai_kit_project_rules_all.py",
+  "tests/test_ai_kit_project_rules_all_e2e.py",
+  "tests/test_ai_kit_project_rules_arch.py",
+  "tests/test_ai_kit_project_rules_cicd.py",
+  "tests/test_ai_kit_project_rules_consolidation.py",
+  "tests/test_ai_kit_project_rules_docker.py",
+  "tests/test_ai_kit_project_rules_makefile.py",
+  "tests/test_ai_kit_project_rules_precommit.py",
+  "tests/test_ai_kit_rules_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_skilltext.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_config_design_record.py",
+  "tests/test_flow_boundary.py",
+  "tests/test_flow_brief.py",
+  "tests/test_flow_checkpoint.py",
+  "tests/test_flow_checkpoint_2.py",
+  "tests/test_flow_contract.py",
+  "tests/test_flow_contract_2.py",
+  "tests/test_flow_contract_3.py",
+  "tests/test_flow_docs.py",
+  "tests/test_flow_index.py",
+  "tests/test_flow_index_e2e.py",
+  "tests/test_flow_show_all.py",
+  "tests/test_flow_stack.py",
+  "tests/test_flow_stack_2.py",
+  "tests/test_flow_stack_3.py",
+  "tests/test_flow_stack_4.py",
+  "tests/test_flow_unit_refusals.py",
+  "tests/test_fold_migration.py",
+  "tests/test_gate_scope.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_project_rules_area_ci.py",
+  "tests/test_project_rules_area_container.py",
+  "tests/test_project_rules_area_setup.py",
+  "tests/test_project_rules_area_testing.py",
+  "tests/test_project_rules_areas.py",
+  "tests/test_project_rules_bootstrap.py",
+  "tests/test_project_rules_content.py",
+  "tests/test_project_rules_generated.py",
+  "tests/test_project_rules_generated_cli.py",
+  "tests/test_project_rules_playbooks.py",
+  "tests/test_project_rules_playbooks_close.py",
+  "tests/test_project_rules_playbooks_lifecycle.py",
+  "tests/test_project_rules_policy.py",
+  "tests/test_project_rules_routes.py",
+  "tests/test_rules_docs.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_setup_dev.py",
+  "tests/test_sibling_resolution.py",
+  "tests/test_skill_evals_shape.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_discuss_branch_flow.py",
+  "tests/test_tool_advisor_core.py"
+ ],
+ "prompt_sha256": "6c24eb3c14a7070e3674f1c37baddc1fce10d83ffbce834c2ea6a2f39796da00",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-project-rules",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“Entry is `python3 <skill>/scripts/fold.py`” and the link to fold procedures repeat the route at line 27.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Keep the capability ID and the backup-tag and tree-verification rationale beside the fold row at line 27. Consolidate the repeated entrypoint and guide link there and record the removal of the duplicate.",
+    "id": "D1-1",
+    "line": 54,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“follow the Unit flow PR check in `SKILL.md`” points to a missing section. After consolidation that check lives at references/fold.md:146 under Unit flow. The same stale section target is used by adapter-guide.md:90 and :117 and unit-contract.md:142. The unit-contract.md:3 and :289 pointers to common refusal tables also still say SKILL.md.",
+    "file": "skills/ai-kit-project-rules/references/adapter-guide.md",
+    "fix": "Link PR checks to fold.md#unit-flow and common refusal tables to their sections in fold.md. Preserve the existing instructions for MVP target pushes and expected GitHub drafts.",
+    "id": "D5-1",
+    "line": 64,
+    "severity": "high"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“Generate the top-rules block” and “Preview event playbooks” join the existing positives for a 12/8 split. Two negatives about unrelated application code at lines 13 and 18 are easy to reject without reading this skill's description.",
+    "file": "skills/ai-kit-project-rules/evals/trigger-queries.json",
+    "fix": "Keep the generation and playbook positives. Replace two broad negatives with near-misses such as drafting team policy without repository changes and troubleshooting an existing deployment without assessing house rules. Move two overlapping checker positives to a validation set.",
+    "id": "D7-1",
+    "line": 19,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "`ai-kit-project-rules.py audit-generated --help` returns `generate: missing --project`. `playbooks markers --help` likewise returns `evidence unreadable` from playbooks_evidence.py:206, although the root --help, structured results and CLI smoke tests are present.",
+    "file": "skills/ai-kit-project-rules/scripts/generate_cmd.py",
+    "fix": "Give these noninteractive subcommands real --help output for their flags and prepared input formats. Add the help cases to the existing route or CLI tests.",
+    "id": "D7-2",
+    "line": 87,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“After approval, repeat with `--consent` to apply the current proposals.” Line 3 requires authorization for each write, but scripts/areas.py:369–372 recomputes proposals after approval and immediately applies them. Its hash check protects against changes since the second proposal, not changes between the reviewed preview and the apply run.",
+    "file": "skills/ai-kit-project-rules/references/area-workflow.md",
+    "fix": "Bind consent to the reviewed proposal set, including paths, content and original hashes, and refuse on drift before any write. Document how to obtain and pass the preview identifier and report the refusal.",
+    "id": "D8-1",
+    "line": 8,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“`gsd` (true only when the project is a confirmed GSD project)” allows unknown status to remain unset, but a read-only generate --preview with facts `{}` prints `This project is not GSD` from scripts/rules_policy.py:32 and :49–52. A missing or unverified classification is presented as a verified negative in the generated instructions.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Keep confirmed true, confirmed false and unverified states distinct. Only emit the non-GSD assertion for explicit confirmed false. Emit pending guidance for unverified status while withholding all GSD settings in that state.",
+    "id": "D8-2",
+    "line": 58,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“GSD 1.22.0 would dispatch a `plan:pre` command step” and the post-verify hook ordering claim at line 67 have a check date at line 18 but no upstream source or instruction to verify on the installed host.",
+    "file": "skills/ai-kit-project-rules/references/adapter-guide.md",
+    "fix": "Link the official versioned plan-phase and execute-phase sources with the check date, or give a live check of the relevant hook ordering before using the version-specific guidance.",
+    "id": "D8-3",
+    "line": 57,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 92,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 13,
+   "D6": 15,
+   "D7": 13,
+   "D8": 10
+  },
+  "skill": "ai-kit-project-rules",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 115
+ }
+}

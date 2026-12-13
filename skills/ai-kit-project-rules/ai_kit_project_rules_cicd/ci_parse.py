@@ -294,7 +294,9 @@ def iter_command_sites(text: str):
     `include:` is skipped as a reserved non-job key and NONE of its forms
     is ever resolved or opened (D-C28): a pipeline composed from included
     files can run a tool this reader never sees, so a zero-finding result
-    on such a repo is not evidence its CI is clean. Never raises."""
+    on such a repo is not evidence its CI is clean. Recursive local
+    includes are a separate reader, `local_include_sites`; this function
+    stays unchanged. Never raises."""
     if not text:
         return
     lines = _lines(text)
@@ -554,12 +556,118 @@ def iter_workflow_command_sites(text: str):
         yield site_name, command_lines
 
 
+_INCLUDE_KINDS = ("local", "remote", "project", "template", "component")
+
+
+def _include_kind(kind: str, value: str) -> tuple[str, str]:
+    if "$" in value or "$" in kind:
+        return "dynamic", value or kind
+    if kind in _INCLUDE_KINDS:
+        return kind, value
+    return "dynamic", f"{kind}: {value}".strip()
+
+
+def _include_item(content: str) -> tuple[str, str] | None:
+    item = content[1:].strip() if content.startswith("-") else ""
+    if not item:
+        return None
+    parsed = match_key_header(item)
+    if parsed is None:
+        return "dynamic", strip_yaml_quotes(item)
+    kind, value = parsed
+    value = strip_yaml_quotes(strip_inline_comment(value).strip())
+    return _include_kind(kind, value)
+
+
+def _include_entries(text: str) -> list[tuple[str, str]]:
+    """`(kind, value)` from a file's top-level `include:` list. Never opens a file."""
+    lines = _lines(text)
+    found = _find_own_key(lines, 0, len(lines), "include")
+    if found is None:
+        return []
+    idx, _indent, rest = found
+    inline = strip_inline_comment(rest).strip()
+    if inline:
+        return [("dynamic", inline)]
+    end = _top_level_block_end(lines, idx)
+    entries: list[tuple[str, str]] = []
+    for _line_idx, content in own_level_lines(lines, idx + 1, end):
+        item = _include_item(content)
+        if item is not None:
+            entries.append(item)
+    return entries
+
+
+def _safe_local(repo_root: str, base_dir: str, raw: str) -> str | None:
+    """Repo-relative path for a static local include, else None.
+
+    Absolute paths, `..`, and symlink escapes are outside the root."""
+    if not raw or raw.startswith("/") or "$" in raw or "\\" in raw:
+        return None
+    base = os.path.join(repo_root, base_dir)
+    candidate = os.path.normpath(os.path.join(base, raw))
+    root_real = os.path.realpath(repo_root)
+    try:
+        relative = os.path.relpath(candidate, repo_root)
+    except ValueError:
+        return None
+    if relative.startswith(".." + os.sep) or relative == "..":
+        return None
+    real = os.path.realpath(candidate)
+    if real != root_real and not real.startswith(root_real + os.sep):
+        return None
+    return relative.replace(os.sep, "/")
+
+
+def local_include_sites(repo_root: str) -> dict:
+    """Read recursive local GitLab `include:` files without running them.
+
+    Returns `{relative path: [(site, commands), ...], "unresolved": [str]}`.
+    Remote, dynamic, missing, cyclic and outside-root includes are named in
+    `unresolved` and never fetched or treated as covered. Root workflow and
+    GitLab command reading stays on the existing functions; this does not
+    change `check_cicd_rules`."""
+    sites: dict = {"unresolved": []}
+    seen: set[str] = set()
+    queue: list[tuple[str, str]] = []
+    for name in GITLAB_CI_FILENAMES:
+        if os.path.isfile(os.path.join(repo_root, name)):
+            queue.append((name, ""))
+    while queue:
+        relative, _parent = queue.pop(0)
+        if relative in seen:
+            sites["unresolved"].append(f"cycle: {relative}")
+            continue
+        seen.add(relative)
+        text = read_ci_text(os.path.join(repo_root, relative))
+        sites[relative] = list(iter_command_sites(text))
+        base = os.path.dirname(relative)
+        for kind, value in _include_entries(text):
+            if kind != "local":
+                sites["unresolved"].append(f"{kind}: {value or relative}")
+                continue
+            child = _safe_local(repo_root, base, value)
+            if child is None:
+                normalized = value[1:] if value.startswith("/") else value
+                if normalized.replace("\\", "/") in seen:
+                    sites["unresolved"].append(f"cycle: {normalized}")
+                else:
+                    sites["unresolved"].append(f"outside: {value}")
+                continue
+            if not os.path.isfile(os.path.join(repo_root, child)):
+                sites["unresolved"].append(f"missing: {child}")
+                continue
+            queue.append((child, relative))
+    return sites
+
+
 __all__ = [
     "GITLAB_CI_FILENAMES",
     "WORKFLOWS_DIR_RELATIVE",
     "discover_ci_files",
     "iter_command_sites",
     "iter_workflow_command_sites",
+    "local_include_sites",
     "read_ci_text",
     "repo_has_ci_config",
 ]

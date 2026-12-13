@@ -1,3 +1,4 @@
 Fold scenarios stay in fold-evals/evals.json.
+Prepare the disposable fixture with bash fold-evals/files/make-fold-repo.sh <scratch dir>/repo gsd, resolving paths from the skill directory.
 The entry is scripts/fold.py.
 The capability id is ai-kit-commit-fold.

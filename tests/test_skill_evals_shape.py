@@ -8,6 +8,8 @@ case, so a green run means the rules were applied.
 import copy
 import json
 import re
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -132,6 +134,19 @@ class TestEvalsShape(unittest.TestCase):
 
     def test_some_skill_ships_evals(self):
         self.assertTrue(skill_dirs())
+
+    def test_project_rules_edited_block_fixture_reports_conflict(self):
+        skill = SKILLS / "ai-kit-project-rules"
+        data = _load(skill / "evals" / "evals.json")
+        case = next(item for item in data["evals"] if item["id"] == "edge-edited-block")
+        project = (skill / case["files"][0]).parent
+        result = subprocess.run(
+            [sys.executable, str(skill / "ai-kit-project-rules.py"), "audit-generated",
+             "--project", str(project)], capture_output=True, text=True, check=True,
+        )
+        report = json.loads(result.stdout)
+        self.assertEqual(report["block"], "conflict")
+        self.assertTrue(report["lines"][0].startswith("Generated block was edited"))
 
     def test_every_skill_passes_every_rule(self):
         for skill in skill_dirs():

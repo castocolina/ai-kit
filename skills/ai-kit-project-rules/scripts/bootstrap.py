@@ -13,7 +13,7 @@ from pathlib import Path
 
 from bootstrap_jsonc import atomic_write_text, insert_instructions, parse
 
-RUNBOOK_TOPICS = ("instruction-files",)
+RUNBOOK_TOPICS = ("instruction-files", "vertical-slices", "decisions")
 BODY = (
     "# Instruction files\n\n"
     "Keep shared project instructions in AGENTS.md and private overrides in "
@@ -133,21 +133,26 @@ def opencode_plan(root):
     return path, updated
 
 
-def runbook(root):
-    path = safe(root, "docs/run-book/instruction-files.md")
-    digest = hashlib.sha256(BODY.encode()).hexdigest()
-    desired = f"<!-- ai-kit:runbook topic=instruction-files sha256={digest} -->\n{BODY}"
+def runbook_topic(root, topic, body):
+    """Write one hash-owned runbook. An edited body is kept and reported."""
+    if not body.endswith("\n"):
+        body += "\n"
+    path = safe(root, f"docs/run-book/{topic}.md")
+    digest = hashlib.sha256(body.encode()).hexdigest()
+    desired = f"<!-- ai-kit:runbook topic={topic} sha256={digest} -->\n{body}"
     if path.exists():
         current = path.read_text(encoding="utf-8")
-        header, sep, body = current.partition("\n")
-        expected = hashlib.sha256(body.encode()).hexdigest()
-        if (
-            not sep
-            or header != f"<!-- ai-kit:runbook topic=instruction-files sha256={expected} -->"
-        ):
-            print("drift: keeping edited instruction-files runbook")
-            return
+        header, sep, existing = current.partition("\n")
+        expected = hashlib.sha256(existing.encode()).hexdigest() if sep else ""
+        if not sep or header != f"<!-- ai-kit:runbook topic={topic} sha256={expected} -->":
+            print(f"drift: keeping edited {topic} runbook")
+            return "drift"
     write(path, desired)
+    return "written"
+
+
+def runbook(root):
+    return runbook_topic(root, "instruction-files", BODY)
 
 
 def migrate(existing, incoming, name):

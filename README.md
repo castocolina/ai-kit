@@ -770,8 +770,14 @@ user's own `python3` with no dependencies. The lint/type toolchain below is
 **dev-only** and never required at runtime.
 
 ```bash
+make help       # show common targets; bare make also prints help without installing
 make dev        # uv sync + install pre-commit hooks (sets up the dev env)
-make setup-dev  # uv sync, the missing flow tools (pre-commit, gh, gh-stack, graphify; codebase-memory-mcp is checked and its install command printed) and the hooks, each guarded; never upgrades, always exits 0 (dev and setup-env stay strict)
+make setup-dev  # uv sync, missing flow tools and hooks, each guarded; never upgrades, always exits 0
+make setup-env  # compatibility alias for setup-dev
+uv sync         # provision only the dev environment, without installing hooks or flow tools
+make setup-docker  # builds the shared image using Docker if installed, otherwise Podman; see docs/run-book/container-setup.md
+make check-lint    # runs the existing shellcheck and py-compile checks
+make check-format  # advisory formatting check for tools/, skills/ and tests/; outside validate
 make test       # full suite in parallel, one subprocess per module, through tools/run_unittest_parallel.py (system python3 for the unit group)
 make lint       # shellcheck + py-compile hooks (pre-commit, all files)
 make validate   # the full quality gate (see below)

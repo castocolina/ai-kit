@@ -382,6 +382,12 @@ class TestValidateChainAndAlias(unittest.TestCase):
             self.assertNotIn("not_aliased", issues)
 
 
+def _precommit_yaml_security():
+    return ("repos:\n  - repo: local\n    hooks:\n"
+            "      - id: bandit\n        entry: bandit .\n"
+            "      - id: semgrep\n        entry: semgrep .\n")
+
+
 class TestValidateAliasFamily(unittest.TestCase):
     # ROADMAP Phase 10 Success Criterion 2: for every tooling category with a
     # concrete Makefile target present, the checker requires the matching
@@ -398,6 +404,32 @@ class TestValidateAliasFamily(unittest.TestCase):
             self.assertNotIn("alias_missing", issues)
             self.assertNotIn("alias_chain_incomplete", issues)
 
+    def test_only_distinct_gating_tools_require_category_alias(self):
+        with tempfile.TemporaryDirectory() as repo:
+            _write(os.path.join(repo, "Makefile"),
+                   "validate: lint-one lint-two\n\nlint-one:\n\truff check .\n\n"
+                   "lint-two:\n\teslint .\n\nlint:\n\t$(MAKE) lint-one\n\n"
+                   "format:\n\truff format .\n")
+            _write(os.path.join(repo, ".pre-commit-config.yaml"),
+                   "repos:\n  - repo: local\n    hooks:\n"
+                   "      - id: lint-one\n        entry: ruff check .\n"
+                   "      - id: lint-two\n        entry: eslint .\n")
+            findings = makefile_checker.check_makefile_shape(repo)
+            aliases = {f['target'] for f in findings if f.get('issue') == 'alias_missing'}
+            self.assertIn('validate-lint', aliases)
+            self.assertNotIn('validate-format', aliases)
+
+    def test_single_gating_tool_and_aliases_do_not_count_as_two(self):
+        with tempfile.TemporaryDirectory() as repo:
+            _write(os.path.join(repo, "Makefile"),
+                   "validate: ruff\n\nruff:\n\truff check .\n\n"
+                   "lint: ruff\n\ncheck-lint: ruff\n")
+            _write(os.path.join(repo, ".pre-commit-config.yaml"),
+                   _MAKEFILE_RUFF_HOOK_TEXT)
+            findings = makefile_checker.check_makefile_shape(repo)
+            self.assertNotIn('validate-lint', {f['target'] for f in findings
+                                              if f.get('issue') == 'alias_missing'})
+
     def test_alias_missing_when_concrete_target_present(self):
         # Triggering fixture: a security-category concrete target with no
         # `validate-security` target -> one finding naming the category and
@@ -405,8 +437,10 @@ class TestValidateAliasFamily(unittest.TestCase):
         with tempfile.TemporaryDirectory() as repo:
             _write(
                 os.path.join(repo, "Makefile"),
-                "validate:\n\techo v\n\nsecurity-scan:\n\techo s\n",
+                "validate:\n\techo v\n\nbandit:\n\tbandit .\n\nsemgrep:\n\tsemgrep .\n",
             )
+            _write(os.path.join(repo, ".pre-commit-config.yaml"),
+                   _precommit_yaml_security())
             findings = makefile_checker.check_makefile_shape(repo)
             missing = [f for f in findings if f.get("issue") == "alias_missing"]
             self.assertEqual(len(missing), 1)
@@ -414,7 +448,7 @@ class TestValidateAliasFamily(unittest.TestCase):
             self.assertEqual(finding["target"], "validate-security")
             self.assertFalse(finding["present"])
             self.assertEqual(finding["alias_category"], "security-scanner")
-            self.assertIn("security-scan", finding["triggering_targets"])
+            self.assertEqual(finding["triggering_targets"], ["bandit", "semgrep"])
             self.assertFalse(finding["needs_research"])
             self.assertIsNotNone(finding["recommendation"])
             self.assertIsNotNone(finding["summary"])
@@ -428,9 +462,10 @@ class TestValidateAliasFamily(unittest.TestCase):
         with tempfile.TemporaryDirectory() as repo:
             _write(
                 os.path.join(repo, "Makefile"),
-                "validate:\n\techo v\n\nsecurity-scan:\n\techo s\n\n"
+                "validate:\n\techo v\n\nbandit:\n\tbandit .\n\nsemgrep:\n\tsemgrep .\n\n"
                 "validate-security:\n\techo vs\n",
             )
+            _write(os.path.join(repo, ".pre-commit-config.yaml"), _precommit_yaml_security())
             findings = makefile_checker.check_makefile_shape(repo)
             agg = [f for f in findings if f.get("issue") == "alias_chain_incomplete"]
             self.assertEqual(len(agg), 1)
@@ -479,7 +514,8 @@ class TestValidateAliasFamily(unittest.TestCase):
         # inherited static-target check already reports the bigger gap);
         # the per-category missing-alias findings still apply.
         with tempfile.TemporaryDirectory() as repo:
-            _write(os.path.join(repo, "Makefile"), "security-scan:\n\techo s\n")
+            _write(os.path.join(repo, "Makefile"), "bandit:\n\tbandit .\n\nsemgrep:\n\tsemgrep .\n")
+            _write(os.path.join(repo, ".pre-commit-config.yaml"), _precommit_yaml_security())
             findings = makefile_checker.check_makefile_shape(repo)
             issues = {f.get("issue") for f in findings}
             self.assertIn("alias_missing", issues)
@@ -496,10 +532,11 @@ class TestValidateAliasFamily(unittest.TestCase):
             _write(
                 os.path.join(repo, "Makefile"),
                 "validate:\n\techo v\n\nruff:\n\techo r\n\n"
-                "security-scan:\n\techo s\n\nvalidate-security:\n\techo vs\n",
+                "bandit:\n\tbandit .\n\nsemgrep:\n\tsemgrep .\n\nvalidate-security:\n\techo vs\n",
             )
             _write(
-                os.path.join(repo, ".pre-commit-config.yaml"), _MAKEFILE_RUFF_HOOK_TEXT
+                os.path.join(repo, ".pre-commit-config.yaml"),
+                _precommit_yaml_security() + "      - id: ruff\n        entry: ruff check\n",
             )
             findings = makefile_checker.check_makefile_shape(repo)
             validate_findings = [f for f in findings if f.get("target") == "validate"]

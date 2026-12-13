@@ -15,4 +15,6 @@ Bootstrap migrates project Claude instructions to `AGENTS.md` and private notes 
 
 Linked worktrees link their local instructions to the main checkout. When GSD's project config sets `claude_md_path` to `AGENTS.local.md`, bootstrap makes a copy instead and audit reports drift. Existing local files are not overwritten. Audit reports reappearing project Claude files as critical; a missing local file alone is not an error.
 
-The `instruction-files` runbook has a SHA-256 header covering its body. A changed or unrecognized file is preserved and reported as drift. A matching owned file may be updated when the template changes. Writes are atomic individually. JSONC configuration changes insert only the required text and preserve existing comments and formatting.
+The `instruction-files`, `vertical-slices` and `decisions` runbooks each have a SHA-256 header covering the body. A changed or unrecognized file is preserved and reported as drift. A matching owned file may be updated when the template changes. Writes are atomic individually. JSONC configuration changes insert only the required text and preserve existing comments and formatting.
+
+`ai-kit-project-rules.py generate` uses the same writer for the two new runbooks and inserts the generated rules block only with `--consent`. Preview and a missing `--consent` flag write nothing.

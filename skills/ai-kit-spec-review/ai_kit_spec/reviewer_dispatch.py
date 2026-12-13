@@ -22,6 +22,7 @@ from ai_kit_spec.capability_block import (
 )
 from ai_kit_spec.commands import ResolvedReviewer, render_reviewer_command
 from ai_kit_spec.detection import removed_runtime_message
+from ai_kit_spec.execute_dispatch import DELEGATION_RAILS
 from ai_kit_spec.runner_dispatch import (
     CustomSpec,
     RunnerResult,
@@ -69,7 +70,8 @@ def _reviewer_full_prompt(spec: ReviewerDispatchSpec, seams: ReviewerSeams, runn
     return seams.compose_fn(
         LaneRequest(entry.get("runtime"), entry.get("model", ""), "review",
                     spec.cwd or os.getcwd(), runner_spec),
-        spec.prompt, spec.files, seams.runner_seams.env_fn(), seams.compose_seams)
+        "\n".join(DELEGATION_RAILS) + "\n\n" + spec.prompt,
+        spec.files, seams.runner_seams.env_fn(), seams.compose_seams)
 
 
 def _result_dict(result: RunnerResult) -> dict:
@@ -129,7 +131,9 @@ def dispatch_reviewer(
             active.runner_seams.print_fn(
                 f"ai-kit-spec: window for {runtime}/{entry.get('model')}: unknown "
                 f"({composed.window['note'] or composed.window['label']}); not capped")
-        prompt = with_block(composed.block, spec.prompt)
+        text = ("\n".join(DELEGATION_RAILS) + "\n\n" + spec.prompt
+                if spec.prompt.strip() else spec.prompt)
+        prompt = with_block(composed.block, text)
         if runner_spec is not None:
             return _dispatch_runtime(lane_spec(runner_spec, composed), spec, prompt, active)
         return _dispatch_custom(entry, spec, prompt, active)

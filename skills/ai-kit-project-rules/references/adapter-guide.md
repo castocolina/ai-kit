@@ -61,7 +61,7 @@ numbered instructions ([GSD hooks](fold.md#gsd-hooks)):
   must name the unit's branch; with a cross-AI executor, also `boundary-wave` first, because GSD
   delegates before any wave hook runs. The capability registers no gate for the guard. The guard
   refuses `wrong_parent` when the unit's recorded parent tip is not an ancestor of its branch.
-- After the verifier reports `passed`, follow the Unit flow PR check in `SKILL.md` before
+- After the verifier reports `passed`, follow the [Unit flow PR check](fold.md#unit-flow) before
   `gsd-tools ai-kit-fold ready --phase N`: verify the remote target and report done without ready
   after a successful MVP target push; for an expected GitHub draft with `pr: none`, stop and follow
   the PR recovery path. In GSD 1.22.0's execute-phase path, the post-verify hook point runs before
@@ -87,7 +87,7 @@ The `ai-kit-spec-execute-superpowers` skill runs these commands, in this order:
 2. Step 5, after the code review passed for HEAD's tree:
    `fold.py checkpoint --plan <plan file> --base "$FOLD_BASE" --final`. The flow report is
    relayed verbatim. A refusal leaves earlier steps (a catch-up push) done.
-3. After that checkpoint, follow the Unit flow PR check in `SKILL.md` before
+3. After that checkpoint, follow the [Unit flow PR check](fold.md#unit-flow) before
    `fold.py ready --plan <plan file>`: a successful MVP target push needs remote-target
    verification and no ready; an expected GitHub draft with `pr: none` needs the PR recovery path.
 
@@ -114,7 +114,7 @@ A system that is not GSD or superpowers needs no change to the flow's code:
 2. Call `fold.py start --unit FILE` before the unit's first commit.
 3. For each finished checkpoint, call `fold.py checkpoint --unit FILE --checkpoint CP.json`.
    Pass `--final` on the unit's last checkpoint.
-4. On the system's verification signal, follow the Unit flow PR check in `SKILL.md` before
+4. On the system's verification signal, follow the [Unit flow PR check](fold.md#unit-flow) before
    `fold.py ready --unit FILE`: verify a successful MVP target push and report done without ready;
    for an expected GitHub draft with `pr: none`, stop and follow the PR recovery path.
 

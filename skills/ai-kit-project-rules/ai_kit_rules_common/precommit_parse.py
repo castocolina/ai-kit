@@ -27,7 +27,6 @@ SLOW_HOOK_KEYWORDS = (
 
 _ID_LINE_RE = re.compile(r"^\s*-\s*id:\s*(.+?)\s*$", re.MULTILINE)
 _ENTRY_LINE_RE = re.compile(r"^\s*entry:\s*(.+?)\s*$", re.MULTILINE)
-_STAGES_LINE_RE = re.compile(r"^\s*stages:\s*(.+?)\s*$", re.MULTILINE | re.IGNORECASE)
 
 
 def _strip_yaml_quotes(value: str) -> str:
@@ -70,6 +69,49 @@ def parse_precommit_hooks(path: str) -> dict[str, str | None]:
     return {hook_id: entry for hook_id, entry, _block in iter_precommit_hook_blocks(text)}
 
 
+def _stage_list(text: str, key: str, indent: str) -> set[str] | None:
+    match = re.search(rf"(?m)^{indent}{key}:[ \t]*([^\n#]*)(?:#.*)?$", text)
+    if not match:
+        return None
+    value = match.group(1).strip()
+    if value:
+        return {_strip_yaml_quotes(item.strip()).lower() for item in value.strip("[]").split(",")}
+    tail = text[match.end():]
+    items = re.match(r"(?:\n[ \t]+-[ \t]+[^\n]+)+", tail)
+    if not items:
+        return set()
+    return {_strip_yaml_quotes(line.strip()[1:].strip().split("#", 1)[0].strip()).lower()
+            for line in items.group().splitlines() if line.strip()}
+
+
+def effective_hook_stages(text: str, block: str) -> set[str] | None:
+    """Return explicit or default stages; None means unspecified."""
+    stages = _stage_list(block, "stages", r"[ \t]+")
+    return stages if stages is not None else _stage_list(text, "default_stages", "")
+
+
+def is_selection_hook(entry: str | None) -> bool:
+    return bool(re.search(r"(?<![\w-])--(?:staged|pushed|deferred-e2e)(?=$|[=\s])", entry or ""))
+
+
+def standalone_precommit_hooks(path: str) -> dict[str, str | None]:
+    """Hooks usable as standalone quality checks, excluding event-bound selectors."""
+    if not os.path.isfile(path):
+        return {}
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    hooks = {}
+    for hook_id, entry, block in iter_precommit_hook_blocks(text):
+        stages = effective_hook_stages(text, block)
+        if stages is not None and not stages.intersection(
+            {"pre-commit", "commit", "pre-push", "push", "manual"}
+        ):
+            continue
+        if not is_selection_hook(entry):
+            hooks[hook_id] = entry
+    return hooks
+
+
 def check_precommit_prepush_split(repo_root: str) -> dict | None:
     """Structural check for the removed `precommit-vs-prepush-split` category.
 
@@ -92,9 +134,10 @@ def check_precommit_prepush_split(repo_root: str) -> dict | None:
         haystack = f"{hook_id} {entry or ''}".lower()
         if not any(keyword in haystack for keyword in SLOW_HOOK_KEYWORDS):
             continue
-        stages_match = _STAGES_LINE_RE.search(block)
-        value = stages_match.group(1).lower() if stages_match else ""
-        if "pre-push" in value or "push" in value:
+        stages = effective_hook_stages(text, block)
+        if is_selection_hook(entry) or (
+            stages is not None and stages.intersection({"pre-push", "push"})
+        ):
             continue
         missing.append(hook_id)
     if not missing:

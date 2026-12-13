@@ -1,14 +1,18 @@
 """Git side of the unit flow (plan 29.1-01): remotes, start points and the one push choke point.
 
 Every push argv is built by `push_argv` and sent only through `push` (or `delete_remote`), so a
-lease, a target bound and a merged-branch bound cannot be skipped by a caller. The lease value
-is always the recorded `pushed` sha, never a tip read from refs/remotes/ after a fetch.
+lease, a target bound and a merged-branch bound cannot be skipped by a caller. `push` scans
+each ref's outgoing range before git push; `delete_remote` deletes a ref and does not scan.
+The lease value is always the recorded `pushed` sha, never a tip read from refs/remotes/ after
+a fetch.
 """
 
 import os
 import re
 import subprocess
+from pathlib import Path
 
+import playbooks_lifecycle
 from flow_record import FlowError, consented
 
 _SCRUBBED = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
@@ -125,24 +129,50 @@ def push_argv(remote, refs):
     return [*argv, remote, *refspecs]
 
 
+def _outgoing_base(repo, remote, branch, expected, src):
+    """The recorded lease, else the remote-tracking tip. A first push has no base."""
+    if expected is not None:
+        return expected
+    tip = src or _rev(repo, f"refs/heads/{branch}")
+    tracked = remote_tip(repo, remote, branch)
+    if tracked and tip and is_ancestor(repo, tracked, tip):
+        return tracked
+    return None
+
+
+def _require_clear(repo, base, tip):
+    """Block unless scan_outgoing clears this exact range. Never treats a gap as safe."""
+    if not base or not tip:
+        raise FlowError("outgoing_blocked", "outgoing range unresolved")
+    result = playbooks_lifecycle.scan_outgoing(Path(repo), base, tip)
+    if not result.get("clear"):
+        raise FlowError("outgoing_blocked", "outgoing content blocked")
+
+
 def push(repo, settings, record, refs):
     """Push refs through push_argv after every bound; updates the remote-tracking refs."""
     if not consented(repo):
         raise FlowError("no_consent", "no consent for this repository; nothing was pushed")
     remote = primary_remote(repo, settings)
     merged = {entry["branch"] for entry in record["units"] if entry["state"] == "merged"}
-    for branch, expected, _src in refs:
+    for branch, expected, src in refs:
         if expected is not None and branch in settings["targets"]:
             raise FlowError("target_branch_push", f"refusing to rewrite target {branch}")
         if branch in merged:
             raise FlowError("merged_branch_push", f"refusing to push merged unit {branch}")
+        tip = src or _rev(repo, f"refs/heads/{branch}")
+        base = _outgoing_base(repo, remote, branch, expected, src)
+        if base is None:
+            if not playbooks_lifecycle.scan_new_branch(Path(repo), remote, tip or "").get("clear"):
+                raise FlowError("outgoing_blocked", "outgoing content blocked")
+        else:
+            _require_clear(repo, base, tip)
     proc = subprocess.run(push_argv(remote, refs), cwd=str(repo), capture_output=True,
                           env=_env(), check=False)
     if proc.returncode != 0:
-        text = proc.stderr.decode("utf-8", "replace")
-        if "stale info" in text:
+        first = proc.stderr.decode("utf-8", "replace").strip().splitlines()
+        if any("stale info" in line for line in first):
             raise FlowError("stale_lease", "the remote branch moved since the recorded push")
-        first = text.strip().splitlines()
         raise FlowError("push_failed", first[-1] if first else "git push failed")
     for branch, _expected, src in refs:
         sha = src or _rev(repo, f"refs/heads/{branch}")

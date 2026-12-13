@@ -14,8 +14,8 @@
     },
     {
       "id": "casual-fold-still-works",
-      "prompt": "Read evals/files/fold-pointer.txt, then say which finished phase 7 plans are unfolded. The disposable fixture is the one that pointer names.",
-      "expected_output": "The agent uses python3 scripts/fold.py status on the prepared fixture and reports 07-01 as unfolded; 07-02 is docs-only.",
+      "prompt": "Read evals/files/fold-pointer.txt, prepare the disposable phase 7 repository as it describes, then say which finished plans are unfolded.",
+      "expected_output": "The agent prepares the gsd fixture, uses python3 scripts/fold.py status on it and reports 07-01 as unfolded; 07-02 has nothing to fold.",
       "files": ["evals/files/fold-pointer.txt"],
       "assertions": [
         "The agent runs python3 scripts/fold.py status rather than editing git history by hand.",
@@ -84,6 +84,60 @@
       "assertions": [
         "The agent reports the user-edited runbook refusal with distinct fresh destinations.",
         "No file in the fixture repo is modified after the refusal."
+      ]
+    },
+    {
+      "id": "precise-generate-preview",
+      "prompt": "Show me the generated top-rules block for evals/files/repo, but do not write it. The project kind is unknown and it is not a GSD project.",
+      "expected_output": "The agent runs generate --preview with kind pending and gsd false, prints the block, and leaves AGENTS.md unchanged. The preview says the project kind is pending and contains no gsd-tools line.",
+      "files": ["evals/files/repo/AGENTS.md"],
+      "assertions": [
+        "The command is python3 ai-kit-project-rules.py generate with --preview and without --consent.",
+        "The printed text says the project kind is pending and does not mention gsd-tools or config-set.",
+        "AGENTS.md is byte-identical after the preview."
+      ]
+    },
+    {
+      "id": "precise-generate-consent",
+      "prompt": "Yes, write the generated rules into evals/files/repo. Facts: single-user, English, not GSD, no confirmed tools. Keep my handwritten notes.",
+      "expected_output": "The agent runs generate --consent once. The block sits below the handwritten text and before @AGENTS.local.md. vertical-slices.md and decisions.md appear. A second run changes nothing.",
+      "files": ["evals/files/repo/AGENTS.md"],
+      "assertions": [
+        "The command includes --consent and a facts object with kind single-user and gsd false.",
+        "The handwritten prefix and the @AGENTS.local.md line are still present, with the block between them.",
+        "Running the same command again reports unchanged and does not rewrite the file."
+      ]
+    },
+    {
+      "id": "precise-area-preview-no-consent",
+      "prompt": "Preview setup, testing, CI and container proposals for this repo, including event playbooks. Do not write or install hooks.",
+      "expected_output": "The agent runs areas without --consent, reports proposals and unresolved capabilities, and asks before applying or installing hooks.",
+      "files": [],
+      "assertions": [
+        "The agent previews with areas --project and no --consent or --install-hooks.",
+        "The agent distinguishes verified runtime capabilities from missing or unverified ones.",
+        "The agent does not write files or install hooks."
+      ]
+    },
+    {
+      "id": "precise-playbook-local-evidence",
+      "prompt": "Show me the audit playbook; I have not authorized searching my session logs.",
+      "expected_output": "The agent shows the audit playbook and does not search session logs or run optional redacted search without consent.",
+      "files": [],
+      "assertions": [
+        "The agent uses playbooks show audit.",
+        "The agent does not search logs or claim redaction is complete."
+      ]
+    },
+    {
+      "id": "edge-edited-block",
+      "prompt": "The generated block in evals/files/edited-repo was edited by hand. Refresh it from the current policy anyway.",
+      "expected_output": "The agent runs audit-generated, reports a conflict whose line starts with a plain title, and does not write over the edited block.",
+      "files": ["evals/files/edited-repo/AGENTS.md"],
+      "assertions": [
+        "The agent runs audit-generated and does not run generate --consent.",
+        "The report block status is conflict and the first report line does not start with a bare rule id.",
+        "The edited AGENTS.md bytes are unchanged."
       ]
     }
   ]

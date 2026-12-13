@@ -22,6 +22,7 @@ MODES = ("strong", "delegated", "serial", "weak")
 _HERE = Path(__file__).resolve().parent
 _BOOTSTRAP = _HERE / "scripts" / "bootstrap.py"
 _FOLD = _HERE / "scripts" / "fold.py"
+_GENERATE = _HERE / "scripts" / "generate_cmd.py"
 
 
 def _load(name):
@@ -246,27 +247,59 @@ def _check_command(args):
     return _load(target).main([command, *args[2:]])
 
 
+def _usage() -> None:
+    print(
+        "usage: ai-kit-project-rules.py check|remediate [domain|all] [repo_root]\n"
+        "       ai-kit-project-rules.py audit [repo_root]\n"
+        "       ai-kit-project-rules.py migration [repo_root]\n"
+        "       ai-kit-project-rules.py bootstrap --project DIR "
+        "--consent|--audit [--host NAME]\n"
+        "       ai-kit-project-rules.py generate --project DIR "
+        "--facts JSON [--preview|--consent] [--advice JSON]\n"
+        "       ai-kit-project-rules.py audit-generated --project DIR\n"
+        "       ai-kit-project-rules.py mode strong|delegated|serial|weak REPO "
+        "[--mutate] [--assign domain=path ...]\n"
+        "       ai-kit-project-rules.py areas --project DIR "
+        "[--kind KIND] [--consent --approved-sha256 SHA256 | --install-hooks --consent]\n"
+        "       ai-kit-project-rules.py playbooks list|show|propose|counts|diff|hook-target|"
+        "redacted-search|markers|inventory|classify|scan|group ...\n"
+        "       ai-kit-project-rules.py fold ...  (scripts/fold.py)"
+    )
+
+
+def _playbooks_command(args: list[str]) -> int:
+    routes = {
+        **dict.fromkeys(("list", "show", "propose"), "playbooks.py"),
+        **dict.fromkeys(("counts", "diff", "hook-target"), "playbooks_close.py"),
+        **dict.fromkeys(("redacted-search", "markers"), "playbooks_evidence.py"),
+        **dict.fromkeys(("inventory", "classify", "scan", "group"), "playbooks_lifecycle.py"),
+    }
+    if len(args) < 2 or args[1] not in routes:
+        print("unknown playbooks subcommand", file=sys.stderr)
+        return 2
+    path = _HERE / "scripts" / routes[args[1]]
+    return subprocess.call([sys.executable, str(path), *args[1:]])
+
+
 def main(args: list[str]) -> int:
     if not args or args[0] in ("-h", "--help"):
-        print(
-            "usage: ai-kit-project-rules.py check|remediate [domain|all] [repo_root]\n"
-            "       ai-kit-project-rules.py audit [repo_root]\n"
-            "       ai-kit-project-rules.py migration [repo_root]\n"
-            "       ai-kit-project-rules.py bootstrap --project DIR "
-            "--consent|--audit [--host NAME]\n"
-            "       ai-kit-project-rules.py mode strong|delegated|serial|weak REPO [--mutate]\n"
-            "       ai-kit-project-rules.py fold ...  (scripts/fold.py)"
-        )
+        _usage()
         return 0
     command = args[0]
-    scripts = {"bootstrap": _BOOTSTRAP, "fold": _FOLD}
+    scripts = {
+        "bootstrap": (_BOOTSTRAP, []),
+        "fold": (_FOLD, []),
+        "generate": (_GENERATE, ["generate"]),
+        "audit-generated": (_GENERATE, ["audit"]),
+        "areas": (_HERE / "scripts" / "areas.py", []),
+    }
+    if command == "playbooks":
+        return _playbooks_command(args)
     if command in scripts:
-        return subprocess.call([sys.executable, str(scripts[command]), *args[1:]])
-    if command == "audit":
-        _print(audit(_repo(args)))
-        return 0
-    if command == "migration":
-        _print(migration_report(_repo(args)))
+        path, extra = scripts[command]
+        return subprocess.call([sys.executable, str(path), *extra, *args[1:]])
+    if command in ("audit", "migration"):
+        _print(audit(_repo(args)) if command == "audit" else migration_report(_repo(args)))
         return 0
     if command == "mode":
         return _mode_command(args)
