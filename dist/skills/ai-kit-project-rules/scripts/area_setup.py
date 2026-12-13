@@ -8,7 +8,7 @@ import json
 import shutil
 from pathlib import Path
 
-FLOW_TOOLS = ("graphify", "pre-commit", "gh", "gh-stack")
+FLOW_TOOLS = ("graphify", "pre-commit", "gh", "gh-stack", "codebase-memory-mcp")
 LOCKFILES = ("pnpm-lock.yaml", "package-lock.json", "yarn.lock", "bun.lock", "bun.lockb")
 MANAGER_LOCK = {
     "pnpm": "pnpm-lock.yaml",
@@ -65,9 +65,119 @@ need graphify "see the graphify install notes"
 need pre-commit "pip install pre-commit"
 need gh "see https://cli.github.com/"
 need gh-stack "see the gh-stack install notes"
-echo "check-setup: declared check-* hooks were inspected by name only"
+need codebase-memory-mcp "see https://github.com/DeusData/codebase-memory-mcp#installation"
+if command -v python3 >/dev/null 2>&1; then
+  python3 scripts/check-setup-hooks.py || \
+    echo "checks: unverified; inspect .pre-commit-config.yaml manually"
+else
+  echo "checks: unverified (python3 unavailable); inspect .pre-commit-config.yaml manually"
+fi
 exit 0
 """
+
+# Self-contained because the generated project cannot import ai-kit's setup modules.
+CHECK_HOOKS = r'''#!/usr/bin/env python3
+"""Inspect block-style pre-commit entries without executing them."""
+import re
+import shlex
+import shutil
+from pathlib import Path
+
+
+def report(name, entry, local):
+    try:
+        words = shlex.split(entry, comments=True)
+        if len(words) == 1 and " " in words[0]:
+            words = shlex.split(words[0])
+    except ValueError:
+        words = []
+    if not local or not words or words[0] in {"sh", "bash", "env"}:
+        print(f"{name}: unverified; inspect the hook entry manually (not run)")
+        return
+    command = words[0]
+    if not re.fullmatch(r"[\w./+-]+", command):
+        print(f"{name}: unverified; inspect the hook entry manually (not run)")
+        return
+    available = shutil.which(command) is not None
+    detail = command
+    if available and command in {"python", "python3"} and len(words) > 1:
+        target = words[1]
+        if target.startswith("-") or not re.fullmatch(r"[\w./+-]+\.py", target):
+            print(f"{name}: unverified; inspect the Python entry manually (not run)")
+            return
+        available = Path(target).is_file()
+        detail = target
+    state = "available by inspection" if available else "known unavailable"
+    action = "verify remaining dependencies" if available else f"install or restore {detail}"
+    print(f"{name}: {state} ({detail}); {action} (not run)")
+
+
+def main():
+    path = Path(".pre-commit-config.yaml")
+    if not path.exists():
+        print("checks: unverified; no .pre-commit-config.yaml to inspect")
+        return
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError) as error:
+        print(f"checks: unverified ({error}); inspect .pre-commit-config.yaml manually")
+        return
+    in_repos = False
+    local = False
+    hooks_indent = None
+    hook_indent = None
+    current = None
+    hooks = []
+    unsupported = False
+    for line in lines:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        text = line.strip()
+        if "\t" in line[:len(line) - len(line.lstrip())]:
+            unsupported = True
+            continue
+        if indent == 0:
+            in_repos = text == "repos:"
+            if text.startswith("repos:") and not in_repos:
+                unsupported = True
+            hooks_indent = hook_indent = None
+            current = None
+            continue
+        if not in_repos:
+            continue
+        if hooks_indent is not None and indent <= hooks_indent:
+            hooks_indent = hook_indent = None
+            current = None
+        repo = re.fullmatch(r"-\s+repo:\s*([^\s#]+)\s*(?:#.*)?", text)
+        if repo:
+            local = repo.group(1).strip("'\"") == "local"
+        elif text == "hooks:":
+            hooks_indent = indent
+        elif text.startswith("hooks:"):
+            unsupported = True
+        elif hooks_indent is not None:
+            match = re.fullmatch(r"-\s+id:\s*(['\"]?)([\w.-]+)\1\s*(?:#.*)?", text)
+            if match:
+                hook_indent = indent
+                current = [match.group(2), "", local]
+                hooks.append(current)
+            elif text.startswith("-") and (hook_indent is None or indent <= hook_indent):
+                unsupported = True
+                current = None
+            elif (current and hook_indent is not None and indent > hook_indent
+                  and text.startswith("entry:")):
+                current[1] = text.partition(":")[2].strip()
+    if unsupported or not any(line.strip() == "repos:" for line in lines):
+        print("checks: unverified; unsupported YAML shape; inspect config manually")
+    for name, entry, is_local in hooks:
+        if name.startswith("check-"):
+            report(name, entry, is_local)
+
+
+if __name__ == "__main__":
+    main()
+'''
 
 
 def _sha(text: str) -> str:
@@ -217,6 +327,10 @@ def propose(root: Path, *, kind: str = "cli") -> dict:
         makefile,
         include_proposal,
         _proposal("scripts/check-setup", CHECK_SETUP, _read(root / "scripts/check-setup")),
+        _proposal(
+            "scripts/check-setup-hooks.py", CHECK_HOOKS,
+            _read(root / "scripts/check-setup-hooks.py"),
+        ),
     ]
     if kind == "node" or (root / "package.json").is_file():
         lock_path, lock_checks, lock_unresolved = _lock_decision(root)

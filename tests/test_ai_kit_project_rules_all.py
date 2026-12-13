@@ -10,10 +10,7 @@ project-local gsd-core through node).
 
 from __future__ import annotations
 
-import json
 import os
-import re
-import shlex
 import subprocess
 import sys
 import tempfile
@@ -33,37 +30,6 @@ _ENTRYPOINT = [
     sys.executable,
     os.path.join(_REPO, "skills", "ai-kit-project-rules", "ai-kit-project-rules-all.py"),
 ]
-
-
-def _skill_doc(skill_name):
-    """The consolidated reference that holds the former skill's executable blocks."""
-    domain = skill_name.removeprefix("ai-kit-project-rules-")
-    return os.path.join(_REPO, "skills", "ai-kit-project-rules", "references", f"{domain}.md")
-
-
-def _skill_resolve_block(skill_name):
-    """The fenced bash block of the domain reference that resolves the entrypoint."""
-    path = _skill_doc(skill_name)
-    with open(path, encoding="utf-8") as handle:
-        text = handle.read()
-    for block in re.findall(r"```bash\n(.*?)```", text, re.DOTALL):
-        if "SKILL_DIR=" in block and "for d in" in block:
-            return block
-    raise AssertionError(f"{skill_name} reference has no entrypoint resolve block")
-
-
-def _run_block(block, root, skill_dir=None):
-    """Run a resolve block under a scratch HOME; `skill_dir` fills its placeholder."""
-    if skill_dir is not None:
-        block = block.replace("<directory containing this SKILL.md>", skill_dir)
-    env = {
-        "PATH": os.environ.get("PATH", ""),
-        "HOME": os.path.join(root, "home"),
-        "XDG_CONFIG_HOME": os.path.join(root, "xdg"),
-    }
-    return subprocess.run(
-        ["bash", "-c", block], capture_output=True, text=True, env=env, check=False, timeout=30
-    )
 
 
 def _ok(remediate: list[dict] | None = None, blocked: list[dict] | None = None) -> dict:
@@ -354,99 +320,6 @@ class TestCLI(unittest.TestCase):
         no_args = subprocess.run(_ENTRYPOINT, capture_output=True, text=True, timeout=30)
         self.assertEqual(no_args.returncode, 0)
         self.assertIn("check|remediate", no_args.stdout)
-
-
-class TestSkillMdActions(unittest.TestCase):
-    """The SKILL.md entrypoint block and the AGENTS.md links step run as written."""
-
-    _SKILL = "ai-kit-project-rules-all"
-    _DIR = os.path.join(_REPO, "skills", "ai-kit-project-rules")
-
-    def test_block_with_skill_dir_prints_that_entrypoint(self):
-        with tempfile.TemporaryDirectory() as root:
-            result = _run_block(_skill_resolve_block(self._SKILL), root, self._DIR)
-        self.assertEqual(result.returncode, 0, msg=result.stderr)
-        self.assertEqual(result.stdout.strip(), self._DIR + "/" + self._SKILL + ".py")
-
-    def test_unedited_block_fails_loudly_and_prints_nothing(self):
-        with tempfile.TemporaryDirectory() as root:
-            result = _run_block(_skill_resolve_block(self._SKILL), root)
-        self.assertEqual(result.returncode, 2)
-        self.assertEqual(result.stdout, "")
-        self.assertIn("SKILL_DIR", result.stderr)
-
-    def _skill_text(self):
-        with open(_skill_doc(self._SKILL), encoding="utf-8") as handle:
-            return handle.read()
-
-    def _agents_block(self):
-        for block in re.findall(r"```bash\n(.*?)```", self._skill_text(), re.DOTALL):
-            if "for d in" in block and "ai-kit-project-rules-agents.py" in block:
-                return block
-        self.fail("no agents-sibling resolve block in SKILL.md")
-
-    def test_agents_sibling_block_prefers_the_checkout_sibling(self):
-        with tempfile.TemporaryDirectory() as root:
-            result = _run_block(self._agents_block(), root, self._DIR)
-        agents = "ai-kit-project-rules-agents"
-        self.assertEqual(result.returncode, 0, msg=result.stderr)
-        self.assertEqual(
-            os.path.realpath(result.stdout.strip()),
-            os.path.realpath(os.path.join(self._DIR, agents + ".py")),
-        )
-
-    def test_agents_sibling_block_walks_installed_locations(self):
-        agents = "ai-kit-project-rules-agents"
-        with tempfile.TemporaryDirectory() as root:
-            lone = os.path.join(root, "lone", "ai-kit-project-rules")
-            os.makedirs(lone)
-            open(os.path.join(lone, "SKILL.md"), "w", encoding="utf-8").close()
-            installed = os.path.join(root, "home", ".claude", "skills", "ai-kit-project-rules")
-            os.makedirs(installed)
-            open(os.path.join(installed, agents + ".py"), "w", encoding="utf-8").close()
-            # A plain copy without the shared library cannot import: it is skipped.
-            result = _run_block(self._agents_block(), root, lone)
-            self.assertEqual(result.stdout, "")
-            os.makedirs(os.path.join(installed, "ai_kit_rules_common"))
-            result = _run_block(self._agents_block(), root, lone)
-        self.assertEqual(result.stdout.strip(), os.path.join(installed, agents + ".py"))
-
-    def test_agents_sibling_block_prints_nothing_when_not_installed(self):
-        with tempfile.TemporaryDirectory() as root:
-            lone = os.path.join(root, "lone", "ai-kit-project-rules")
-            os.makedirs(lone)
-            open(os.path.join(lone, "SKILL.md"), "w", encoding="utf-8").close()
-            result = _run_block(self._agents_block(), root, lone)
-        self.assertEqual(result.stdout, "")
-
-    def test_steps_2_and_3_use_the_recorded_agents_path_only(self):
-        text = self._skill_text()
-        self.assertNotIn("<SKILL_DIR>/../ai-kit-project-rules-agents", text)
-        self.assertIn("<AGENTS_ENTRYPOINT>", text)
-
-    def test_links_step_command_reports_a_broken_link(self):
-        match = re.search(
-            r"^ +(AI_KIT_SKIP_GSD_PROBE=1 python3 .*)$", self._skill_text(), re.MULTILINE
-        )
-        if match is None:
-            self.fail("no links-step command in SKILL.md")
-        agents = "ai-kit-project-rules-agents"
-        entry = os.path.join(self._DIR, agents + ".py")
-        with tempfile.TemporaryDirectory() as root:
-            repo = os.path.join(root, "repo")
-            os.makedirs(repo)
-            with open(os.path.join(repo, "AGENTS.md"), "w", encoding="utf-8") as handle:
-                handle.write("See [missing](docs/nope.md).\n")
-            # The command runs under `bash -c`: a substituted path must be shell-quoted, or a
-            # TMPDIR with a space splits it into words.
-            command = match.group(1).replace("<AGENTS_ENTRYPOINT>", shlex.quote(entry))
-            command = command.replace("<repo_root>", shlex.quote(repo))
-            env = {"PATH": os.environ.get("PATH", ""), "HOME": os.path.join(root, "home")}
-            result = subprocess.run(
-                ["bash", "-c", command], capture_output=True, text=True, env=env, check=False
-            )
-        self.assertEqual(result.returncode, 0, msg=result.stderr)
-        self.assertEqual(len(json.loads(result.stdout)["links"]), 1)
 
 
 if __name__ == "__main__":

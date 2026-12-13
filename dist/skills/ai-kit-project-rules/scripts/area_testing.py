@@ -128,20 +128,34 @@ def _concurrency(kind: str) -> str:
         "import unittest\n\n"
         "class SharedState(unittest.TestCase):\n"
         "    def test_two_users_do_not_clobber(self):\n"
-        "        self.assertTrue(True)\n"
+        f"        self.skipTest({note!r} + ': implement a real shared-state concurrency test')\n"
     )
 
 
 _BRIEF = """# Testing delegation brief
 
-Build smart selection for this project.
+Integrate smart selection with the project's existing runner, pre-commit and
+pre-push hooks, and CI jobs; reuse its suites, not a second runner. Acceptance:
 
+- Pre-commit selects from the staged index; pre-push selects from the actual
+  pushed base-to-tip range. Exercise both hooks and their exit status in fixtures.
+- Build a Python import graph or a JavaScript/TypeScript module graph as appropriate;
+  for other stacks, use the detected stack's graph where supported. Dynamic or
+  unresolved edges and unsupported stacks fall back conservatively to the full suite.
 - A diff touching component A runs only A's tests and the tests of its dependents.
 - A shared machinery change runs the full suite.
 - An unmapped file runs the full suite.
 - A docs-only diff runs no tests beyond the doc checks.
 - A graph error, stale fingerprint, unresolved rename, ambiguous multi-ref push
   or failed git diff runs the full suite, never zero tests.
+- Selection covers the project's existing architecture tests, real end-to-end
+  tests and CI jobs; demonstrate these run through the existing infrastructure.
+- Report selected and total tests and measured duration. Report time saved only
+  against a comparable measured full-suite baseline; otherwise report unknown.
+- For API, service and multi-user projects, implement and run a real integration
+  or end-to-end shared-state concurrency test demonstrating that simultaneous
+  users do not overwrite each other's data. For CLI and desktop projects it is
+  optional. Keep a required template pending until that verification exists.
 """
 
 

@@ -347,7 +347,7 @@
   },
   "ai-kit-project-rules/SKILL.md": {
     "mode": 420,
-    "sha256": "7080f42ecc32e91d7b3bb92a0835e0d084cb504a49d7a13b5c35cf4b8ebf33b5",
+    "sha256": "6507ae5cc5655aaaf56d4065f2f8edf94d045b8298788e4cbf4210c030210607",
     "type": "file"
   },
   "ai-kit-project-rules/ai-kit-project-rules-agents.py": {
@@ -992,22 +992,22 @@
   },
   "ai-kit-project-rules/references/agents.md": {
     "mode": 420,
-    "sha256": "a430ac869de3ea9d50ec1aa994539a12e2045cf42c31954f26a8f45a488c0092",
+    "sha256": "6556d2d15107400ad5618527d068d1e8bd026571c1ffd06f18a74488890a2ea6",
     "type": "file"
   },
   "ai-kit-project-rules/references/all.md": {
     "mode": 420,
-    "sha256": "186eec5f3731b1b8c157e042a5966736275d3e121432398051312cd765f16d18",
+    "sha256": "4104069b51174e1cb00d4c22982deb9bb4a90d3f96132aaa4d1f059edc783240",
     "type": "file"
   },
   "ai-kit-project-rules/references/arch.md": {
     "mode": 420,
-    "sha256": "3bcd3e5691be16db75492531176f8736332a4d3c73ef472fe791667e8e593c96",
+    "sha256": "6b6e5466b1d5aacd843e64d926ae058481e6384aaa682d4ad6f26694bf0204fb",
     "type": "file"
   },
   "ai-kit-project-rules/references/area-workflow.md": {
     "mode": 420,
-    "sha256": "7bd57dfaf3055507e68333f4f9db9f17545302a2d2e73105b28a17335afdd411",
+    "sha256": "084155f76b9e199074e6d47e70a7431f1e151207f57f15e6f97f51119477faa0",
     "type": "file"
   },
   "ai-kit-project-rules/references/assessment.md": {
@@ -1017,17 +1017,17 @@
   },
   "ai-kit-project-rules/references/bootstrap.md": {
     "mode": 420,
-    "sha256": "adac0a0c7822294afe217502ee3801537457ac67376571f6e42307d168622951",
+    "sha256": "23bd463cde624e75eaabde1ac3c45b68382da6e6e1c7851c24f614027f055195",
     "type": "file"
   },
   "ai-kit-project-rules/references/cicd.md": {
     "mode": 420,
-    "sha256": "99a327e40075a7af3e74a284f5796127d1b3facc8ca3806d31936f056505acf3",
+    "sha256": "02fb4dc93961621a217d2bcab2f219347cc9326306078dfec8a282c9755e0a09",
     "type": "file"
   },
   "ai-kit-project-rules/references/docker.md": {
     "mode": 420,
-    "sha256": "9fbd7eaa35d58220c485c05e25824bc74809a446d9ad5d292414de1ad7b99f04",
+    "sha256": "53bdaf53d3e85e8fcd9679400d88733bfe285cd031703d1d3e432541ced4a28f",
     "type": "file"
   },
   "ai-kit-project-rules/references/fold.md": {
@@ -1047,12 +1047,12 @@
   },
   "ai-kit-project-rules/references/makefile.md": {
     "mode": 420,
-    "sha256": "c97c103e8f46053aa59f8adc5faa4f05622954de7ad0c32c827611a1d313a426",
+    "sha256": "bb20152c79a88965ffc47d8bb6f477db549040c6e28283a8491a914ef14ef06f",
     "type": "file"
   },
   "ai-kit-project-rules/references/precommit.md": {
     "mode": 420,
-    "sha256": "5b8dc2e44b992f551dc26247df5d33eaa808a7efed229c5be30226cbfa1b4ac9",
+    "sha256": "7a92c8e0ba6d327ef6c1900cfcea880049197fe3ebeb7094f592a5088c0dade6",
     "type": "file"
   },
   "ai-kit-project-rules/references/unit-contract.md": {
@@ -1076,12 +1076,12 @@
   },
   "ai-kit-project-rules/scripts/area_setup.py": {
     "mode": 420,
-    "sha256": "f0911812ca824902d22754ab6a5cebe1326632a9eed5394a72be7481773567f8",
+    "sha256": "68b74520551df40c5911b6a1a98438d043c389acc4f2372a47ae7f546de05b7a",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/area_testing.py": {
     "mode": 420,
-    "sha256": "79f782109fa0033e835aab87d8ebb56319709deafc05963cc3772acf80deab7d",
+    "sha256": "40d942e6496b92598aefd221868a1d2415e973fd93ff87e7f65a565cc50a716e",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/areas.py": {

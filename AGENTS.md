@@ -102,6 +102,7 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
 
 ## Architecture
 
+- `ai-kit-project-rules` consolidates the six project-rule checkers, whole-repository audit and fold flow; see [the decision record](docs/adr/project-rules.md).
 - ai-kit installs only its own skills, not third-party packages, plugins, or GSD.
 - The `RUNTIMES` table in `skills/ai-kit-spec-review/ai_kit_spec/detection.py`
   is the single source of truth for runtime ids, binaries, host signals,

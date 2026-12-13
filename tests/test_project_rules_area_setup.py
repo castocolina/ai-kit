@@ -130,6 +130,56 @@ class SetupProposalTests(unittest.TestCase):
         for name in ("graphify", "pre-commit", "gh", "gh-stack"):
             self.assertIn(name, script["content"])
 
+    def test_generated_check_inspects_hooks_without_executing_them(self):
+        config = (
+            "repos:\n  - repo: local\n    hooks:\n"
+            "      - id: check-present\n        entry: python3 scripts/present.py\n"
+            "      - id: check-missing\n        entry: missing-check-tool\n"
+            "      - id: check-script\n        entry: python3 scripts/missing.py\n"
+            "      - id: check-remote\n"
+            "      - id: check-unsafe\n        entry: 'sh -c touch executed'\n"
+        )
+        (self.root / ".pre-commit-config.yaml").write_text(config)
+        scripts = self.root / "scripts"
+        scripts.mkdir()
+        (scripts / "present.py").write_text("raise RuntimeError('must not run')\n")
+        result = area_setup.propose(self.root, kind="python")
+        for item in result["proposals"]:
+            if item["path"].startswith("scripts/check-setup"):
+                (self.root / item["path"]).write_text(item["content"])
+        run = subprocess.run(["bash", "scripts/check-setup"], cwd=self.root,
+                             capture_output=True, text=True, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("check-present: available by inspection", run.stdout)
+        self.assertIn("check-missing: known unavailable", run.stdout)
+        self.assertIn("check-script: known unavailable", run.stdout)
+        self.assertIn("check-remote: unverified", run.stdout)
+        self.assertIn("check-unsafe: unverified", run.stdout)
+        self.assertFalse((self.root / "executed").exists())
+
+    def test_generated_check_reports_unsupported_config_and_missing_tool(self):
+        (self.root / ".pre-commit-config.yaml").write_text("repos: [{repo: local}]\n")
+        result = area_setup.propose(self.root, kind="python")
+        scripts = self.root / "scripts"
+        scripts.mkdir()
+        for item in result["proposals"]:
+            if item["path"].startswith("scripts/check-setup"):
+                (self.root / item["path"]).write_text(item["content"])
+        env = os.environ.copy()
+        env["PATH"] = str(self.root)
+        run = subprocess.run(["/bin/bash", "scripts/check-setup"], cwd=self.root,
+                             env=env, capture_output=True, text=True, check=False)
+        self.assertEqual(run.returncode, 0)
+        self.assertIn("codebase-memory-mcp", run.stdout)
+        self.assertIn("manual:", run.stdout)
+        self.assertIn("unverified", run.stdout)
+        self.assertIn("python3 unavailable", run.stdout)
+        env["PATH"] = os.defpath
+        run = subprocess.run(["/bin/bash", "scripts/check-setup"], cwd=self.root,
+                             env=env, capture_output=True, text=True, check=False)
+        self.assertEqual(run.returncode, 0)
+        self.assertIn("unsupported YAML shape", run.stdout)
+
     def test_node_lock_policy(self):
         (self.root / "package.json").write_text('{"name":"demo"}\n')
         fresh = area_setup.propose(self.root, kind="node")
