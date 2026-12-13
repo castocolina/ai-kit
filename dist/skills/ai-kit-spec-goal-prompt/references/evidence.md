@@ -86,5 +86,6 @@ own tool list) instead of citing it.
 
 ## History
 
-- Low-answer outcome amended 2026-11-23: a low jev answer after jev ran follows the jev-fast-decision
-  SKILL.md rule (the rule itself is in SKILL.md §1, Settle four inputs).
+- Low-answer outcome amended 2026-11-23 under the former `jev-fast-decision` rule. For low classifier
+  confidence, follow the current `decisions-advisor` SKILL.md; the caller describes this and
+  the rule itself is in SKILL.md §1, Settle four inputs.

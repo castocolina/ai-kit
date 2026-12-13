@@ -294,12 +294,12 @@
   },
   "ai-kit-gsd-spec-discuss/references/decision-table.md": {
     "mode": 420,
-    "sha256": "4b143d6c1e9724ca7d8d3126fccbfdc45c860203d7117682b671e19bacf6f617",
+    "sha256": "b70a1890900b4fdf63a2056c8a191d97da8503b671d092530a8083609c7e83d6",
     "type": "file"
   },
   "ai-kit-gsd-spec-discuss/references/log-formats.md": {
     "mode": 420,
-    "sha256": "9a12f62f569c0c50418ef388575b94a2fabfb1ef197ab3cd4261bae664c78185",
+    "sha256": "4247e171bcc8970424e02eb268bb9cdec9eec1405ba7590d7ad12088b397245e",
     "type": "file"
   },
   "ai-kit-gsd-spec-discuss/references/relay-and-summary.md": {
@@ -314,7 +314,7 @@
   },
   "ai-kit-gsd-spec-discuss/references/worked-examples.md": {
     "mode": 420,
-    "sha256": "2555cbe958c360f6ad8e27fed76ba703533075e572ef15a347e119b5f2baa322",
+    "sha256": "250e6227c882ef54ce3e87b1e176f79d07cc5a33d4722f2162345998a145a50a",
     "type": "file"
   },
   "ai-kit-gsd-spec-discuss/scripts": {
@@ -1609,7 +1609,7 @@
   },
   "ai-kit-spec-goal-prompt/references/evidence.md": {
     "mode": 420,
-    "sha256": "26de3ad5bfbc7bbb4bed30a31a3a01a6248297d9c4c02797404b48320736f83f",
+    "sha256": "de4359c1dbdfa6c31c85e13c8b4a54d39ebeba845f96e3e963308870a9c64249",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/references/host-primitives.md": {

@@ -100,4 +100,4 @@ or "**Advisor:** … (D-<n>, ledger)".
 
 ## Evidence
 
-- Low-answer outcome amended 2026-11-23: a low jev answer after jev ran follows the jev-fast-decision SKILL.md rule.
+- Low-answer outcome amended 2026-11-23 under the former `jev-fast-decision` rule. For low classifier confidence, follow the current `decisions-advisor` SKILL.md.

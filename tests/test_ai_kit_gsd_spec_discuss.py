@@ -485,6 +485,19 @@ class TestSkillContract(unittest.TestCase):
                       "no locked decision (a conflict is the `needs confirmation` case of row 1); "
                       "otherwise this stop applies unchanged.", blocking_low)
 
+    def test_low_answer_history_points_to_current_advisor(self):
+        root = Path(__file__).resolve().parent.parent / "skills"
+        paths = [root / "ai-kit-gsd-spec-discuss" / "references" / name for name in
+                 ("decision-table.md", "log-formats.md", "worked-examples.md")]
+        paths.append(root / "ai-kit-spec-goal-prompt" / "references" / "evidence.md")
+        for path in paths:
+            with self.subTest(path=path):
+                text = " ".join(path.read_text(encoding="utf-8").split())
+                self.assertNotIn("follows the jev-fast-decision SKILL.md rule", text)
+                self.assertIn("2026-11-23", text)
+                self.assertIn("decisions-advisor", text)
+                self.assertIn("low classifier confidence", text)
+
     def test_orchestrator_does_not_copy_client_limits(self):
         # The key inventory, size caps and worked-example lessons live with the client and the
         # decision table, not a second copy in the orchestrator.
