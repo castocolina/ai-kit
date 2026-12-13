@@ -31,3 +31,6 @@ directory does not exist (the runner never starts); the three copies must agree;
 Every commit that touched `skills/ai-kit-cross-ai/` after the commit this round judged (8e4d733), named for the judged-digest check (closing fix, 2026-12-02):
 
 - 5515b5b: D8-1, D8-2 and D8-3 above (the commit that added this file).
+- In this commit: the no-write review stop explicitly tells the owner that the review role and
+  post-run tree check do not prevent writes, and asks for an approved sandbox. The digest is stale
+  by design until the next loop.

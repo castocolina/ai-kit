@@ -221,6 +221,11 @@ def policy_clauses(waits, every, cap, margin) -> list[str]:
 
 
 class SkillShape(unittest.TestCase):
+    def test_no_write_stop_discloses_why_containment_is_needed(self):
+        launch = _section(SKILL.read_text(encoding="utf-8"), "## 2. Launch")
+        self.assertIn("tell the owner that the review role and post-run git tree check do not "
+                      "prevent writes", " ".join(launch.split()))
+
     def test_frontmatter_name_and_description_bound(self):
         meta = _frontmatter(SKILL.read_text(encoding="utf-8"))
         self.assertEqual(meta["name"], "ai-kit-cross-ai")

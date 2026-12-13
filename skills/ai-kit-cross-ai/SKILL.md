@@ -115,8 +115,9 @@ reach as `unknown`, and a review's git tree check finds checkout changes only af
 neither prevents them nor sees paths outside the checkout. A review whose child must not write
 needs a sandbox the owner names and approves, covering the runner, its preflight, the child and
 any MCP server or extension it starts. The `--print-argv` capabilities line describes the CLI flags
-only (even `write` `none` `verified` is not containment), so without that sandbox, do not launch.
-Nothing confines the runner itself (config migration, Git objects, its own state): before a
+only (even `write` `none` `verified` is not containment), so without that sandbox, do not launch;
+tell the owner that the review role and post-run git tree check do not prevent writes, and ask for
+an approved sandbox. Nothing confines the runner itself (config migration, Git objects, its own state): before a
 review that must leave those untouched, read
 [`references/launch-and-wait.md`](references/launch-and-wait.md), Writes the runner makes.
 
