@@ -29,6 +29,20 @@ _TOKEN = "0123456789ab"
 _TAB_ANSWER = '{"result":{"tab":{"tab_id":"t1"},"root_pane":{"pane_id":"p1"}}}'
 
 
+def _safe_tmp(test, prefix):
+    root = tempfile.gettempdir()
+    if herdr_pane.PATH_SAFE_RE.fullmatch(root) is None:
+        root = str(Path(__file__).resolve().parent.parent / "tmp")
+        if herdr_pane.PATH_SAFE_RE.fullmatch(root) is None:
+            raise RuntimeError(f"no safe temporary path: {root}")
+        os.makedirs(root, exist_ok=True)
+    work = tempfile.mkdtemp(prefix=prefix, dir=root)
+    test.addCleanup(shutil.rmtree, work, ignore_errors=True)
+    if herdr_pane.PATH_SAFE_RE.fullmatch(work) is None:
+        raise RuntimeError(f"unsafe temporary path: {work}")
+    return work
+
+
 class TestPaneTracer(unittest.TestCase):
     """A fake herdr run seam, a real launcher under /bin/sh, the real clock and pid checks."""
 
@@ -38,10 +52,7 @@ class TestPaneTracer(unittest.TestCase):
                 self.skipTest(f"needs {path}")
         if not os.path.exists("/proc/self/stat"):
             self.skipTest("needs /proc/<pid>/stat")
-        self.tmp = tempfile.mkdtemp(prefix="herdr-pane-")
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        if herdr_pane.PATH_SAFE_RE.fullmatch(self.tmp) is None:
-            self.skipTest("temp path holds a character the typed line refuses")
+        self.tmp = _safe_tmp(self, "herdr-pane-")
         self.env = {
             "HERDR_ENV": "1",
             "PATH": "/usr/bin:/bin",
@@ -200,10 +211,7 @@ class _PaneFakeHarness(unittest.TestCase):
                 self.skipTest(f"needs {path}")
         if not os.path.exists("/proc/self/stat"):
             self.skipTest("needs /proc/<pid>/stat")
-        self.tmp = tempfile.mkdtemp(prefix=self.tmp_prefix)
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        if herdr_pane.PATH_SAFE_RE.fullmatch(self.tmp) is None:
-            self.skipTest("temp path holds a character the typed line refuses")
+        self.tmp = _safe_tmp(self, self.tmp_prefix)
         self.env = {
             "HERDR_ENV": "1",
             "PATH": "/usr/bin:/bin",
@@ -825,7 +833,7 @@ class TestPaneRefusals(unittest.TestCase):
         self.assertEqual(os.listdir(run_dir), ["run.json"])
 
     def test_herdr_absent_refuses_without_a_call(self):
-        work = self._tmp("herdr-pane-absent-")
+        work = _safe_tmp(self, "herdr-pane-absent-")
         cases = (
             ("no HERDR_ENV",
              {"PATH": "/usr/bin:/bin", "XDG_STATE_HOME": os.path.join(work, "state")},
