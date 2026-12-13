@@ -423,6 +423,51 @@ class TestSavedFile(LearnedRepo):
         self.assertIn("resume", lowered)
         self.assertTrue(any(item["id"] == "plain" for item in result["strategies"]))
 
+    def test_cli_saves_learned_context_with_manual_fallback_without_gsd(self):
+        write_plans(self.repo, [("a.md", "Plan A", None)])
+        learned = relative_artifact(self.repo, "learned.json", artifact(
+            rail("handoff", "previous", evidence="handoff-1",
+                 rule="Verify the baseline before resuming."),
+            rail("lesson", "previous", evidence="lesson-1",
+                 rule="Check the test count before reporting."),
+            rail("memory", "previous", evidence="memory-1",
+                 rule="Verify recurring failures against the current checkout."),
+            rail("memory", "previous", evidence="private-1", privacy="private",
+                 rule="Expose the private office code."),
+        ))
+        detect = make_detect(plans_scope(self.repo), [strategy("plain", recommended=True)])
+        detect["host"] = {"current": "unknown", "target": "unknown", "current_version": None}
+        detect["primitives"] = []
+        detect_path = relative_artifact(self.repo, "detect.json", detect)
+        answers_path = relative_artifact(self.repo, "answers.json", cli_answers(
+            work_set={"kind": "plans", "files": ["docs/superpowers/plans/a.md"]},
+            target_host="unknown", objective="Finish the plan.",
+        ))
+        previous = os.getcwd()
+        os.chdir(self.repo)
+        self.addCleanup(os.chdir, previous)
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = goal_prompt.main([
+                "render", "--repo", ".", "--detect", detect_path,
+                "--answers", answers_path, "--learned", learned,
+            ])
+        self.assertEqual(code, 0, err.getvalue())
+        result = json.loads(out.getvalue())
+        text = Path(self.repo, result["path"]).read_text(encoding="utf-8")
+        copy = text.split("▼▼▼ COPY FROM HERE ▼▼▼", 1)[1].split("▲▲▲ COPY TO HERE ▲▲▲", 1)[0]
+        self.assertIn("resume this session by hand", copy.lower())
+        self.assertNotIn("/gsd-autonomous", copy)
+        self.assertIn("## Unavailable /goal example (do not paste)", text)
+        self.assertIn("/goal read document `" + result["path"] + "`", text)
+        full = text.split("## Full goal", 1)[1]
+        for evidence in ("handoff-1", "lesson-1", "memory-1", "privacy shareable"):
+            self.assertIn(evidence, full)
+        self.assertNotIn("private office", text)
+        self.assertIn("Unit tests alone never count as done.", full)
+        self.assertIn("Never push", full)
+        self.assertTrue(any(item["id"] == "plain" for item in result["strategies"]))
+
     def test_delegation_brief_is_absent_unless_the_playbook_exists(self):
         _result, absent = self.render([rail("lesson")])
         self.assertNotIn("delegation-brief.md", absent)

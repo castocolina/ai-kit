@@ -97,6 +97,17 @@ def _cli_flags() -> set[str]:
 
 
 class TestSkillText(unittest.TestCase):
+    def test_learned_workflow_consults_authorized_records_and_renders_them(self):
+        text = " ".join(SKILL_MD.read_text(encoding="utf-8").split())
+        for phrase in (
+            "session-handoff", "staleness", "lesson-learned", "recurring",
+            "user authorization", "verified", "--learned", "raw transcripts",
+        ):
+            self.assertIn(phrase, text)
+        self.assertNotIn(
+            "Never traverse Git automatically or discover raw sessions, handoffs", text
+        )
+
     def test_skill_md_within_line_budget(self):
         lines = SKILL_MD.read_text(encoding="utf-8").count("\n")
         self.assertLessEqual(lines, 300)
