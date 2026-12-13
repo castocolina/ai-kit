@@ -272,7 +272,7 @@ class TestTemplateAndSections(unittest.TestCase):
         )
         self.assertEqual(
             decisions[1],
-            "Gray areas: ask the jev-fast-decision skill; its SKILL.md says who decides "
+            "Gray areas: ask the decisions-advisor skill; its SKILL.md says who decides "
             "needs_fallback or item errors; with no answer you decide; verify advisory answers. "
             "Prefer the best design over the easiest.",
         )
@@ -368,18 +368,17 @@ class TestTemplateAndSections(unittest.TestCase):
     def test_report_lines_name_jev_only_with_advisory(self):
         usable = gp_sections.report_lines({"usable": True, "reason": ""})
         self.assertIn(
-            "Advisory (not a gate): ask the jev-fast-decision skill one choice item (follow its "
+            "Advisory (not a gate): ask the decisions-advisor skill one choice item (follow its "
             "SKILL.md), objectives all, mostly, partly or not met, from text summaries only.",
             usable,
         )
         self.assertIn(
-            "Report jev's advisory answer under that heading; with no answer you judge it "
-            "yourself, on needs_fallback or an item error follow its SKILL.md.",
-            usable,
+            "Report the advisory answer; without the advisor judge it yourself. "
+            "A missing classifier does not prevent advisor reasoning.", usable,
         )
 
         omitted = gp_sections.report_lines({"usable": False, "reason": "no consent on file"})
-        self.assertIn("The advisory closeness check was omitted: no consent on file.", omitted)
+        self.assertIn(usable[2], omitted)
         for line in usable + omitted:
             if re.search(r"\bjev\b", line, re.IGNORECASE):
                 self.assertIn("advisory", line.lower())

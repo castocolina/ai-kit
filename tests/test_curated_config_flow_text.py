@@ -339,7 +339,8 @@ class TestDocsStep(unittest.TestCase):
 
     def test_step0_question_names_the_jev_label_call(self) -> None:
         step = flat(between(self.skill, STEP0, STEP1))
-        for phrase in ("with `jev-fast-decision` installed, jev's backend",
+        for phrase in ("with `decisions-classifier` (or the legacy `jev-fast-decision` client) "
+                       "installed, jev's backend",
                        "no changelog read, so no jev call", "silent on an installed jev"):
             self.assertIn(phrase, step)
         self.assertIn("reads no changelog and so calls no jev", flat(self.ref))

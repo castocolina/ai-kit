@@ -45,9 +45,9 @@
       ],
       "id": "system-one",
       "skills": [
-        "jev-fast-decision"
+        "decisions-advisor"
       ],
-      "when": "system_one_backend"
+      "when": null
     },
     {
       "agents": [

@@ -1249,21 +1249,15 @@ class TestAffinityResolve(unittest.TestCase):
         self.assertFalse(any("advisor" in n["text"] or "assumptions" in n["text"]
                              for n in agent_notes))
 
-    def test_jev_without_backend_not_wired(self):
-        jev = [_skill_row("jev-fast-decision", "global")]
-        self._assert_jev_silent(_plan_with_affinity(self._jev_inv(jev)))
-        backend = {"detected": True, "via": ["key_present"], "note": ""}
-        wired = entry_map(_plan_with_affinity(self._jev_inv(jev, backend)))
-        self.assertEqual(
-            wired["agent_skills.gsd-advisor-researcher"]["value"], ["jev-fast-decision"]
-        )
+    def test_advisor_wired_without_classifier_backend(self):
+        advisor = [_skill_row("decisions-advisor", "global")]
+        wired = entry_map(_plan_with_affinity(self._jev_inv(advisor)))
+        self.assertEqual(wired["agent_skills.gsd-advisor-researcher"]["value"],
+                         ["decisions-advisor"])
 
-    def test_jev_backend_without_skill_silent(self):
+    def test_backend_without_advisor_does_not_wire_one(self):
         backend = {"detected": True, "via": ["key_present"], "note": ""}
         self._assert_jev_silent(_plan_with_affinity(self._jev_inv([], backend)))
-        jev = [_skill_row("jev-fast-decision", "global")]
-        wired = entry_map(_plan_with_affinity(self._jev_inv(jev, backend)))
-        self.assertIn("agent_skills.gsd-assumptions-analyzer", wired)
 
 
 class TestTrustedRoots(unittest.TestCase):
@@ -1531,23 +1525,27 @@ class TestProposals(unittest.TestCase):
 
 
 class TestSkillNotes(unittest.TestCase):
-    def test_jev_wired_session_gate_note(self):
-        inv = _inv(
-            skills=[_skill_row("jev-fast-decision", "global")],
-            backend={"detected": True, "via": ["key_present"], "note": ""},
-            extra_accepted=[
-                "agent_skills.gsd-advisor-researcher",
-                "agent_skills.gsd-assumptions-analyzer",
-            ],
-        )
-        inv["gsd_core"]["agent_to_phase_type"]["gsd-advisor-researcher"] = "research"
-        inv["gsd_core"]["agent_to_phase_type"]["gsd-assumptions-analyzer"] = "research"
-        plan = _plan_with_affinity(inv)
-        kinds = [n["kind"] for n in plan["notes"]]
-        self.assertIn("jev_session_gate", kinds)
-        gate = next(n for n in plan["notes"] if n["kind"] == "jev_session_gate")
-        self.assertIn("GSD_PATH_JEV=1", gate["text"])
-        self.assertIn("GSD_PATH_JEV_TIMEOUT_SECONDS", gate["text"])
+    def test_advisor_does_not_claim_classifier_session_gate(self):
+        inv = _inv(skills=[_skill_row("decisions-advisor", "global")])
+        self.assertFalse(any(n["kind"] == "jev_session_gate"
+                             for n in _plan_with_affinity(inv)["notes"]))
+
+    def test_classifier_session_gate_for_new_and_legacy_names(self):
+        backend = {"detected": True, "via": ["url_reachable"], "note": ""}
+        for name, expected in (("decisions-classifier", True),
+                               ("jev-fast-decision", True),
+                               ("decisions-advisor", False)):
+            with self.subTest(name=name):
+                affinity = {"families": [{"id": "test", "skills": [name],
+                                          "agents": ["gsd-planner"], "when": None}]}
+                inv = _inv(skills=[_skill_row(name, "global")], backend=backend)
+                plan = _plan_with_affinity(inv, affinity=affinity)
+                self.assertIn(name, entry_map(plan)["agent_skills.gsd-planner"]["value"])
+                notes = [n for n in plan["notes"] if n["kind"] == "jev_session_gate"]
+                self.assertEqual(bool(notes), expected)
+                if expected:
+                    self.assertEqual(notes[0]["key"], "jev-fast-decision")
+                self.assertEqual(bool(skills.entry_caveats([name], inv)), expected)
 
     def test_jev_unwired_no_gate_note(self):
         inv = _inv(skills=[_skill_row("jev-fast-decision", "global")])
@@ -1574,27 +1572,12 @@ class TestSkillNotes(unittest.TestCase):
         inv = _inv(skills=[_skill_row("ponytail", "global")])
         self.assertNotIn("effect", entry_map(_plan_with_affinity(inv))["agent_skills.gsd-planner"])
 
-    def test_url_only_jev_entry_flagged(self):
-        """C-W11: a backend seen only by TCP reachability is not presented as System One."""
-        for via, flagged in ((["url_reachable"], True), (["url_reachable", "key_present"], False)):
-            inv = _inv(
-                skills=[_skill_row("jev-fast-decision", "global")],
-                backend={"detected": True, "via": via, "note": ""},
-                extra_accepted=[
-                    "agent_skills.gsd-advisor-researcher",
-                    "agent_skills.gsd-assumptions-analyzer",
-                ],
-            )
-            inv["gsd_core"]["agent_to_phase_type"] = {
-                **inv["gsd_core"]["agent_to_phase_type"],
-                "gsd-advisor-researcher": "research",
-                "gsd-assumptions-analyzer": "research",
-            }
-            entry = entry_map(_plan_with_affinity(inv))["agent_skills.gsd-advisor-researcher"]
-            with self.subTest(via=via):
-                self.assertEqual(
-                    "not verified as System One" in entry.get("effect", ""), flagged
-                )
+    def test_url_only_classifier_entry_flagged(self):
+        for via, flagged in ((["url_reachable"], True),
+                             (["url_reachable", "key_present"], False)):
+            inv = _inv(backend={"detected": True, "via": via, "note": ""})
+            caveats = skills.entry_caveats(["decisions-classifier"], inv)
+            self.assertEqual(bool(caveats), flagged)
 
     def test_trusted_root_entry_on_escaping_global(self):
         inv = _inv(

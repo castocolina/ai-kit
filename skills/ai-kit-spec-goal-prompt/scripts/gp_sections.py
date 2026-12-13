@@ -507,7 +507,7 @@ def quota_lines(wake: Mapping[str, Any], runner: Mapping[str, Any]) -> list[str]
 def decision_lines() -> list[str]:
     return [
         "Verifiable questions: check and fix them directly; do not ask.",
-        "Gray areas: ask the jev-fast-decision skill; its SKILL.md says who decides "
+        "Gray areas: ask the decisions-advisor skill; its SKILL.md says who decides "
         "needs_fallback or item errors; with no answer you decide; verify advisory answers. "
         "Prefer the best design over the easiest.",
         RAIL_ASK,
@@ -612,18 +612,14 @@ def report_lines(jev: Mapping[str, Any], push: bool = False, language: str = "")
         if push
         else "The ledger of your decisions, the commits made, nothing pushed."
     )
-    if jev.get("usable"):
-        lines.append(
-            "Advisory (not a gate): ask the jev-fast-decision skill one choice item (follow its "
-            "SKILL.md), objectives all, mostly, partly or not met, from text summaries only."
-        )
-        lines.append(
-            "Report jev's advisory answer under that heading; with no answer you judge it "
-            "yourself, on needs_fallback or an item error follow its SKILL.md."
-        )
-    else:
-        reason = _one_line(jev.get("reason") or "no usable backend")
-        lines.append(fit_line("The advisory closeness check was omitted: ", reason, "."))
+    lines.append(
+        "Advisory (not a gate): ask the decisions-advisor skill one choice item (follow its "
+        "SKILL.md), objectives all, mostly, partly or not met, from text summaries only."
+    )
+    lines.append(
+        "Report the advisory answer; without the advisor judge it yourself. "
+        "A missing classifier does not prevent advisor reasoning."
+    )
     lines.append(RAIL_PING)
     return lines
 

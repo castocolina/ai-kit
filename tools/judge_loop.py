@@ -49,6 +49,7 @@ LOOP_RE = re.compile(r"\d+(?:\.\d+)*")
 ROUND_DIR_RE = re.compile(r"r\d+")
 SHA40 = re.compile(r"[0-9a-f]{40}")
 JEV_ENTRY_REL = os.path.join("jev-fast-decision", "scripts", "jev_review.py")
+CLASSIFIER_ENTRY_REL = os.path.join("decisions-classifier", "scripts", "jev_review.py")
 JUDGE_SKILL = "skill-judge"
 # Installed-skill lookup copy (29 D-13); tests/test_arch.py compares it with jev's reference.md.
 SKILLS_ROOTS = (
@@ -1764,9 +1765,10 @@ def find_jev_client(root, env, override):
     if override is not None:
         return str(override) if Path(override).is_file() else None
     for base in skills_roots(env, str(root / "skills")):
-        candidate = os.path.join(base, JEV_ENTRY_REL)
-        if os.path.isfile(candidate):
-            return candidate
+        for relative in (CLASSIFIER_ENTRY_REL, JEV_ENTRY_REL):
+            candidate = os.path.join(base, relative)
+            if os.path.isfile(candidate):
+                return candidate
     return None
 
 

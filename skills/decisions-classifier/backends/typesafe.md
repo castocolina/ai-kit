@@ -2,7 +2,7 @@
 
 TypeSafe's direct Jev API. A remote row: it runs only with consent, and everything you send
 leaves the machine. A recorded `consent grant typesafe` opens it for every call; a session
-`JEV_ALLOW_REMOTE` naming it opens direct screen calls and `--probe` calls only, because `ladder`
+`JEV_ALLOW_REMOTE` naming it together with `JEV_APPROVED_HOST` matching the approved host opens direct screen calls and `--probe` calls only, because `ladder`
 (also with `--second-opinion`) drops that variable from its child. Record the grant only after the
 user approves a lasting one; with consent for this session only, use a direct screen call or decide
 yourself.
@@ -58,7 +58,7 @@ already holds a low Laya answer keeps it (still `needs_fallback`) instead of the
 
 Questions go to the row's host: `api.typesafe.ai` by default, or the host of `JEV_TYPESAFE_URL`
 when it is set (a grant binds to that host). Name the host `--probe` prints in that row's `host`
-when you ask, for session and lasting consent alike; with no host shown, send nothing.
+when you ask, for session and lasting consent alike; with no host shown, send nothing. Set `JEV_APPROVED_HOST` to that approved host for a session screen. For an approved lasting grant use `consent grant typesafe --host <approved-host>` (or set `JEV_APPROVED_HOST`). A changed host requires fresh consent; the client checks the effective host before sending or recording a grant. Legacy unbound consent remains compatible only with the exact built-in HTTPS endpoint.
 **Retention terms unverified** — the grant announcement says exactly that and promises nothing
 about deletion or storage. Revoke any time with
 `consent revoke typesafe`.

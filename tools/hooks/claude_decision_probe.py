@@ -42,10 +42,10 @@ def compose_probe(report):
     if not names:
         return "", ""
     backends = ", ".join(names)
-    user_line = (f"ai-kit: decision skill jev-fast-decision is ready "
-                 f"(backends: {backends}).")
-    context = (f"The jev-fast-decision skill can answer typed yes/no, choice and score "
-               f"questions through these backends: {backends}.")
+    user_line = f"ai-kit: decision classifier is ready (backends: {backends})."
+    context = (f"The decisions-classifier client can classify typed yes/no, choice and score "
+               f"questions through these backends: {backends}. For agent decisions follow "
+               "decisions-advisor; it can reason independently without the classifier.")
     return user_line, context
 
 

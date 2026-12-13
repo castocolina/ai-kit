@@ -1,7 +1,7 @@
 # Decision table
 
 Read before the first gray-area decision, with or without jev. "High" means jev's answer is confident (`needs_fallback`
-false); "low" means the jev-fast-decision SKILL.md counts the item as low. Which items count
+false); "low" means the decisions-advisor SKILL.md counts the item as low. Which items count
 as low, and the confidence bands, are jev's to define (its SKILL.md and reference.md); this
 table does not restate them.
 "Evidence" means what you verified live or what an earlier SPEC/CONTEXT locks — not what
@@ -13,7 +13,7 @@ Work down the list; the first matching row decides. jev gives one advisory answe
 you use that answer as evidence, never as the decision.
 
 One order comes before the first matching row. A low item (row 4, or a low second opinion under
-row 3) is settled in two steps. First follow the jev-fast-decision SKILL.md: it says whether the
+row 3) is settled in two steps. First follow the decisions-advisor SKILL.md: it says whether the
 step's low items go to the advisor consultation it describes, or stay with your own reasoning.
 Then reconcile the advisor's answer, when there is one, with row 1 and the verified evidence before
 you record it: where it would change or contradict a user-locked decision or contradicts verified
@@ -42,7 +42,7 @@ overrides either without that flag. A blocking item that stays unresolved still 
      misread?). Still contradicted → own reasoning, ledgered.
    - No confident second opinion: a low second opinion, or an item error, goes to row 4 with the
      step's other low items; no answer → own reasoning; ledgered either way.
-4. **jev gave no confident answer** (`needs_fallback` or an item error) → the jev-fast-decision
+4. **jev gave no confident answer** (`needs_fallback` or an item error) → the decisions-advisor
    SKILL.md says who decides the step's low items and which item errors count as low (one that
    does not keeps that SKILL.md's repair path); an error item with no attempt recorded is decided
    by your own reasoning, logged `error: <code>`. After the advisor consultation it describes, log
@@ -52,8 +52,8 @@ overrides either without that flag. A blocking item that stays unresolved still 
    not the decision, and so is the advisor's: reconcile it as the order above the list says, and
    neither jev nor the advisor is a gate.
    - A forced answer (`forced` true: the item or its request passed jev's size guard, so the answer is no real judgment) is a low item like the others: logged `forced` when your own reasoning decides it, or `forced → advisor` after the advisor consultation; next time, shorten the item or split the request.
-5. **jev is not installed or was not asked** → own reasoning against the evidence; ledger it
-   when it blocks nothing.
+5. **jev is not installed or was not asked** → decisions-advisor reasons independently against
+   the evidence; if the advisor itself is unavailable use own reasoning; ledger it when it blocks nothing.
    - jev reports `no_client` (no jev client found) → this row; log `not installed`.
    - jev reports `incompatible_client` (the client found is too old for jev's ladder) → this row; log `error: incompatible_client`, and tell the user to re-run the ai-kit installer.
 

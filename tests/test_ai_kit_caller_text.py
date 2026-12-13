@@ -22,7 +22,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SKILLS = os.path.join(REPO, "skills")
 SCRIPTS = os.path.join(SKILLS, "ai-kit-spec-goal-prompt", "scripts")
 GOLDEN_DIR = os.path.join(REPO, "tests", "fixtures", "goal_prompt", "golden")
-EXEMPT_SKILL = "jev-fast-decision"
+EXEMPT_SKILL = "decisions-classifier"
 CALLERS = (
     "ai-kit-gsd-spec-discuss",
     "ai-kit-commit-fold",

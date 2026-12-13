@@ -72,7 +72,7 @@ project's `.planning/` and onto an input or config file. `plan-set`/`plan-unset`
    relaying this output, asking Step 2 or editing `plan:` keys in Step 3.
    1. **Consent.** Before the first read, ask one question naming the reads (raw GitHub: open-gsd/gsd-core files at
       the installed tag; the npm registry: the latest version; the target's git remote: Step 2's
-      base-branch check; with `jev-fast-decision` installed, jev's backend: a redacted summary of each
+      base-branch check; with `decisions-classifier` (or the legacy `jev-fast-decision` client) installed, jev's backend: a redacted summary of each
       newer changelog entry, for its label, a one-sentence purpose of each GSD agent whose effort it
       advises, and each unsorted skill's name and redacted description, for a role proposal) and what
       Step 1's `inventory` reaches, then end the turn and wait. A request that declines, or explicitly allows all three reads

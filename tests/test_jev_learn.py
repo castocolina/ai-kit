@@ -605,7 +605,7 @@ class TestProbeLearning(_ClientCase):
             for record in gets:
                 headers = _lowered(record["headers"])
                 self.assertNotIn("authorization", headers)
-                self.assertEqual(headers["user-agent"], "jev-fast-decision/2.0")
+                self.assertEqual(headers["user-agent"], "decisions-classifier/2.0")
             _code, again = self.run_probe()
             self.assertEqual(self.backend_entry(again, "laya")["record"], "known")
             self.assertEqual(len(upstream.requests), 2, "a second probe makes no upstream request")

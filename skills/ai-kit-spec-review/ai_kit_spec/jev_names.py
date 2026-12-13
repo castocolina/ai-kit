@@ -12,6 +12,7 @@ from ai_kit_spec import detection
 
 # The client's entry point, relative to a skills root: the lookup's last step, per root.
 JEV_ENTRY_REL = os.path.join("jev-fast-decision", "scripts", "jev_review.py")
+CLASSIFIER_ENTRY_REL = os.path.join("decisions-classifier", "scripts", "jev_review.py")
 # A lookup copy of jev_ladder.py's SKILLS_ROOTS (same values; a test compares the parsed tuples).
 SKILLS_ROOTS = (
     ("CLAUDE_CONFIG_DIR", ".claude", "skills"),
@@ -65,9 +66,10 @@ def _own_skills_root():
 def find_jev(env, own_root=None):
     """The first installed jev-fast-decision client in the lookup order, or None."""
     for root in skills_roots(env, own_root or _own_skills_root()):
-        entry = os.path.join(root, JEV_ENTRY_REL)
-        if os.path.isfile(entry):
-            return entry
+        for relative in (CLASSIFIER_ENTRY_REL, JEV_ENTRY_REL):
+            entry = os.path.join(root, relative)
+            if os.path.isfile(entry):
+                return entry
     return None
 
 

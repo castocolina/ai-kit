@@ -288,11 +288,11 @@ A `partial` execute lane: report its finding lines. Under GSD the answer is abor
 
 A `locked` run is never resumed (section 2).
 
-Helpers, each only when present at the calling runtime: where the `jev-fast-decision` skill is installed, a calling skill may screen an admission-only `partial` (only `admits_skipped` fired) with it; a low-confidence or missing answer keeps `partial`, never done, and the deterministic result is the tested default. What a calling skill reads in a herdr tab is never a liveness or verdict signal.
+Helpers, each only when present at the calling runtime: where the `decisions-advisor` skill is installed, a calling skill may screen an admission-only `partial` (only `admits_skipped` fired) with it; a low-confidence or missing answer keeps `partial`, never done, and the deterministic result is the tested default. What a calling skill reads in a herdr tab is never a liveness or verdict signal.
 
 ### An unmatched failure body
 
-A `crash` stop shows the redacted first line and the upstream lines; the runner never guesses a class. Where the `jev-fast-decision` skill is installed at the calling runtime, a calling skill may ask it to suggest a class and a catalogue overlay row from that redacted line, and show the owner the suggestion with its confidence and the word advisory. It never changes a status, a retry or a wait from the suggestion, and it writes an overlay row only after the owner confirms. Without jev the only path is to print the report and the upstream lines and stop, and that is the tested path. The runner itself never calls jev.
+A `crash` stop shows the redacted first line and the upstream lines; the runner never guesses a class. Where the `decisions-advisor` skill is installed at the calling runtime, a calling skill may ask it to suggest a class and a catalogue overlay row from that redacted line, and show the owner the suggestion with its confidence and the word advisory. It never changes a status, a retry or a wait from the suggestion, and it writes an overlay row only after the owner confirms. Without the advisor, print the report and the upstream lines and stop; a missing classifier does not prevent independent advisor reasoning. The runner itself never calls jev.
 
 ## 6. Hard tier and notice
 

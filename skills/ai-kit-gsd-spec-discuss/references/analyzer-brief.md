@@ -47,7 +47,7 @@ for every Likely or Unclear item:
 - Jev question: one standalone, summary-only question with neutral option descriptions and a
   non-empty context line (no code, no file contents, no secrets).
 Do NOT call jev yourself: the orchestrator asks jev; never call jev even when
-`jev-fast-decision` is among your agent skills.
+`decisions-advisor` is among your agent skills.
 End with "Needs External Research" (open factual questions only, never guesses) and one line
 on what you skipped.
 ```
@@ -59,6 +59,6 @@ Why each block exists:
 - **Quality rule** — analyzers default to the smallest diff.
 - **Code index** — querying the main checkout's project from a worktree silently describes another branch.
 - **No jev** — an analyzer call would bypass the one-item rule and the log. A wired
-  `jev-fast-decision` skill shapes the question format only. The same prohibition covers
+  `decisions-advisor` skill shapes the question format only. The same prohibition covers
   `gsd-advisor-researcher`: SKILL.md §2 names the one sentence added to the advisor's spawn
   prompt.

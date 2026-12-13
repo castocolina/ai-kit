@@ -84,11 +84,11 @@ GOLDEN = REPO / "tests/fixtures/runner_describe_golden.json"
 CLASS_HEADING = "### Failure classes"
 JEV_HEADING = "### An unmatched failure body"
 JEV_WORDS = (
-    "Where the `jev-fast-decision` skill is installed at the calling runtime",
+    "Where the `decisions-advisor` skill is installed at the calling runtime",
     "the word advisory",
     "It never changes a status, a retry or a wait from the suggestion",
     "only after the owner confirms",
-    "Without jev the only path is to print the report",
+    "Without the advisor, print the report",
     "The runner itself never calls jev",
 )
 # STATUS_TABLE keys that are statuses, not failure classes.

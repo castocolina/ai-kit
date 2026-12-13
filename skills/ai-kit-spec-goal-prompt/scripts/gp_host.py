@@ -28,6 +28,7 @@ HOST_BINARY = {
 WAKE_CLI = "ai-kit-session-wake/ai-kit-session-wake.py"
 SPEC_CLI = "ai-kit-spec-review/ai-kit-spec.py"
 JEV_ENTRY_REL = os.path.join("jev-fast-decision", "scripts", "jev_review.py")
+CLASSIFIER_ENTRY_REL = os.path.join("decisions-classifier", "scripts", "jev_review.py")
 PROBE_TIMEOUT = 20
 # Three levels up from scripts/gp_host.py is the skills directory. abspath, not realpath: a
 # symlinked skill still finds its siblings beside it.
@@ -495,9 +496,10 @@ def find_jev(
     if override and os.path.isfile(override):
         return override
     for root in skills_roots(env, own_root):
-        path = os.path.join(root, JEV_ENTRY_REL)
-        if os.path.isfile(path):
-            return path
+        for relative in (CLASSIFIER_ENTRY_REL, JEV_ENTRY_REL):
+            path = os.path.join(root, relative)
+            if os.path.isfile(path):
+                return path
     return None
 
 

@@ -20,6 +20,16 @@
    "last_v4": null,
    "old_score": null
   },
+  "decisions-advisor": {
+   "batch": "44.4",
+   "last_v4": null,
+   "old_score": null
+  },
+  "decisions-classifier": {
+   "batch": "44.4",
+   "last_v4": null,
+   "old_score": null
+  },
   "jev-fast-decision": {
    "batch": "32.1",
    "last_v4": {"percent": 85.6, "critical": 0, "high": 0, "judged_at": "3410359", "source": ".planning/phases/29-logical-commit-folding-and-the-shared-jev-ladder/29-JUDGE.md:96"},

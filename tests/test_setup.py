@@ -1258,6 +1258,21 @@ class TestPruneStale(unittest.TestCase):
         self.assertFalse(os.path.lexists(self.gone))
         self.assertEqual(c["pruned"], 1)
 
+    def test_legacy_skill_without_marker_is_stale_but_foreign_link_is_not(self):
+        legacy = os.path.join(self.install, "skills", "jev-fast-decision")
+        os.makedirs(os.path.join(legacy, "scripts"))
+        link = os.path.join(self.claude, "skills", "jev-fast-decision")
+        os.symlink(legacy, link)
+        foreign = os.path.join(self.claude, "skills", "foreign")
+        os.symlink(os.path.join(self.tmp, "other", "jev-fast-decision"), foreign)
+        stale = setup.stale_link_candidates(self.claude, self.install, present={})
+        self.assertIn("skills/jev-fast-decision", stale)
+        self.assertNotIn("skills/foreign", stale)
+        setup.apply_stale_prune(self.claude, stale, dry=False, counts=self.counts())
+        self.assertFalse(os.path.lexists(link))
+        self.assertTrue(os.path.isdir(os.path.join(legacy, "scripts")))
+        self.assertTrue(os.path.lexists(foreign))
+
     def test_present_entry_is_not_stale(self):
         # 'gone' is in the present set for skills → not pruned
         c = self.counts()
@@ -1574,6 +1589,9 @@ class TestResolvePathsPiDir(unittest.TestCase):
 class TestSyncPiLinks(unittest.TestCase):
     """The derived pi link root (D-14): sync_pi_links mirrors the claude
     selection into <pi_dir>/skills for PI_SKILLS names only."""
+
+    def test_decision_skills_are_pi_eligible(self):
+        self.assertTrue({"decisions-advisor", "decisions-classifier"} <= setup.PI_SKILLS)
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -7404,7 +7422,7 @@ class TestResolvedKitPaths(unittest.TestCase):
         self.assertEqual(second.returncode, 0, second.stderr)
         self.assertNotIn("points outside ai-kit", second.stderr)
         pi_skills = os.path.join(home, ".pi", "agent", "skills")
-        for name in ("ai-kit-cross-ai", "ai-kit-session-wake", "jev-fast-decision"):
+        for name in ("ai-kit-cross-ai", "ai-kit-session-wake", "decisions-classifier"):
             self.assertEqual(
                 os.path.realpath(os.path.join(pi_skills, name)),
                 os.path.realpath(os.path.join(self.kit, "skills", name)), name)

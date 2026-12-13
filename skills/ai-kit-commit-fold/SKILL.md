@@ -329,11 +329,11 @@ only off a unit branch, in a repository without the unit flow.
 
 ## Grouping
 
-The script groups features by rule; when the `jev-fast-decision` skill is installed it may ask that
-skill for a proposal first, one call per commit (each can wait up to 130 seconds). A low answer,
-a `needs_fallback` answer or no answer keeps the rule grouping, and the `commits:` line names the
-source (`grouping: rules` with a `jev:` note on why, or `grouping: jev`). Never regroup by hand:
-no agent decides this choice, so jev-fast-decision's low-answer rule does not apply here.
+The script groups features by rule; it may ask the installed `decisions-classifier` client (or the
+legacy `jev-fast-decision` client) for a proposal first, one call per commit (each can wait up to
+130 seconds). A low answer, a `needs_fallback` answer or no answer keeps the rule grouping, and the
+`commits:` line names the source (`grouping: rules` with a `jev:` note on why, or `grouping: jev`).
+Never regroup by hand: no agent decides this choice, so advisor low-answer routing does not apply.
 
 ## NEVER
 

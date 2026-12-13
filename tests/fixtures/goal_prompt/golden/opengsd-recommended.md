@@ -47,7 +47,7 @@ QUOTA
 
 DECISIONS
 - Verifiable questions: check and fix them directly; do not ask.
-- Gray areas: ask the jev-fast-decision skill; its SKILL.md says who decides needs_fallback or item errors; with no answer you decide; verify advisory answers. Prefer the best design over the easiest.
+- Gray areas: ask the decisions-advisor skill; its SKILL.md says who decides needs_fallback or item errors; with no answer you decide; verify advisory answers. Prefer the best design over the easiest.
 - Ask the owner only for a locked-decision ambiguity, a package or security gate, or a call only human eyes can make; otherwise verify, decide and report.
 - Never end a turn with a waiting message while independent work remains; put a blocking item in the ledger and continue.
 - Never remove existing features.
@@ -85,7 +85,8 @@ STOP IF
 REPORT
 - Per item: status, verification, the evidence printed, the cross-AI CLI used.
 - The ledger of your decisions, the commits made, nothing pushed.
-- The advisory closeness check was omitted: no usable backend.
+- Advisory (not a gate): ask the decisions-advisor skill one choice item (follow its SKILL.md), objectives all, mostly, partly or not met, from text summaries only.
+- Report the advisory answer; without the advisor judge it yourself. A missing classifier does not prevent advisor reasoning.
 - In every progress or resume ping give the local time, the running step and when it started.
 ````
 

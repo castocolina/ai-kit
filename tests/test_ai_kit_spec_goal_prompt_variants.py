@@ -42,7 +42,7 @@ MOCKUP_TEXT = (
     "them for human review against {mockups}. No automated judge decides it."
 )
 ADVISORY = "Advisory (not a gate):"
-# The DECISIONS gray-area line names the jev-fast-decision skill (black-box instruction); no other
+# The DECISIONS gray-area line names the decisions-advisor skill (black-box instruction); no other
 # non-report line may mention jev.
 GRAY_AREA_LINE = "- Gray areas:"
 JEV_RE = re.compile(r"\bjev", re.IGNORECASE)
@@ -309,13 +309,13 @@ class TestJevVariants(unittest.TestCase):
         lines = gp_sections.report_lines({"usable": True, "reason": "local backend usable"})
         advisory = [line for line in lines if line.startswith(ADVISORY)]
         self.assertEqual(len(advisory), 1)
-        self.assertIn("jev-fast-decision skill", advisory[0])
+        self.assertIn("decisions-advisor skill", advisory[0])
         self.assertIn("from text summaries only", advisory[0])
 
     def test_unusable_jev_names_the_reason_and_adds_no_advisory_line(self):
         lines = gp_sections.report_lines({"usable": False, "reason": "detect failed"})
-        self.assertIn("The advisory closeness check was omitted: detect failed.", lines)
-        self.assertFalse(any(line.startswith(ADVISORY) for line in lines))
+        self.assertTrue(any(line.startswith(ADVISORY) for line in lines))
+        self.assertTrue(any("missing classifier" in line for line in lines))
 
     def test_rendered_advisory_jev_line_sits_in_report_only(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -355,7 +355,7 @@ class TestJevVariants(unittest.TestCase):
             text = Path(tmp, gp_render.render(detect, make_answers(), ctx)["path"]).read_text(
                 encoding="utf-8"
             )
-        self.assertIn("The advisory closeness check was omitted: detect failed.", text)
+        self.assertIn("A missing classifier does not prevent advisor reasoning.", text)
         lines = [line for line in text.split("\n") if not line.startswith(GRAY_AREA_LINE)]
         self.assertFalse(any(JEV_RE.search(line) for line in lines))
 

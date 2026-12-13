@@ -8,7 +8,7 @@ description: "Runs GSD /gsd-spec-phase then /gsd-discuss-phase for one phase, a 
 Takes phases N..M through **spec** (the WHAT, `NN-SPEC.md`) then **discuss**
 (the HOW, `NN-CONTEXT.md` + `NN-DISCUSSION-LOG.md`), one phase at a time, deciding gray areas
 yourself with advisory help. It never plans or executes. Gray areas get an advisory answer from the
-`jev-fast-decision` skill when it is installed; your own reasoning decides (§3). Two run modes,
+`decisions-advisor` skill when it is installed; your own reasoning decides (§3). Two run modes,
 picked once in §0:
 **auto** (spec `--auto`, discuss assumptions-mode) and **interactive** (spec without `--auto`,
 discuss in standard mode with `--analyze --all --batch`, the user answering).
@@ -63,10 +63,11 @@ decided provisionally and shown at the end.
    the scripts and the unit flow read only unprefixed `<P>-<slug>` directory names. After the
    range is picked, each selected phase's own `init.phase-op` must point under `<root>`;
    otherwise stop before any unit start.
-3. **Decision help (optional):** ask the `jev-fast-decision` skill and follow its SKILL.md for
-   every gray area; it covers how to call it and any approval it needs. jev not installed,
-   switched off or no answer → your own reasoning decides; `needs_fallback` or an item error →
-   the jev-fast-decision SKILL.md says who decides (§3).
+3. **Decision help (optional):** ask the `decisions-advisor` skill and follow its SKILL.md for
+   every gray area; it covers optional classifier use and approvals. A missing, disabled or failed
+   classifier does not prevent independent advisor reasoning. For `needs_fallback`, follow the
+   advisor's attempted-low policy; for no answer, reason independently from evidence (§3). If the
+   advisor is unavailable, your own reasoning decides.
 4. **Pick the range.** Before this first GSD command, save to `<tmp>-snapshot.txt` each path of
    `.planning/config.json` and `.planning/workstreams/*/config.json`, whether it exists, and
    `git -C <REPO> hash-object <path>` for each that does (tracked, untracked or ignored alike;
@@ -285,10 +286,10 @@ in the DISCUSSION-LOG.
 
 **MANDATORY — read `references/analyzer-brief.md` before spawning; fill every placeholder.**
 The analyzer returns "Jev question" lines. `gsd-assumptions-analyzer` and
-`gsd-advisor-researcher` never call jev, even when `jev-fast-decision` is wired into them.
+`gsd-advisor-researcher` never call jev, even when `decisions-advisor` is wired into them.
 Asking jev and the log belong to the orchestrator (this skill).
 In the interactive path, when discuss-phase spawns `gsd-advisor-researcher`, the orchestrator
-adds this one sentence to the advisor's spawn prompt: "Do NOT call jev-fast-decision yourself,
+adds this one sentence to the advisor's spawn prompt: "Do NOT call decisions-advisor yourself,
 even when it is among your agent skills." In the interactive path the analyzer runs only when
 the user asks for it; otherwise the user answers the workflow's prompts directly.
 
@@ -334,14 +335,17 @@ no prompt, `goal file: none` and the report is still printed.
 
 ## 3. Asking jev
 
-Ask jev with one item per gray area, shaped as jev's SKILL.md documents (a `choice` with neutral
+Ask decisions-advisor for each gray area; it may use the optional classifier. If the classifier is
+absent, disabled or gives no answer, the advisor still reasons independently. Ask jev with one item
+per gray area when the advisor chooses classification, shaped as the classifier's SKILL.md documents (a `choice` with neutral
 options, a `noul` or a `score`), summaries only. Each step that has open items (spec and discuss
 separately, §1–§2) is one jev request; how to call it and its approval are §0 step 3.
 
 - A confident answer is advisory evidence for the row that decides (`references/decision-table.md`),
   logged with its confidence. It is never the decision on its own.
-- jev not installed, switched off or no answer → **own reasoning** against the SPEC, earlier CONTEXT
-  files and live facts; `needs_fallback` or an item error → the jev-fast-decision SKILL.md says who
+- jev not installed, switched off or no answer → decisions-advisor reasons independently against
+  the SPEC, earlier CONTEXT files and live facts (or **own reasoning** if the advisor is unavailable);
+  `needs_fallback` or an item error → the decisions-advisor SKILL.md says who
   decides the step's low items (decision-table row 4 and the reconcile order above its list). Log
   the decider (`references/log-formats.md`), and ledger it when it blocks nothing.
 - Describe options **neutrally**. Labelling one "best" or "easy" just echoes your framing back.
@@ -414,7 +418,7 @@ A phase's analyzer must never start before that phase's spec step has finished: 
   wrong tip; switch only through `fold.py start` and `guard` (§6).
 - **NEVER print or log a key** — the ledger is printed and the logs are committed on unit
   branches that restack and push, so a key there reaches git history and the remote; any key
-  check is the `jev-fast-decision` skill's job.
+  check is the `decisions-advisor` skill's job.
 
 ## Gotchas
 

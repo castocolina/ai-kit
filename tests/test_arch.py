@@ -34,6 +34,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import textwrap
 import tokenize
 import unittest
@@ -1412,10 +1413,10 @@ def _iter_skill_python(rel_skill):
 # Phase 29 ruling 2 (SPEC R9): no skill or hook reaches into another skill's folder. A reach is
 # a literal import of another skill's module, a sys.path shim onto its folder, a path string or
 # joined path segment naming its folder, or a decide.py name (deleted in Phase 29). The one
-# sanctioned reach is the installed-skill lookup: the value of a module-level JEV_ENTRY_REL
-# assignment. Only literal forms are seen (a name held in a variable and joined later is not).
-# skills/_shared/ is not a skill and is out of this rule (its reach is DIST-03's, Phase 52).
-_LOOKUP_NAME = "JEV_ENTRY_REL"
+# sanctioned reach is the installed-skill lookup: the value of a module-level JEV_ENTRY_REL or
+# CLASSIFIER_ENTRY_REL assignment. Only literal forms are seen (a name held in a variable and
+# joined later is not). skills/_shared/ is not a skill (its reach is DIST-03's, Phase 52).
+_ENTRY_NAMES = frozenset({"JEV_ENTRY_REL", "CLASSIFIER_ENTRY_REL"})
 _SYS_PATH_CALLS = frozenset({"sys.path.insert", "sys.path.append"})
 _PATH_JOINERS = frozenset(
     {"os.path.join", "posixpath.join", "Path", "pathlib.Path", "PurePath", "pathlib.PurePath"}
@@ -1457,19 +1458,19 @@ def skill_modules(repo_root):
 
 
 def _lookup_value(node):
-    """The value of a module-level JEV_ENTRY_REL assignment, or None."""
+    """The value of a module-level installed-entry assignment, or None."""
     if isinstance(node, ast.Assign) and any(
-        isinstance(t, ast.Name) and t.id == _LOOKUP_NAME for t in node.targets
+        isinstance(t, ast.Name) and t.id in _ENTRY_NAMES for t in node.targets
     ):
         return node.value
-    if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", None) == _LOOKUP_NAME:
+    if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", None) in _ENTRY_NAMES:
         return node.value
     return None
 
 
 def _cross_skill_skip(tree):
     """ids of nodes the reach rule does not read: docstring strings and the whole value of each
-    module-level JEV_ENTRY_REL assignment (the sanctioned lookup)."""
+    module-level installed-entry assignment (the sanctioned lookup)."""
     skip = set()
     for node in ast.walk(tree):
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -1520,10 +1521,13 @@ def check_cross_skill_refs(relpath, tree, modules, skills):
     reach into another skill: an import of its module (also `import_module("pkg.x")` or an
     f-string starting with the module), a sys.path call naming its folder, any
     string holding `<other>/`, a bare folder name passed to a path join or used in a `/`
-    expression, or a decide.py name. Docstrings and the JEV_ENTRY_REL lookup are not read.
+    expression, or a decide.py name. Docstrings and installed-entry lookups are not read.
     An import of a name the file's own skill also provides resolves to the own copy and is
     not a reach."""
-    parts = relpath.split("/")
+    path = os.path.join(_REPO_ROOT, relpath)
+    owner_path = (os.path.relpath(os.path.realpath(path), _REPO_ROOT)
+                  if os.path.islink(path) else relpath)
+    parts = owner_path.split(os.sep)
     own = parts[1] if parts[0] == "skills" and len(parts) > 2 else None
     others = [name for name in skills if name != own]
     skip = _cross_skill_skip(tree)
@@ -1704,12 +1708,14 @@ def cross_skill_allowlist_problems(allowlist):
 
 
 # Phase 29 D-13 (SPEC R9 ordering): every copy of the installed-skill lookup follows the order of
-# jev's documented table (skills/jev-fast-decision/reference.md `## Installed-skill lookup`, rows
-# 2-6). Each copy is parsed from its own text, never executed. The fold-step copy is a shell block
-# that names the fold skill as its suffix; its roots are the same five rows. The usage-metrics
-# SKILL.md block names its own skill as the suffix and is compared the same way (32.1 D-17).
+# jev's documented table (skills/decisions-classifier/reference.md `## Installed-skill lookup`,
+# rows 2-6). Each copy is parsed from its own text, never executed. The fold-step copy is a shell
+# block that names the fold skill as its suffix; its roots are the same five rows. The
+# usage-metrics SKILL.md block names its own skill as the suffix and is compared the same way
+# (32.1 D-17). The legacy scripts/jev_ladder.py is a symlink to the classifier copy, so it is not
+# a second copy.
 LOOKUP_COPIES = (
-    "skills/jev-fast-decision/scripts/jev_ladder.py",
+    "skills/decisions-classifier/scripts/jev_ladder.py",
     "skills/ai-kit-commit-fold/scripts/fold_group.py",
     "skills/ai-kit-spec-goal-prompt/scripts/gp_host.py",
     "tools/hooks/precompact_core.py",
@@ -1719,7 +1725,7 @@ LOOKUP_COPIES = (
     "skills/ai-kit-usage-metrics/SKILL.md",
     "skills/ai-kit-spec-review/ai_kit_spec/jev_names.py",
 )
-_LOOKUP_NAMES = frozenset({"JEV_ENTRY_REL", "SKILLS_ROOTS"})
+_LOOKUP_NAMES = _ENTRY_NAMES | {"SKILLS_ROOTS"}
 _DOC_ROOT_BRACED = re.compile(r"^\$\{(\w+):-\$HOME/([^}]+)\}/(.+)$")
 _DOC_ROOT_PLAIN = re.compile(r"^\$HOME/(.+)$")
 _JS_SKILLS_ROOTS = re.compile(r"^const SKILLS_ROOTS = (\[.*\]);$", re.MULTILINE)
@@ -1805,7 +1811,7 @@ def lookup_drift_problems(documented, copies):
 
 
 def _assigns_lookup_name(tree):
-    """True when any assignment in the tree binds JEV_ENTRY_REL or SKILLS_ROOTS."""
+    """True when any assignment in the tree binds an installed-lookup name."""
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign):
             targets = node.targets
@@ -1819,8 +1825,16 @@ def _assigns_lookup_name(tree):
 
 
 def uncompared_lookup_files(assigners, copies):
-    """Files that assign a lookup name but are not one of the compared copies."""
-    return sorted(set(assigners) - set(copies))
+    """Files that assign a lookup name but are not one of the compared copies.
+
+    A symlink to a compared copy is not a second copy.
+    """
+    compared = {os.path.realpath(os.path.join(_REPO_ROOT, path)) for path in copies}
+    return sorted(
+        relpath for relpath in set(assigners) - set(copies)
+        if not (os.path.islink(os.path.join(_REPO_ROOT, relpath))
+                and os.path.realpath(os.path.join(_REPO_ROOT, relpath)) in compared)
+    )
 
 
 # The shared key-shape scanner: one canonical file, a byte-identical copy in each skill that
@@ -1831,7 +1845,7 @@ def uncompared_lookup_files(assigners, copies):
 SHAPES_CANONICAL = "skills/ai-kit-spec-review/ai_kit_spec/secret_shapes.py"
 SHAPE_COPIES = (
     "skills/ai-kit-spec-goal-prompt/scripts/secret_shapes.py",
-    "skills/jev-fast-decision/scripts/secret_shapes.py",
+    "skills/decisions-classifier/scripts/secret_shapes.py",
     "skills/ai-kit-commit-fold/scripts/secret_shapes.py",
     "skills/ai-kit-gsd-spec-discuss/scripts/secret_shapes.py",
     "skills/ai-kit-session-wake/ai_kit_session_wake/secret_shapes.py",
@@ -2517,7 +2531,7 @@ class TestArchitecture(unittest.TestCase):
 
     def test_lookup_copies_match_the_documented_order(self):
         """D-13: every lookup copy lists its roots in jev's documented order."""
-        reference = os.path.join(_REPO_ROOT, "skills", "jev-fast-decision", "reference.md")
+        reference = os.path.join(_REPO_ROOT, "skills", "decisions-classifier", "reference.md")
         with open(reference, encoding="utf-8") as handle:
             documented = documented_roots(handle.read())
         self.assertEqual(5, len(documented))
@@ -3504,6 +3518,24 @@ class TestArchNonVacuity(unittest.TestCase):
             with self.subTest(form=form):
                 self.assertEqual([], self._xs_hits(source))
 
+    def test_classifier_lookup_exempts_only_module_assignment(self):
+        lookup = 'CLASSIFIER_ENTRY_REL = os.path.join("beta", "scripts", "x.py")\n'
+        self.assertEqual([], self._xs_hits(lookup))
+        self.assertIn("beta", [hit[1] for hit in self._xs_hits(
+            lookup + 'other = os.path.join(root, "beta")\n'
+        )])
+        self.assertIn("beta", [hit[1] for hit in self._xs_hits(
+            'def f():\n    CLASSIFIER_ENTRY_REL = os.path.join("beta", "scripts")\n'
+        )])
+        self.assertTrue(_assigns_lookup_name(ast.parse(lookup)))
+
+    def test_cross_skill_symlink_uses_target_owner_but_catches_other_reaches(self):
+        alias = "skills/jev-fast-decision/scripts/jev_review.py"
+        source = 'agent = "decisions-classifier/2.0"\npath = "other-skill/scripts/x.py"\n'
+        hits = check_cross_skill_refs(alias, ast.parse(source), {},
+                                      ["jev-fast-decision", "decisions-classifier", "other-skill"])
+        self.assertEqual(["other-skill"], [hit[1] for hit in hits])
+
     def test_cross_skill_allowlist_rejects_a_new_entry(self):
         self.assertEqual([], cross_skill_allowlist_problems(CROSS_SKILL_ALLOWLIST))
         grown = dict(CROSS_SKILL_ALLOWLIST)
@@ -3558,6 +3590,19 @@ class TestArchNonVacuity(unittest.TestCase):
             uncompared_lookup_files(["skills/new-skill/x.py"], LOOKUP_COPIES),
         )
         self.assertEqual([], uncompared_lookup_files([LOOKUP_COPIES[0]], LOOKUP_COPIES))
+
+    def test_lookup_symlink_only_exempts_compared_target(self):
+        with tempfile.TemporaryDirectory() as root:
+            compared = os.path.join(root, "compared.py")
+            other = os.path.join(root, "other.py")
+            for path in (compared, other):
+                with open(path, "w", encoding="utf-8") as handle:
+                    handle.write("SKILLS_ROOTS = ()\n")
+            good = os.path.join(root, "good.py")
+            bad = os.path.join(root, "bad.py")
+            os.symlink(compared, good)
+            os.symlink(other, bad)
+            self.assertEqual([bad], uncompared_lookup_files([good, bad], [compared]))
 
     def test_shape_copy_drift_is_flagged(self):
         canonical = b'SHAPES = (("demo", r"x"),)\n'

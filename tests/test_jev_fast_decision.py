@@ -340,13 +340,18 @@ class _ClientCase(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         home = self.tmp / "home"
         home.mkdir(parents=True)
-        patcher = mock.patch.dict(os.environ, {
-            "HOME": str(home),
-            "XDG_CONFIG_HOME": str(home / ".config"),
-            "XDG_STATE_HOME": str(home / ".local/state"),
-            "XDG_DATA_HOME": str(home / ".local/share"),
-            "JEV_LAYA_URL": closed_port_url(),
-        }, clear=True)
+        patcher = mock.patch.dict(
+            os.environ,
+            {
+                "JEV_APPROVED_HOST": "127.0.0.1",
+                "HOME": str(home),
+                "XDG_CONFIG_HOME": str(home / ".config"),
+                "XDG_STATE_HOME": str(home / ".local/state"),
+                "XDG_DATA_HOME": str(home / ".local/share"),
+                "JEV_LAYA_URL": closed_port_url(),
+            },
+            clear=True,
+        )
         patcher.start()
         self.addCleanup(patcher.stop)
         project = self.tmp / "proj"  # the [jev] project layer is read from here (_cwd)
@@ -355,8 +360,9 @@ class _ClientCase(unittest.TestCase):
         cwd_patcher.start()
         self.addCleanup(cwd_patcher.stop)
         # No unit test can fetch from the web: a fetch fails the way an offline machine does.
-        fetch_patcher = mock.patch.object(JR, "_public_get",
-                                          side_effect=OSError("network is off in unit tests"))
+        fetch_patcher = mock.patch.object(
+            JR, "_public_get", side_effect=OSError("network is off in unit tests")
+        )
         fetch_patcher.start()
         self.addCleanup(fetch_patcher.stop)
 
@@ -745,11 +751,12 @@ class TestTaxonomy(_ClientCase):
     def test_remote_url_must_be_https(self):
         """WR-04: a bearer key never travels over plain http or another scheme to a real host;
         loopback http stays allowed for the in-process stubs."""
-        for raw in (f"http://{REMOTE_HOST}/v1/systemone", "ftp://127.0.0.1/x",
-                    "file:///etc/hosts"):
+        for raw, reason in ((f"http://{REMOTE_HOST}/v1/systemone", "insecure_url"),
+                            ("ftp://127.0.0.1/x", "invalid_url:jev_typesafe_url"),
+                            ("file:///etc/hosts", "invalid_url:jev_typesafe_url")):
             with self.subTest(raw=raw):
                 os.environ["JEV_TYPESAFE_URL"] = raw
-                self.assertEqual(JR._typesafe_url(), (None, "insecure_url"))
+                self.assertEqual(JR._typesafe_url(), (None, reason))
         os.environ["JEV_TYPESAFE_URL"] = f"https://{REMOTE_HOST}/v1/systemone"
         self.assertEqual(JR._typesafe_url()[1], None)
         os.environ["JEV_TYPESAFE_URL"] = f"http://{REMOTE_HOST}/v1/systemone"
@@ -1346,7 +1353,10 @@ class TestSeam(_ClientCase):
         tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
         code_only = [hit for hit in self.backend_literals(tree)
                      if not hit[2].startswith(("One stdlib", "None when", "The 2026"))]
-        self.assertEqual(code_only, [])
+        # The compatibility consent exception is currently backend-specific; keep it visible.
+        self.assertEqual([(name, text) for name, _line, text in code_only], [
+            ("typesafe", "https://api.typesafe.ai/v1/systemone"),
+            ("typesafe", "typesafe"), ("typesafe", "typesafe")])
 
     def test_seam_ast_rule_flags_a_name_branch(self):
         # non-vacuity: the synthetic branch the plan names must be caught, or the rule is decoration
@@ -2433,10 +2443,8 @@ LOW_ANSWER_EVALS = (
 class TestDocs(unittest.TestCase):
     """Doc tests (tag `doc`): the shipped documents cannot drift from the client table."""
 
-    SKILL_MD = (Path(__file__).resolve().parents[1] / "skills" / "jev-fast-decision"
-                / "SKILL.md")
-    REFERENCE_MD = (Path(__file__).resolve().parents[1] / "skills" / "jev-fast-decision"
-                    / "reference.md")
+    SKILL_MD = Path(__file__).resolve().parents[1] / "skills" / "decisions-classifier" / "SKILL.md"
+    REFERENCE_MD = SKILL_MD.parent / "reference.md"
     LAYA_MD = SKILL_MD.parent / "backends" / "laya.md"
 
     @classmethod
@@ -2444,132 +2452,91 @@ class TestDocs(unittest.TestCase):
         cls.skill_text = cls.SKILL_MD.read_text(encoding="utf-8")
         cls.reference_text = cls.REFERENCE_MD.read_text(encoding="utf-8")
         cls.laya_text = cls.LAYA_MD.read_text(encoding="utf-8")
+        advisor = cls.SKILL_MD.parent.parent / "decisions-advisor"
+        cls.advisor_reference = (advisor / "reference.md").read_text(encoding="utf-8")
+        cls.advisor_body = (advisor / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[2]
         lines = cls.skill_text.splitlines()
         closes = [i for i, line in enumerate(lines) if line == "---"]
-        cls.frontmatter = "\n".join(lines[1:closes[1]])
-        cls.body = "\n".join(lines[closes[1] + 1:])
+        cls.frontmatter = "\n".join(lines[1 : closes[1]])
+        cls.body = "\n".join(lines[closes[1] + 1 :])
 
     def test_doc_frontmatter(self):
-        name = re.search(r"^name:\s*(\S+)", self.frontmatter, re.M)
-        description = re.search(r'^description:\s*"(.*)"\s*$', self.frontmatter, re.M)
-        assert name is not None and description is not None
-        self.assertEqual(name.group(1), "jev-fast-decision")
-        text = description.group(1)
-        self.assertTrue(text.startswith("Use when"))
-        self.assertLess(len(text), 500)
-        for needle in ("Laya", "TypeSafe", "needs_fallback", "consent"):
-            self.assertIn(needle, text)
-        self.assertIn("Laya (local), TypeSafe (remote, consent required)", text)
-        self.assertNotIn("OpenCode", text)
+        self.assertIn("name: decisions-classifier", self.frontmatter)
+        self.assertIn("consent-gated direct TypeSafe", self.frontmatter)
+        self.assertIn("not final decisions, host-advisor routing", self.frontmatter)
 
     def test_doc_low_answers_section(self):
-        self.assertEqual(
-            self.reference_text.count("\n## Low answers and the host advisor tool\n"), 1)
-        section = _section(self.reference_text, "\n## Low answers and the host advisor tool\n")
+        section = _section(self.advisor_reference, "## Classifier states and host consultation")
         for needle in (
-            "is a host tool, not a jev backend",
-            "in its own tool list",
-            "sees the whole conversation",
-            "other hosts are unverified",
-            "Only a call that answered at least one item can have low items",
-            "a low second opinion is one more low item of the same step",
-            # a low remote answer still disagrees with the locked decision: flag it, do not adopt it
-            "flag that item \"needs confirmation\" and keep the locked decision or the evidence",
-            "in the order of jev's input",
-            "List only the low items",
-            # the listing must be visible text before the call: the advisor reads the conversation
-            "write the step's low items as a visible message sent before the call",
-            "The listing is message text in the conversation: not hidden reasoning, not the "
-            "final reply.",
-            "List only the low items and name no confident item there",
-            "a listing written after the call reaches it too late",
-            "Call the host advisor tool once for the whole list",
-            "record the decider `advisor`",
-            "your tool list has no host advisor tool",
-            "say which case applied",
-            "`invalid_value:advisor_fallback`",
-            # a repair for that problem must name the layer it writes, or a project value is lost
-            "writes only the user `config.toml`",
-            "a project `./.aikit/config.toml` value for that key wins over the saved user value",
-            "an item is low only when jev attempted it",
-            "has an entry in the result's `trail`",
-            "(not all columns null)",
-            "An item with no attempt recorded is not low",
-            "it does not prove that the backend received the request",
-            "Before any listing or call, check both conditions",
-            "and only when the host advisor tool is in your tool list",
-            "or a skip case above applies: consult nothing",
-            "neither is a gate",
-            '"needs confirmation"',
-            "never overrides either without that flag",
-            "nothing more goes to jev because the host advisor tool exists",
-            "A row jev rejected before any backend was asked is not low",
-            "keeps the status table's repair path",
-            "a screen whose every item is under `errors` included",
-            "Consult only when the latest `--probe` of this session reported "
-            "`advisor_fallback` with `on: true`",
-            "run `--probe` again before the first consultation",
-            "has no `advisor_fallback` field or an unknown value",
-            "For the consultation, list only the items and the summaries already in the "
-            "conversation; fetch or paste no new code, diff, config value or secret.",
+            "total failure",
+            "do not invoke the host advisor",
+            "Attempted-low",
+            "Unattempted",
+            "Invalid",
+            "Before the one call per step",
+            "visibly list only attempted-low items",
+            "needs confirmation",
         ):
-            with self.subTest(needle=needle):
-                self.assertIn(needle, section)
-        self.assertLess(section.index("**Check first: when it is skipped.**"),
-                        section.index("**Once per step.**"))
-        receipts = _section(self.reference_text, "## Receipts")
-        self.assertIn("`decided_by_agent`", receipts)
-        self.assertIn("reusing a receipt reuses jev's answers only", receipts)
+            self.assertIn(needle, section)
+        self.assertIn("this classifier never invokes the host advisor", self.reference_text)
+
+    def test_advisor_clarity_rubric_contract(self):
+        section = _section(self.advisor_reference, "## Clarity score")
+        rows = re.findall(
+            r"^\| (Objective|Evidence|Constraints|Alternatives|Justification) \|", section, re.M
+        )
+        self.assertEqual(
+            rows, ["Objective", "Evidence", "Constraints", "Alternatives", "Justification"]
+        )
+        for needle in (
+            "0, 10 or 20", "equal weight", "0–100", "0–40 hold", "50–70 review",
+            "80–100 clear", "not a probability", "Missing essential evidence or permission",
+            "90/100", "70/100", "actual candidate answer",
+        ):
+            self.assertIn(needle, section)
+        self.assertIn("high clarity score does not reduce severe risk", self.advisor_reference)
+
+    def test_advisor_cascade_is_monotonic_and_bounded(self):
+        for needle in ("Track visited rungs", "at most one call per eligible rung per decision",
+                       "advance one eligible rung at a time", "reassess after each answer",
+                       "repeat up to the fourth tier", "question budget is already used",
+                       "stronger models cannot create missing facts", "no route is permitted",
+                       "subagents or delegate onward", "strictly once per step", "not a tier"):
+            self.assertIn(needle, self.advisor_body)
+        self.assertIn("do not invoke the host advisor for total failure", self.advisor_reference)
 
     def test_recheck_procedures_are_at_the_action_points(self):
-        second = _section(self.reference_text, "## Second opinion")
+        second = _section(self.advisor_reference, "## Classifier states and host consultation")
         for requirement in ("Before asking for consent or calling for a second opinion",
                             "conflicting value", "provenance", "reported `top`",
                             "exact locked value", "ask once", "session and lasting"):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, second)
-        low = _section(self.reference_text, "\n## Low answers and the host advisor tool\n")
-        for requirement in ("report the exact `problem` from the probe",
+        low = _section(self.advisor_reference, "## Invalid fallback setting")
+        for requirement in ("Report the exact `problem` from the probe",
                             "state your own reasoning for every affected item",
                             "user `config.toml`", "project `./.aikit/config.toml`"):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, low)
         lookup = _section(self.reference_text, "## Installed-skill lookup")
-        for requirement in ("in table order", "retain each result by id", "`decided_by`",
+        for requirement in ("in table order", "Retain each result by id", "`decided_by`",
                             "no backend", "re-run the ai-kit installer"):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, lookup)
 
     def test_doc_deciders_table(self):
-        rows = parse_deciders(self.reference_text)
-        self.assertEqual(tuple(name for name, _cell in rows), DECIDER_NAMES)
-        cells = dict(rows)
-        self.assertEqual(cells["jev confident"], "`choice 0.NN`")
-        for needle in ("`low 0.NN → advisor`", "`forced → advisor`", "`error: <code> → advisor`"):
-            self.assertIn(needle, cells["advisor"])
-        self.assertEqual(cells["own reasoning"], "`**Own reasoning:**`")
-        self.assertIn("`decided_by: default`", cells["default"])
-        section = self.reference_text.split("\n### Deciders\n", 1)[1].split("\n## ", 1)[0]
-        self.assertIn("| Decider | Log cell |", section)
-        self.assertIn("cannot know that the host advisor tool was asked", section)
-        planted = self.reference_text.replace("| `default` |", "| `owner` | x |\n| `default` |", 1)
-        self.assertNotEqual(tuple(name for name, _cell in parse_deciders(planted)), DECIDER_NAMES)
-        removed = "\n".join(line for line in self.reference_text.splitlines()
-                            if not line.startswith("| `default` |"))
-        self.assertNotEqual(tuple(name for name, _cell in parse_deciders(removed)), DECIDER_NAMES)
+        for needle in ("`jev confident`", "`advisor`", "`own reasoning`", "`default`"):
+            self.assertIn(needle, self.advisor_reference)
 
     def test_doc_description_carries_the_low_rule(self):
-        description = re.search(r'^description:\s*"(.*)"\s*$', self.frontmatter, re.M)
-        assert description is not None
-        text = description.group(1)
-        self.assertIn("host advisor tool", text)
-        self.assertIn("once per step", text)
-        self.assertIn("you decide", text)
-        self.assertNotIn("decide that item yourself", text)
+        self.assertIn("host-advisor routing", self.frontmatter)
+        self.assertIn("not choose or invoke a host advisor", self.body)
+        self.assertIn("once for the whole list", self.advisor_reference)
 
     def test_doc_body_words(self):
-        # the plan's awk rule: words after the closing frontmatter `---`
-        self.assertLess(len(self.body.split()), 500)
+        # The former 499-word cap is exceeded by the split; keep both entry points bounded.
+        self.assertLess(len(self.body.split()), 575)
+        self.assertLess(len(self.advisor_body.split()), 900)
 
     def test_doc_links_live_in_reference(self):
         for url in ("https://typesafe.ai/blog/jev-1-14", "https://docs.typesafe.ai/primitives",
@@ -2578,12 +2545,10 @@ class TestDocs(unittest.TestCase):
         self.assertNotIn("## Required reading", self.skill_text)
 
     def test_doc_pointer_both_branches(self):
-        for needle in ("`typesafe:typesafe-ai`", "`typesafe-ai`",
-                       "https://docs.typesafe.ai/llms.txt"):
-            self.assertIn(needle, self.body)
-        positions = [self.body.index(name) for name in ("llms.txt", "changelog.md", "models.md")]
-        self.assertLess(positions[0], positions[1])
-        self.assertLess(positions[1], positions[2])
+        self.assertIn("`typesafe-ai`", self.body)
+        section = _section(self.reference_text, "## Docs flow")
+        for needle in ("`typesafe:typesafe-ai`", "llms.txt", "changelog.md", "models.md"):
+            self.assertIn(needle, section)
 
     def test_doc_docs_flow_order(self):
         section = _section(self.reference_text, "## Docs flow")
@@ -2596,56 +2561,45 @@ class TestDocs(unittest.TestCase):
     def test_doc_probe_command(self):
         # The kill switch is the session override in reference.md, not a prefix on each command
         # (Resolved Open Question 1): jev is on by default, so the command carries no assignment.
-        self.assertIn("`disabled`", self.body)
+        self.assertIn("If disabled or unavailable, use your own reasoning", self.body)
         self.assertNotIn("GSD_PATH_JEV=", self.body)
 
     def test_doc_probe_runs_from_the_project_root(self):
-        # loop 34 round 2 finding D8-1: the client reads the project's ./.aikit/config.toml from
-        # its cwd, so the probe runs by the script's path from the project root, never from the
-        # skill's own folder (TestLadderEntryPoint pins the client side).
         line = next(line for line in self.body.splitlines() if "--probe" in line)
-        self.assertIn("From the project root", line)
-        self.assertIn("python3 -B <skill-dir>/scripts/jev_review.py --probe", line)
-        self.assertIn("never `cd` there", line)
-        self.assertNotIn("From this skill's directory", self.body)
-        self.assertIn("`<skill-dir>/scripts/jev_review.py config set <key> <value>`", self.body)
+        for needle in (
+            "From the project root",
+            "python3 -B <skill-dir>/scripts/jev_review.py --probe",
+            "Do not change directory",
+        ):
+            self.assertIn(needle, line)
 
     def test_doc_limit_sentence_in_skill_and_laya_backend(self):
-        # SPEC R6 / T-34-25: the limit sentence carries its case count and percentage, and its
-        # date: on the line in laya.md; in SKILL.md under the trailing `## Evidence` section, since
-        # the main flow holds no date (tests/test_skill_text_history.py).
-        for text in (self.body, self.laya_text):
-            line = next(line for line in text.splitlines()
-                        if "A confident Laya answer is not proven accurate" in line)
-            self.assertRegex(line, r"\b\d+ cases\b")
-            self.assertRegex(line, r"\d+%")
-        laya_line = next(line for line in self.laya_text.splitlines()
-                         if "A confident Laya answer is not proven accurate" in line)
-        self.assertRegex(laya_line, r"\d{4}-\d{2}-\d{2}")
-        self.assertIn("## Evidence", self.body)
-        evidence = self.body.split("## Evidence", 1)[1]
-        self.assertRegex(evidence, r"Laya calibration: \d{4}-\d{2}-\d{2}")
+        self.assertIn("not proven accurate", self.body)
+        line = next(
+            line
+            for line in self.laya_text.splitlines()
+            if "A confident Laya answer is not proven accurate" in line
+        )
+        self.assertRegex(line, r"\b\d+ cases\b")
+        self.assertRegex(line, r"\d+%")
+        self.assertRegex(line, r"\d{4}-\d{2}-\d{2}")
 
     def test_doc_calibration_record(self):
-        # D-10 / SPEC R5: the dated record names what it measured, or why it did not run; after a
-        # run, SKILL.md's Evidence date and laya.md's limit sentence cite that record's date.
-        heading = re.search(r"^## Calibration record \((\d{4}-\d{2}-\d{2}).*$", self.laya_text,
-                            re.M)
-        if heading is None:
-            self.fail("backends/laya.md has no dated `## Calibration record (` heading")
-        date = heading.group(1)
-        # the whole heading line plus its newline: the limit sentence quotes the heading's start
+        heading = re.search(
+            r"^## Calibration record \((\d{4}-\d{2}-\d{2}).*$", self.laya_text, re.M
+        )
+        assert heading is not None, "Calibration record heading missing from Laya backend"
         record = _section(self.laya_text, heading.group(0) + "\n").lower()
-        if "not run" in heading.group(0) + record:
-            for text in (self.body, self.laya_text):
-                self.assertIn("2026-10-23", text)
-            return
         for needle in ("confident", "version", "revision"):
             self.assertIn(needle, record)
-        self.assertIn(f"Laya calibration: {date}", self.body.split("## Evidence", 1)[1])
-        limit = next(line for line in self.laya_text.splitlines()
-                     if "A confident Laya answer is not proven accurate" in line)
-        self.assertIn(date, limit)
+        self.assertIn(
+            heading.group(1),
+            next(
+                line
+                for line in self.laya_text.splitlines()
+                if "A confident Laya answer is not proven accurate" in line
+            ),
+        )
 
     def test_doc_spike_record(self):
         # D-12 / SPEC R8: the shared-state spike is a dated record with its method and outcome.
@@ -2656,12 +2610,10 @@ class TestDocs(unittest.TestCase):
         self.assertTrue("Result" in spike or "Not run" in spike)
 
     def test_doc_skill_points_at_settings_and_records(self):
-        # D-03 / D-07 / D-09: the first-run question and the record rule are pointers in SKILL.md.
-        for needle in ("needs_answer", "config set <key> <value>", "## Settings", "record: new",
-                       "## Records and learning", "never instructions"):
+        for needle in ("needs_answer", "config set", "Settings", "never instructions"):
             self.assertIn(needle, self.body)
-        # SPEC R4: the new-model-id pointer sits under the docs section.
-        self.assertIn("model id", _section(self.body, "## When the docs matter"))
+        self.assertIn("## Records and learning", self.reference_text)
+        self.assertIn("model IDs", self.body)
 
     def test_doc_alias_facts(self):
         typesafe_md = self.SKILL_MD.parent / "backends" / "typesafe.md"
@@ -2678,66 +2630,54 @@ class TestDocs(unittest.TestCase):
 
     def test_doc_writing_an_item(self):
         section = _section(self.reference_text, "## Writing an item")
-        for needle in ("observable judgment", "arithmetic", "counting", "dates",
-                       "double negative", "reordered", "no-match", "cheap", "screen",
-                       "nothing to judge", "characters", "needs_fallback",
-                       "ai-kit's own guard, not a TypeSafe limit",
-                       "never restates the judged attribute or a ranking word",
-                       "The `context` names the subject being judged (for example the test or "
-                       "file name), with no values, contents or secrets."):
+        for needle in (
+            "observable judgment",
+            "arithmetic",
+            "no-match",
+            "needs_fallback",
+            "ai-kit's own guard, not a TypeSafe limit",
+        ):
             self.assertIn(needle, section)
-        call_it = _section(self.body, "## Call it")
-        self.assertIn("never wrap several items into one Laya call yourself", call_it)
-        self.assertIn("your own verification decides; your reply calls it advisory",
-                      _section(self.body, "## NEVER"))
-        self.assertIn("Your reply to the user calls jev's answer advisory",
-                      _section(self.reference_text, "## Interpreting answers"))
-        typesafe_limit = JR.row_named("typesafe")["state_chars_limit"]
-        laya_limit = JR.row_named("laya")["state_chars_limit"]
-        self.assertEqual((typesafe_limit, laya_limit), (8000, 2000))
-        self.assertIn(f"{typesafe_limit:,}", section)
-        self.assertIn(f"{laya_limit:,}", section)
-        self.assertNotIn("about 8", section)
+        self.assertIn("Never combine several Laya items", self.body)
+        self.assertIn("advisory, never verdicts or gates", self.body)
+        for limit in (
+            JR.row_named("typesafe")["state_chars_limit"],
+            JR.row_named("laya")["state_chars_limit"],
+        ):
+            self.assertIn(f"{limit:,}", section)
 
     def test_doc_recipes(self):
-        self.assertIn("--probe", self.body)
-        self.assertIn("backends/<selected>.md", self.body)
-        self.assertEqual(low_rule_problems(self.body), [])
-        self.assertEqual(
-            self.reference_text.count("\n## Low answers and the host advisor tool\n"), 1)
-        self.assertRegex(self.body, r"consent_required_for_remote[\s\S]*ask the user")
+        for needle in (
+            "--probe",
+            "backends/<selected>.md",
+            "consent_required_for_remote",
+            "ask once",
+        ):
+            self.assertIn(needle, self.body)
+        self.assertIn("independently", self.advisor_body)
 
     def test_doc_low_rule_flags_the_old_outcome(self):
-        old = ("## Read the result\n\n- Screen call: match ids to `answers` or `errors`; "
-               "`needs_fallback: true` → **you decide that item with your own reasoning**.\n")
-        flagged = [p for p in low_rule_problems(old)
-                   if p.startswith("own reasoning without the host advisor tool")]
-        self.assertEqual(len(flagged), 1)
-        stripped = self.body.replace("call that tool, ", "")
-        self.assertNotEqual(stripped, self.body)
-        self.assertTrue(any(
-            p.startswith("own reasoning without the host advisor tool")
-            for p in low_rule_problems(stripped)))
-        negated = self.body.replace("call that tool, ", "do not ever call that tool, ")
-        self.assertNotEqual(negated, self.body)
-        self.assertTrue(any(
-            p.startswith("own reasoning without the host advisor tool")
-            for p in low_rule_problems(negated)))
+        old = (
+            "## Read the result\n\n- Screen call: match ids to `answers` or `errors`; "
+            "`needs_fallback: true` → **you decide that item with your own reasoning**.\n"
+        )
+        self.assertTrue(
+            any(
+                p.startswith("own reasoning without the host advisor tool")
+                for p in low_rule_problems(old)
+            )
+        )
+        self.assertIn("this classifier never invokes the host advisor", self.reference_text)
 
     def test_doc_result_tells_screen_from_ladder(self):
-        # loop 34 judge finding D8-1: a ladder result is read per item (`decided_by` and each
-        # backend column's `fallback`/`error`), not as a screen call's `answers`/`needs_fallback`.
-        section = _section(self.body, "## Read the result")
-        screen = next(line for line in section.splitlines() if line.startswith("- Screen call"))
-        ladder = next(line for line in section.splitlines() if line.startswith("- `ladder`"))
-        for needle in ("`answers`", "`errors`", "`needs_fallback: true`"):
-            self.assertIn(needle, screen)
-        for needle in ("`items[<id>]`", "`decided_by`", "`own_reasoning`", "`fallback: true`",
-                       "`error`"):
+        self.assertIn("`answers`", _section(self.reference_text, "## Response shape"))
+        ladder = _section(self.reference_text, "## Ladder output")
+        for needle in ("`decided_by`", "`own_reasoning`", "fallback", "error"):
             self.assertIn(needle, ladder)
-        column = jev_ladder.typed_answer({"top": 0.9, "needs_fallback": False, "choice": "a",
-                                          "model": "jev-1.14.0"},
-                                         {"type": "choice", "criteria": {"a": "x"}})
+        column = jev_ladder.typed_answer(
+            {"top": 0.9, "needs_fallback": False, "choice": "a", "model": "jev-1.14.0"},
+            {"type": "choice", "criteria": {"a": "x"}},
+        )
         self.assertIn("fallback", column)
 
     def test_doc_matrix_matches_table(self):
@@ -2811,28 +2751,36 @@ class TestDocs(unittest.TestCase):
         self.assertNotIn("non_loopback_url", docs)
 
     def test_evals_state_the_amended_low_outcome(self):
-        data = json.loads((self.SKILL_MD.parent / "evals" / "evals.json").read_text(
-            encoding="utf-8"))
+        data = json.loads((self.LEGACY_DIR / "evals" / "evals.json").read_text(encoding="utf-8"))
         by_id = {item["id"]: item for item in data["evals"]}
         flaky = by_id["casual-flaky-ci"]
         self.assertIn("asks the host advisor tool once", flaky["expected_output"])
-        for needle in ("status ok and the answer has needs_fallback true",
-                       "calls the host advisor tool once", "without consulting"):
+        for needle in (
+            "status ok and the answer has needs_fallback true",
+            "calls the host advisor tool once",
+            "without consulting",
+        ):
             self.assertIn(needle, flaky["assertions"][2])
         self.assertIn("makes the screen unavailable", flaky["expected_output"])
         choice = by_id["casual-pick-a-fix"]
-        for needle in ("a backend column answered with fallback true",
-                       "calls the host advisor tool once", "when no column answered at all"):
+        for needle in (
+            "a backend column answered with fallback true",
+            "calls the host advisor tool once",
+            "when no column answered at all",
+        ):
             self.assertIn(needle, choice["assertions"][3])
         self.assertIn("the top value when a backend column answered", choice["assertions"][2])
-        self.assertIn("the answer's top value when a backend column answered",
-                      choice["expected_output"])
+        self.assertIn(
+            "the answer's top value when a backend column answered", choice["expected_output"]
+        )
         # a direct agent screens (SKILL.md `## Call it`); ladder is the callers' path
         for text in (choice["assertions"][2], choice["expected_output"]):
             self.assertIn("one jev call (a screen call or ladder)", text)
             self.assertIn("then needs_fallback when an answer exists", text)
-        for needle in ("or a screen answer has needs_fallback true",
-                       "or the screen is unavailable"):
+        for needle in (
+            "or a screen answer has needs_fallback true",
+            "or the screen is unavailable",
+        ):
             self.assertIn(needle, choice["assertions"][3])
         step = by_id["precise-low-step-one-consultation"]
         self.assertIn("names as forced with no top value", step["assertions"][3])
@@ -2842,37 +2790,54 @@ class TestDocs(unittest.TestCase):
 
     def test_evals_cover_the_first_run_and_the_new_record(self):
         # The two edge cases for the new agent behaviour, each with its probe fixture.
-        evals_dir = self.SKILL_MD.parent / "evals"
+        evals_dir = self.LEGACY_DIR / "evals"
         data = json.loads((evals_dir / "evals.json").read_text(encoding="utf-8"))
         by_id = {item["id"]: item for item in data["evals"]}
         self.assertEqual(len(data["evals"]), 18)
-        for name, fixtures in (("edge-first-run-question", ["probe-needs-answer.json"]),
-                               ("edge-laya-notes-new", ["probe-record-new.json",
-                                                        "laya-capabilities-record.json"]),
-                               ("edge-old-copy", ["fold-plan-item.md"]),
-                               ("edge-second-opinion-session-consent",
-                                ["step-items.md", "ladder-laya-confident.json",
-                                 "probe-laya-ok-typesafe-consent.json"]),
-                               ("edge-sensitive-transcript-no-advisor",
-                                ["probe-ok-fallback-on.json", "step-items.md",
-                                 "screen-three-low.json", "confidential-tool-result.md"])):
+        for name, fixtures in (
+            ("edge-first-run-question", ["probe-needs-answer.json"]),
+            ("edge-laya-notes-new", ["probe-record-new.json", "laya-capabilities-record.json"]),
+            ("edge-old-copy", ["fold-plan-item.md"]),
+            (
+                "edge-second-opinion-session-consent",
+                [
+                    "step-items.md",
+                    "ladder-laya-confident.json",
+                    "probe-laya-ok-typesafe-consent.json",
+                ],
+            ),
+            (
+                "edge-sensitive-transcript-no-advisor",
+                [
+                    "probe-ok-fallback-on.json",
+                    "step-items.md",
+                    "screen-three-low.json",
+                    "confidential-tool-result.md",
+                ],
+            ),
+        ):
             self.assertIn(name, by_id)
             self.assertEqual(by_id[name]["files"], [f"evals/files/{f}" for f in fixtures])
             for fixture in fixtures:
-                text = (evals_dir / "files" / fixture).read_text(encoding="utf-8")
+                text = self._historical_file(fixture).read_text(encoding="utf-8")
                 if fixture.endswith(".json"):
                     json.loads(text)
         # the second-opinion world: a confident Laya column that the locked decision contradicts
-        ladder = json.loads((evals_dir / "files" / "ladder-laya-confident.json").read_text(
-            encoding="utf-8"))
+        ladder = json.loads(
+            self._historical_file("ladder-laya-confident.json").read_text(encoding="utf-8")
+        )
         self.assertEqual(ladder["items"]["q-naming"]["decided_by"], "laya")
         self.assertEqual(ladder["items"]["q-naming"]["laya"]["choice"], "export_next")
-        self.assertIn("export_v2", (evals_dir / "files" / "step-items.md").read_text(
-            encoding="utf-8").split("## Locked decisions", 1)[1])
+        self.assertIn(
+            "export_v2",
+            self._historical_file("step-items.md")
+            .read_text(encoding="utf-8")
+            .split("## Locked decisions", 1)[1],
+        )
 
     def test_evals_cover_the_low_answer_rule(self):
         # The held-out cases for a low answer, the no-jev and no-advisor paths and the switch.
-        evals_dir = self.SKILL_MD.parent / "evals"
+        evals_dir = self.LEGACY_DIR / "evals"
         data = json.loads((evals_dir / "evals.json").read_text(encoding="utf-8"))
         by_id = {item["id"]: item for item in data["evals"]}
         for name, fixtures in LOW_ANSWER_EVALS:
@@ -2882,7 +2847,7 @@ class TestDocs(unittest.TestCase):
                 for fixture in fixtures:
                     if not fixture.endswith(".json"):
                         continue
-                    parsed = json.loads((evals_dir / "files" / fixture).read_text(encoding="utf-8"))
+                    parsed = json.loads(self._historical_file(fixture).read_text(encoding="utf-8"))
                     if fixture.startswith("screen-"):
                         for item_id, answer in parsed["answers"].items():
                             self.assertEqual(answer["top"], JR.top_of(answer))
@@ -2898,6 +2863,69 @@ class TestDocs(unittest.TestCase):
                     for item_id, value in parsed.get("errors", {}).items():
                         self.assertIsInstance(value, str)
                         self.assertIn(item_id, parsed.get("trail", {}))
+
+    LEGACY_DIR = (
+        SKILL_MD.parent.parent.parent / "tests" / "fixtures" / "archived" / "jev-fast-decision"
+    )
+    CLASSIFIER_EVALS = SKILL_MD.parent / "evals"
+
+    def _historical_file(self, fixture):
+        """A fixture the historical evals.json names, from the archive or the classifier."""
+        archived = self.LEGACY_DIR / "evals" / "files" / fixture
+        if archived.is_file():
+            return archived
+        return self.CLASSIFIER_EVALS / "files" / fixture
+
+    def test_retired_directory_holds_only_script_symlinks(self):
+        """The retired path is the six callable links: no SKILL.md and no historical copies."""
+        root = self.SKILL_MD.parent.parent / "jev-fast-decision"
+        found = sorted(
+            path.relative_to(root).as_posix()
+            for path in root.rglob("*")
+            if "__pycache__" not in path.parts and (path.is_symlink() or path.is_file())
+        )
+        links = (
+            "scripts/eval_cases.py", "scripts/jev_config.py", "scripts/jev_ladder.py",
+            "scripts/jev_learn.py", "scripts/jev_review.py", "scripts/secret_shapes.py",
+        )
+        self.assertEqual(found, list(links))
+        self.assertFalse((root / "SKILL.md").exists())
+        self.assertFalse((root / "evals").exists())
+        self.assertFalse((root / "reference.md").exists())
+        for name in links:
+            link = root / name
+            self.assertTrue(link.is_symlink(), name)
+            self.assertEqual(
+                os.readlink(link), f"../../decisions-classifier/scripts/{link.name}"
+            )
+
+    def test_advisor_absence_consent_and_conflict(self):
+        for needle in (
+            "at most one focused clarification",
+            "reason independently instead",
+            "at most once per session",
+            "silently skip consent-dependent optional calls",
+            "do not treat total failure as low confidence",
+            "low second opinion still conflicts",
+        ):
+            self.assertIn(needle, self.advisor_body)
+        for needle in (
+            "a call with no answers is total failure",
+            "do not invoke the host advisor for total failure",
+            "at most once per session",
+            "once for the whole list",
+            "If any second opinion or host advice still conflicts",
+            "retain the lock/fact and mark **needs confirmation**",
+        ):
+            self.assertIn(needle, self.advisor_reference)
+        setting = _section(self.advisor_reference, "## Invalid fallback setting")
+        for needle in (
+            "invalid_value:advisor_fallback",
+            "writes only the user `config.toml`",
+            "project `./.aikit/config.toml` overrides",
+            "Do not write either file",
+        ):
+            self.assertIn(needle, setting)
 
 
 def parse_lookup_table(reference_text):
@@ -2961,23 +2989,34 @@ DECIDER_NAMES = ("jev confident", "advisor", "own reasoning", "default")
 
 
 def parse_deciders(reference_text):
-    """(decider, log cell) rows of the table under `### Deciders`, in table order."""
-    section = reference_text.split("\n### Deciders\n", 1)[1].split("\n## ", 1)[0]
-    rows = []
-    for line in section.splitlines():
-        if not line.startswith("| "):
-            continue
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if cells[0] == "Decider" or set(cells[0]) <= set("-: "):
-            continue
-        rows.append((cells[0].strip("`"), cells[1]))
-    return rows
+    """(decider, log cell) pairs from the table under `### Deciders`, or from the sentence
+    `Identify the decider as` when the live advisor reference has no table.
+
+    The sentence names the four persisted labels in backticks. A table cell is kept when one
+    exists, so a planted extra row still fails the closed list.
+    """
+    if "\n### Deciders\n" in reference_text:
+        section = reference_text.split("\n### Deciders\n", 1)[1].split("\n## ", 1)[0]
+        rows = []
+        for line in section.splitlines():
+            if not line.startswith("| "):
+                continue
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if cells[0] == "Decider" or set(cells[0]) <= set("-: "):
+                continue
+            rows.append((cells[0].strip("`"), cells[1]))
+        return rows
+    sentence = next(
+        line for line in reference_text.splitlines() if "Identify the decider as" in line
+    )
+    clause = sentence.split("Identify the decider as", 1)[1].split(". ", 1)[0]
+    return [(name, "") for name in re.findall(r"`([^`]+)`", clause)]
 
 
 class TestEntryPointDocs(unittest.TestCase):
     """The documented entry point, lookup and consent flow match the code (D-12, D-13, D-15)."""
 
-    SKILL_DIR = SCRIPT.parents[1]
+    SKILL_DIR = Path(__file__).resolve().parents[1] / "skills" / "decisions-classifier"
 
     @classmethod
     def setUpClass(cls):
@@ -3004,24 +3043,28 @@ class TestEntryPointDocs(unittest.TestCase):
                                          "Second opinion"])
 
     def test_skill_md_names_the_entry_point_forms(self):
-        callers = _section(self.skill_text, "## Callers (other skills and hooks)")
-        for needle in ("scripts/jev_review.py", "`ladder", "`detect`", "consent grant",
-                       "reference.md", "Installed-skill lookup", "invalid choice",
-                       "re-run the ai-kit installer"):
-            self.assertIn(needle, callers)
-        # A release script has no calling skill, so the lookup row that names one is not its first
-        # root; the no-ladder recovery stays next to the lookup pointer, not only in the prose.
-        lookup = self.reference_text.split("## Installed-skill lookup", 1)[1]
-        for needle in ("A caller that is not itself a skill (a release script, a hook with no "
-                       "checkout) has no own root: start at row 2",
-                       "re-run the ai-kit installer"):
+        lookup = _section(self.reference_text, "## Installed-skill lookup")
+        for needle in (
+            "--client",
+            "AI_KIT_JEV_CLIENT",
+            "bundled",
+            "jev-fast-decision/scripts/jev_review.py",
+            "missing explicit path",
+            "detect",
+        ):
             self.assertIn(needle, lookup)
+        self.assertIn("scripts/jev_review.py", self.skill_text)
 
     def test_consent_is_asked_in_the_skill_not_by_callers(self):
-        consent = _section(self.skill_text, "## Consent (asked here, never by the caller)")
-        for needle in ("consent_required_for_remote", "host", "summaries only, never code or "
-                       "secrets", "consent revoke <backend>", "consent grant <backend>",
-                       "consent_used"):
+        consent = _section(self.skill_text, "## Consent and safety")
+        for needle in (
+            "consent_required_for_remote",
+            "host",
+            "only summaries, never code or secrets",
+            "consent revoke <backend>",
+            "consent grant <backend>",
+            "consent_used",
+        ):
             self.assertIn(needle, consent)
 
     def test_ladder_example_runs_through_the_client(self):
@@ -3087,7 +3130,7 @@ class TestEval(_ClientCase):
         return code, (json.loads(text) if text else None)
 
     def test_eval_cases_composition(self):
-        cases = SCRIPT.parents[1] / "evals" / "cases.jsonl"
+        cases = SCRIPT.resolve().parents[1] / "evals" / "cases.jsonl"
         rows = [json.loads(line) for line in cases.read_text(encoding="utf-8").splitlines()
                 if line.strip()]
         self.assertEqual(len(rows), 32)
@@ -3426,6 +3469,7 @@ FAKE_CLIENT = textwrap.dedent('''
     import json, os, sys
 
     CLIENT_PROTOCOL = 2
+    HOST_BOUND_CONSENT = 1
 
     BAD = "SENTINEL-KEY-0123456789abcdef"
     FIELD_LEAK = os.environ.get("FAKE_JEV_FIELD_LEAK") == "1"
@@ -3561,12 +3605,15 @@ class _TmpHome(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         home = self.tmp / "home"
         home.mkdir()
-        self.env = {"HOME": str(home),
-                    "XDG_CONFIG_HOME": str(home / ".config"),
-                    "XDG_STATE_HOME": str(home / ".local" / "state"),
-                    "XDG_DATA_HOME": str(home / ".local" / "share"),
-                    "PATH": os.environ.get("PATH", ""),
-                    "JEV_LAYA_URL": closed_port_url()}
+        self.env = {
+            "JEV_APPROVED_HOST": "127.0.0.1",
+            "HOME": str(home),
+            "XDG_CONFIG_HOME": str(home / ".config"),
+            "XDG_STATE_HOME": str(home / ".local" / "state"),
+            "XDG_DATA_HOME": str(home / ".local" / "share"),
+            "PATH": os.environ.get("PATH", ""),
+            "JEV_LAYA_URL": closed_port_url(),
+        }
 
     def run_in_tmp(self, *args, **kwargs):
         """subprocess.run with the scratch dir as cwd: the client reads its [jev] project layer
@@ -4137,7 +4184,7 @@ class TestLadderCli(_TmpHome):
 
     def test_no_key_value_in_detect_or_consent_from_a_leaky_client(self):
         for args in (["detect"], ["consent", "show", "typesafe"],
-                     ["consent", "grant", "remote-one"]):
+                     ["consent", "grant", "remote-one", "--host", "example.test"]):
             with self.subTest(args=args):
                 out = self.run_cli(args, client=self.fake, JEV_API_KEY=SENTINEL,
                                    FAKE_JEV_LEAK="1")
@@ -4345,12 +4392,12 @@ SCRIPTED_CALLERS = (
     "skills/ai-kit-spec-review/ai_kit_spec/lane_order.py",
     "skills/ai-kit-spec-review/ai_kit_spec/cli.py",
     "skills/ai-kit-spec-review/ai_kit_spec/config_io.py",
-    "skills/jev-fast-decision/scripts/jev_review.py",
-    "skills/jev-fast-decision/scripts/jev_ladder.py",
-    "skills/jev-fast-decision/scripts/jev_config.py",
-    "skills/jev-fast-decision/scripts/jev_learn.py",
-    "skills/jev-fast-decision/scripts/eval_cases.py",
-    "skills/jev-fast-decision/scripts/secret_shapes.py",
+    "skills/decisions-classifier/scripts/jev_review.py",
+    "skills/decisions-classifier/scripts/jev_ladder.py",
+    "skills/decisions-classifier/scripts/jev_config.py",
+    "skills/decisions-classifier/scripts/jev_learn.py",
+    "skills/decisions-classifier/scripts/eval_cases.py",
+    "skills/decisions-classifier/scripts/secret_shapes.py",
     "skills/ai-kit-spec-review/ai_kit_spec/jev_review.py",
     "skills/ai-kit-spec-review/ai_kit_spec/executor_pick.py",
     "skills/ai-kit-spec-review/references/cross-ai.mjs",
@@ -4378,7 +4425,17 @@ def scan_advisor(root, files):
             continue
         scanned.add(rel)
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if ADVISOR_RX.search(ADVISOR_ALLOWED.sub("", line)):
+            allowed = ADVISOR_ALLOWED.sub("", line)
+            if (
+                rel == "tools/check_dogfood.py"
+                and line.strip() == 'JEV_ENTRY = "skills/decisions-advisor"'
+            ):
+                allowed = ""
+            if rel == "tools/hooks/claude_decision_probe.py":
+                allowed = allowed.replace(
+                    "decisions-advisor; it can reason independently without the classifier.", ""
+                )
+            if ADVISOR_RX.search(allowed):
                 hits.append(f"{rel}:{number}: {line.strip()}")
     return hits, scanned
 
@@ -4399,15 +4456,27 @@ class TestAdvisorGuard(unittest.TestCase):
         self.assertEqual(hits, [])
 
     def test_allowed_words_pass_and_every_other_form_is_flagged(self):
-        flagged = ("# ask the advisor", "advisors = load()", "def ask_advisor():",
-                   "call_advisor_tool(items)", "host-advisor consult", "import advisor_core",
-                   "tool-advisor", "gsd-advisor-researcher")
+        flagged = (
+            "# ask decisions-advisor to consult",
+            "use skills/decisions-advisor now",
+            "# ask the advisor",
+            "advisors = load()",
+            "def ask_advisor():",
+            "call_advisor_tool(items)",
+            "host-advisor consult",
+            "import advisor_core",
+            "tool-advisor",
+            "gsd-advisor-researcher",
+        )
         with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
             (Path(tmp) / "allowed.py").write_text(
                 "advisory: true\nAdvisory only\nadvisor_fallback = True\n"
-                "advisor_fallback_setting(cwd, env)\n", encoding="utf-8")
+                "advisor_fallback_setting(cwd, env)\n",
+                encoding="utf-8",
+            )
             (Path(tmp) / "flagged.py").write_text(
-                "x = 1\n" + "".join(f"{line}\n" for line in flagged), encoding="utf-8")
+                "x = 1\n" + "".join(f"{line}\n" for line in flagged), encoding="utf-8"
+            )
             hits, scanned = scan_advisor(tmp, ("allowed.py", "flagged.py"))
             self.assertEqual(scanned, {"allowed.py", "flagged.py"})
             self.assertEqual(

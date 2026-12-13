@@ -12,16 +12,16 @@ ledger. All artifacts in English.
 - `forced` — jev's answer came back forced (its `forced` flag true); decided as decision-table row 4 says.
 - `<first> 0.NN; second opinion <choice> 0.NN` — the first answer, then a second-opinion request on the same item (a low second opinion reads `second opinion <choice> low 0.NN`).
 - `none` — jev was not asked this item.
-- `not installed` — the `jev-fast-decision` skill is not on this host.
+- `not installed` — the `decisions-classifier` skill is not on this host.
 - `error: <code>` — the call failed (no answer at all: own reasoning decides; say what you did instead), or this item came back with an error (decided as decision-table row 4 says); ` → advisor` only after the advisor consultation.
 
 ## Deciders
 
-Each decision names who decided, from one closed list. jev-fast-decision's `reference.md` keeps the list in its `### Deciders` table; this list matches it.
+Each decision names who decided, from the closed list below. Follow decisions-advisor's SKILL.md for agent judgment; retain these receipt labels.
 
 - `jev confident` — a confident jev answer taken: `choice 0.NN`, or a confident second opinion (`<first> 0.NN; second opinion <choice> 0.NN`).
-- `advisor` — a low item decided after the advisor consultation that the jev-fast-decision SKILL.md describes: `low 0.NN → advisor` in the jev column, `**Advisor:** <why>` in the Outcome.
-- `own reasoning` — `**Own reasoning:** <why>`: jev not installed, switched off, not asked or no answer, or a low item that the jev-fast-decision SKILL.md leaves to your own reasoning.
+- `advisor` — a low item decided after the advisor consultation that the decisions-advisor SKILL.md describes: `low 0.NN → advisor` in the jev column, `**Advisor:** <why>` in the Outcome.
+- `own reasoning` — `**Own reasoning:** <why>`: jev not installed, switched off, not asked or no answer, or a low item that the decisions-advisor SKILL.md leaves to your own reasoning.
 - `default` — a script's rule-based default; this skill never writes it.
 
 The owner's own answer on the interactive path is not a decider row of this list: its Outcome reads
@@ -44,7 +44,7 @@ for the auto path; `interactive`, <round count> rounds otherwise>. The open item
 | 1 | Boundary Keeper | Delete the Claude subprocess inventory? | delete_all 0.75; second opinion keep_for_review low 0.74 → advisor | **Advisor:** keep it; `review.models.claude` is filled from it |
 ```
 
-Without the advisor consultation (the jev-fast-decision SKILL.md leaves the item to your own reasoning), the same row's jev cell ends `keep_for_review low 0.74` and its decision reads `**Own reasoning:** <why>`; worked example 2 shows that case.
+Without the advisor consultation (the decisions-advisor SKILL.md leaves the item to your own reasoning), the same row's jev cell ends `keep_for_review low 0.74` and its decision reads `**Own reasoning:** <why>`; worked example 2 shows that case.
 
 When jev is not installed, keep the jev column and write `not installed` in it, and say so in
 the intro line.

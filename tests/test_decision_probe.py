@@ -52,7 +52,7 @@ class DecisionProbeTests(unittest.TestCase):
         context = output["hookSpecificOutput"]["additionalContext"]
         self.assertTrue(user.isascii() and "\n" not in user and len(user) <= 200)
         for text in (user, context):
-            for name in ("jev-fast-decision", "laya", "typesafe"):
+            for name in ("classifier", "laya", "typesafe"):
                 self.assertIn(name, text)
             self.assertNotIn("127.0.0.1", text)
             self.assertNotIn("api.example", text)

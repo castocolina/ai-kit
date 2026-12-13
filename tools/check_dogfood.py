@@ -385,7 +385,7 @@ LENS_BRIEF_REL = ".planning/lens-brief/SKILL.md"
 LENS_BRIEF_ENTRY = ".planning/lens-brief"
 BRIEF_ENTRY = ".aikit/brief"
 BRIEF_AGENTS = ("gsd-phase-researcher", "gsd-planner", "gsd-executor")
-JEV_ENTRY = "skills/jev-fast-decision"
+JEV_ENTRY = "skills/decisions-advisor"
 TRUSTED_ROOTS = ["~/.agents/skills"]
 _LENS_LINE = re.compile(r"^- (gsd-[\w-]+): (\S+)$")
 

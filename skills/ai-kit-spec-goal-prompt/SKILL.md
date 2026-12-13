@@ -45,9 +45,9 @@ Progress: set up (§0) → settle the four inputs (§1) → detect, rerun on `ne
 Take each input first from a calling skill's answers (for example `ai-kit-gsd-spec-discuss` at the end of its range: its answers replace the four questions), then from the user's own message, then from
 the default below. Ask only the inputs still open, all in one message, with the host's question
 tool or plain text. When all four are settled, ask nothing and relay where each one came from.
-A gray area while settling them (two sources that disagree, say): ask the jev-fast-decision skill
+A gray area while settling them (two sources that disagree, say): ask the decisions-advisor skill
 and follow its SKILL.md: jev not installed, switched off or no answer → you decide;
-`needs_fallback` or an item error → the jev-fast-decision SKILL.md says who decides.
+`needs_fallback` or an item error → the decisions-advisor SKILL.md says who decides.
 
 1. **Work set:** a phase range (`16-17`), a phase list (`16,16.1,17`) for GSD, or superpowers plan
    files. When it is open, settle inputs 2-4 first and run detect (§2) without `--work-set`. A
@@ -255,7 +255,8 @@ Load [references/evidence.md](references/evidence.md) when a rule looks arbitrar
 |---|---|---|
 | The wake CLI (`ai-kit-session-wake`) | `matrix_source` reads `missing`; every primitive is `unverified` | Name the missing CLI and that the primitives are unverified |
 | The spec CLI (`ai-kit-spec-review`) | `host.current` is `null` (or `unknown` with no host signal), so every primitive and any `/gsd-autonomous` strategy is `unverified`, with a plain block for the same wake row as the alternative | Name the missing CLI; the current host is unknown |
-| jev-fast-decision, or a usable jev backend | `jev.usable` is `false` with a reason (for example `jev-fast-decision not installed`, `jev-fast-decision too old: re-run the ai-kit installer` or `no usable backend`; relay any other as is); the file says the advisory check was omitted | Nothing to decide; the file never depends on jev |
+| Classifier or usable jev backend | `jev.usable` is `false` with its existing reason (for example `jev-fast-decision not installed`, `jev-fast-decision too old: re-run the ai-kit installer` or `no usable backend`); the advisor still reasons independently | Relay the reason; no setup is required |
+| decisions-advisor | Decide independently against the evidence | Explain the independent judgment |
 | GSD command (no in-repository `gsd-tools.cjs`, §0) | No phase captures; a GSD work set exits 2 | Ask for captured JSON: `--roadmap`, `--identity`, `--phase-op` |
 | E2E command (`e2e.none` is true: no e2e command was detected) | The first task reuses an existing real-app suite or, if none exists, creates one; it must exit 0 with a test count above zero | No e2e command was detected; the run reuses or creates a suite; nothing is verified yet |
 | A mockup path that is a machine path | Render refuses it (GuardError, exit 2); mockup existence is not checked | Ask for a repository-relative path |
