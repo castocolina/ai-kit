@@ -883,7 +883,7 @@
   },
   "ai-kit-project-rules/assets/playbooks/quota.md": {
     "mode": 420,
-    "sha256": "b5781f921107c06b36a7039e3b5b0e0137e788ed262f88bba61e7395649d9e3c",
+    "sha256": "f74eed7c2cce6f42fd94e3392195e0c60d0f83ca0d96d850768c44ec1563b227",
     "type": "file"
   },
   "ai-kit-project-rules/assets/playbooks/requirement-intake.md": {
@@ -1259,7 +1259,7 @@
   },
   "ai-kit-session-wake/ai_kit_session_wake/fire.py": {
     "mode": 420,
-    "sha256": "6b40d6981ff7faefed51376fea8895495eda942f02e211023597784e1acaa35a",
+    "sha256": "cb37688e72b2df1353938faaab12a02c3a3b6621def991618d3754f8ce6ada0e",
     "type": "file"
   },
   "ai-kit-session-wake/ai_kit_session_wake/grid.py": {
@@ -1289,7 +1289,7 @@
   },
   "ai-kit-session-wake/ai_kit_session_wake/platform_notice.py": {
     "mode": 420,
-    "sha256": "d8b843d9cddc950facbf827e7e21bdee516854fa040c1503e513d8724e1f170e",
+    "sha256": "782042f93e805df75453f13d87b8a5295fca1ff3ffe058687bdd26e43027a595",
     "type": "file"
   },
   "ai-kit-session-wake/ai_kit_session_wake/quota_policy.py": {

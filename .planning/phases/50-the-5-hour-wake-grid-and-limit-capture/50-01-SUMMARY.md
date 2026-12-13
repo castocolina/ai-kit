@@ -32,6 +32,12 @@ Normal CLI, arm, fire, notices, and capture interfaces are now wired. Focused ru
 - 14 synthetic named-interface tests passed.
 - Production trusted quota evidence is unavailable. No real Claude capture was run.
 
+## Follow-up
+
+The quota playbook now requires current positive evidence of a personal subscription
+and the matching window; a cap or reset text alone is not evidence. The generated
+runbook mirrors the playbook. Reset text or an epoch only passes the matching reset.
+
 ## Pending
 
 Parent owns requirement closure, Phase 47 WAKE-03 harmonization, full gates, and JDG-04. Real macOS, systemd, notifier, and live local link were not exercised.

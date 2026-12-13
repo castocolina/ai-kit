@@ -32,6 +32,13 @@ Normal CLI, arm, fire, notices, and capture interfaces are now wired. Focused ru
 - 14 synthetic named-interface tests passed.
 - Production trusted quota evidence is unavailable. No real Claude capture was run.
 
+## Follow-up
+
+The integrated give-up path resolves notifier and session-bus availability before
+composing and logging the notice, reusing that result for the send. Unavailable
+notifications retain the journal fallback and cleanup; the adapter still reports
+requests rather than claiming display. Focused synthetic regressions cover the order.
+
 ## Pending
 
 Parent owns requirement closure, Phase 47 WAKE-03 harmonization, full gates, and JDG-04. Real macOS, systemd, notifier, and live local link were not exercised.

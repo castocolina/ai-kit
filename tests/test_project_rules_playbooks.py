@@ -254,8 +254,12 @@ class AssetContractTests(unittest.TestCase):
         self.assertIn("ai-kit-session-wake.py arm --reset-text", text)
         self.assertIn("ai-kit-session-wake.py arm --reset-at", text)
         self.assertIn("Do not call disarm after done", text)
-        self.assertIn("personal verified cap", text)
-        self.assertIn("enterprise or API window is never inferred", text)
+        self.assertIn("current, positively verified personal subscription", text)
+        self.assertIn("matching personal usage window", text)
+        self.assertIn("Neither a cap nor reset text alone proves", text)
+        self.assertIn("enterprise or API", text)
+        generated = MODULE.parents[3] / "docs/run-book/playbooks/quota.md"
+        self.assertEqual(generated.read_text(encoding="utf-8"), _managed(text))
         self.assertIn("progress: <local time> | <current step> | started <start time>", text)
         self.assertIn("opts in", text)
 

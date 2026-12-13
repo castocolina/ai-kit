@@ -1,9 +1,9 @@
 """Standalone wake notice and platform refusal; no scheduling or quota policy.
 
 Integration: arm calls platform_refusal before resolving or writing scheduler
-state, for every cause. fire.give_up passes build_notice a callback that checks
-store and session separately and returns StoreCheck, then passes the resulting
-body to send_notice. Map reasons to the closed codes below, never raw messages.
+state, for every cause. fire.give_up resolves notifier availability before
+building a notice from a checked store and session, then sends the result.
+Map reasons to the closed codes below, never raw messages.
 Print its diagnostic; notification failure must not change resume or cleanup
 results. Preserve Phase 50's quota guard and generic non-quota wakes. Synthetic
 Darwin tests are not live Mac verification; no launchd support is claimed.
@@ -80,6 +80,27 @@ def build_notice(  # pylint: disable=too-many-arguments,too-many-positional-argu
     return f"{host} {session_id[:8]}: {why}; {checked.value}; {log}"
 
 
+def resolve_notifier(
+    platform: str, env: Mapping[str, str], *,
+    which: Callable = shutil.which, exists: Callable = os.path.exists,
+) -> tuple[str | None, str]:
+    """Resolve availability once, without exposing probe errors."""
+    if platform.lower() != "linux":
+        return None, "notification unsupported; not delivered"
+    try:
+        executable = which("notify-send", path=env.get("PATH", ""))
+        if not executable:
+            return None, "notification unavailable (notify-send missing); not delivered"
+        runtime_dir = env.get("XDG_RUNTIME_DIR", "")
+        if not env.get("DBUS_SESSION_BUS_ADDRESS") and not (
+            runtime_dir and exists(os.path.join(runtime_dir, "bus"))
+        ):
+            return None, "notification unavailable (session bus missing); not delivered"
+        return executable, ""
+    except (OSError, ValueError, TypeError, RuntimeError, ImportError, subprocess.SubprocessError):
+        return None, "notification request failed or timed out; not delivered"
+
+
 def send_notice(  # pylint: disable=too-many-arguments
     platform: str,
     body: str,
@@ -88,19 +109,15 @@ def send_notice(  # pylint: disable=too-many-arguments
     which: Callable = shutil.which,
     run: Callable = subprocess.run,
     exists: Callable = os.path.exists,
+    resolved: tuple[str | None, str] | None = None,
 ) -> str:
     """Request a bounded Linux desktop notification; display is never confirmed."""
-    if platform.lower() != "linux":
-        return "notification unsupported; not delivered"
+    executable, diagnostic = resolved if resolved is not None else resolve_notifier(
+        platform, env, which=which, exists=exists
+    )
+    if executable is None:
+        return diagnostic
     try:
-        executable = which("notify-send", path=env.get("PATH", ""))
-        if not executable:
-            return "notification unavailable (notify-send missing); not delivered"
-        runtime_dir = env.get("XDG_RUNTIME_DIR", "")
-        if not env.get("DBUS_SESSION_BUS_ADDRESS") and not (
-            runtime_dir and exists(os.path.join(runtime_dir, "bus"))
-        ):
-            return "notification unavailable (session bus missing); not delivered"
         result = run(
             [executable, "--expire-time=30000", "ai-kit session wake gave up", body],
             capture_output=True,

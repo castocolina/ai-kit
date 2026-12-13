@@ -17,7 +17,7 @@ from typing import NamedTuple
 
 from .hosts import FIRE_MARKER_ENV, HOSTS, child_env, resume_argv, session_exists
 from .liveness import is_alive
-from .platform_notice import StoreCheck, build_notice, send_notice
+from .platform_notice import StoreCheck, build_notice, resolve_notifier, send_notice
 from .quota_policy import matches
 from .reset_parse import RESET_MARGIN_S
 from .state import (
@@ -183,12 +183,13 @@ def give_up(host: str, session_id: str, reason: str, seams: Seams) -> None:
     elif reason.startswith("session "):
         code = "session_missing"
     cwd = state.get("launch_cwd", "") if state else ""
+    notifier = resolve_notifier(sys.platform, seams.env, which=shutil.which, exists=os.path.exists)
     body = build_notice(
         sys.platform, "systemd", host, session_id, code,
         lambda: checked_store(host, session_id, cwd, seams),
     )
     print(f"ai-kit-session-wake: NOTICE ai-kit session wake gave up: {body}")
-    print(send_notice(sys.platform, body, seams.env, which=shutil.which, run=subprocess.run))
+    print(send_notice(sys.platform, body, seams.env, run=subprocess.run, resolved=notifier))
     if state is None:
         disarm_by_name(host, session_id, seams)
         return

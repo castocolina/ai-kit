@@ -190,6 +190,50 @@ class IntegratedNoticeTests(unittest.TestCase):
                     fire_mod.checked_store("opencode", "abc", root, seams), notice.StoreCheck.FOUND
                 )
 
+    def test_give_up_checks_notifier_before_composing_and_still_cleans_up(self):
+        def callbacks(events, executable, bus, original_build):
+            def which(*_args, **_kwargs):
+                events.append("executable")
+                return executable
+
+            def exists(_path):
+                events.append("bus")
+                return bus
+
+            def build(*args, **kwargs):
+                events.append("compose")
+                return original_build(*args, **kwargs)
+
+            return which, exists, build
+
+        for executable, bus in ((None, False), ("notify-send", False), ("notify-send", True)):
+            with (
+                self.subTest(executable=executable, bus=bus),
+                tempfile.TemporaryDirectory() as root,
+            ):
+                events = []
+                seams = Seams(env={"HOME": root, "PATH": "fake", "XDG_RUNTIME_DIR": root})
+                which, exists, build = callbacks(events, executable, bus, fire_mod.build_notice)
+
+                with (
+                    mock.patch.object(fire_mod, "read_state", return_value=(None, "missing")),
+                    mock.patch.object(fire_mod, "disarm_by_name", return_value=0) as disarm,
+                    mock.patch.object(
+                        fire_mod, "checked_store", return_value=notice.StoreCheck.FOUND
+                    ),
+                    mock.patch.object(fire_mod.shutil, "which", side_effect=which),
+                    mock.patch.object(notice.os.path, "exists", side_effect=exists),
+                    mock.patch.object(fire_mod, "build_notice", side_effect=build),
+                    mock.patch.object(
+                        fire_mod.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)
+                    ),
+                    mock.patch.object(fire_mod.sys, "platform", "linux"),
+                ):
+                    fire_mod.give_up("claude", "abcdef012345", "cap 24", seams)
+                expected = ["executable"] + (["bus"] if executable else []) + ["compose"]
+                self.assertEqual(expected, events)
+                disarm.assert_called_once()
+
     def test_give_up_notice_redacts_paths_and_keeps_cleanup(self):
         root = tempfile.mkdtemp(prefix="wake-notice-")
         self.addCleanup(lambda: __import__("shutil").rmtree(root, ignore_errors=True))
