@@ -132,6 +132,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="KIND:VALUE, e.g. phases:16-18, plans:a.md,b.md or free:TEXT")
     detect.add_argument("--gsd-cmd",
                         help="read-only gsd-tools command, run as argv without a shell")
+    detect.add_argument("--no-runner-probe", action="store_true",
+                        help="never run the checkout's cross-AI runner (for an untrusted "
+                             "checkout); its CLI listing is then unverified")
     detect.add_argument("--wake-cli", help="path of the ai-kit-session-wake CLI to probe")
     detect.add_argument("--spec-cli", help="path of the ai-kit-spec-review CLI to probe")
     detect.add_argument("--jev-client",
@@ -486,7 +489,8 @@ def build_detect(args: argparse.Namespace, seams: CliSeams) -> dict[str, Any]:
     scope = _scope(repo, work, captures)
     host = _host_part(seams, args, _tool_names(args.tools))
     readiness = gp_host.cross_ai_readiness(
-        seams.host, repo, native=False, spec_cli=_sibling(seams, args.spec_cli, gp_host.SPEC_CLI)
+        seams.host, repo, native=False, spec_cli=_sibling(seams, args.spec_cli, gp_host.SPEC_CLI),
+        probe_runner=not getattr(args, "no_runner_probe", False),
     )
     e2e = detect_e2e(repo)
     derived = _derived(_count(scope), e2e["none"], 0)

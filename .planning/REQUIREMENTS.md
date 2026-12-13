@@ -271,12 +271,12 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 
 ### Review
 
-- [ ] **REV-01**: When a review lane fails mid-review, spec-review switches to the next lane in the user's preference
+- [x] **REV-01**: When a review lane fails mid-review, spec-review switches to the next lane in the user's preference
   order instead of ending the review. *(amended 2026-11-16, 36 D-16: a lane the owner flagged `usage_limited` switches at
   once to the first unflagged lane of its role, read through one function; an unflagged lane never switches on its own)* *(amended 2026-11-16, free-lane pool study, 38.1 D-23 to D-27 and 36 D-20 to D-22,
-  PROVISIONAL, needs owner confirmation: selection skips a lane whose pool's blocked-until time has not passed, the fallback is
+  confirmed by the owner 2026-11-25 (was PROVISIONAL): selection skips a lane whose pool's blocked-until time has not passed, the fallback is
   a lane of a different pool, and the first selection after the time tries the lane once)*
-- [ ] **REV-02**: jev classifies reviewer-fixer disagreements and gray areas before the user is asked.
+- [x] **REV-02**: jev classifies reviewer-fixer disagreements and gray areas before the user is asked.
 - [x] **REV-03**: Lens skills present in the environment (the ponytail family, reducing-entropy, naming-analyzer,
   simplify, impeccable for UI) reach reviewers by path in the prompt guidance; file-editing lenses run as a pass
   after approval; a lens is inlined in the prompt when the lane's host cannot load it by path (Claude built-ins, pi
@@ -305,56 +305,59 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
   closed list with a locking test, seed rows are examples with source labels and never decide presence, a confirmed sort is a
   `[skills.roles]` config entry labeled user-stated, and MCP servers are listed by name only from each host's own config)*
   *(amended 2026-11-23, 39-SPEC "Live facts added 2026-11-23": the table also picks the MCP servers a lane gets: a code_index server whose seed row records a launch form and whose binary is on the child's PATH, written into a run-scoped --mcp-config file)*
-- [ ] **REV-06**: jev picks the reviewer for a plan and how many lanes it gets (one or two) from files touched,
+- [x] **REV-06**: jev picks the reviewer for a plan and how many lanes it gets (one or two) from files touched,
   complexity, task count and category, on top of deterministic signals (security, data, irreversible operations).
-- [ ] **REV-07**: Before a review or judge round, spec-review pings each chosen lane with a short probe, replaces
+- [x] **REV-07**: Before a review or judge round, spec-review pings each chosen lane with a short probe, replaces
   only the blocked ones from the user's preference order, continues with at least one, and records which lanes
   judged; a fake-lane test covers one blocked lane. Pings run at once, each with its own timeout; every ping or lane
   failure records a reason from one closed list that a test locks; a review in which a lane was replaced, failed or
   never resolved is reported partial with the lanes that judged, never as a clean run, and one lane's failure never
   cancels another lane's result. *(amended 2026-11-16, GSD lane-handling study: GSD's lane dispatch is fail-closed in
   this way)*
-- [ ] **REV-08**: spec-review reports a superpowers plan that has no explicit fold step at its end as a finding.
+- [x] **REV-08**: spec-review reports a superpowers plan that has no explicit fold step at its end as a finding.
   *(added 2026-11-03, 29 D-03: owner decision; the fold step itself is Phase 29)*
 
 ### Execute
 
-- [ ] **EXE-01**: The superpowers execute adapter keeps one pinned-resume path and one owner-stop path, and hands off
+- [x] **EXE-01**: The superpowers execute adapter keeps one pinned-resume path and one owner-stop path, and hands off
   to spec-config when no config exists (one phase changes this code once). *(amended 2026-11-16, 36 D-03: the
   adapter's no-config entry check and ask are added with HUB-01 in Phase 36; this phase keeps them and owns the resume
   and stop paths)*
-- [ ] **EXE-02**: After implementation, superpowers' `requesting-code-review` runs and ai-kit's capped loop iterates
+- [x] **EXE-02**: After implementation, superpowers' `requesting-code-review` runs and ai-kit's capped loop iterates
   with the same review lanes until the review passes; at `receiving-code-review`'s stop-and-discuss point jev
   classifies the gray areas before the user is asked, and lens skills from the role-keyed table help where the model
   must decide.
-- [ ] **EXE-03**: jev picks the executor for a plan or task from what is available: router lite or strong coding
+- [x] **EXE-03**: jev picks the executor for a plan or task from what is available: router lite or strong coding
   models, haiku or sonnet at low, medium or high effort on native Claude, composer on Cursor, or a cheap Copilot
   model; when a lighter executor is picked, the plan-writing instructions adapt to it (plans written for a lite
   executor follow lite instructions).
-- [ ] **EXE-04**: When no configured executor is available, an opt-in fallback runs on the session's own model with
+- [x] **EXE-04**: When no configured executor is available, an opt-in fallback runs on the session's own model with
   jev choosing haiku or sonnet; with the flag off, the error names spec-config as the fix.
-- [ ] **EXE-05**: Every executor brief lists the unit and arch gates and the commit guard block, and verify lines
+- [x] **EXE-05**: Every executor brief lists the unit and arch gates and the commit guard block, and verify lines
   tolerate tool version banners; clean-tree checks ignore the owner's own config file, the progress counter matches
-  the tasks actually done, and the agent-branch allow-list is applied the same way on every path.
-- [ ] **EXE-06**: Lane transport is chosen per lane (subprocess, resumed session, herdr pane) for execute,
+  the tasks actually done, and the agent-branch allow-list is applied the same way on every path. *(amended 2026-11-25
+  after research, 41-SPEC amendments 1 and 6: the brief is ai-kit's shared dispatch guidance, the runner's preamble is
+  unchanged pending the owner; a gate is judged by its exit code; the commit guard names the owner's config paths; a
+  superpowers dispatch reports `coverage=n/a` by design; no ai-kit agent-branch regex, one guard block on every path)*
+- [x] **EXE-06**: Lane transport is chosen per lane (subprocess, resumed session, herdr pane) for execute,
   spec-review and code-review lanes, reused within a plan and renewed after a set number of rounds, after a spike on
   session ids and headless resume; a herdr lane returns its result through a report file, its pane closes at plan
   close, and a start-of-run sweep closes leftover panes ai-kit created. *(amended 2026-11-16, re-run 2, 38 D-25 and D-27: the
   sweep is the runner's (RUN-13, `--sweep` and the start of every real run), and a pane this requirement opens carries the
-  same run record and label so that sweep closes it)*
-- [ ] **EXE-07**: Review and execute flows classify each lane result through jev before the loop continues or stops:
+  same run record and label so that sweep closes it)* *(amended 2026-11-27, owner decision: the resume spike was skipped; every resume label stays unverified and no runner label flips; the spike is backlog Phase 999.36)*
+- [x] **EXE-07**: Review and execute flows classify each lane result through jev before the loop continues or stops:
   an execute result as done, partial or needing another round; a review finding by whether its severity fits the
   kind of problem, the test tier, reproducibility, end-user reach and MVP versus production. Without jev a
   deterministic default decides, and the run log shows which one did.
-- [ ] **EXE-08**: In an ai-kit checkout every executor lane (the runner's execute role and the superpowers adapter)
+- [x] **EXE-08**: In an ai-kit checkout every executor lane (the runner's execute role and the superpowers adapter)
   runs with the real-home guard on (`AI_KIT_REFUSE_REAL_HOME=1`), and the execute flow compares the real host-config
   modification times before and after the lane and reports any change; a fake-lane test proves both.
-- [ ] **EXE-09**: When an execute lane stops on a quota error, the superpowers adapter reads the lane's `lane_usage_limit`,
+- [x] **EXE-09**: When an execute lane stops on a quota error, the superpowers adapter reads the lane's `lane_usage_limit`,
   `lane_fallback` and the pool's blocked-until record (RUN-14): a flagged lane moves at once to a fallback lane of a different
   pool, a lane whose blocked-until time has not passed is skipped at selection, the first selection after that time tries it
   once, and an unflagged lane keeps stopping and reporting; a fake-lane fixture covers each case. *(added 2026-11-16,
-  free-lane pool study, PROVISIONAL, needs owner confirmation; 36 D-16 handed the executor reading to Phase 41 without a
-  criterion)*
+  free-lane pool study; confirmed by the owner 2026-11-25 (was PROVISIONAL); 36 D-16 handed the executor reading to Phase 41
+  without a criterion)*
 
 ### Shared runner
 
@@ -472,7 +475,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
   prints a record; the caller (Phases 40 and 41) decides, the runner never switches lane. *(added 2026-11-16, free-lane pool
   study, 38.1 D-23 to D-27, PROVISIONAL, needs owner confirmation: whether the 24-hour floor or the stated reset wins, the
   second-failure rule and the margin; source `.planning/research/2026-11-16-opencode-free-models.md`)*
-- [ ] **RUN-15**: The grok CLI runtime is removed from detection, command building, the runner's runtime table, the CLI
+- [x] **RUN-15**: The grok CLI runtime is removed from detection, command building, the runner's runtime table, the CLI
   profiles, the docs and the tests, and a test fails when a runtime list, command builder or profile names it again. Grok
   models stay reachable as models of opencode, pi and cursor-agent. A config that still names the grok runtime gets one clear
   message naming the replacement runtimes and the re-save command. *(added 2026-11-19, owner decision, Phase 39.1: a rare
@@ -752,29 +755,29 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 
 ### curated-config
 
-- [ ] **CUR-01**: curated-config reads open-gsd docs at the installed version's tag, cached per version under
+- [x] **CUR-01**: curated-config reads open-gsd docs at the installed version's tag, cached per version under
   `.aikit/`, and offers a local update only when the changelog makes it worth it, labeled by impact.
-- [ ] **CUR-02**: Questions come grouped in a cascade: MVP, UI, granularity beside MVP, runtime (Claude preferred,
+- [x] **CUR-02**: Questions come grouped in a cascade: MVP, UI, granularity beside MVP, runtime (Claude preferred,
   asking when another host is detected), base branch detected from the merge flow.
-- [ ] **CUR-03**: It sets the balanced profile, dynamic routing, tier models and per-agent models and effort
+- [x] **CUR-03**: It sets the balanced profile, dynamic routing, tier models and per-agent models and effort
   classified with jev, writes everything through the project's `gsd-tools` with effort values validated, and never
   removes a setting it did not plan.
-- [ ] **CUR-04**: UI phases and review only for UI projects; cross-AI execution asks for confirmation; English
+- [x] **CUR-04**: UI phases and review only for UI projects; cross-AI execution asks for confirmation; English
   `response_language`; `claude_md_path` names AGENTS.md (a real file); branch per phase; intel on;
   `workflow.use_worktrees` stays on (GSD's default `true`) unless the owner turns it off, and the cases where GSD
   itself turns it off are stated from the installed GSD docs.
-- [ ] **CUR-05**: Skills are assigned to GSD agents by responsibility from the skills actually available, through the
+- [x] **CUR-05**: Skills are assigned to GSD agents by responsibility from the skills actually available, through the
   shared role-keyed table.
 - [x] **CUR-06**: curated-config no longer writes `review.effort.opencode = "high"`. *(amended 2026-11-13, 32.4 spec S5: live check: the checkout-local gsd-core 1.16.0 no longer passes the effort as `--variant` (which opencode 2.x rejects) but appends it to the model as `#<variant>`, warning when no model is set; so the fix removes the v1 `apply-review` command's fixed write, which sets no model, and keeps the v2 planner's catalog-derived effort row, which is set with `review.models.opencode` and labelled with its unverified effect)*
-- [ ] **CUR-07**: When graphify is installed, curated-config turns on GSD's `graphify.enabled` and
+- [x] **CUR-07**: When graphify is installed, curated-config turns on GSD's `graphify.enabled` and
   `graphify.auto_update` and says what they do; it never leaves the graph switched off silently.
-- [ ] **CUR-08**: After writing effort settings, curated-config runs `effort sync --apply` for the checkout and for
+- [x] **CUR-08**: After writing effort settings, curated-config runs `effort sync --apply` for the checkout and for
   the launch directory of a worktree session, and reports any agent file still carrying the old effort; a fixture
   with two agents directories proves it.
-- [ ] **CUR-09**: curated-config sets the GSD keys that make the plan checker read a plan again after review amends
+- [x] **CUR-09**: curated-config sets the GSD keys that make the plan checker read a plan again after review amends
   it and before execution, citing the installed GSD docs; when GSD already does this by default, the phase records
   the doc citation and writes nothing. A fixture config shows the result.
-- [ ] **CUR-10**: The owner decides, per v1 curated-config subcommand, whether it is kept, merged into v2 or
+- [x] **CUR-10**: The owner decides, per v1 curated-config subcommand, whether it is kept, merged into v2 or
   removed. The evidence is a recorded run of each v1 subcommand on a fixture project; the decision is recorded in
   Phase 43, and no v1 code is removed before its run is recorded.
 
@@ -890,6 +893,15 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 - [x] **JEV-13**: A guard test keeps Zen and any other removed backend out of jev-fast-decision and fails on a
   step that hands Laya's or the official skill's install or upgrade to tools-installer or another repository.
   *(added 2026-11-14, owner decision)*
+- [x] **JEV-14**: When jev-fast-decision answers an item with low confidence (Laya or TypeSafe: `needs_fallback`, a forced
+  answer, an error or no answer), the agent that asked consults its host's advisor tool before it decides, where the host has
+  one, and falls back to its own reasoning only when the host has none; the skill states the rule once and callers chain it;
+  scripts that run without an agent keep their rule-based default; the decision log names who decided from one closed list.
+  *(added 2026-11-23, owner request, Phase 44.1: "when Laya or jev have low confidence, use the advisor model instead"; the
+  advisor is the host's own tool, not a new jev backend, and it sees the whole conversation)*
+  *(amended 2026-11-29, 44.1 planning: "an error" is an item error of a call that returned; no answer at all (jev absent, off or
+  every backend down) keeps today's path, and the agent also uses its own reasoning when the `[jev] advisor_fallback` switch is
+  false (44.1-SPEC requirements 2 and 4, owner 2026-11-23))*
 
 ### Features and live checks
 
@@ -939,10 +951,10 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
   an absolute path, and UI review is on because ai-kit ships a TUI. An agent whose lens is missing runs without it
   and says so, and ponytail's smallest-change bias yields to the design rule (DESIGN-01).
   *(amended 2026-11-03, 30 spec: `global:impeccable` resolves on this machine only with `agent_skills_security.trusted_global_roots` holding `~/.agents/skills`, set through gsd-tools; GSD emits plugin lenses without an existence check, so the agent itself names a lens it could not load)*
-- [ ] **LENS-02**: In the superpowers flow, the code review after execution loads `ponytail-review`, and
+- [x] **LENS-02**: In the superpowers flow, the code review after execution loads `ponytail-review`, and
   `impeccable` when the diff touches UI, from the shared role-keyed table, on the same lanes as spec review; a
   missing lens is skipped with a note.
-- [ ] **LENS-03**: curated-config proposes the same lens wiring for a target project from the skills actually
+- [x] **LENS-03**: curated-config proposes the same lens wiring for a target project from the skills actually
   present (`impeccable` only for UI projects, plugin skills only on runtimes that can load them), and run on
   ai-kit itself it proposes no change to the wiring LENS-01 set.
 
@@ -1105,23 +1117,23 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | HUB-08 | Phase 35 | Complete |
 | HUB-09 | Phase 35 | Complete |
 | HUB-10 | Phase 36 | Complete |
-| REV-01 | Phase 40 | Pending |
-| REV-02 | Phase 40 | Pending |
+| REV-01 | Phase 40 | Complete |
+| REV-02 | Phase 40 | Complete |
 | REV-03 | Phase 39 | Complete |
 | REV-04 | Phase 39 | Complete |
 | REV-05 | Phase 39 | Complete |
-| REV-06 | Phase 40 | Pending |
-| REV-07 | Phase 40 | Pending |
-| REV-08 | Phase 40 | Pending |
-| EXE-01 | Phase 41 | Pending |
-| EXE-02 | Phase 42 | Pending |
-| EXE-03 | Phase 42 | Pending |
-| EXE-04 | Phase 41 | Pending |
-| EXE-05 | Phase 41 | Pending |
-| EXE-06 | Phase 42 | Pending |
-| EXE-07 | Phase 42 | Pending |
-| EXE-08 | Phase 41 | Pending |
-| EXE-09 | Phase 41 | Pending |
+| REV-06 | Phase 40 | Complete |
+| REV-07 | Phase 40 | Complete |
+| REV-08 | Phase 40 | Complete |
+| EXE-01 | Phase 41 | Complete |
+| EXE-02 | Phase 42 | Complete |
+| EXE-03 | Phase 42 | Complete |
+| EXE-04 | Phase 41 | Complete |
+| EXE-05 | Phase 41 | Complete |
+| EXE-06 | Phase 42 | Complete |
+| EXE-07 | Phase 42 | Complete |
+| EXE-08 | Phase 41 | Complete |
+| EXE-09 | Phase 41 | Complete |
 | RUN-01 | Phase 37 | Complete |
 | RUN-02 | Phase 37 | Complete |
 | RUN-03 | Phase 38 | Complete |
@@ -1136,7 +1148,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | RUN-12 | Phase 37 | Complete |
 | RUN-13 | Phase 38 | Complete |
 | RUN-14 | Phase 38.1 | Complete |
-| RUN-15 | Phase 39.1 | Pending |
+| RUN-15 | Phase 39.1 | Complete |
 | RULE-01 | Phase 45 | Pending |
 | RULE-02 | Phase 45 | Pending |
 | RULE-03 | Phase 45.1 | Pending |
@@ -1184,16 +1196,16 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | WAKE-04 | Phase 51 | Pending |
 | WAKE-05 | Phase 51 | Pending |
 | WAKE-06 | Phase 50 | Pending |
-| CUR-01 | Phase 43 | Pending |
-| CUR-02 | Phase 43 | Pending |
-| CUR-03 | Phase 44 | Pending |
-| CUR-04 | Phase 44 | Pending |
-| CUR-05 | Phase 44 | Pending |
+| CUR-01 | Phase 43 | Complete |
+| CUR-02 | Phase 43 | Complete |
+| CUR-03 | Phase 44 | Complete |
+| CUR-04 | Phase 44 | Complete |
+| CUR-05 | Phase 44 | Complete |
 | CUR-06 | Phase 32.4 | Complete |
-| CUR-07 | Phase 44 | Pending |
-| CUR-08 | Phase 44 | Pending |
-| CUR-09 | Phase 44 | Pending |
-| CUR-10 | Phase 43 | Pending |
+| CUR-07 | Phase 44 | Complete |
+| CUR-08 | Phase 44 | Complete |
+| CUR-09 | Phase 44 | Complete |
+| CUR-10 | Phase 43 | Complete |
 | DIST-01 | Phase 52 | Pending |
 | DIST-02 | Phase 53 | Pending |
 | DIST-03 | Phase 52 | Pending |
@@ -1218,6 +1230,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | JEV-11 | Phase 34 | Complete |
 | JEV-12 | Phase 34 | Complete |
 | JEV-13 | Phase 34 | Complete |
+| JEV-14 | Phase 44.1 | Complete |
 | FEAT-01 | Phase 30.1 | Complete |
 | FEAT-02 | Phase 54 | Pending |
 | FEAT-03 | Phase 54 | Pending |
@@ -1227,8 +1240,8 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | DESIGN-01 | Phase 30 | Complete |
 | DESIGN-02 | Phase 45.1 | Pending |
 | LENS-01 | Phase 30 | Complete |
-| LENS-02 | Phase 42 | Pending |
-| LENS-03 | Phase 44 | Pending |
+| LENS-02 | Phase 42 | Complete |
+| LENS-03 | Phase 44 | Complete |
 | WIZ-01 | Phase 30.1 | Complete |
 | WIZ-02 | Phase 30.1 | Complete |
 | WIZ-03 | Phase 30.1 | Complete |
@@ -1253,7 +1266,7 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 | IDX-07 | Phase 32.5 | Complete |
 
 **Coverage:**
-- v2.0 requirements: 193 total *(193 after RUN-15, added 2026-11-19, owner decision, Phase 39.1: remove the grok runtime; 185 after RUN-12, added 2026-11-16, 37 D-22; 186 after RUN-13, added 2026-11-16, 38 D-25; 191 after FLOW-14, EXE-09, RUN-14, RULE-33 and RULE-34, added 2026-11-16, owner decisions: language rules, smart test selection, goal-prompt learned rails, free-lane pools; 192 after HUB-10, added 2026-11-16, 36 D-23: free-model data use)*
+- v2.0 requirements: 194 total *(194 after JEV-14, added 2026-11-23, owner request, Phase 44.1: a low-confidence jev answer goes to the host's advisor tool; 193 after RUN-15, added 2026-11-19, owner decision, Phase 39.1: remove the grok runtime; 185 after RUN-12, added 2026-11-16, 37 D-22; 186 after RUN-13, added 2026-11-16, 38 D-25; 191 after FLOW-14, EXE-09, RUN-14, RULE-33 and RULE-34, added 2026-11-16, owner decisions: language rules, smart test selection, goal-prompt learned rails, free-lane pools; 192 after HUB-10, added 2026-11-16, 36 D-23: free-model data use)*
 - Mapped to phases: 193
 - Unmapped: 0
 

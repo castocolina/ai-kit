@@ -612,7 +612,7 @@ def _fsync_folder(folder: str) -> None:
 
 
 # --- jev settings: this skill's own code (not a copy) ---
-JEV_KEYS = ("laya_url", "laya_version", "enabled")
+JEV_KEYS = ("laya_url", "laya_version", "enabled", "advisor_fallback")
 URL_ENV = ("JEV_LAYA_URL", "AI_KIT_LAYA_URL")
 KNOB_ENV = "GSD_PATH_JEV"
 _VERSION_RE = re.compile(r"[0-9A-Za-z][0-9A-Za-z.+-]{0,63}")
@@ -651,7 +651,7 @@ def parse_value(key: str, raw: str) -> bool | str:
     if key not in JEV_KEYS:
         raise ValueError("unknown_key")
     text = raw.strip()
-    if key == "enabled" and text.lower() in ("true", "false"):
+    if key in ("enabled", "advisor_fallback") and text.lower() in ("true", "false"):
         return text.lower() == "true"
     if key == "laya_url" and (text == "" or valid_url(text)):
         return text
@@ -705,7 +705,8 @@ def _shadow(key: str, value, env, cwd: str):
     except ConfigError:
         return project, (f"saved, but {project} cannot be read, so the saved {key} is not "
                          "used there until it is fixed")
-    if effective != value and os.path.exists(project):
+    differs = type(effective) is not type(value) or effective != value  # 1 == True in Python
+    if differs and os.path.exists(project):
         return project, (f"saved, but {project} sets {key} and wins over the user file "
                          "until that line is removed")
     return None
@@ -750,3 +751,19 @@ def laya_url_setting(cwd: str, env) -> tuple:
     if value is None:
         return None, "default"
     return None, "invalid_value:laya_url"
+
+
+def advisor_fallback_setting(cwd: str, env) -> dict:
+    """The [jev] advisor_fallback switch, project over user per key: on by default, a boolean
+    as set; any other value or an unreadable file fails closed (off) with a problem code, as
+    knob() does for enabled. No session variable overrides it."""
+    try:
+        table = jev_table(cwd, env)
+    except ConfigError as error:
+        return {"on": False, "source": "config", "problem": f"config_error: {error}"}
+    value = table.get("advisor_fallback")
+    if isinstance(value, bool):
+        return {"on": value, "source": "config"}
+    if value is None:
+        return {"on": True, "source": "default"}
+    return {"on": False, "source": "config", "problem": "invalid_value:advisor_fallback"}

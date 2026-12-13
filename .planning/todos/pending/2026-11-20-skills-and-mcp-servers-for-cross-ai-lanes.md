@@ -45,3 +45,33 @@ host version, printed as applied, ignored or unknown like the other settings. Ap
 and 39 are reached.
 
 Severity is the orchestrator's suggestion from an unattended run; confirm it at triage.
+
+## Audit status (2026-11-30)
+
+Read-only audit of this todo against phases 39 to 44.1 (orchestrator, 2026-11-30): PARTLY. It stays pending until every item holds. Per-item evidence:
+
+Verdict: PARTLY (the runner forms are Phase 37, before 39; discovery, delivery and the code-index MCP pick are Phase 39)
+Items:
+1. Discover which skills exist on each runtime -- HOLDS -- evidence: skills/ai-kit-spec-review/ai_kit_spec/skill_table.py:16-30
+   (closed role list), :245 `scan`, :428 `mcp_names`; phase 39 (6679707, 39-04).
+2. Deliver a skill by NAME, else PATH, else PROSE per runtime -- HOLDS -- evidence: cross-ai.mjs:41-43 (`--skill-path`,
+   `--skill-name`, `--mcp-config`); 39-SPEC.md:114-124 (forms name/path/prose with `applied form=` report lines); lens
+   selection and byte budget lens_delivery.py:73-98 and capability_block.py:634-691; runner forms phase 37, selection phase 39
+   (fdc2741, e6af142).
+3. Skills for EXECUTE lanes too -- HOLDS (partly: same review-lens set) -- evidence: execute_dispatch.py:101-105 calls
+   `compose_for_lane` with no `lens_role`, so the default `review_lens` (capability_block.py:418, :582) gives execute lanes the
+   review lenses plus `ui_lens` for UI paths (lens_delivery.py:73-77) and the capability block; phase 39 (e6af142).
+4. Choose skills by task kind (frontend, backend, review, exec) -- OPEN -- evidence: the closed roles at skill_table.py:16-30
+   include no execute or task-kind role; the only switch is the UI file-extension rule (lens_delivery.py:20,76-77). Task labels
+   frontend/backend exist only for jev's executor pick (executor_pick.py:14), not for skill choice.
+5. Enable useful MCP servers per lane, read-only, run-scoped, never editing host config, naming only what was enabled -- HOLDS
+   for the code-index server only -- evidence: lens_delivery.py:40-70 (`mcp_pick` keeps role `code_index` only; mode 0600 file),
+   capability_block.py:587-600 (private run dir, removed on failure); 39-CONTEXT.md:254-261 (D-21); phase 39 (fdc2741).
+6. Enable a browser or docs MCP server for a frontend task -- OPEN -- evidence: lens_delivery.py:51 (`if role != "code_index":
+   continue`); 39-SPEC.md:223 "No other task kind or server role enables a server in this phase".
+7. Runner side: per-host form for a skill or MCP server, printed applied, ignored or unknown with source and version -- HOLDS --
+   evidence: cross-ai.mjs:1904 (claude `--mcp-config` row with verified label, version and date); 39-SPEC.md:120-124 (`setting
+   skill=... applied form=...` / `ignored reason=`; `--mcp-config` applied on claude and copilot, ignored on pi); phase 37.
+Note: 39-CONTEXT.md:248-250 (D-20) says no pending todo was folded into Phase 39; this todo was not cited there, the work
+landed through 37 R14 and 39 D-21.
+Open items: task-kind skill choice (item 4); non-code-index MCP servers per task kind (item 6).

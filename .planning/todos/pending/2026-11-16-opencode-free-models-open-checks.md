@@ -74,3 +74,39 @@ stay listed for traceability.)*
 Phase 38.1 writes the blocked-until record and the error classes; Phase 36's wizard shows the data-use note and the
 pool warning; Phase 40 and Phase 41 skip a blocked lane and use the fallback of another pool. The five checks above are
 recorded as spikes or fixtures in those plans.
+
+## Audit status (2026-11-30)
+
+Read-only audit of this todo against phases 39 to 44.1 (orchestrator, 2026-11-30): PARTLY. It stays pending until every item holds. Per-item evidence:
+
+Verdict: PARTLY (resolves_phase: 38.1. Requirement items before 39 (36, 38.1); lane skip in 40 and 41; the five checks open)
+Items:
+1. Free-limit error is typed with optional retry-after ms -- HOLDS -- evidence: skills/ai-kit-spec-review/references/cross-ai.mjs:688,
+   2692, 4050 (`retryAfterMs`); phase 38.1 (38.1-VERIFICATION.md:52).
+2. Direct call error is not a usage limit, not retried; removed model is terminal, no blocked record -- HOLDS (fixture level) --
+   evidence: 38.1-VERIFICATION.md:52 (`blocked-removed-model-no-record`, client-rule rows `bad_request`); phase 38.1.
+3. `-free` suffix not a marker; owner declares usage-limited -- HOLDS -- evidence: lane_settings.py:105-109 (`lane_usage_limit`
+   reads the owner's flag), config-file.md:148,159; phase 36.
+4. Data-use note and confirmation per free lane -- HOLDS -- evidence: skills/ai-kit-spec-config/references/free-lanes.md:15,17;
+   lane_settings.py:20-21,68-75 (write refuses an unconfirmed pool lane); phase 36.
+5. Provisional rules (block by pool, stated time + 120 s, 24 h floor after a second failure) -- HOLDS -- evidence: pool key
+   lane_settings.py:18 (`<provider>:free`); policy confirmed by owner OWNER-DECISIONS-2026-11-16.md:48-50; runner record phase
+   38.1 (38.1-VERIFICATION.md:52 `blocked-time-stated`, `blocked-second-failure`).
+6. Backlog entry for OpenRouter and Gemini free tiers -- HOLDS -- evidence: ROADMAP.md:1672 (backlog goal statement, added
+   2026-11-16).
+7. Phase 40 and 41 skip a blocked lane and use another pool's fallback -- HOLDS -- evidence:
+   skills/ai-kit-spec-review/ai_kit_spec/lane_switch.py:78-181 (`blocked_until` via `--blocked-status`, `pool_decisions`,
+   expired pool retried once, `blocked_cache_entries`); phase 40 (762df77 adds lane_switch.py); executor side
+   skills/ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/cli.py:339-340; phase 41 (7af5a8a).
+8. Owner confirmations (first retry time, block by pool, confirm data-use each time) -- HOLDS (decided) -- evidence:
+   OWNER-DECISIONS-2026-11-16.md:20-22,48-50.
+9. Check 1, the reset rule (fixed time or rolling, key) -- OPEN -- evidence: OWNER-DECISIONS-2026-11-16.md:56-59 lists the five
+   checks as still open; 38.1-CONTEXT.md:240 sources conflict; no record found in phases 39-44.1.
+10. Check 2, exit code and event order after the limit in 2.3.0 -- OPEN -- evidence: 38.1-CONTEXT.md:243-244 (not tested); 38.1
+    covers both exit cases only with fake opencode modes `free-limit`/`free-limit-exit0` (38.1-08-SUMMARY.md:25), no live read.
+11. Check 3, headless error of a removed free model on v2 -- OPEN -- evidence: 38.1-CONTEXT.md:234-235,246 ("unverified", "no
+    source found").
+12. Check 4, `opencode` vs `opencode-go` pools shared -- OPEN -- evidence: OWNER-DECISIONS-2026-11-16.md:57-58.
+13. Check 5, no official limits/privacy page -- OPEN -- evidence: same; no re-check record found. Phase 54 (ROADMAP.md:1503-1517)
+    does not list these checks.
+Open items: checks 1-5.

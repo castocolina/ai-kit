@@ -13,7 +13,21 @@ from . import presets
 TIER_PURPOSE = {"opus": "planning", "sonnet": "general", "haiku": "mechanical"}
 TIER_EFFORT_BAND = {"opus": "heavy", "sonnet": "standard", "haiku": "light"}
 EFFORT_LADDER = ("minimal", "low", "medium", "high", "xhigh", "max", "ultra")
+# The installed gsd-core's allowed effort values: bin/lib/model-resolver.cjs VALID_EFFORTS (:957)
+# plus 'inherit' (EFFORT_SET, :963); a drift test reads that file.
+GSD_EFFORTS = ("minimal", "low", "medium", "high", "xhigh", "max", "inherit")
+# Levels gsd-core renders differently per host (bin/lib/model-catalog.cjs EFFORT_ARGV clamp:
+# claude :228 and codex :246 map minimal to low; opencode :235 and pi :254 pass every level).
+HOST_EFFORT_CLAMP = {"claude": {"minimal": "low"}, "codex": {"minimal": "low"}}
 CLAUDE_ALIASES = ("fable", "opus", "sonnet", "haiku")
+# The GSD agents each skill role serves; a role absent here serves no agent.
+SKILL_ROLE_AGENTS = {
+    "review_lens": ("gsd-code-reviewer",),
+    "edit_lens": ("gsd-planner", "gsd-plan-checker"),
+    "ui_lens": ("gsd-ui-researcher", "gsd-ui-checker", "gsd-ui-auditor"),
+}
+# The skill scan reads plugin skills for claude only; loading them on other runtimes is unverified.
+PLUGIN_SKILL_HOSTS = ("claude",)
 
 
 def pi_session_ids(inv: dict) -> list[str]:
@@ -111,6 +125,22 @@ def effort_token(model: str) -> str | None:
 def clamp_effort(target: str, modes: list) -> str:
     hit = _nearest_effort(target, modes)
     return hit[0] if hit is not None else target
+
+
+def effort_problem(key: str, value) -> str | None:
+    """The refusal for an effort.* value outside GSD_EFFORTS, else None; never echo it."""
+    if not key.startswith("effort.") or value in GSD_EFFORTS:
+        return None
+    return f"{key}: effort must be one of {', '.join(GSD_EFFORTS)}"
+
+
+def effort_clamp_note(key: str, value, host: str) -> str | None:
+    """A note when gsd-core renders this effort value as another level on host, else None."""
+    clamped = (HOST_EFFORT_CLAMP.get(host, {}).get(value)
+               if key.startswith("effort.") and isinstance(value, str) else None)
+    if clamped is None:
+        return None
+    return f"{key}: gsd-core renders {value} as {clamped} on {host}"
 
 
 def tie_key(c: dict, purpose: str) -> tuple:

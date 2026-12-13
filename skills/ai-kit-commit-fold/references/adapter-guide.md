@@ -40,14 +40,15 @@ in the host skills dirs first, then in the project's `.claude/skills`, `.agents/
 GSD does not dispatch the flow at three points, so the orchestrator runs these commands itself
 as numbered instructions:
 
-- `gsd-tools ai-kit-fold start --phase N`, before plan-phase when discuss was skipped. GSD's
-  `plan:pre` point has no command arm, only skill and agent arms, so a step cannot run there. A
-  capability can contribute planner text there instead, which is how ai-kit asks the planner to run
-  `boundary-plan` first.
+- `gsd-tools ai-kit-fold start --phase N`, before plan-phase when discuss was skipped. This
+  capability registers no `plan:pre` step, only the planner contribution of item 5, which asks the
+  planner to run `boundary-plan` first; so the orchestrator calls `start` itself. Before adding a
+  `plan:pre` step, read the installed GSD's `plan-phase` workflow for the hook kinds it dispatches
+  there.
 - `gsd-tools ai-kit-fold guard --phase N`, before execute-phase. GSD's `execute:wave:pre` point
   dispatches contributions and steps only and never evaluates a gate, so a guard cannot run
-  there. The guard refuses `wrong_parent` when the unit's recorded parent tip is not the merge
-  base of its branch.
+  there. The guard refuses `wrong_parent` when the unit's recorded parent tip is not an
+  ancestor of its branch.
 - `gsd-tools ai-kit-fold ready --phase N`, after the verifier reports `passed`. GSD's
   `verify:post` point runs before `VERIFICATION.md` is written, so the ready signal cannot be
   read there.
@@ -69,7 +70,7 @@ The `ai-kit-spec-execute-superpowers` skill runs these commands, in this order:
    unit branch, below the fold range; `plan_not_carried` names the commands for the owner to
    run; stop and show them.
 2. Step 5, after the final review passes: `fold.py checkpoint --plan <plan file> --base "$FOLD_BASE" --final`.
-   The flow report is relayed verbatim. A refusal changes nothing.
+   The flow report is relayed verbatim. A refusal leaves earlier steps (a catch-up push) done.
 3. After the final review: `fold.py ready --plan <plan file>`, once verification has passed.
 
 The finishing step's merge, push and PR options are not used for a unit. A plan run inline,

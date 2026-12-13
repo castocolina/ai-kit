@@ -1,8 +1,11 @@
 """Black-box text test for the jev-fast-decision callers (Phase 29, SPEC R10, JEV-06).
 
 The prose and generated text of every caller of jev-fast-decision names no backend, consent step
-or probe status, and a caller SKILL.md that mentions jev says that `needs_fallback` or no answer
-leaves the decision to the default. Only skills/jev-fast-decision/ may name those details.
+or probe status, and a caller SKILL.md that mentions jev keeps `needs_fallback` and no answer
+in one sentence: no answer leaves the decision to the caller's default, and a low answer follows
+the jev-fast-decision SKILL.md. Only skills/jev-fast-decision/ may name those details.
+No caller text holds the phrase `advisor tool` or a clause of jev's rule for which items count
+as low: the low-answer rule lives in jev-fast-decision only.
 
 Reads skills/ and tests/fixtures/ only (never .planning/, never a host config) and writes no file.
 The goal-prompt builders are read through gp_sections, the way the golden test imports them.
@@ -49,6 +52,13 @@ JEV_MENTION = re.compile(r"\bjev", re.IGNORECASE)
 FALLBACK_RULE = re.compile(
     r"needs_fallback[^.]{0,80}no answer|no answer[^.]{0,80}needs_fallback", re.IGNORECASE
 )
+RULE_PHRASE = re.compile(r"advisor tool", re.IGNORECASE)
+# Clauses of jev's own rule for which items count as low (its reference.md); a caller points to it.
+ELIGIBILITY_CLAUSE = re.compile(
+    r"invalid_input|unsupported_feature|rejected before any backend|one more low item"
+    r"|low answer is final|call that returned|whole call failed",
+    re.IGNORECASE,
+)
 _WRITE_METHODS = frozenset({"write_text", "write_bytes", "unlink", "rmtree", "mkdir", "makedirs"})
 # The unit flow's push consent (commit-fold's per-repository push approval) is not the jev
 # backend consent this rule guards. Only its literal flow forms are cleared: the skipped-push
@@ -73,13 +83,28 @@ def scan(text):
 
 
 def fallback_problems(label, text):
-    """A caller SKILL.md that mentions jev must say `needs_fallback` or no answer means the
-    default decides. Other texts, and texts with no jev mention, are not checked for it."""
+    """A caller SKILL.md that mentions jev must keep `needs_fallback` and no answer in one
+    sentence (no answer: the caller's default decides; a low answer: the jev-fast-decision
+    SKILL.md says who decides). Other texts and texts with no jev mention are not checked."""
     if not label.endswith("SKILL.md") or not JEV_MENTION.search(text):
         return []
     if FALLBACK_RULE.search(text):
         return []
     return [f"{label}: mentions jev without a needs_fallback or no-answer rule"]
+
+
+def restatement_problems(label, text):
+    """Naming the host advisor's tool, or copying a clause of jev's rule for which items count as
+    low, restates jev-fast-decision's low-answer rule instead of pointing to it (a wording guard,
+    not proof against every paraphrase)."""
+    # Collapse whitespace runs, including newlines between `advisor` and `tool`.
+    flat = " ".join(text.split())
+    problems = []
+    if RULE_PHRASE.search(flat):
+        problems.append(f"{label}: restates the jev-fast-decision low-answer rule")
+    if ELIGIBILITY_CLAUSE.search(flat):
+        problems.append(f"{label}: restates which jev items count as low")
+    return problems
 
 
 def _read(path):
@@ -159,6 +184,11 @@ class TestCallerText(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertEqual([], fallback_problems(label, text))
 
+    def test_no_caller_text_restates_the_low_answer_rule(self):
+        for label, text in caller_texts():
+            with self.subTest(label=label):
+                self.assertEqual([], restatement_problems(label, text))
+
     def test_findings_do_not_depend_on_file_order(self):
         texts = caller_texts()
         forward = {label: scan(text) for label, text in texts}
@@ -194,6 +224,33 @@ class TestCallerTextNonVacuity(unittest.TestCase):
         self.assertNotEqual([], fallback_problems("skills/x/SKILL.md", text))
         stated = text + "A needs_fallback or no answer means the default decides.\n"
         self.assertEqual([], fallback_problems("skills/x/SKILL.md", stated))
+
+    def test_restatement_check_flags_a_planted_rule_phrase(self):
+        for text in ("On needs_fallback ask the host advisor tool once per step.",
+                     "Use the Advisor Tool.",
+                     "On needs_fallback ask the host advisor\ntool once per step."):
+            self.assertTrue(restatement_problems("x", text))
+        for text in ("The jev-fast-decision SKILL.md says who decides.",
+                     "`gsd-advisor-researcher` never calls jev.",
+                     "Log `low 0.NN → advisor`."):
+            self.assertEqual([], restatement_problems("x", text))
+
+    def test_restatement_check_flags_a_copied_low_item_clause(self):
+        for text in ("A row jev rejected before any backend saw it is not low.",
+                     "such as `invalid_input`",
+                     "a screen error code such as `unsupported_feature`",
+                     "a low second opinion is one more low item of the step",
+                     "A low answer is final: do not ask again.",
+                     "an item error (of a call that returned)",
+                     "either the whole call failed or the item came back with an error"):
+            with self.subTest(text=text):
+                self.assertEqual(["x: restates which jev items count as low"],
+                                 restatement_problems("x", text))
+        for text in ("An item error that the jev-fast-decision SKILL.md counts as low goes to "
+                     "row 4.",
+                     "`needs_fallback` or an item error → the jev-fast-decision SKILL.md says who "
+                     "decides."):
+            self.assertEqual([], restatement_problems("x", text))
 
     def test_module_source_opens_no_file_for_writing(self):
         with open(__file__, encoding="utf-8") as handle:

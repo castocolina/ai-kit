@@ -1,0 +1,237 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=392s out=1393053 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dd3cb8e1effeajaYIHt5ntOZTV applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"jev-fast-decision\",\"judge\":\"opencode:router-env/my-referee-one\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":14,\"D5\":13,\"D6\":13,\"D7\":12,\"D8\":7},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":109,\"max_total\":125,\"percent\":87.2,\"grade\":\"B\",\"findings\":[{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":3,\"evidence\":\"“a fast, cheap typed judgment beats a full reasoning pass” is precise for readers who know the tool, but does not anchor the trigger in ordinary requests such as distinguishing a regression from runner noise or picking the smallest proposed fix.\",\"fix\":\"Use Jev for a quick advisory second opinion when the facts fit in a short summary: check whether a flaky test looks like a regression, pick among proposed fixes, rate severity on an ordered rubric, or screen a claim against its evidence. Use it even when the user does not say Jev, Laya, TypeSafe, noul, choice, or score. Prefer local Laya; remote backends require consent. Route eligible low answers to the host advisor at most once per step, when enabled and available. Verify and decide yourself. Not for release gates, editing code, or integrating the TypeSafe API into an app.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":30,\"evidence\":\"“read `reference.md` `## Request shape` before a `choice`, `score` or receipt” leaves an ordinary `noul` or shorthand evidence screen without a pointer to its required stdin envelope and timeout example.\",\"fix\":\"For every direct screen call, route to `reference.md` → Request shape and its screen example. Route to Receipts separately, only when recording or reusing a result.\"},{\"id\":\"D5-2\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":10,\"evidence\":\"“Read `backends/<selected>.md` before its first call” gates the read on one selected backend. An auto call can start with Laya and reach an already-consented TypeSafe rung before the agent has another opportunity to read its backend page.\",\"fix\":\"Route by the probe's eligible candidates, not only `selected`: before the first call, read the page for each backend that the chosen invocation can reach. If no backend is eligible, follow the status or consent branch instead.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":153,\"evidence\":\"“`--calibrate` … prints … and rewrites a row's `min_confidence`” presents a threshold proposal and a source edit as one step, with review only afterward. The script evaluates candidate coverage using `top` alone, so that coverage can include forced or ambiguous cases even though the reported accuracy excludes ambiguous ones.\",\"fix\":\"Make threshold proposal read-only by default. Show per-backend counts and accuracy for the non-forced, unambiguous cases before review, and require an explicit apply flag to rewrite the maintained client.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/evals/evals.json\",\"line\":47,\"evidence\":\"“exactly one item, never three items in one payload” requires three ladder invocations for independent questions. The ladder accepts one ordered payload, issues one Laya backend request per item, and can batch the unresolved items for TypeSafe. The assertion penalizes that supported flow.\",\"fix\":\"Assert one ordered ladder payload for the three findings, per-ID advisory results, and one item per Laya backend request when the transport trace is available.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/evals/trigger-queries.json\",\"line\":2,\"evidence\":\"The 10 positive and 10 negative queries include useful near misses, but all 10 positives explicitly name Jev, Laya, TypeSafe, or the Jev client; none tests discovery from intent alone.\",\"fix\":\"Replace several branded positives with realistic requests for a quick advisory check that name no tool. Keep the app-integration negatives and include a near miss asking for a binding decision rather than advice.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":43,\"evidence\":\"“On yes run `consent grant <backend>`” writes a persistent host-bound grant even when the user only said yes for this session. `reference.md:99` explicitly requires approval for a lasting grant and explains that the ladder drops the session gate.\",\"fix\":\"Ask explicitly whether permission is session-only or lasting, and name the actual host from the probe. Write a grant only for lasting approval. For session-only TypeSafe consent, scope the gate to a direct screen invocation; for off-loopback Laya, which requires a recorded grant, use own reasoning unless lasting consent was given.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":241,\"evidence\":\"“`ladder` reads `{\\\"items\\\": [...]}`” documents the envelope but not its distinct item contract. Following the screen table's “optional `context`” for a typed ladder item yields `empty_context`, and the screen's shorthand is rejected. `scripts/jev_ladder.py:244–262` requires nonempty instructions and context and accepts only typed items.\",\"fix\":\"Add a Ladder input section and point callers to it before the example. State the required context, supported types, field-length limit and reserved ID prefix, and keep the screen-only shorthand explicitly separate.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":269,\"evidence\":\"“consulting it opens no new data path” is misleading: Claude Code's official advisor documentation says a separate server-side inference receives the full transcript, including tool results. A summaries-only visible listing cannot protect sensitive material already in the transcript.\",\"fix\":\"Link to https://code.claude.com/docs/en/advisor.md and state that the host advisor can receive the full transcript independently of Jev's consent. Skip the advisor when transcript sharing is not permitted or sensitive material is already present, and use own reasoning.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":261,\"evidence\":\"“Weigh its answer … and record the decider `advisor`” does not cover the documented Declined and Unavailable tool outcomes. In those branches there is no advice to weigh, and recording `advisor` would misstate the decision's provenance.\",\"fix\":\"If the one advisor attempt declines, fails, or returns no usable advice, do not retry within the step. Decide the affected items yourself and record `own reasoning` with the reason.\"},{\"id\":\"D8-5\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/backends/laya.md\",\"line\":30,\"evidence\":\"“the model window (english 512 / multilingual 1024 tokens)” is stated as an unconditional limit without a source URL or checked date. The upstream package documents multiple engines and configurable budgets, so these figures cannot describe every probed deployment.\",\"fix\":\"Identify the release and checkpoint configuration those figures describe and cite a dated, versioned official source, or direct the operator to read the running server's configuration. Keep these figures distinct from ai-kit's own 2,000-character fallback guard.\"},{\"id\":\"D7-3\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/scripts/eval_cases.py\",\"line\":257,\"evidence\":\"`main()` looks for `--calibrate` and `--record` but never handles `--help`. A read-only check with Jev disabled returned `{\\\"status\\\": \\\"disabled\\\"}` rather than usage; with Jev enabled the same argument path enters screening. Subprocess smoke tests were inspected, not run.\",\"fix\":\"Parse `--help` and reject unknown arguments before loading the client or cases. Document the analysis and write modes, and add a subprocess assertion that asking for help exits without contacting a backend or writing state.\"}]}"
+  }
+ ],
+ "digest": "2b798ca79fc4a642a6660d79b50daed662b79bdd77d76caccaa95f3b6756648d",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-one",
+ "loop": "44.1",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_host.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_goal_prompt_variants.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_catalog_jev_names.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_config_design_record.py",
+  "tests/test_config_dir_parity.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_flow_text.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_decision_probe.py",
+  "tests/test_executor_pick.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_config_parity.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_jev_fast_decision_guard.py",
+  "tests/test_jev_learn.py",
+  "tests/test_jev_review.py",
+  "tests/test_jev_skill_install_e2e.py",
+  "tests/test_jev_typesafe_models.py",
+  "tests/test_judge_loop.py",
+  "tests/test_lane_order.py",
+  "tests/test_precompact_core.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_skill_table.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_wizard_pty.py"
+ ],
+ "prompt_sha256": "5c9919302335f471d6618c36fab81dc730ada0238470517f80f6db4636444d47",
+ "round": 2,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "jev-fast-decision",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D4",
+    "evidence": "“a fast, cheap typed judgment beats a full reasoning pass” is precise for readers who know the tool, but does not anchor the trigger in ordinary requests such as distinguishing a regression from runner noise or picking the smallest proposed fix.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Use Jev for a quick advisory second opinion when the facts fit in a short summary: check whether a flaky test looks like a regression, pick among proposed fixes, rate severity on an ordered rubric, or screen a claim against its evidence. Use it even when the user does not say Jev, Laya, TypeSafe, noul, choice, or score. Prefer local Laya; remote backends require consent. Route eligible low answers to the host advisor at most once per step, when enabled and available. Verify and decide yourself. Not for release gates, editing code, or integrating the TypeSafe API into an app.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“read `reference.md` `## Request shape` before a `choice`, `score` or receipt” leaves an ordinary `noul` or shorthand evidence screen without a pointer to its required stdin envelope and timeout example.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "For every direct screen call, route to `reference.md` → Request shape and its screen example. Route to Receipts separately, only when recording or reusing a result.",
+    "id": "D5-1",
+    "line": 30,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“Read `backends/<selected>.md` before its first call” gates the read on one selected backend. An auto call can start with Laya and reach an already-consented TypeSafe rung before the agent has another opportunity to read its backend page.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Route by the probe's eligible candidates, not only `selected`: before the first call, read the page for each backend that the chosen invocation can reach. If no backend is eligible, follow the status or consent branch instead.",
+    "id": "D5-2",
+    "line": 10,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“`--calibrate` … prints … and rewrites a row's `min_confidence`” presents a threshold proposal and a source edit as one step, with review only afterward. The script evaluates candidate coverage using `top` alone, so that coverage can include forced or ambiguous cases even though the reported accuracy excludes ambiguous ones.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Make threshold proposal read-only by default. Show per-backend counts and accuracy for the non-forced, unambiguous cases before review, and require an explicit apply flag to rewrite the maintained client.",
+    "id": "D6-1",
+    "line": 153,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“exactly one item, never three items in one payload” requires three ladder invocations for independent questions. The ladder accepts one ordered payload, issues one Laya backend request per item, and can batch the unresolved items for TypeSafe. The assertion penalizes that supported flow.",
+    "file": "skills/jev-fast-decision/evals/evals.json",
+    "fix": "Assert one ordered ladder payload for the three findings, per-ID advisory results, and one item per Laya backend request when the transport trace is available.",
+    "id": "D7-1",
+    "line": 47,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The 10 positive and 10 negative queries include useful near misses, but all 10 positives explicitly name Jev, Laya, TypeSafe, or the Jev client; none tests discovery from intent alone.",
+    "file": "skills/jev-fast-decision/evals/trigger-queries.json",
+    "fix": "Replace several branded positives with realistic requests for a quick advisory check that name no tool. Keep the app-integration negatives and include a near miss asking for a binding decision rather than advice.",
+    "id": "D7-2",
+    "line": 2,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“On yes run `consent grant <backend>`” writes a persistent host-bound grant even when the user only said yes for this session. `reference.md:99` explicitly requires approval for a lasting grant and explains that the ladder drops the session gate.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Ask explicitly whether permission is session-only or lasting, and name the actual host from the probe. Write a grant only for lasting approval. For session-only TypeSafe consent, scope the gate to a direct screen invocation; for off-loopback Laya, which requires a recorded grant, use own reasoning unless lasting consent was given.",
+    "id": "D8-1",
+    "line": 43,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“`ladder` reads `{\"items\": [...]}`” documents the envelope but not its distinct item contract. Following the screen table's “optional `context`” for a typed ladder item yields `empty_context`, and the screen's shorthand is rejected. `scripts/jev_ladder.py:244–262` requires nonempty instructions and context and accepts only typed items.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Add a Ladder input section and point callers to it before the example. State the required context, supported types, field-length limit and reserved ID prefix, and keep the screen-only shorthand explicitly separate.",
+    "id": "D8-2",
+    "line": 241,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“consulting it opens no new data path” is misleading: Claude Code's official advisor documentation says a separate server-side inference receives the full transcript, including tool results. A summaries-only visible listing cannot protect sensitive material already in the transcript.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Link to https://code.claude.com/docs/en/advisor.md and state that the host advisor can receive the full transcript independently of Jev's consent. Skip the advisor when transcript sharing is not permitted or sensitive material is already present, and use own reasoning.",
+    "id": "D8-3",
+    "line": 269,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Weigh its answer … and record the decider `advisor`” does not cover the documented Declined and Unavailable tool outcomes. In those branches there is no advice to weigh, and recording `advisor` would misstate the decision's provenance.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "If the one advisor attempt declines, fails, or returns no usable advice, do not retry within the step. Decide the affected items yourself and record `own reasoning` with the reason.",
+    "id": "D8-4",
+    "line": 261,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“the model window (english 512 / multilingual 1024 tokens)” is stated as an unconditional limit without a source URL or checked date. The upstream package documents multiple engines and configurable budgets, so these figures cannot describe every probed deployment.",
+    "file": "skills/jev-fast-decision/backends/laya.md",
+    "fix": "Identify the release and checkpoint configuration those figures describe and cite a dated, versioned official source, or direct the operator to read the running server's configuration. Keep these figures distinct from ai-kit's own 2,000-character fallback guard.",
+    "id": "D8-5",
+    "line": 30,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "`main()` looks for `--calibrate` and `--record` but never handles `--help`. A read-only check with Jev disabled returned `{\"status\": \"disabled\"}` rather than usage; with Jev enabled the same argument path enters screening. Subprocess smoke tests were inspected, not run.",
+    "file": "skills/jev-fast-decision/scripts/eval_cases.py",
+    "fix": "Parse `--help` and reject unknown arguments before loading the client or cases. Document the analysis and write modes, and add a subprocess assertion that asking for help exits without contacting a backend or writing state.",
+    "id": "D7-3",
+    "line": 257,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-one",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 87.2,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 14,
+   "D5": 13,
+   "D6": 13,
+   "D7": 12,
+   "D8": 7
+  },
+  "skill": "jev-fast-decision",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 109
+ }
+}

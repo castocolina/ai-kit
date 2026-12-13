@@ -1,14 +1,15 @@
 # No-config check (Step 1, before the start step)
 
-MANDATORY: read this file in full before the start step and run its block 1 once per plan start. Do NOT load it at any
-other point.
+MANDATORY: read this file in full before the start step and run its block 1 once per plan start. Load it at exactly
+three points: in full before the start step (blocks 1 and 2); block 3 only when `CONFIG_CHECK` is `once` or `notice`
+(Step 2, once per task); and the matching notice line only when closing such a run (Step 5). Do NOT load it outside these three points.
 
 The adapter reads the execute lanes, so with no lanes configured it asks the owner once before the first task, and it
 asks before the start step moves any commit. A resumed run of the same plan (a resume state file of the plan exists)
 starts with no memory and the owner may be away: block 1 then finds the `CONFIG_CHECK=` line recorded in the plan's
-scalar file and asks nothing again. A fresh start (no resume state file) clears an old `CONFIG_CHECK=` line, runs
+scalar file and asks nothing again. A fresh start (no resume state file) clears an old `CONFIG_CHECK=` line and `GUIDANCE_READY`, runs
 `config-status` again and asks again, so a config written or removed since the last run counts. The adapter has no
-`--no-cross-ai` flag; answer (2) is its only way to run on the session model.
+`--no-cross-ai` flag; answer (2) is one way to run on the session model, and the owner's session-model fallback (turned on through ai-kit-spec-config, used only when no execute lane is available) is the other.
 
 ## The check
 
@@ -18,10 +19,10 @@ scalar file and asks nothing again. A fresh start (no resume state file) clears 
 3. `none`: ask once, with the host's question tool or numbered plain text, and never answer for the user:
    (1) run ai-kit-spec-config now, (2) run once on the session model, (3) stop. An empty or unrecognised answer is (3).
    (1): follow the sibling ai-kit-spec-config skill to its end, run config-status again (it must print `active`), then continue the task.
-   (2): continue on the session default and print the line `no cross-AI config: ran on the session model` now and again after the final review.
+   (2): continue on the session default and print the line `no cross-AI config: ran on the session model` now and again after the fold block.
    (3): stop.
 4. `none` and the host has no way to ask: print `no cross-AI config: run ai-kit-spec-config; continuing on the session model, no config written`,
-   continue on the session default and print that line again after the final review.
+   continue on the session default and print that line again after the fold block.
 5. `none`, the answer is (1) and no ../ai-kit-spec-config/SKILL.md exists beside this skill: stop with
    `ai-kit-spec-config is not installed. Install ai-kit, then run ai-kit-spec-config.`
 6. Exit code 2: show the named error line and stop; any other nonzero exit: show the first stderr line and stop.
@@ -64,6 +65,7 @@ for path in glob.glob(os.path.join(folder, f"superpowers-resume-{key}-task-*.jso
 print(found)
 PY
 )"
+if [ "$RESUMED" != 1 ] && [ -f "$SCALARS" ]; then printf 'GUIDANCE_READY=\n' >> "$SCALARS"; fi  # a fresh start writes each task's gates and guard files anew
 if [ "$RESUMED" = 1 ] && [ -n "${LAST_CHECK#CONFIG_CHECK=}" ]; then
   printf '%s\n' "$LAST_CHECK"; printf 'resumed run, already checked: ask nothing\n'; exit 0
 fi
@@ -103,4 +105,4 @@ printf 'INJECTION_MODE=native\n' | tee -a "$SCALARS"
 ```
 
 The Task paths block appends to the same scalar file, so every later loader holds `CONFIG_CHECK`; with `once` or
-`notice`, Step 5 prints its line again after the final review.
+`notice`, Step 5 prints its line again after the fold block.

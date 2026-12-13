@@ -1,0 +1,52 @@
+{
+  "_meta": {
+    "note": "synthetic copy of ai-kit's own agent_skills wiring and of the lens skills a claude host holds; recommend over it adds no role-table item and keeps every current item"
+  },
+  "agent_skills": {
+    "gsd-advisor-researcher": ["skills/jev-fast-decision"],
+    "gsd-ai-researcher": ["skills/jev-fast-decision"],
+    "gsd-assumptions-analyzer": ["skills/jev-fast-decision"],
+    "gsd-code-fixer": ["skills/jev-fast-decision"],
+    "gsd-code-reviewer": ["global:ponytail:ponytail-review", ".planning/lens-brief", "skills/jev-fast-decision"],
+    "gsd-codebase-mapper": ["skills/jev-fast-decision"],
+    "gsd-debug-session-manager": ["skills/jev-fast-decision"],
+    "gsd-debugger": ["skills/jev-fast-decision"],
+    "gsd-doc-synthesizer": ["skills/jev-fast-decision"],
+    "gsd-doc-verifier": ["skills/jev-fast-decision"],
+    "gsd-doc-writer": ["skills/jev-fast-decision"],
+    "gsd-domain-researcher": ["skills/jev-fast-decision"],
+    "gsd-eval-auditor": ["skills/jev-fast-decision"],
+    "gsd-eval-planner": ["skills/jev-fast-decision"],
+    "gsd-executor": ["skills/jev-fast-decision", ".planning/lens-brief", ".aikit/brief"],
+    "gsd-framework-selector": ["skills/jev-fast-decision"],
+    "gsd-integration-checker": ["skills/jev-fast-decision"],
+    "gsd-intel-updater": ["skills/jev-fast-decision"],
+    "gsd-mempalace-curator": ["skills/jev-fast-decision"],
+    "gsd-nyquist-auditor": ["skills/jev-fast-decision"],
+    "gsd-pattern-mapper": ["skills/jev-fast-decision"],
+    "gsd-phase-researcher": ["skills/jev-fast-decision", ".planning/lens-brief", ".aikit/brief"],
+    "gsd-plan-checker": ["global:ponytail:ponytail", ".planning/lens-brief", "skills/jev-fast-decision"],
+    "gsd-planner": ["global:ponytail:ponytail", ".planning/lens-brief", "skills/jev-fast-decision", ".aikit/brief"],
+    "gsd-project-researcher": ["skills/jev-fast-decision"],
+    "gsd-research-synthesizer": ["skills/jev-fast-decision"],
+    "gsd-roadmapper": ["skills/jev-fast-decision"],
+    "gsd-security-auditor": ["skills/jev-fast-decision"],
+    "gsd-ui-auditor": ["global:impeccable", ".planning/lens-brief", "skills/jev-fast-decision"],
+    "gsd-ui-checker": ["global:impeccable", ".planning/lens-brief", "skills/jev-fast-decision"],
+    "gsd-ui-researcher": ["global:impeccable", ".planning/lens-brief", "skills/jev-fast-decision"],
+    "gsd-verifier": ["skills/jev-fast-decision"]
+  },
+  "frontend": false,
+  "host": "claude",
+  "rows": [
+    {"name": "ponytail-review", "ref": "global:ponytail:ponytail-review", "role": "review_lens", "root_kind": "plugin"},
+    {"name": "ponytail-audit", "ref": "global:ponytail:ponytail-audit", "role": "review_lens", "root_kind": "plugin"},
+    {"name": "ponytail-debt", "ref": "global:ponytail:ponytail-debt", "role": "review_lens", "root_kind": "plugin"},
+    {"name": "reducing-entropy", "ref": "global:reducing-entropy", "role": "review_lens", "root_kind": "global"},
+    {"name": "naming-analyzer", "ref": "global:naming-analyzer", "role": "review_lens", "root_kind": "global"},
+    {"name": "ponytail", "ref": "global:ponytail:ponytail", "role": "edit_lens", "root_kind": "plugin"},
+    {"name": "simplify", "ref": "global:simplify", "role": "edit_lens", "root_kind": "global"},
+    {"name": "impeccable", "ref": "global:impeccable", "role": "ui_lens", "root_kind": "global"},
+    {"name": "jev-fast-decision", "ref": "skills/jev-fast-decision", "role": "decision_helper", "root_kind": "project"}
+  ]
+}

@@ -1,0 +1,237 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=531s out=1303726 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dd71aa82fffewvdBSGYT7QLSqN applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"jev-fast-decision\",\"judge\":\"opencode:router-env/my-referee-one\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":13,\"D3\":14,\"D4\":15,\"D5\":13,\"D6\":13,\"D7\":12,\"D8\":8},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":107,\"max_total\":125,\"percent\":85.6,\"grade\":\"B\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":52,\"evidence\":\"“An item with nothing to judge gets a confident-looking, meaningless answer” repeats the failure mode and remedy already explained at line 31.\",\"fix\":\"Keep the warning and its explanation in Request shape at line 31; point there from Writing an item and record the removal of the duplicate.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":30,\"evidence\":\"“Screen calls: read `reference.md` `## Request shape` before a `choice`, `score` or receipt” gives a schema lookup but no decision procedure for turning a broad question into a useful typed judgment.\",\"fix\":\"Add a short pre-call rule: isolate one observable judgment, attach the evidence needed to answer it, then choose noul for a proposition, choice for named alternatives, score for ordered levels, or shorthand for evidence against a criterion. If the question still requires weighing independent considerations, split it or reason directly.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":31,\"evidence\":\"“or inline in `instructions`” omits a persistence trap: the answer log keeps `instructions` and shorthand `criterion`, but not `context` or `evidence`. Even an approved summary can be inappropriate to retain.\",\"fix\":\"Add a gotcha beside Request shape: keep material that should not persist in `context` or `evidence`, never in the logged `instructions` or `criterion`. Keep the existing rule against sending raw sources or secrets in any field.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":10,\"evidence\":\"“Read `backends/<selected>.md` before its first call” gives no valid path when `selected` is null and does not route to the TypeSafe notes when a Laya-first call can also use consented TypeSafe.\",\"fix\":\"Gate backend reads by the rows the planned call can use, not just `selected`: read Laya for a local pass and TypeSafe before enabling or using the remote rung. When `selected` is null, route to Settings, Consent, or Status according to the probe instead of forming a filename.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":150,\"evidence\":\"“Propose thresholds” runs `--calibrate`, which can rewrite the installed `scripts/jev_review.py` before the agent reviews the result.\",\"fix\":\"Make threshold calculation read-only by default. Show the proposed values, then require a separate explicit apply option in a source checkout before rewriting the client.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/evals/evals.json\",\"line\":47,\"evidence\":\"“never three items in one payload” penalizes the supported ladder behavior: one client call carries all valid items, with the client splitting Laya requests internally and batching eligible TypeSafe items.\",\"fix\":\"Assert one ladder invocation with the three ordered IDs and one advisory result per ID. Leave wire-level batch counts to the backend stub tests.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/evals/trigger-queries.json\",\"line\":2,\"evidence\":\"The set has 10 positives and 10 negatives, but every positive names Jev, Laya, or TypeSafe; it does not test whether an unnamed request for a quick typed judgment activates the skill.\",\"fix\":\"Replace several branded positives with realistic requests for a quick advisory yes/no, named choice, or rubric score that do not name the client. Pair them with near-miss negatives asking for full verification or a binding decision.\"},{\"id\":\"D7-3\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/scripts/eval_cases.py\",\"line\":257,\"evidence\":\"`main()` checks `--calibrate` and `--record` directly, with no `--help` branch; a help request falls through to the backend evaluation path. The primary client has working help and the supplied tests exercise both scripts.\",\"fix\":\"Parse arguments before loading the client. Make `--help` exit successfully without dispatch, describe the write behavior of both options, and add a no-dispatch help test beside the existing calibration tests.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":49,\"evidence\":\"“Re-ask a close `choice` with the options reordered” cannot test order bias through this client: `scripts/jev_review.py:1642` serializes sorted keys, so changing the map's insertion order sends the same option order. The reference itself confirms this at line 159.\",\"fix\":\"Say insertion-order changes do not retest choice bias. Prefer independent verification for a close result; if an order check is needed, use neutral labels that change the wire order, record the label mapping, and compare the remapped answers.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/jev-fast-decision/backends/typesafe.md\",\"line\":4,\"evidence\":\"“a recorded `consent grant typesafe` or a session `JEV_ALLOW_REMOTE` naming it” is not true for `ladder` or `ladder --second-opinion`: `jev_ladder.py:47–50` and `437–454` strip that variable. A direct probe can pass on session consent while the subsequent ladder call still cannot use TypeSafe.\",\"fix\":\"Scope the environment gate to direct screen/probe. For ladder, explain that a matching host-bound record is required; create it only after the user explicitly approves a persistent grant. If the user approved only this session, use an authorized direct screen or reason locally.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/jev-fast-decision/backends/typesafe.md\",\"line\":44,\"evidence\":\"“other 4xx | final `caller_error:http_<code>`” contradicts the adapter: only 400, 404, 413, and 422 use that branch. A 429 is classified as an escalation with `http_429`, not as a malformed item.\",\"fix\":\"List the four terminal caller-error statuses and add a row for other 4xx, including 429: surface `http_<code>` through the escalation path, with no later rung in the current table. Keep the separate 401/403 and 402 rules.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/backends/laya.md\",\"line\":30,\"evidence\":\"“the model window (english 512 / multilingual 1024 tokens)” reads as a current deployment guarantee but lacks a dated upstream citation or a check of the running server. Upstream now documents configurable budgets for the classic checkpoints and other behavior for newer engines.\",\"fix\":\"Label 512/1024 as observed classic checkpoint defaults, cite the exact upstream release source and check date, and require checking the deployed version and settings before using those figures. Keep the client-owned 2,000-character guard distinct.\"}]}"
+  }
+ ],
+ "digest": "b532a343d8b3102b328845255ba28c7256cffc6a12f031583b1303c53d3203c2",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-one",
+ "loop": "44.1",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_host.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_goal_prompt_variants.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_catalog_jev_names.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_config_design_record.py",
+  "tests/test_config_dir_parity.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_flow_text.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_decision_probe.py",
+  "tests/test_executor_pick.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_config_parity.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_jev_fast_decision_guard.py",
+  "tests/test_jev_learn.py",
+  "tests/test_jev_review.py",
+  "tests/test_jev_skill_install_e2e.py",
+  "tests/test_jev_typesafe_models.py",
+  "tests/test_judge_loop.py",
+  "tests/test_lane_order.py",
+  "tests/test_precompact_core.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_skill_table.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_wizard_pty.py"
+ ],
+ "prompt_sha256": "5c9919302335f471d6618c36fab81dc730ada0238470517f80f6db4636444d47",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "jev-fast-decision",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“An item with nothing to judge gets a confident-looking, meaningless answer” repeats the failure mode and remedy already explained at line 31.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Keep the warning and its explanation in Request shape at line 31; point there from Writing an item and record the removal of the duplicate.",
+    "id": "D1-1",
+    "line": 52,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "“Screen calls: read `reference.md` `## Request shape` before a `choice`, `score` or receipt” gives a schema lookup but no decision procedure for turning a broad question into a useful typed judgment.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Add a short pre-call rule: isolate one observable judgment, attach the evidence needed to answer it, then choose noul for a proposition, choice for named alternatives, score for ordered levels, or shorthand for evidence against a criterion. If the question still requires weighing independent considerations, split it or reason directly.",
+    "id": "D2-1",
+    "line": 30,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "“or inline in `instructions`” omits a persistence trap: the answer log keeps `instructions` and shorthand `criterion`, but not `context` or `evidence`. Even an approved summary can be inappropriate to retain.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Add a gotcha beside Request shape: keep material that should not persist in `context` or `evidence`, never in the logged `instructions` or `criterion`. Keep the existing rule against sending raw sources or secrets in any field.",
+    "id": "D3-1",
+    "line": 31,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“Read `backends/<selected>.md` before its first call” gives no valid path when `selected` is null and does not route to the TypeSafe notes when a Laya-first call can also use consented TypeSafe.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Gate backend reads by the rows the planned call can use, not just `selected`: read Laya for a local pass and TypeSafe before enabling or using the remote rung. When `selected` is null, route to Settings, Consent, or Status according to the probe instead of forming a filename.",
+    "id": "D5-1",
+    "line": 10,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“Propose thresholds” runs `--calibrate`, which can rewrite the installed `scripts/jev_review.py` before the agent reviews the result.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Make threshold calculation read-only by default. Show the proposed values, then require a separate explicit apply option in a source checkout before rewriting the client.",
+    "id": "D6-1",
+    "line": 150,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“never three items in one payload” penalizes the supported ladder behavior: one client call carries all valid items, with the client splitting Laya requests internally and batching eligible TypeSafe items.",
+    "file": "skills/jev-fast-decision/evals/evals.json",
+    "fix": "Assert one ladder invocation with the three ordered IDs and one advisory result per ID. Leave wire-level batch counts to the backend stub tests.",
+    "id": "D7-1",
+    "line": 47,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The set has 10 positives and 10 negatives, but every positive names Jev, Laya, or TypeSafe; it does not test whether an unnamed request for a quick typed judgment activates the skill.",
+    "file": "skills/jev-fast-decision/evals/trigger-queries.json",
+    "fix": "Replace several branded positives with realistic requests for a quick advisory yes/no, named choice, or rubric score that do not name the client. Pair them with near-miss negatives asking for full verification or a binding decision.",
+    "id": "D7-2",
+    "line": 2,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "`main()` checks `--calibrate` and `--record` directly, with no `--help` branch; a help request falls through to the backend evaluation path. The primary client has working help and the supplied tests exercise both scripts.",
+    "file": "skills/jev-fast-decision/scripts/eval_cases.py",
+    "fix": "Parse arguments before loading the client. Make `--help` exit successfully without dispatch, describe the write behavior of both options, and add a no-dispatch help test beside the existing calibration tests.",
+    "id": "D7-3",
+    "line": 257,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Re-ask a close `choice` with the options reordered” cannot test order bias through this client: `scripts/jev_review.py:1642` serializes sorted keys, so changing the map's insertion order sends the same option order. The reference itself confirms this at line 159.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Say insertion-order changes do not retest choice bias. Prefer independent verification for a close result; if an order check is needed, use neutral labels that change the wire order, record the label mapping, and compare the remapped answers.",
+    "id": "D8-1",
+    "line": 49,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“a recorded `consent grant typesafe` or a session `JEV_ALLOW_REMOTE` naming it” is not true for `ladder` or `ladder --second-opinion`: `jev_ladder.py:47–50` and `437–454` strip that variable. A direct probe can pass on session consent while the subsequent ladder call still cannot use TypeSafe.",
+    "file": "skills/jev-fast-decision/backends/typesafe.md",
+    "fix": "Scope the environment gate to direct screen/probe. For ladder, explain that a matching host-bound record is required; create it only after the user explicitly approves a persistent grant. If the user approved only this session, use an authorized direct screen or reason locally.",
+    "id": "D8-2",
+    "line": 4,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“other 4xx | final `caller_error:http_<code>`” contradicts the adapter: only 400, 404, 413, and 422 use that branch. A 429 is classified as an escalation with `http_429`, not as a malformed item.",
+    "file": "skills/jev-fast-decision/backends/typesafe.md",
+    "fix": "List the four terminal caller-error statuses and add a row for other 4xx, including 429: surface `http_<code>` through the escalation path, with no later rung in the current table. Keep the separate 401/403 and 402 rules.",
+    "id": "D8-3",
+    "line": 44,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“the model window (english 512 / multilingual 1024 tokens)” reads as a current deployment guarantee but lacks a dated upstream citation or a check of the running server. Upstream now documents configurable budgets for the classic checkpoints and other behavior for newer engines.",
+    "file": "skills/jev-fast-decision/backends/laya.md",
+    "fix": "Label 512/1024 as observed classic checkpoint defaults, cite the exact upstream release source and check date, and require checking the deployed version and settings before using those figures. Keep the client-owned 2,000-character guard distinct.",
+    "id": "D8-4",
+    "line": 30,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-one",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 85.6,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 13,
+   "D3": 14,
+   "D4": 15,
+   "D5": 13,
+   "D6": 13,
+   "D7": 12,
+   "D8": 8
+  },
+  "skill": "jev-fast-decision",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 107
+ }
+}

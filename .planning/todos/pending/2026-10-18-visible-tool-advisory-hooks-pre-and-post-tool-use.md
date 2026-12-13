@@ -61,3 +61,18 @@ The previous milestone's tool-substitution hook works but has no visible effect:
 ## Promoted
 
 Promoted to Phase 21.3 on 2026-10-18 (ROADMAP and REQUIREMENTS updated). Owner-approved order: 21.1 -> 21.2 -> 21.3, all before Phases 22 and 23.
+
+## Audit status (2026-11-30)
+
+Read-only audit of this todo against phases 39 to 44.1 (orchestrator, 2026-11-30): PARTLY. It stays pending until every item holds. Per-item evidence:
+
+Verdict: PARTLY
+Items:
+1. Each hook its own install knob (wizard row and headless flag) -- HOLDS -- evidence: tools/setup.py:1951-1999 (per-id hook registry), :5236-5272 (`--with-hooks=<ids>`); 21.3-VERIFICATION.md:36 (wizard row + headless flag verified by test_hook_registry, test_wizard_app); phase/commit: 21.3 (0ce9954)
+2. SessionStart briefing visible to the user -- HOLDS (code) -- evidence: tools/hooks/claude_session_start.py:95 (`systemMessage`); tools/hooks/README.md:5; live visibility unconfirmed (item 7)
+3. PreToolUse advisor naming rg / bat --plain / sd / fd, never a replacer -- HOLDS -- evidence: tools/hooks/advisor_core.py:33, :186, :216-231; rg "permissionDecision" in tools/hooks finds nothing (absence evidence), confirmed by 21.3-VERIFICATION.md:38
+4. File size, line count and token estimate on a large Read -- HOLDS (deviation recorded) -- evidence: advisor_core.py:22-23, :278-294; the note arrives with the read's result and applies to the next read, by recorded decision 21.3-CONTEXT.md:217-218 (SC3 and ADV-03 amended in the SPEC)
+5. PostToolUse reminder, only for installed tools -- HOLDS -- evidence: tools/hooks/claude_tool_reminder.py:25-30 (PostToolUse runs advisor_core "reminder", context only); tools/hooks/advisor_core.py:163-167 (installed_tools from detect), :225-235 (advice only when the modern tool is installed), :516-520, :557 ("next time use ..."); setup.py:1967; phase/commit: 21.3 (ac4df4c)
+6. Only installed tools named; no rtk -- HOLDS -- evidence: tools/hooks/detect.py:45-65 (installed pairs only); rg -i "rtk" tools/hooks finds nothing (absence evidence)
+7. Live checks: additionalContext honored without permissionDecision, UI visibility -- OPEN -- evidence: .planning/milestones/v1.3-phases/21.3-visible-tool-advisory-hooks-as-setup-knobs/21.3-LIVE.md:72, :74, :80, :99 (all "not run ... owner"); 21.3-VERIFICATION.md:4 human_needed; STATE.md:276
+Open items: the 21.3 live matrix on Claude Code and pi, and the opencode spike plus its adapter (FEAT-04, Phase 54).

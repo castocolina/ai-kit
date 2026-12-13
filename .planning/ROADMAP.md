@@ -127,13 +127,14 @@ creates (`new:`), and the docs it must update (`docs:`). They were found with `c
 - [x] **Phase 38: Runner hardening and run safety** - Idle watchdog, the Phase 25 cleanup, a run lock with a tree baseline, and a plan-versus-commits check before done (completed 2026-11-22)
 - [x] **Phase 38.1: Runner error classification and retry policy (INSERTED)** - Wider error catalogue, stdout limit matching, router cooldowns and the owner's retry policy (completed 2026-11-23)
 - [x] **Phase 39: Lane capability blocks and lens skills** - Each lane is told only the tools it really has; lens skills reach reviewers (completed 2026-11-23)
-- [ ] **Phase 39.1: Remove the grok runtime (INSERTED)** - The grok CLI runtime leaves detection, command building, the runner table, profiles, docs and tests; its models stay reachable through opencode, pi and cursor-agent *(inserted 2026-11-19, owner decision)*
-- [ ] **Phase 39.2: Spec-discuss branch strategy for stacked units (INSERTED)** - The spec-discuss skill and the fold tool give an orchestrator a clear way to know which branch holds which phase's documents and how to return to it, with checks *(inserted 2026-11-23, owner decision)*
-- [ ] **Phase 40: Resilient review sized by jev** - A failing lane no longer ends a review; jev sizes and classifies
-- [ ] **Phase 41: Superpowers adapter refactor with spec-config handoff** - One resume path, one stop path, session-model fallback, complete executor briefs
-- [ ] **Phase 42: Code review after execution and jev-picked executors** - Implementation is reviewed in a capped loop; jev picks the executor and lane transport
-- [ ] **Phase 43: curated-config reads docs at the installed tag** - Version-pinned open-gsd docs and a grouped question cascade
-- [ ] **Phase 44: curated-config writes the agreed settings** - Profile, routing, models, effort, skills and graphify flags written through gsd-tools
+- [x] **Phase 39.1: Remove the grok runtime (INSERTED)** - The grok CLI runtime leaves detection, command building, the runner table, profiles, docs and tests; its models stay reachable through opencode, pi and cursor-agent *(inserted 2026-11-19, owner decision)*
+- [x] **Phase 39.2: Spec-discuss branch strategy for stacked units (INSERTED)** - The spec-discuss skill and the fold tool give an orchestrator a clear way to know which branch holds which phase's documents and how to return to it, with checks *(inserted 2026-11-23, owner decision)*
+- [x] **Phase 40: Resilient review sized by jev** - A failing lane no longer ends a review; jev sizes and classifies
+- [x] **Phase 41: Superpowers adapter refactor with spec-config handoff** - One resume path, one stop path, session-model fallback, complete executor briefs
+- [x] **Phase 42: Code review after execution and jev-picked executors** - Implementation is reviewed in a capped loop; jev picks the executor and lane transport (completed 2026-11-27)
+- [x] **Phase 43: curated-config reads docs at the installed tag** - Version-pinned open-gsd docs and a grouped question cascade (completed 2026-11-28)
+- [x] **Phase 44: curated-config writes the agreed settings** - Profile, routing, models, effort, skills and graphify flags written through gsd-tools (completed 2026-11-29)
+- [x] **Phase 44.1: jev falls back to the host advisor on low confidence (INSERTED)** - A low-confidence jev answer (Laya or TypeSafe) goes to the host's advisor tool before the agent decides; scripted callers keep their rule-based default *(inserted 2026-11-23, owner request)* (completed 2026-11-30)
 - [ ] **Phase 45: Project rules, one skill and AGENTS.md only** - `ai-kit-project-rules` replaces seven skills, adapts to the model and migrates Claude files into AGENTS.md for every host
 - [ ] **Phase 45.1: Project rules, generated top rules and never list (INSERTED)** - The generated block's top rules, owner-talk, run and test rules and the never list, with reasons
 - [ ] **Phase 46: Project rules, area runbooks** - Makefile, CI, README and per-stack runbooks that write working config
@@ -1013,36 +1014,60 @@ Plans:
   3. The "grok is not a target" notes of Phases 36, 37 and 38.1 are superseded by this removal, and the pending todo "Cursor subagents pinned to non-fast composer-2.5 and grok" is re-read: its grok half (a model, not the runtime) is kept or dropped explicitly.
   4. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
 
-**Plans**: TBD
+**Plans**: 13/13 plans complete
+- [x] 39.1-01-PLAN.md (wave 1): unknown-runtime pins, `REMOVED_RUNTIMES` and message helper, stale lane dropped at load after the layer merge, refused at save
+- [x] 39.1-02-PLAN.md (wave 2): `build-command` and `detect-runtimes` report the removed runtime; grok command builder deleted; config-status and silent previews
+- [x] 39.1-03-PLAN.md (wave 3): grok table row removed with every mirror list (host CLIs, scrub signals, template `scrubEnv`, drift exceptions)
+- [x] 39.1-04-PLAN.md (wave 4): `runner` field, `_RUNNER_RUNTIMES` and runner-formula branches deleted (D-01)
+- [x] 39.1-05-PLAN.md (wave 5): skill text: ai-kit-spec-config, ai-kit-spec-review-checklist, model selection, resolution stops
+- [x] 39.1-06-PLAN.md (wave 6): grok CLI profile deleted; cursor profile, dispatch reference and code comments reworded
+- [x] 39.1-07-PLAN.md (wave 7): spec-review tests use invented ids instead of grok as a runtime
+- [x] 39.1-08-PLAN.md (wave 8): curated-config fixture loses its grok runtime row; tests use an invented id
+- [x] 39.1-09-PLAN.md (wave 9): arch guard against grok returning as a runtime, with non-vacuity class
+- [x] 39.1-10-PLAN.md (wave 10): dated amendments in 36, 37 and 38.1 documents; todos resolved
+- [x] 39.1-11-PLAN.md (wave 11): template 12 to 13, live copy re-rendered, shard times re-recorded (D-05)
+- [x] 39.1-12-PLAN.md (wave 12): judge loop for the changed skills (orchestrator action)
+- [x] 39.1-13-PLAN.md (wave 13): closing gate: installed-layout check, suites, RUN-15 checked (orchestrator action)
 
 ### Phase 39.2: Spec-discuss branch strategy for stacked units (INSERTED)
 
-**Goal**: The spec-discuss skill and the fold tool give an orchestrator a clear way to know which branch holds which phase's documents and how to return to it, with checks. *(inserted 2026-11-23, owner decision; no SPEC yet, the SPEC step finalizes the criteria below)*
+**Goal**: The spec-discuss skill and the fold tool give an orchestrator a clear way to know which branch holds which phase's documents and how to return to it, with checks. *(inserted 2026-11-23, owner decision; SPEC written 2026-11-23, `39.2-SPEC.md`, 10 requirements)*
 **Depends on**: Phase 39
-**Requirements**: none yet (the SPEC step defines them)
-**Success Criteria** (what must be TRUE; seeded from the 2026-11-23 requirement candidates, the SPEC step finalizes them):
+**Requirements**: the 10 numbered requirements of `39.2-SPEC.md`, cited in plans as `39.2-R1` to `39.2-R10`; JDG-04 for R10 *(amended 2026-11-24, 39.2 planning: the SPEC defined its requirements but no REQUIREMENTS.md id was registered; the plans cite the SPEC numbers and register no new id)*
+**Success Criteria** (what must be TRUE; seeded from the 2026-11-23 requirement candidates and finalized by `39.2-SPEC.md`, which wins where the two differ):
   1. Each file is committed on the branch of the lowest open unit that owns it: a phase's own SPEC, CONTEXT and log on its unit; a cross-phase amendment on the amended phase's branch; REQUIREMENTS, ROADMAP, STATE and the goal file on the lowest open unit; the units above are restacked after each phase step. Test: an eval over three phases where the third amends the first ends with the amendment on the first unit, visible on all three, and no restack conflict.
   2. A read-only where-am-I step runs at setup and before each phase: current branch, stack order with unit states, and the branch holding each phase's documents; it never edits the stack record. Test: a doc-contract test pins the step; an eval checks the printed fields.
   3. Every later step that reads or writes phase N's files first runs `fold.py start --phase N` (reuse and checkout) and `fold.py guard --phase N`; the goal-prompt rails say the same for planning or executing an earlier phase. Test: an eval "plan the first phase after the chain" reads nothing from the top branch.
   4. The end report states the branch the checkout is left on (the lowest phase of the range), the stack order with tips, which branch holds each phase's documents, the goal file's path and branch, and every `unit flow off` line. Test: a doc-contract test pins the fields.
-  5. Before the first `start`, the run stops with a reason when GSD's `git.branching_strategy` is not `none`, or when HEAD is an unrecorded branch with commits the trunk lacks; the agent moves no branch and edits no record. Test: two fixture repos, each refused with its reason.
+  5. Before the first `start`, the run stops with a reason when GSD's `git.branching_strategy` is not `none` and the branch name GSD gives the phase differs from the unit branch the fold flow creates for it, or when HEAD is an unrecorded branch with commits the trunk lacks; the agent moves no branch, edits no record and writes no config. Test: fixture repos, each refused with its reason; strategy `none` and a `phase` template that renders the unit's own name proceed. *(amended 2026-11-24, 39.2 planning, from SPEC R5 as confirmed by the owner 2026-11-23: ai-kit's own `phase` template renders the unit names, so a rule that stops on any strategy other than `none` would stop ai-kit's own runs)*
   6. The fold tool restacks the units above after a plain commit on a lower unit (no fold rewrite, no push), offers a read-only all-units view, and names a stale parent unit instead of `no_trunk`. Test: fixture-repo tests for each, with non-vacuity cases.
   7. A recipe table in a spec-discuss reference maps each refusal or symptom (`ref_mismatch`, `wrong_parent`, `plan_not_carried`, `branch_missing`, stale unit, GSD branching on, unrecorded HEAD branch, inserted phase below open units, paused restack) to the next step. Test: a doc-contract test checks every listed reason appears with an action.
   8. The changed SKILL.md files meet the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
 
 **Requirement candidates (captured 2026-11-23, owner request)**: spec-discuss branch strategy for stacked units. No v2.0 phase edits `ai-kit-gsd-spec-discuss` today; inserted as this phase on 2026-11-23, owner decision. Source: `.planning/todos/pending/2026-11-23-spec-discuss-branch-strategy-after-the-chain.md`.
 
-**Plans**: TBD
+**Plans**: 10/10 plans complete
+
+- [x] 39.2-01-PLAN.md (wave 1): tracer: `fold.py show --all`, the read-only all-units view (R7)
+- [x] 39.2-02-PLAN.md (wave 1): `branch_preflight.py`, the GSD branch-name and unrecorded-HEAD start-time checks (R5)
+- [x] 39.2-03-PLAN.md (wave 2): `fold.py restack` restacks the units above a moved lower unit, locally, never pushed (R6)
+- [x] 39.2-04-PLAN.md (wave 3): `start` refusals `stale_parent` and `unrecorded_head`, fold docs, evals and README row (R5, R8)
+- [x] 39.2-05-PLAN.md (wave 4): `references/branches.md`: where-am-I shape, write steps, recipe table, end-report template (R1, R2, R4, R9)
+- [x] 39.2-06-PLAN.md (wave 5): spec-discuss SKILL.md branch rules, ownership rule, end report, README row (R1-R5, R8, R9)
+- [x] 39.2-07-PLAN.md (wave 6): seven spec-discuss evals (R1-R5, R8)
+- [x] 39.2-08-PLAN.md (wave 6): goal-prompt rail line for going back to an earlier phase (R3)
+- [x] 39.2-09-PLAN.md (wave 7): judge loop for the changed skills (orchestrator action, JDG-04)
+- [x] 39.2-10-PLAN.md (wave 8): closing gate: installed-layout check, suites, ROADMAP tick (orchestrator action)
 
 ### Phase 40: Resilient review sized by jev
 
 **Goal**: A review survives a failing lane, and jev sizes the review and classifies disagreements before the owner is asked.
 **Depends on**: Phase 39
-**Requirements**: REV-01, REV-02, REV-06, REV-07, REV-08 *(REV-01 amended 2026-11-16, free-lane pool study: selection also reads the blocked-until record, PROVISIONAL)*
+**Requirements**: REV-01, REV-02, REV-06, REV-07, REV-08 *(REV-01 amended 2026-11-16, free-lane pool study: selection also reads the blocked-until record; confirmed by the owner 2026-11-25, was PROVISIONAL)*
 *(The superpowers fold-step finding was added 2026-11-03 from Phase 29's decision D-03.)*
 **Code anchors**: `skills/ai-kit-spec-review/SKILL.md` loop, `ai_kit_spec/reviewer_dispatch.py`, `quota.py`, `routing.py` (`route_all`); `skills/ai-kit-spec-review-fixer/SKILL.md`; jev through the shared client; new: lane ping before a round, beside `route_all` in `routing.py` and `dispatch_reviewer`; docs: `references/apply-findings.md`, `references/loop-diagram.md`
 **Success Criteria** (what must be TRUE):
-  1. When a lane fails mid-review, spec-review switches to the next lane in the user's preference order and the review finishes. *(amended 2026-11-16, 36 D-16, D-19, owner directive on free models: a lane the owner flagged `usage_limited` in spec-config (a free model often has a daily cap) switches at once, without waiting, to the first unflagged lane of the same role in the role's order, read through `lane_usage_limit` and `lane_fallback`; a lane without the flag never switches on its own, and a direct lane stops at once on quota per 38.1 D-12; which classes justify a switch is this phase's call)* *(amended 2026-11-16, free-lane pool study, 38.1 D-23 to D-27 and 36 D-20 to D-22, PROVISIONAL, needs owner confirmation: lane selection skips a lane whose pool's blocked-until time (38.1 record) has not passed and takes the fallback through `lane_fallback`, which names a lane of a different pool; the first selection after that time tries the lane once, and a second failure renews the record under the 38.1 rule; a free lane is never replaced by another free model of the same pool)*
+  1. When a lane fails mid-review, spec-review switches to the next lane in the user's preference order and the review finishes. *(amended 2026-11-16, 36 D-16, D-19, owner directive on free models: a lane the owner flagged `usage_limited` in spec-config (a free model often has a daily cap) switches at once, without waiting, to the first unflagged lane of the same role in the role's order, read through `lane_usage_limit` and `lane_fallback`; a lane without the flag never switches on its own, and a direct lane stops at once on quota per 38.1 D-12; which classes justify a switch is this phase's call)* *(amended 2026-11-16, free-lane pool study, 38.1 D-23 to D-27 and 36 D-20 to D-22; confirmed by the owner 2026-11-25, was PROVISIONAL: lane selection skips a lane whose pool's blocked-until time (38.1 record) has not passed and takes the fallback through `lane_fallback`, which names a lane of a different pool; the first selection after that time tries the lane once, and a second failure renews the record under the 38.1 rule; a free lane is never replaced by another free model of the same pool)*
   2. jev classifies reviewer-fixer disagreements and gray areas before the owner is asked; without jev the owner is asked as before.
   3. jev picks the reviewer and one or two lanes for a plan from files touched, complexity, task count and category, on top of deterministic signals (security, data, irreversible operations), and the review log shows why.
   4. Before a review or judge round each chosen lane is pinged; a fake blocked lane is replaced from the owner's order, the round continues with at least one lane, and the log records which lanes judged.
@@ -1051,23 +1076,50 @@ Plans:
   7. Lane pings run at once, each with its own timeout, and every ping or lane failure records a reason from one closed list; a test fails when a key is added or removed without the list changing. *(added 2026-11-16, GSD lane-handling study)*
   8. A review in which a lane was replaced, failed or never resolved is reported partial with the lanes that judged, never as a clean run, and one lane's failure never cancels another lane's result (fake lanes cover each case). *(added 2026-11-16, GSD lane-handling study)*
 
-**Plans**: TBD
+**Plans**: 13/13 plans complete in 13 waves *(planned 2026-11-25; the plans run one after another because nearly every plan touches `ai_kit_spec/cli.py`; 40-12, the judge loop, and 40-13, the closing gate with the final `make test`, are orchestrator actions; the blocked-until read was confirmed by the owner 2026-11-25)*
+- [x] 40-01-PLAN.md
+- [x] 40-02-PLAN.md
+- [x] 40-03-PLAN.md
+- [x] 40-04-PLAN.md
+- [x] 40-05-PLAN.md
+- [x] 40-06-PLAN.md
+- [x] 40-07-PLAN.md
+- [x] 40-08-PLAN.md
+- [x] 40-09-PLAN.md
+- [x] 40-10-PLAN.md
+- [x] 40-11-PLAN.md
+- [x] 40-12-PLAN.md
+- [x] 40-13-PLAN.md
 
 ### Phase 41: Superpowers adapter refactor with spec-config handoff
 
 **Goal**: The superpowers execute adapter has one resume path and one stop path, hands off to spec-config when unconfigured, and every executor brief carries the gates.
-**Depends on**: Phase 36, Phase 37
-**Requirements**: EXE-01, EXE-04, EXE-05, EXE-08, EXE-09 *(EXE-09 added 2026-11-16, free-lane pool study, PROVISIONAL)*
+**Depends on**: Phase 36, Phase 37, Phase 40 *(amended 2026-11-23, 41 D-07: the executor switch of EXE-09 reuses the flagged-lane switch module that Phase 40 builds)*
+**Requirements**: EXE-01, EXE-04, EXE-05, EXE-08, EXE-09 *(EXE-09 added 2026-11-16, free-lane pool study; confirmed by the owner 2026-11-25, was PROVISIONAL)*
 **Code anchors**: `skills/ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/dispatch_injection.py` (`compute_resume_exclusions`, `dispatch_superpowers_task`, `classify_dispatch_failure`, `implementer_status`), `cli.py`, `ai-kit-spec-superpowers.py`; `ai_kit_spec/execute_dispatch.py`, `execute_selection.py`; executor brief template (file unknown until research); real-home guard `AI_KIT_REFUSE_REAL_HOME` in `tools/setup.py`; the runner's execute argv in `cross-ai.mjs` (`runCli`) and `ai_kit_spec/runner_dispatch.py` (`RunnerSpec`); new: before-and-after audit of real host-config modification times; docs: superpowers `SKILL.md` and `references/`
 **Success Criteria** (what must be TRUE):
   1. The adapter keeps one pinned-resume path and one owner-stop path, and with no config it hands off to spec-config (this code changes once, in this phase). *(amended 2026-11-16, 36 D-03: the adapter's first step already holds the shared `config-status` check and the three-answer ask after Phase 36 (HUB-01); this phase keeps that block while it refactors the resume and stop paths, and decides whether the escalation flags of Phase 36 gate rounds 4 and 5)*
   2. With no configured executor available and the fallback flag on, a task runs on the session's own model with jev choosing haiku or sonnet; with the flag off, the error names spec-config as the fix.
-  3. Every executor brief lists the unit and arch gates and the commit guard block, and its verify lines pass when a tool prints a version banner; clean-tree checks ignore the owner's config file, the progress counter matches the tasks done, and the agent-branch allow-list applies the same way on every path.
+  3. Every executor brief lists the unit and arch gates and the commit guard block, and its verify lines pass when a tool prints a version banner; clean-tree checks ignore the owner's config file, the progress counter matches the tasks done, and the agent-branch allow-list applies the same way on every path. *(amended 2026-11-25 after research, 41-SPEC amendments 1 and 6: "executor brief" is ai-kit's shared `dispatch_guidance.py`, while the runner's `EXEC_PREAMBLE` is unchanged and returned to the owner; the gates block judges a gate by its exit code so a banner never fails it; the caller-fed commit guard names the owner's config paths for clean-tree checks; a superpowers dispatch reports `coverage=n/a` by design because its prompt carries no `<task>` block, so no counter claims progress it cannot see; no ai-kit code holds an agent-branch regex, and one caller-fed guard block reaches the first, fix-round, resumed and native dispatch identically)*
   4. In an ai-kit checkout every executor lane runs with `AI_KIT_REFUSE_REAL_HOME=1`, and a fake lane that touches a real host config is reported from the before-and-after modification times.
   5. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
-  6. When an execute lane stops on a quota error, the superpowers adapter reads `lane_usage_limit` and `lane_fallback` of Phase 36 and the pool's blocked-until record of Phase 38.1: a flagged lane moves at once to a fallback lane of a different pool, a lane whose blocked-until time has not passed is skipped at selection, the first selection after that time tries it once, and an unflagged lane keeps stopping and reporting; each case is covered by a fake-lane fixture. *(added 2026-11-16, free-lane pool study, PROVISIONAL, needs owner confirmation; this criterion was missing: 36 D-16 handed the executor reading to this phase without a criterion)*
+  6. When an execute lane stops on a quota error, the superpowers adapter reads `lane_usage_limit` and `lane_fallback` of Phase 36 and the pool's blocked-until record of Phase 38.1: a flagged lane moves at once to a fallback lane of a different pool, a lane whose blocked-until time has not passed is skipped at selection, the first selection after that time tries it once, and an unflagged lane keeps stopping and reporting; each case is covered by a fake-lane fixture. *(added 2026-11-16, free-lane pool study; confirmed by the owner 2026-11-25, was PROVISIONAL; this criterion was missing: 36 D-16 handed the executor reading to this phase without a criterion)*
 
-**Plans**: TBD
+**Plans**: 14/14 plans complete in 14 waves *(planned 2026-11-25; the plans run one after another because nearly every plan touches the adapter's `cli.py`, its SKILL.md or a shared lane module; 41-07 changes the runner template and 41-08, an orchestrator action, re-records the self-test times, bumps the template version and re-renders the live runner copy, with no checkpoint between them; 41-13, the judge loop, and 41-14, the closing gate with the final `make test`, are orchestrator actions)*
+- [x] 41-01-PLAN.md
+- [x] 41-02-PLAN.md
+- [x] 41-03-PLAN.md
+- [x] 41-04-PLAN.md
+- [x] 41-05-PLAN.md
+- [x] 41-06-PLAN.md
+- [x] 41-07-PLAN.md
+- [x] 41-08-PLAN.md
+- [x] 41-09-PLAN.md
+- [x] 41-10-PLAN.md
+- [x] 41-11-PLAN.md
+- [x] 41-12-PLAN.md
+- [x] 41-13-PLAN.md
+- [x] 41-14-PLAN.md
 
 ### Phase 42: Code review after execution and jev-picked executors
 
@@ -1078,12 +1130,47 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. After implementation, superpowers' `requesting-code-review` runs and ai-kit's capped loop iterates with the same review lanes until the review passes or the cap stops it; jev classifies the gray areas at `receiving-code-review`'s stop-and-discuss point before the owner is asked.
   2. jev picks the executor for a plan or task from what is available (router lite or strong coding models, haiku or sonnet at low, medium or high effort, composer on Cursor, a cheap Copilot model), and the run log shows the pick and why; plans written for a lite executor follow lite instructions.
-  3. A spike on session ids and headless resume is recorded; each lane's transport (subprocess, resumed session, herdr pane) is chosen per lane, reused within a plan and renewed after a set number of rounds; this covers execute, spec-review and code-review lanes; a herdr lane reports through a result file, its pane closes at plan close, and a start-of-run sweep closes leftover ai-kit panes. *(amended 2026-11-16, re-run 2, 37 D-27: this transport covers the interactive-agent, TUI-app and e2e cases and pane reuse within a plan; a runner-hosted headless lane (Phase 37 RUN-12) already closes its own tab per call, so this phase reads Phase 37's protocol (the `aikit:<role>:<runtime>:<token>` label, the run directory files, the exit file or result file as the only verdict) instead of defining a second one; live facts for the interactive form: opencode's TUI takes no model flag, `agent prompt --wait` returns a state and no reply, and a free lane's limit event is visible only to the headless command)* *(amended 2026-11-16, re-run 2, 38 D-25 and D-27: the "start-of-run sweep" already exists in the runner, Phase 38 RUN-13, and the runner's `--sweep` serves it; this phase writes the same `run.json` record and label for every pane it opens and calls `--sweep` instead of a second sweep, and the pane reuse it adds needs its own record rule)*
+  3. A spike on session ids and headless resume is recorded; each lane's transport (subprocess, resumed session, herdr pane) is chosen per lane, reused within a plan and renewed after a set number of rounds; this covers execute, spec-review and code-review lanes; a herdr lane reports through a result file, its pane closes at plan close, and a start-of-run sweep closes leftover ai-kit panes. *(amended 2026-11-16, re-run 2, 37 D-27: this transport covers the interactive-agent, TUI-app and e2e cases and pane reuse within a plan; a runner-hosted headless lane (Phase 37 RUN-12) already closes its own tab per call, so this phase reads Phase 37's protocol (the `aikit:<role>:<runtime>:<token>` label, the run directory files, the exit file or result file as the only verdict) instead of defining a second one; live facts for the interactive form: opencode's TUI takes no model flag, `agent prompt --wait` returns a state and no reply, and a free lane's limit event is visible only to the headless command)* *(amended 2026-11-16, re-run 2, 38 D-25 and D-27: the "start-of-run sweep" already exists in the runner, Phase 38 RUN-13, and the runner's `--sweep` serves it; this phase writes the same `run.json` record and label for every pane it opens and calls `--sweep` instead of a second sweep, and the pane reuse it adds needs its own record rule)* *(amended 2026-11-27, owner decision: the resume spike was skipped; every resume label stays unverified and no runner label flips; the spike is backlog Phase 999.36)*
   4. The post-execution code review loads `ponytail-review`, and `impeccable` when the diff touches UI, from the role-keyed table on the same lanes as spec review; with a lens absent the review still runs and notes it.
   5. jev classifies each lane result (execute: done, partial or another round; review: severity fit by kind, test tier, reproducibility, end-user reach, MVP versus production) before the loop continues; without jev a deterministic default decides and the log says which did.
   6. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
 
-**Plans**: TBD
+**Plans**: 12/12 plans complete in 12 waves *(planned 2026-11-27; the plans run one after another because nearly every plan touches the adapter's `cli.py`, its SKILL.md or a shared `ai_kit_spec` module; 42-01, which records the owner's skip of the resume spike (2026-11-27), 42-11, the judge loop, and 42-12, the closing gate, are orchestrator actions)*
+**Wave 1**
+- [x] 42-01-PLAN.md
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 42-02-PLAN.md
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 42-03-PLAN.md
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 42-04-PLAN.md
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 42-05-PLAN.md
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 42-06-PLAN.md
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 42-07-PLAN.md
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 42-08-PLAN.md
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 42-09-PLAN.md
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [x] 42-10-PLAN.md
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [x] 42-11-PLAN.md
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [x] 42-12-PLAN.md
 
 ### Phase 43: curated-config reads docs at the installed tag
 
@@ -1097,7 +1184,39 @@ Plans:
   3. A recorded run of each v1 curated-config subcommand on a fixture project backs an owner decision to keep, merge or remove each one; no v1 code is removed before its run is recorded.
   4. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
 
-**Plans**: TBD
+**Plans**: 11/11 plans complete in 11 waves *(planned 2026-11-27; the plans run one after another because nearly every plan touches curated-config's `cli.py`, its SKILL.md or the new modules the next plan builds on; 43-09, the judge loop, 43-10, the owner's v1 decisions, and 43-11, the closing gate, are orchestrator actions)*
+**Wave 1**
+- [x] 43-01-PLAN.md
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 43-02-PLAN.md
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 43-03-PLAN.md
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 43-04-PLAN.md
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 43-05-PLAN.md
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 43-06-PLAN.md
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 43-07-PLAN.md
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 43-08-PLAN.md
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 43-09-PLAN.md
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [x] 43-10-PLAN.md
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [x] 43-11-PLAN.md
 
 ### Phase 44: curated-config writes the agreed settings
 
@@ -1115,7 +1234,74 @@ Plans:
   7. It sets the GSD keys that make the plan checker re-read a plan amended by review before execution, citing the installed GSD docs, or records that GSD already does this and writes nothing.
   8. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
 
-**Plans**: TBD
+**Plans**: 11/11 plans complete in 11 waves *(planned 2026-11-28; the plans run one after another because nearly every plan touches curated-config's `recommend.py`, `apply.py`, its SKILL.md or the modules the next plan builds on; 44-10, the judge loop, and 44-11, the closing gate, are orchestrator actions)*
+**Wave 1**
+- [x] 44-01-PLAN.md
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 44-02-PLAN.md
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 44-03-PLAN.md
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 44-04-PLAN.md
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 44-05-PLAN.md
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 44-06-PLAN.md
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 44-07-PLAN.md
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 44-08-PLAN.md
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 44-09-PLAN.md
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [x] 44-10-PLAN.md
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [x] 44-11-PLAN.md
+
+### Phase 44.1: jev falls back to the host advisor on low confidence (INSERTED)
+
+**Goal**: When jev-fast-decision answers an item with low confidence (from Laya or TypeSafe), the agent that asked consults its host's advisor tool, where the host has one, before it decides, instead of deciding alone. *(inserted 2026-11-23, owner request: "when Laya or jev have low confidence, use the advisor model instead"; no SPEC yet)*
+**Depends on**: Phase 44 *(numbered after the stack top as the unit flow requires; it amends the "no jev or low confidence" wording of the jev skill text and the agent-run callers, so it needs its own SPEC)* *(amended 2026-11-23, 44.1 discuss: the Phase 40 to 44 low-answer paths are code defaults or owner questions and stay unchanged, owner decision)*
+**Requirements**: JEV-14
+**Code anchors**: `skills/jev-fast-decision/SKILL.md` (description and result recipe, line 38: "`needs_fallback: true` → you decide that item with your own reasoning"), `reference.md`, `scripts/jev_review.py` and `jev_ladder.py` (the answer shape: `needs_fallback`, `forced`, errors); `skills/ai-kit-gsd-spec-discuss/references/decision-table.md` and `SKILL.md` §3 and §4 ("own reasoning" rows); the callers that treat a low answer as "rule-based default": `skills/ai-kit-spec-goal-prompt/`, `tools/hooks/precompact_core.py`, `skills/ai-kit-commit-fold/` (scripted, no advisor possible); tests `tests/test_jev_fast_decision.py` and the doc-contract tests of each caller
+**Success Criteria** (what must be TRUE; seeded from the owner's request, the SPEC step finalizes them):
+  1. One rule, stated once in `jev-fast-decision`'s SKILL.md and chained by every agent-run caller: a confident answer is advisory evidence; a low answer (`needs_fallback`, a forced answer, an error or no answer) goes to the host's advisor tool when the host has one, and to the agent's own reasoning only when it has none; the final decision stays the agent's. Test: a doc-contract test pins the rule and the callers' wording. *(amended 2026-11-29, 44.1 planning: "an error" is an item error of a call that returned; no answer at all (jev absent, off or every backend down) keeps today's path, and own reasoning also applies when the `[jev] advisor_fallback` switch is false (44.1-SPEC requirements 2 and 4))*
+  2. A script that runs without an agent (the hooks, the fold tool's ladder, the runner side) keeps its rule-based default and never calls an advisor. Test: a guard test over the scripted callers.
+  3. The decision log records who decided from one closed list (jev confident, advisor, own reasoning, default) and a test locks the list.
+  4. A host with no advisor tool (the hosts other than Claude Code are unverified) is named as a gap, falls back to own reasoning, and an eval covers both cases; no step sends the advisor a code, diff, config value or secret beyond what the session already holds, and the skill text states that the advisor sees the whole conversation.
+  5. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
+
+**Plans**: 7/7 plans complete in 7 waves *(planned 2026-11-29; serial because each slice builds on the text and tests of the one before (switch, rule, spec-discuss, goal-prompt and commit-fold with the guard, evals); 44.1-06, the judge loop, and 44.1-07, the closing gate, are orchestrator actions)*
+**Wave 1**
+- [x] 44.1-01-PLAN.md
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 44.1-02-PLAN.md
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 44.1-03-PLAN.md
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 44.1-04-PLAN.md
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 44.1-05-PLAN.md
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 44.1-06-PLAN.md
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 44.1-07-PLAN.md
 
 ### Phase 45: Project rules, one skill and AGENTS.md only
 
@@ -1359,11 +1545,11 @@ Plans:
 | 38. Runner hardening and run safety | 27/27 | Complete    | 2026-11-22 |
 | 38.1. Runner error classification and retry policy | 14/14 | Complete    | 2026-11-23 |
 | 39. Lane capability blocks and lens skills | 19/19 | Complete    | 2026-11-23 |
-| 40. Resilient review sized by jev | 0/TBD | Not started | - |
-| 41. Superpowers adapter refactor with spec-config handoff | 0/TBD | Not started | - |
-| 42. Code review after execution and jev-picked executors | 0/TBD | Not started | - |
-| 43. curated-config reads docs at the installed tag | 0/TBD | Not started | - |
-| 44. curated-config writes the agreed settings | 0/TBD | Not started | - |
+| 40. Resilient review sized by jev | 13/13 | Complete    | 2026-11-25 |
+| 41. Superpowers adapter refactor with spec-config handoff | 14/14 | Complete    | 2026-11-26 |
+| 42. Code review after execution and jev-picked executors | 12/12 | Complete    | 2026-11-27 |
+| 43. curated-config reads docs at the installed tag | 11/11 | Complete    | 2026-11-28 |
+| 44. curated-config writes the agreed settings | 11/11 | Complete    | 2026-11-29 |
 | 45. Project rules, one skill and AGENTS.md only | 0/TBD | Not started | - |
 | 45.1. Project rules, generated top rules and never list | 0/TBD | Not started | - |
 | 46. Project rules, area runbooks | 0/TBD | Not started | - |
@@ -1384,7 +1570,7 @@ Open entries only. An entry a v2.0 requirement absorbs moves to **Absorbed into 
 (moved there 2026-11-07: 999.2, 999.5, 999.7 to 999.17 and 999.19), with the requirement and phase
 that track it. 999.6 stays open (secondary runtime); 999.20 (Claude extra-usage segment) was added
 2026-11-07, 999.21 (runner temp directories) at the Phase 32 close-out, and 999.22 (headless installer agents) at the
-32.1 discuss, 999.23 (the checklist's open judge notes) at the 32.2 close-out, and 999.24 (whether codebase-memory-mcp makes graphify redundant) at the 32.5 plan. The Playwright MCP Chrome path row in 999.1 is
+32.1 discuss, 999.23 (the checklist's open judge notes) at the 32.2 close-out, and 999.24 (whether codebase-memory-mcp makes graphify redundant) at the 32.5 plan; 999.26 and 999.27 (two CLI checks behind skill-text limits) came from loop 39.1 round 3 on 2026-11-24; 999.30 to 999.33 (fold push stderr, `--checkpoint` with `--phase`, record re-sync after an outside push, glob-reached doc scans at commit) came from the phase 39.1 ship on 2026-11-24; 999.34 (checkpoint and cascade publish a lower unit's unpushed commits) came from the phase 39.2 code-review fixes on 2026-11-24. 999.36 (the resume spike per host) came from the owner's skip of the phase 42 spike on 2026-11-27. The Playwright MCP Chrome path row in 999.1 is
 the FEAT-06 owner decision; the whole-tree layering suite once named 999.3 is ARCH-01 (Phase 52).
 Finished entries move to **Done** at the end of this section, with the date and what delivered them.
 
@@ -1484,6 +1670,336 @@ Plans:
 ### Phase 999.25: Free-tier fallback lanes beyond opencode (BACKLOG)
 
 **Goal:** [Captured for future planning] A free opencode lane has a usage limit it shares across its free models (Phase 38.1's blocked-until record and Phase 36's different-pool fallback handle it), so a free lane needs a fallback from another pool, and the runner supports no free route except opencode's today. Evaluate and, when it pays, add free-tier lanes from other providers, named by the owner as the first two to check: OpenRouter's free models (documented limits: 20 requests per minute, 50 requests per day with under 10 credits ever bought and 1000 per day with at least 10, HTTP 429 with `X-RateLimit-Reset` in milliseconds since the epoch and a `Retry-After` header, and a readable counter at `GET /api/v1/key`) and Gemini's free tier (per-model limits listed on the provider's rate-limit page, daily quota reset at midnight Pacific time, error `429 RESOURCE_EXHAUSTED`; whether free-tier prompts may be used by the vendor was not checked and must be before any code is sent). For each, record: which runtime reaches it (a host the runner already has, or a new row through `--argv-file`), the machine-readable reset it gives (it feeds the same blocked-until record instead of a 24-hour default), its data-use statement (Phase 36's confirmation applies), and the pool key it takes, with every figure labeled verified or reported with its read date. A route that needs a new runner formula, a live probe or a key becomes its own phase with the owner's decision; this entry adds no lane. Source and labels: `.planning/research/2026-11-16-opencode-free-models.md` (section 4, read 2026-11-16; other vendors such as Groq, Cloudflare and Mistral were not researched there). Added 2026-11-16 (owner decision, free-lane pool study).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.26: The trust walk checks the trusted digest, not only the preview lines (BACKLOG)
+
+**Goal:** [Captured for future planning] `trust-local --show` prints the canonical trust digest that `trust-local` will record (both roles, every field the digest covers), and `trust-local` accepts that digest back (for example `--expect-digest <sha256>`) and records nothing when the file's current canonical bytes give another digest, printing the new preview instead. The ai-kit-spec-config trust walk (`references/trust-flow.md` step 7) then passes the shown digest instead of comparing preview lines, so a change to a field the preview does not print (an execute entry that shares a review entry's key, for example) can no longer be trusted unseen between the preview and the trusting call. A scratch-HOME test changes such a field between the two calls and shows the refusal. Found 2026-11-24 in loop 39.1 round 3 (referee-one D8-3); the skill text states the current limit until then.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.27: probe-quota checks a consent fingerprint of what it spawns (BACKLOG)
+
+**Goal:** [Captured for future planning] The `--check-only` write-risk consent covers exactly the invocations `probe-quota` then runs: the preview prints a fingerprint of each listed lane's resolved argv and its inputs (custom-command placeholders filled from other lane fields included), and `probe-quota` accepts it back (for example `--expect-fingerprint`) and aborts before any spawn when the roster it resolves gives another fingerprint. `references/check-only.md` then passes the fingerprint instead of re-running the snippet and comparing key, runtime, model and command. A scratch-HOME test with a fake CLI changes a placeholder field between the preview and the probe and shows the abort with no spawn. Found 2026-11-24 in loop 39.1 round 3 (referee-one D8-5); the skill text states the current limit until then.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.28: Fold checkpoints keep whole commit titles and keep a plan's paired files together (BACKLOG)
+
+**Goal:** [Captured for future planning] A GSD fold checkpoint names each folded commit with a complete subject line (the commit subject of the plan's own commits or a shortened title the namer rewrites, never a task name cut with `...`), and the rules grouping never splits one original commit across two folded commits when that leaves an intermediate commit that fails the project's own checks (phase 39.1 plan 11: the template-13 bump and the re-rendered live runner copy landed in two folded commits, so the first pairs template 13 with live copy 12 and fails `make check-dogfood`). A fold test over a fixture plan shows whole titles and keeps a commit's files in one folded commit; a reword path for already-folded titles is part of the flow, so a branch never needs a hand rebase. Found 2026-11-24 in the phase 39.1 run (eleven truncated titles on the unit branch).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.29: A read-only subcommand prints the --check-only probe set (BACKLOG)
+
+**Goal:** [Captured for future planning] `ai-kit-spec.py` gains a read-only subcommand (for example `probe-keys --cwd <project root> --role both`) that prints the keys `probe-quota` would spawn for, each with its runtime, model, command and custom flag, from the same resolve and route calls `probe-quota` makes, with no model call and no write. `skills/ai-kit-spec-config/references/check-only.md` then calls it instead of its inline `python3 -c` snippet, which imports the module's private helpers (`_probe_lanes`, `_route_reviewers`) and breaks on a rename there. A test runs the subcommand on a scratch roster and compares its list with the keys a faked `probe-quota` run spawns. Found 2026-11-24 in loop 39.1.1 round 3 (referee-two D6-1); the reference states the current limit until then.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.30: A failed fold push reports git's whole refusal, not its last line (BACKLOG)
+
+**Goal:** [Captured for future planning] When `git push` fails inside the fold flow, the `push_failed` report carries every line of git's stderr that explains the refusal (the remote's `remote:` lines and git's own error lines, secrets redacted by the existing redaction helper, capped at a fixed number of lines), not only the last line (`flow_git.py` keeps `first[-1]` for the atomic push and for the branch delete). In the 39.1 ship (2026-11-24) GitHub refused four pushes with GH007 (the push would publish a private e-mail address); each report showed only git's last line, so the cause stayed hidden until a hand push captured the full stderr. A fixture test with a fake remote hook that prints a multi-line refusal shows the refusal lines in the report and a planted token redacted. Found 2026-11-24 in the phase 39.1 ship.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.31: `fold.py checkpoint --phase` refuses a `--checkpoint` it would ignore (BACKLOG)
+
+**Goal:** [Captured for future planning] `fold.py checkpoint` with an adapter selector (`--phase`, `--plan`) either honours `--checkpoint FILE|-` the way `--unit` and `--unit-id` do, or refuses it with `bad_value` and a message that names the selector that does take a checkpoint file; it never silently folds the adapter's own selection while a given `--checkpoint` is ignored. In the 39.1 ship (2026-11-24) `checkpoint --phase 39.1 --final --checkpoint <file>` folded only the adapter's plan selection and ignored the file, so the tail had to be re-folded with `--unit-id`. A fold test passes `--phase` with `--checkpoint` and shows the chosen behaviour (fold of the file, or the refusal with nothing rewritten). Found 2026-11-24 in the phase 39.1 ship.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.32: The fold flow re-syncs its record after a push made outside it (BACKLOG)
+
+**Goal:** [Captured for future planning] A read-only check (for example a `fold.py show --all` column or a `guard` note) reports every unit whose recorded `pushed` tip or `parent_tip` differs from the remote head and the parent's tip, and one flow command (for example `fold.py sync-record --unit-id <id>` or a `restack`/`checkpoint` step) updates the record to the remote heads after an owner-approved push made outside the flow, through `write_record`, only when the remote head is a descendant-or-equal of the local branch tip, and never moves a branch. In the 39.1 ship (2026-11-24) an owner-approved hand push of eight units left the record's `pushed` fields stale, and they were set by a one-off script with a backup. A fixture test pushes outside the flow and shows the report, then the re-sync, with branches unmoved and the record equal to the remote. Found 2026-11-24 in the phase 39.1 ship.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.33: The commit-stage test selection reaches doc scans that read skill files through a glob (BACKLOG)
+
+**Goal:** [Captured for future planning] The staged-test mapper (`tools/staged_mapper.py`) selects, at commit, a test module that reaches a staged file only through a glob (for example `skills/*/SKILL.md` or `skills/*/references/*.md`), so a wording change in a skill file runs the doc scans that read it before push. Today this is a documented known limit (AGENTS.md Testing: such a test runs only at push). In the 39.1 ship (2026-11-24) `tests.test_config_callers` failed at push on SKILL.md and reference wording that the commit hook had passed, which cost a push round. The mapper resolves each test module's glob literals against the staged paths (or a declared glob list per module) and `python3 tools/staged_mapper.py --stats` reports the change in selectivity; a mapper test stages a skill file and shows the glob-reaching module selected. Found 2026-11-24 in the phase 39.1 ship.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.34: A consented checkpoint never publishes a lower unit's unpushed commits (BACKLOG)
+
+**Goal:** [Captured for future planning] Phase 39.2 made `start`'s catch-up keep an upper unit pending while an open unit below it is not pushed at its local tip, and stopped a restack from making a first push. `fold.py checkpoint` with push consent still pushes an upper unit's folded tip while the unit below holds plain, unfolded commits, so those commits reach the remote inside the upper branch; the cascade does the same when a middle unit is folded and the units above it are pushed. The 39.2 SPEC kept checkpoint behaviour out of scope. The checkpoint and the cascade apply the catch-up rule (hold the push, keep the tip pending, report the unit below that holds it), a fixture test with consent on shows the remote unchanged, and `references/unit-contract.md` states the rule once for all three paths. Found 2026-11-24 in the phase 39.2 code-review fixes (reading only, not run).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.35: ai-kit-spec-config reaches grade A with the stricter judge (BACKLOG)
+
+**Goal:** [Captured for future planning] The owner's central skill ai-kit-spec-config meets the AGENTS.md judge bar but not the owner's grade-A target: loop 41.1 (2026-11-26) scored it B 86.4 from referee-one and A 92.8 from referee-three, after a no-loss trim (6,295 to 5,126 body words, 418 to 256 lines) and two fixed high findings. The owner accepted B for phase 41. A later phase resolves referee-one's six medium findings of loop 41.1 without losing behaviour (body size; the trust preview; check-only eval fixtures; the catalog return path; the free-lane pool check; the pool claim wording; verdicts under `.planning/judge/verdicts/41.1/ai-kit-spec-config/`), considers renaming Steps 2.3 to 2.8 together with the tests that anchor them, and runs a judge loop on referee-one and referee-three until both give A or the three-round rule ends it.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.36: The consent-gated resume spike verifies resume labels per host (BACKLOG)
+
+**Goal:** [Captured for future planning] Run the consent-gated resume spike per installed host with the owner's chosen authentication (a scratch HOME has no host login, so the owner picks how each host authenticates), recording per host whether a session id can be obtained and a headless resume answers on it (version, date, result and a verified or unverified label), then flip only the verified runner session labels (template version bump and live re-render), so the lane transport chooser can offer a resumed session for those hosts. Claude and copilot carry no version in the runtimes snapshot and stay unverified until it records one. Skipped by the owner on 2026-11-27 in phase 42, which ships the chooser with every resume label unverified.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.37: Merge the v1 `ensure-project` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `ensure-project` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.38: Merge the v1 `apply-profile` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `apply-profile` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.39: Merge the v1 `apply-critical-agents` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `apply-critical-agents` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.40: Merge the v1 `detect-execution-candidate` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `detect-execution-candidate` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.41: Merge the v1 `apply-execution` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `apply-execution` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.42: Merge the v1 `detect-review-candidate` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `detect-review-candidate` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.43: Merge the v1 `apply-review` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `apply-review` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.44: Merge the v1 `detect-claude-md-path` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `detect-claude-md-path` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.45: Merge the v1 `apply-claude-md-path` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `apply-claude-md-path` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.46: Merge the v1 `detect-frontend` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `detect-frontend` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.47: Merge the v1 `apply-workflow-defaults` subcommand into the curated-config v2 flow (BACKLOG)
+
+**Goal:** [Captured for future planning] Fold what the v1 `apply-workflow-defaults` subcommand does into the curated-config v2 flow (inventory, recommend, plan edits, apply); the merge may land with the v1 entry point kept. Removing the entry point needs a new explicit owner `remove` decision recorded in `tests/fixtures/curated_config_v2/v1_decisions.json`, and that change also updates the CLI, `references/v1-path.md`, its callers and its tests. The owner decided merge on 2026-11-28 after the recorded run in `.planning/phases/43-curated-config-reads-docs-at-the-installed-tag/43-V1-RUN.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.49: curated-config says what to do when cross-AI review is on but no review lane is proposed (BACKLOG)
+
+**Goal:** [Captured for future planning] When the owner turns `plan:cross-ai.review` on and `recommend` proposes no review lane (for example an empty model catalog), SKILL.md Step 3 gives no rule: the phase 43 eval executor added one lane by hand through `plan-set` and told the owner rigorous wants two. State the behaviour (offer the installed candidates, name the gap, or refuse) and pin it. Seen by the phase 43 eval grader (2026-11-28).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.50: The update check's `decided_by` for an empty range matches its reference (BACKLOG)
+
+**Goal:** [Captured for future planning] `references/docs-and-cascade.md` says `decided_by` is `default` when jev labelled no entry, but `gsd-docs` prints `null` when the range holds no entries; align the reference and the code (one of them) with a test. Seen by the phase 43 verifier (2026-11-28, Info).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.51: curated-config's classify offer names Step 0's consent condition (BACKLOG)
+
+**Goal:** [Captured for future planning] The `classify_offer` note text (`skill_wiring.CLASSIFY_TEXT`) and the `references/writes.md` sentence on it name `classify-skills` without saying it sends each unsorted skill's name and redacted description to jev only after Step 0's yes; SKILL.md Step 0 carries the rule. Make the note and the reference say the same, with a pin. Left open by the phase 44 judge loop (2026-11-29).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.52: Tests cannot reach the real jev client by accident (BACKLOG)
+
+**Goal:** [Captured for future planning] jev's lookup finds the checkout's own `skills/jev-fast-decision` first, so a future curated-config CLI test that forgets `no_jev` or `--offline` would start the real jev client against a live backend. Add a runner-baseline guard (an env or path stub the tripwire checks) with a non-vacuity test. Seen by the phase 44 code review (2026-11-29, lead 11).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.53: curated-config resolves the root config path in one place (BACKLOG)
+
+**Goal:** [Captured for future planning] `inventory.project_config_path` is the shared rule, but the root config path is still built by hand at `inventory.py` (two sites) and `followups.py`, and the "is this the root config" comparison is written in both apply and inventory. Route them through the shared helper; keep the two readers' different behaviour (allowed keys versus every key). Seen by the phase 44 fix chunk (2026-11-29).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.54: curated-config's rigorous cross-AI eval follows the Step 1 network rule (BACKLOG)
+
+**Goal:** [Captured for future planning] `skills/ai-kit-gsd-curated-config/evals/01-claude-rigorous-cross-ai.md` has the user decline the network reads and then expects `inventory` to run, which Step 1 now forbids after a decline. Reword the case (or its expectation) so it matches the skill, and re-judge the skill. Judge finding D7-2 (medium), loop 44 round 3 (2026-11-29).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.55: ai-kit-gsd-curated-config reaches grade A (BACKLOG)
+
+**Goal:** [Captured for future planning] Loop 44 closed at its three-round cap at grade B (84.0 to 86.4); SKILL.md sits at 484 of its 485-line cap. Take the open medium findings: a shorter body with detail in references, a runner-only route, the description's wording, near-miss trigger queries, eval fixtures, an offline path for a supplied inventory, and dated sources for vendor claims. Also decide the dry-run gap for a created config (apply's reconcile unsets a managed key such as `plan_review.source_grounding_authority`; Step 4 now offers `ensure-project` first). Loop 44 records, 2026-11-29.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.56: jev's edge-old-copy eval supplies the item it asks about (BACKLOG)
+
+**Goal:** [Captured for future planning] `skills/jev-fast-decision/evals/evals.json` `edge-old-copy` asks whether "the fold-plan item" is a real bug, but its `files` list is empty, so an agent has nothing to decide; the phase 44.1 eval harness had to add a facts line naming an item. Give the case a small file or inline item text, and re-judge the skill. Seen in the phase 44.1 evals (2026-11-30).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.57: spec-discuss's log formats give every Advisor row a reason (BACKLOG)
+
+**Goal:** [Captured for future planning] `skills/ai-kit-gsd-spec-discuss/references/log-formats.md:110` shows an Advisor outcome row with no reason, against its own rule at `:117` ("Advisor rows always say why"). Fix the example and re-judge the skill (its loop 44.1 rounds were used up). Seen by a phase 44.1 eval grader (2026-11-30).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.58: Eval executors show the advisor listing as visible text, or the eval reads it another way (BACKLOG)
+
+**Goal:** [Captured for future planning] In the phase 44.1 evals the Claude Code subagent executors never wrote the low-item listing as visible message text before the host-advisor call (three runs; reasoning blocks are redacted in the record), so the clause was graded human verification. Find a harness design that can observe it (or confirm a live-session result), and fold the owner's 44.1 UAT answer into the jev evals. Phase 44.1 UAT item 1 (2026-11-30).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.59: The phase 42 and 44.1 judged skills reach grade A (BACKLOG)
+
+**Goal:** [Captured for future planning] ai-kit-spec-execute-superpowers (loop 42, B 84.0), jev-fast-decision (loop 44.1 r2, B 87.2), ai-kit-gsd-spec-discuss, ai-kit-spec-goal-prompt and ai-kit-commit-fold (loop 44.1 r3, B 85.6) met the AGENTS.md bar at grade B; the run's target was A and the owner closed the run at B (2026-11-30). Run a judge loop per skill on the open medium findings of their last rounds, moving detail into references where a SKILL.md sits at its cap. spec-config and curated-config have their own entries (999.35, 999.55).
 **Requirements:** TBD
 **Plans:** 0 plans
 
@@ -1754,6 +2270,18 @@ Plans:
 **Absorbed by:** DIST-03 (Phase 52); RMV-01 (Phase 31) already shrank the allowlist.
 
 ### Done
+
+#### Phase 999.48: curated-config's Step 0 consent question names every network read of the run (DONE 2026-11-29)
+
+**Goal:** [Captured for future planning] Step 0 of ai-kit-gsd-curated-config asks consent naming raw GitHub, the npm registry, the git remote and the jev label call, while Step 1's `inventory` (since phase 17) also refreshes the catalog from its catalog services (models.dev, huggingface) and checks the jev endpoint, disclosed only at Step 1. Decide whether the one consent question covers those reads too, or why it does not, so a consenting owner is never surprised by a later network read. Seen by the phase 43 eval graders (2026-11-28).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+**Delivered by:** Phase 44, loop 44 round 2 fix f8dce83 (2026-11-29): SKILL.md Step 0's consent question now names what Step 1's `inventory` reaches (the catalog services and the jev endpoint), and a no or no answer skips `inventory`; `references/docs-and-cascade.md` says the same, pinned in `tests/test_curated_config_flow_text.py`.
 
 #### Phase 999.1: Config Doctor reachable from the setup wizard (DONE 2026-11-06)
 

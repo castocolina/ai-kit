@@ -51,8 +51,9 @@ on what you skipped.
 ```
 
 Why each block exists:
-- **Locked WHAT/HOW** — the assumptions workflow loads neither the SPEC nor this phase's own
-  CONTEXT; without them the analyzer re-litigates settled scope.
+- **Locked WHAT/HOW** — the assumptions workflow reads the SPEC (`check_spec`) and, when updating,
+  the existing CONTEXT; the brief carries those locked requirements forward and passes the locked
+  HOW decisions explicitly, with their ids, so the analyzer does not re-litigate settled scope.
 - **Quality rule** — analyzers default to the smallest diff.
 - **Code index** — querying the main checkout's project from a worktree silently describes another branch.
 - **No jev** — an analyzer call would bypass the one-item rule and the log. A wired

@@ -54,7 +54,8 @@ def detect_intel_index(project_dir: str) -> bool:
 
 
 def _instruction_files(project_dir: str) -> dict[str, bool]:
-    return {name: os.path.isfile(os.path.join(project_dir, name)) for name in INSTRUCTION_FILES}
+    return {name: claude_md_detect.claude_md_problem(project_dir, name) is None
+            for name in INSTRUCTION_FILES}
 
 
 def project_facts(project_dir: str, configured_claude_md_path: str | None) -> dict:

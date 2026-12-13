@@ -29,8 +29,8 @@ MAKE_E2E = {
     "confidence": "confirmed",
 }
 CREATE_FIRST = (
-    "No e2e suite exists. The first task, before any feature plan, creates one that launches the "
-    "real app (a PTY drive for a terminal UI, a browser for a web UI) and make it pass."
+    "No e2e command was detected. The first task, before any feature plan, checks for an existing "
+    "suite that launches the real app and reuses it; if none exists, it creates one that passes."
 )
 EVIDENCE = (
     "Print each command with its exact exit code, its count line and the last 20 lines of "

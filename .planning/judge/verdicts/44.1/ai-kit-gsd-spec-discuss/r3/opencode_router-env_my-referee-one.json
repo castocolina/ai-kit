@@ -1,0 +1,221 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=538s out=1450639 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dd67055d6ffeSBjwamTl65ytbJ applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-gsd-spec-discuss\",\"judge\":\"opencode:router-env/my-referee-one\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":15,\"D4\":13,\"D5\":13,\"D6\":13,\"D7\":13,\"D8\":6},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":107,\"max_total\":125,\"percent\":85.6,\"grade\":\"B\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":348,\"evidence\":\"“One switch per owner unit, one restack per phase step” is valuable, but the following command sequence repeats the owning-unit recipe in references/branches.md, including the pending-push rule and missing-directory recovery.\",\"fix\":\"Keep the ownership rule and the lowest-first invariant here. Use references/branches.md as the single home for the switch, guard, commit, restack, and return sequence, with an explicit read when a phase first needs to touch another unit.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":3,\"evidence\":\"“Several GSD phases” understates support for a single phase, while “use jev for GSD planning decisions” can attract planner-only requests despite the final exclusion.\",\"fix\":\"Use when asked to define requirements and settle open implementation decisions for one or more GSD phases before planning, even if the user just asks to fill in missing phase context. Runs /gsd-spec-phase then /gsd-discuss-phase for a phase, range, list, or undiscussed roadmap phases; writes SPEC.md, CONTEXT.md, and DISCUSSION-LOG.md. Supports interactive discussion or unattended runs after owner approval, including requests phrased as --analyze --all --batch --assumptions. Use for Jev-assisted phase discussion: jev-fast-decision is optional and advisory, and deferred or cross-phase decisions are recorded. Not for plan-phase, execute-phase, or standalone goal-prompt generation.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":99,\"evidence\":\"“A `deferred <N>` line” leads into a full directory-naming and retry recipe even when all selected directories exist. The main file is 428 lines but already 5,432 words, beyond the recommended 5,000-token instruction layer before any references are loaded.\",\"fix\":\"Keep the preflight outcomes and the no-write-before-approval gate in SKILL.md. Move the detailed naming, project-code exception, and retry sequence to a deferred-directory section in references/branches.md, and link to it only on `deferred` or `bad_checkpoint: phase dir not found`.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":117,\"evidence\":\"“Without it … ask the user once” requires a second mode decision even when the user already said “interactively” or “unattended” without spelling the `--auto` flag. That extra choice adds friction without strengthening the separate write approval.\",\"fix\":\"Honor an explicit mode stated in plain language or by flag. Ask once with the config-derived recommendation only when the user's intent is ambiguous; keep the auto path's pre-write go-ahead regardless of how auto was selected.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/evals/evals.json\",\"line\":82,\"evidence\":\"“Stops the run when the report ends with refused” does not pin a refusal reason, but the workflow retries or continues for several refusals. This can fail a correct recovery or pass an agent that stops on every refusal.\",\"fix\":\"Give this case a concrete hard-stop fixture such as `refused wrong_parent`. Pair it with a `no_remote` case whose trace must show the ledger entry and continued work on the current branch.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/scripts/branch_preflight.py\",\"line\":305,\"evidence\":\"`argparse.ArgumentParser(prog=\\\"branch_preflight.py\\\")` exposes the flags, but the observed `--help` output does not explain what the `--units` file contains, how to pass `--gsd`, or what exits 0/1/2 mean. The supplied modules do contain substantive CLI smoke and integration coverage.\",\"fix\":\"Add concise argument descriptions, the `fold.py show --all` input contract, and the exit-code meanings to `--help`, with a single read-only invocation example.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":145,\"evidence\":\"“Empty `FOLD_PY`: say so and continue on the current branch” leaves a newly proposed phase with no directory. The missing-directory creation path is tied to fold preflight or a fold refusal; the installed spec workflow writes to `{phase_dir}/{padded_phase}-SPEC.md` but does not create that directory when `phase_dir` is null.\",\"fix\":\"Handle missing `phase_dir` independently of fold. After the required approval, use the selected phase's validated `expected_phase_dir`, create only that directory, and re-run init before entering spec. Keep the separate refusal for layouts that fold cannot manage.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-gsd-spec-discuss/scripts/edge_floor.py\",\"line\":188,\"evidence\":\"`_RESOLVED_RE.search(row[\\\"status\\\"])` accepts a classified row whose status is `not covered` and whose resolution is `still open`. A read-only call to `compare` returned `ok: True`, so the required pre-commit coverage gate can give a false green.\",\"fix\":\"Match the whole normalized status against the allowed states, including any documented emoji prefixes. Reject negations, and add a regression with a nonempty resolution and the status `not covered`.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":209,\"evidence\":\"“After the commit succeeds” has no explicit result check or stop path for a skipped or partial discuss commit. A reused committed SPEC can pass §1 even when the current GSD commit policy returns `skipped: true` for CONTEXT and DISCUSSION-LOG; the phase can then be treated as done and admitted to the hand-off without committed context.\",\"fix\":\"Require a successful, complete commit of both named files on the expected branch before deleting a checkpoint or counting the phase as discussed. On `skipped`, partial commit, or failure, retain the checkpoint, report the actual state, and stop before the next phase or goal render.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":75,\"evidence\":\"“Skipped (executed or complete) … runs only after the user confirms it” is followed by “An empty selection … end.” With an explicit list containing only a completed phase, `phase_range.propose` returns `proposed: []` and a populated `skipped` list; the agent can exit before offering confirmation.\",\"fix\":\"For explicit selection, confirm any requested `skipped` phases before the empty-selection check. Carry confirmed phases into the same path, branch, and mode checks; only then exit if the final selection is empty.\"},{\"id\":\"D8-5\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/references/relay-and-summary.md\",\"line\":33,\"evidence\":\"“Three layers by default” matches the current Claude Code documentation, but neither the relay reference nor the main instruction cites or checks that version-sensitive default.\",\"fix\":\"At relay time, check whether the child actually has permitted spawn and resume tools. If retaining the Claude Code default as a note, cite https://code.claude.com/docs/en/sub-agents and record the date checked.\"},{\"id\":\"D8-6\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/references/relay-and-summary.md\",\"line\":35,\"evidence\":\"“The default nesting depth is one, so the phase subagent runs the analyzer inline” relies on an uncited OpenCode default; OpenCode documents a configurable `subagent_depth`, and the default does not determine a configured child's permissions.\",\"fix\":\"Use inline analysis only when the current child cannot dispatch. If keeping the default, cite https://opencode.ai/docs/config#subagent-depth and record the date checked.\"},{\"id\":\"D8-7\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/references/relay-and-summary.md\",\"line\":37,\"evidence\":\"“pi: no built-in subagents; run the phase inline” uses an uncited host capability as an unconditional branch. Pi's official site confirms the core lacks subagents but also documents extension-based dispatch.\",\"fix\":\"Default to inline when the current Pi session exposes no usable dispatch and resume tools. If retaining the built-in limitation, cite https://pi.dev/ and record the date checked.\"}]}"
+  }
+ ],
+ "digest": "4755bd07c9d45c9c2331c44e5724e69c85b6be31dafac84c973e7974e8faa89a",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-one",
+ "loop": "44.1",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_spec_goal_prompt_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_gsd_tools.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_flow_docs.py",
+  "tests/test_gate_scope.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "28c82327ef67983f77b356be26cb8ec3ec493a37c303b17f6ce6958ff22b3549",
+ "round": 3,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-gsd-spec-discuss",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“One switch per owner unit, one restack per phase step” is valuable, but the following command sequence repeats the owning-unit recipe in references/branches.md, including the pending-push rule and missing-directory recovery.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Keep the ownership rule and the lowest-first invariant here. Use references/branches.md as the single home for the switch, guard, commit, restack, and return sequence, with an explicit read when a phase first needs to touch another unit.",
+    "id": "D1-1",
+    "line": 348,
+    "severity": "low"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "“Several GSD phases” understates support for a single phase, while “use jev for GSD planning decisions” can attract planner-only requests despite the final exclusion.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Use when asked to define requirements and settle open implementation decisions for one or more GSD phases before planning, even if the user just asks to fill in missing phase context. Runs /gsd-spec-phase then /gsd-discuss-phase for a phase, range, list, or undiscussed roadmap phases; writes SPEC.md, CONTEXT.md, and DISCUSSION-LOG.md. Supports interactive discussion or unattended runs after owner approval, including requests phrased as --analyze --all --batch --assumptions. Use for Jev-assisted phase discussion: jev-fast-decision is optional and advisory, and deferred or cross-phase decisions are recorded. Not for plan-phase, execute-phase, or standalone goal-prompt generation.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“A `deferred <N>` line” leads into a full directory-naming and retry recipe even when all selected directories exist. The main file is 428 lines but already 5,432 words, beyond the recommended 5,000-token instruction layer before any references are loaded.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Keep the preflight outcomes and the no-write-before-approval gate in SKILL.md. Move the detailed naming, project-code exception, and retry sequence to a deferred-directory section in references/branches.md, and link to it only on `deferred` or `bad_checkpoint: phase dir not found`.",
+    "id": "D5-1",
+    "line": 99,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“Without it … ask the user once” requires a second mode decision even when the user already said “interactively” or “unattended” without spelling the `--auto` flag. That extra choice adds friction without strengthening the separate write approval.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Honor an explicit mode stated in plain language or by flag. Ask once with the config-derived recommendation only when the user's intent is ambiguous; keep the auto path's pre-write go-ahead regardless of how auto was selected.",
+    "id": "D6-1",
+    "line": 117,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“Stops the run when the report ends with refused” does not pin a refusal reason, but the workflow retries or continues for several refusals. This can fail a correct recovery or pass an agent that stops on every refusal.",
+    "file": "skills/ai-kit-gsd-spec-discuss/evals/evals.json",
+    "fix": "Give this case a concrete hard-stop fixture such as `refused wrong_parent`. Pair it with a `no_remote` case whose trace must show the ledger entry and continued work on the current branch.",
+    "id": "D7-1",
+    "line": 82,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "`argparse.ArgumentParser(prog=\"branch_preflight.py\")` exposes the flags, but the observed `--help` output does not explain what the `--units` file contains, how to pass `--gsd`, or what exits 0/1/2 mean. The supplied modules do contain substantive CLI smoke and integration coverage.",
+    "file": "skills/ai-kit-gsd-spec-discuss/scripts/branch_preflight.py",
+    "fix": "Add concise argument descriptions, the `fold.py show --all` input contract, and the exit-code meanings to `--help`, with a single read-only invocation example.",
+    "id": "D7-2",
+    "line": 305,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Empty `FOLD_PY`: say so and continue on the current branch” leaves a newly proposed phase with no directory. The missing-directory creation path is tied to fold preflight or a fold refusal; the installed spec workflow writes to `{phase_dir}/{padded_phase}-SPEC.md` but does not create that directory when `phase_dir` is null.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Handle missing `phase_dir` independently of fold. After the required approval, use the selected phase's validated `expected_phase_dir`, create only that directory, and re-run init before entering spec. Keep the separate refusal for layouts that fold cannot manage.",
+    "id": "D8-1",
+    "line": 145,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "`_RESOLVED_RE.search(row[\"status\"])` accepts a classified row whose status is `not covered` and whose resolution is `still open`. A read-only call to `compare` returned `ok: True`, so the required pre-commit coverage gate can give a false green.",
+    "file": "skills/ai-kit-gsd-spec-discuss/scripts/edge_floor.py",
+    "fix": "Match the whole normalized status against the allowed states, including any documented emoji prefixes. Reject negations, and add a regression with a nonempty resolution and the status `not covered`.",
+    "id": "D8-2",
+    "line": 188,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“After the commit succeeds” has no explicit result check or stop path for a skipped or partial discuss commit. A reused committed SPEC can pass §1 even when the current GSD commit policy returns `skipped: true` for CONTEXT and DISCUSSION-LOG; the phase can then be treated as done and admitted to the hand-off without committed context.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Require a successful, complete commit of both named files on the expected branch before deleting a checkpoint or counting the phase as discussed. On `skipped`, partial commit, or failure, retain the checkpoint, report the actual state, and stop before the next phase or goal render.",
+    "id": "D8-3",
+    "line": 209,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Skipped (executed or complete) … runs only after the user confirms it” is followed by “An empty selection … end.” With an explicit list containing only a completed phase, `phase_range.propose` returns `proposed: []` and a populated `skipped` list; the agent can exit before offering confirmation.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "For explicit selection, confirm any requested `skipped` phases before the empty-selection check. Carry confirmed phases into the same path, branch, and mode checks; only then exit if the final selection is empty.",
+    "id": "D8-4",
+    "line": 75,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Three layers by default” matches the current Claude Code documentation, but neither the relay reference nor the main instruction cites or checks that version-sensitive default.",
+    "file": "skills/ai-kit-gsd-spec-discuss/references/relay-and-summary.md",
+    "fix": "At relay time, check whether the child actually has permitted spawn and resume tools. If retaining the Claude Code default as a note, cite https://code.claude.com/docs/en/sub-agents and record the date checked.",
+    "id": "D8-5",
+    "line": 33,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“The default nesting depth is one, so the phase subagent runs the analyzer inline” relies on an uncited OpenCode default; OpenCode documents a configurable `subagent_depth`, and the default does not determine a configured child's permissions.",
+    "file": "skills/ai-kit-gsd-spec-discuss/references/relay-and-summary.md",
+    "fix": "Use inline analysis only when the current child cannot dispatch. If keeping the default, cite https://opencode.ai/docs/config#subagent-depth and record the date checked.",
+    "id": "D8-6",
+    "line": 35,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“pi: no built-in subagents; run the phase inline” uses an uncited host capability as an unconditional branch. Pi's official site confirms the core lacks subagents but also documents extension-based dispatch.",
+    "file": "skills/ai-kit-gsd-spec-discuss/references/relay-and-summary.md",
+    "fix": "Default to inline when the current Pi session exposes no usable dispatch and resume tools. If retaining the built-in limitation, cite https://pi.dev/ and record the date checked.",
+    "id": "D8-7",
+    "line": 37,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-one",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 85.6,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 15,
+   "D4": 13,
+   "D5": 13,
+   "D6": 13,
+   "D7": 13,
+   "D8": 6
+  },
+  "skill": "ai-kit-gsd-spec-discuss",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 107
+ }
+}

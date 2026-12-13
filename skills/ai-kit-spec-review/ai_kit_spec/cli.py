@@ -12,17 +12,24 @@ from ai_kit_spec import (
     capability_block,
     catalog_cmds,
     catalog_fetch,
+    code_review,
     config_migrate,
     config_status,
     edit_pass,
     effort_probe,
+    fold_check,
     jev_names,
+    jev_review,
     lane_effort,
+    lane_ping,
     lane_settings,
+    lane_switch,
+    lane_transport,
     optional_sources,
     prompt_guard,
     propose_cmds,
     provider_check,
+    review_log,
     role_orders,
     routing,
     runner_facts,
@@ -50,7 +57,6 @@ from ai_kit_spec.catalog_facts import FactsInputs
 from ai_kit_spec.catalog_labels import now_iso
 from ai_kit_spec.commands import (
     ResolvedReviewer,
-    build_grok_command,
     execute_cli_error,
     render_reviewer_command,
     split_command_template,
@@ -74,6 +80,7 @@ from ai_kit_spec.config_io import (
     resolve_timeout_tiers,
 )
 from ai_kit_spec.detection import (
+    CLAUDE_MODEL_ALIASES,
     LOOPBACK_URLOPEN,
     RUNTIMES,
     OpencodeSeams,
@@ -86,6 +93,7 @@ from ai_kit_spec.detection import (
     find_code_index_alternative,
     group_models_by_family,
     normalize_runtime_keys,
+    removed_runtime_message,
     runtime_id,
 )
 from ai_kit_spec.execute_dispatch import ExecuteDispatchSpec, dispatch_execute
@@ -118,7 +126,12 @@ from ai_kit_spec.review_reports import (
     render_merged_report,
     report_status,
 )
-from ai_kit_spec.reviewer_dispatch import ReviewerDispatchSpec, ReviewerSeams, dispatch_reviewer
+from ai_kit_spec.reviewer_dispatch import (
+    ReviewerDispatchSpec,
+    ReviewerSeams,
+    dispatch_reviewer,
+    row_is_native,
+)
 from ai_kit_spec.routing import RuntimesSeams
 from ai_kit_spec.runner_dispatch import (
     RunnerSpec,
@@ -238,7 +251,7 @@ def _register_catalog_parsers(sub: argparse._SubParsersAction) -> None:
     p_catalog.add_argument(
         "--extra-candidate", action="append", default=[], metavar="CLI:MODEL_ID",
         help="repeatable; a wizard-typed single-provider-CLI candidate not yet in "
-             "the config.toml [lanes] roster (e.g. a first-time codex/grok setup with "
+             "the config.toml [lanes] roster (e.g. a first-time codex setup with "
              "nothing registered yet) -- still goes through the same matching/enrichment "
              "path as anything else.")
     p_catalog.add_argument(
@@ -315,6 +328,17 @@ def _register_report_parsers(sub: argparse._SubParsersAction) -> None:
     p_merge = sub.add_parser("merge-reports")
     p_merge.add_argument("--doc-paths", required=True)
     p_merge.add_argument("reports", nargs="+", help="key=path/to/report.md")
+    p_merge.add_argument("--extra-findings", type=fold_check.read_extra_findings, default=None,
+                         help="a findings file merged under the reviewer tag fold-check; "
+                         "never a lane")
+    p_merge.add_argument("--lane-log", default=None,
+                         help="the review's round log; with it a failed lane is recorded "
+                              "and the other lanes still merge")
+    p_merge.add_argument("--round", type=int, default=None,
+                         help="the review round of these reports (needs --lane-log)")
+    p_merge.add_argument("--cwd", default=None,
+                         help="the reviewed project root; its review order sorts the Judged by "
+                              "line (needs --lane-log)")
 
     p_toml = sub.add_parser("render-toml")
     p_toml.add_argument("--catalog-path", default=None, help="model catalog for the effort check")
@@ -364,6 +388,8 @@ def _register_report_parsers(sub: argparse._SubParsersAction) -> None:
 
     p_vendor = sub.add_parser("infer-vendor")
     p_vendor.add_argument("--model", required=True)
+    p_vendor.add_argument("--runtime", default="",
+                          help="the lane's runtime; a claude short alias resolves to anthropic")
 
     p_build_cmd = sub.add_parser("build-command")
     p_build_cmd.add_argument("--runtime", "--cli", dest="runtime", required=True,
@@ -472,6 +498,13 @@ def _register_dispatch_parsers(sub: argparse._SubParsersAction) -> None:
         "--stdout-only", action="store_true",
         help="print ONLY the dispatched reviewer's own stdout and exit with its real "
              "returncode, same contract as dispatch-execute's own --stdout-only")
+    p_dispatch_reviewer.add_argument(
+        "--lane-log", default=None,
+        help="the review's round log; a failed dispatch is recorded there")
+    p_dispatch_reviewer.add_argument("--round", type=int, default=None)
+    p_dispatch_reviewer.add_argument(
+        "--transport-record", default=None,
+        help="the run's lane-transport record; default: transport.json beside --lane-log")
 
     p_check = sub.add_parser("check-reviewer")
     p_check.add_argument("--key", default="candidate")
@@ -507,6 +540,11 @@ def _build_parser() -> argparse.ArgumentParser:
     edit_pass.register_parsers(sub)
     skill_table.register_parsers(sub)
     skill_classify.register_parsers(sub)
+    lane_ping.register_parsers(sub)
+    lane_switch.register_parsers(sub)
+    jev_review.register_parsers(sub)
+    fold_check.register_parsers(sub)
+    code_review.register_parsers(sub)
     return parser
 
 def _cmd_cache_path(args: argparse.Namespace, deps: CliDeps) -> int:
@@ -556,6 +594,7 @@ def _cmd_detect_runtimes(args: argparse.Namespace, deps: CliDeps) -> int:
                                         opencode=OpencodeSeams(deps.popen_fn, deps.urlopen_fn,
                                                                deps.env_fn()))
     snapshot["clis"].update(detect_unlisted_runtimes(args.extra_runtime, deps.which_fn))
+    _drop_removed_runtimes(args.extra_runtime)
     runner_facts.refresh_fact(snapshot, deps.which_fn, deps.run_fn)
     save_path = args.if_stale or args.save
     if save_path:
@@ -565,8 +604,17 @@ def _cmd_detect_runtimes(args: argparse.Namespace, deps: CliDeps) -> int:
 
 
 
+def _drop_removed_runtimes(ids) -> None:
+    """Say on stderr, once per id, why a removed runtime id named with --runtime is not detected
+    (39.1 D-02); detect_unlisted_runtimes already leaves it out of the snapshot."""
+    for rid in dict.fromkeys(ids):
+        message = removed_runtime_message(rid)
+        if message is not None:
+            print(f"detect-runtimes: {message}", file=sys.stderr)
+
+
 def _custom_entry_runtime(reviewer: dict) -> str | None:
-    """The table runtime whose binary a custom entry's `{model}` command launches (a grok
+    """The table runtime whose binary a custom entry's `{model}` command launches (a custom
     entry stores a command and no runtime), else None."""
     command = reviewer.get("command")
     if reviewer.get("runtime") or not isinstance(command, str) or "{model}" not in command:
@@ -582,7 +630,9 @@ def _custom_entry_runtime(reviewer: dict) -> str | None:
 def _discovered_catalog_candidates(
     runtimes: dict, args: argparse.Namespace, deps: CliDeps
 ) -> list:
-    clis = normalize_runtime_keys(runtimes.get("clis"))
+    # A cache written before 39.1 can still hold a removed runtime's row (39.1 D-02).
+    clis = {rid: data for rid, data in normalize_runtime_keys(runtimes.get("clis")).items()
+            if removed_runtime_message(rid) is None}
     discovered = [
         {"runtime": cli_name, "model_id": model_id}
         for cli_name, cli_data in clis.items()
@@ -602,7 +652,10 @@ def _discovered_catalog_candidates(
                 discovered.append({"runtime": runtime, "model_id": reviewer["model"]})
     for raw in args.extra_candidate:
         cli_name, _, model_id = raw.partition(":")
-        if cli_name and model_id:
+        removed = removed_runtime_message(cli_name)
+        if removed is not None:
+            print(f"fetch-model-catalog: {removed}", file=sys.stderr)
+        elif cli_name and model_id:
             discovered.append({"runtime": cli_name, "model_id": model_id})
     return discovered
 
@@ -907,9 +960,13 @@ def _cmd_probe_quota(args: argparse.Namespace, deps: CliDeps) -> int:
     routes = _route_reviewers(config, deps, persist=not args.no_save_runtimes, lanes=lanes)
     ladder = routing.probe_keys([entry["key"] for entry in lanes], routes)
     existing = cache_read_json(args.quota_path) or {}
+    if args.role == "review":
+        # A blocked pool is never probed; an expired pool is tried once now by one lane.
+        existing = lane_switch.blocked_cache_entries(
+            lanes, ladder, existing, time.time(), lane_switch.blocked_reader(deps))
     updated = refresh_quota_cache(
         {**config, "reviewers": lanes}, ladder, existing, QUOTA_TTL_SECONDS,
-        seams=deps.probe_seams(),
+        seams=deps.probe_seams()._replace(role=args.role),
     )
     cache_write_json(args.quota_path, updated)
     print(json.dumps(updated))
@@ -956,8 +1013,12 @@ def _cmd_resolve_reviewers(args: argparse.Namespace, deps: CliDeps) -> int:
     return 0
 
 def _cmd_merge_reports(args: argparse.Namespace, deps: CliDeps) -> int:
+    if args.lane_log is not None and (args.round is None or args.round < 1 or args.cwd is None):
+        print("merge-reports: --lane-log needs --round <N >= 1> and --cwd", file=sys.stderr)
+        return 2
     reports = []
     failing = []
+    missing = []
     for item in args.reports:
         key, _, path = item.partition("=")
         try:
@@ -965,22 +1026,54 @@ def _cmd_merge_reports(args: argparse.Namespace, deps: CliDeps) -> int:
                 text = f.read()
         except (OSError, UnicodeDecodeError):  # A-WR-05: a non-UTF-8 lane is a named Failure
             failing.append(key)
+            if not os.path.exists(path):
+                missing.append(key)
             continue
         status = report_status(text)
         if status is None or status == "failure":
             failing.append(key)
             continue
         reports.append((key, text))
+    if args.lane_log is not None:
+        return _merge_with_lane_log(args, reports, failing, missing, deps)
     if failing:
         # D-12/R7: any failing or missing lane fails the merge — the Status line is
         # printed so SKILL.md Step 2's fail-closed rule sees a Failure verdict, and
         # the non-zero exit keeps the merge out of any `&&`-chained pipeline.
         print(f"### Status: Failure — {', '.join(failing)}")
         return 1
-    merged = merge_findings(reports)
+    return _print_merged(args, reports)
+
+
+def _print_merged(args, reports: list, **lane_fields) -> int:
+    merged = merge_findings((args.extra_findings or []) + reports)
     any_source_issues = any(report_status(text) == "issues" for _, text in reports)
-    print(render_merged_report(merged, args.doc_paths, any_source_issues))
+    print(render_merged_report(merged, args.doc_paths, any_source_issues, **lane_fields))
     return 0
+
+
+def _merge_with_lane_log(args, reports: list, failing: list, missing: list, deps: CliDeps) -> int:
+    given = {key for key, _ in reports} | set(failing)
+    states = review_log.round_states(review_log.read_events(args.lane_log), args.round)
+    unmerged = [key for key, event in states.items()
+                if event["state"] == "judged" and key not in given]
+    if unmerged:
+        for key in unmerged:
+            print(f"merge-reports: lane {key} judged in round {args.round} "
+                  "but its report is not given", file=sys.stderr)
+        return 2
+    judged = review_log.record_merge(args.lane_log, args.round, [key for key, _ in reports],
+                                     [(key, key in missing) for key in failing], time.time())
+    reports = [(key, text) for key, text in reports if key in judged]
+    roster = role_orders.role_order(cfg_resolve(args.cwd, deps.env_fn(), migrate=False), "review")
+    outcome = review_log.review_outcome(review_log.read_events(args.lane_log), args.round, roster)
+    if outcome.none_judged:
+        print("### Status: Failure — not reviewed: " + ", ".join(
+            f"{key} ({reason})" for key, reason, _by, rnd in outcome.others if rnd == args.round))
+        return 1
+    return _print_merged(args, reports, judged_line=review_log.judged_line(outcome),
+                         partial=outcome.partial)
+
 
 def _checked_target(path: str) -> tuple[str, dict]:
     """The text and parsed document of a render-toml target ("" and {} when it is missing).
@@ -1187,13 +1280,22 @@ def _cmd_trust_local(args: argparse.Namespace, deps: CliDeps) -> int:
     return 0
 
 def _cmd_infer_vendor(args: argparse.Namespace, deps: CliDeps) -> int:
-    print(json.dumps({"vendor": infer_vendor_from_model(args.model)}))
+    vendor = infer_vendor_from_model(args.model)
+    # A short alias carries no vendor prefix; on the claude runtime it names an Anthropic model.
+    if (vendor is None and runtime_id(args.runtime) == "claude"
+            and args.model in CLAUDE_MODEL_ALIASES):
+        vendor = "anthropic"
+    print(json.dumps({"vendor": vendor}))
     return 0
 
 def _cmd_build_command(args: argparse.Namespace, deps: CliDeps) -> int:
+    removed = removed_runtime_message(args.runtime)
+    if removed is not None:
+        print(f"build-command: {removed}", file=sys.stderr)
+        return 1
     rid = runtime_id(args.runtime)
     row = RUNTIMES.get(rid)
-    if row is not None and row.runner:
+    if row is not None:
         spec = spec_with_effort(rid, "{model}",
                                 "exec" if args.role == "execute" else "review", 600, {
             "effort": args.effort, "service_tier": args.service_tier,
@@ -1204,12 +1306,7 @@ def _cmd_build_command(args: argparse.Namespace, deps: CliDeps) -> int:
         print(f"build-command: a config.toml lane stores runtime and model for {rid}; "
               f"the runner builds this argv at dispatch", file=sys.stderr)
         return 0
-    if rid == "grok":
-        print(json.dumps({"kind": "custom", "command": build_grok_command()}))
-        print("build-command: grok has no runner formula; store this as a custom entry's "
-              "command with no runtime (trust-gated like any custom command)", file=sys.stderr)
-        return 0
-    print(f"build-command: {rid} has no runner formula; register it as a custom entry with a "
+    print(f"build-command: {rid} is not in the runtime table; register it as a custom entry with a "
           f"hand-written command", file=sys.stderr)
     return 1
 
@@ -1315,6 +1412,65 @@ def _cmd_dispatch_execute(args: argparse.Namespace, deps: CliDeps) -> int:
     print(json.dumps(result))
     return 0
 
+def _record_dispatch(args, key: str, state: str, reason: str | None = None) -> None:
+    """A failed dispatch records its reason; a successful one (`chosen`) supersedes an earlier
+    failed attempt of the same round."""
+    if args.lane_log is not None:
+        review_log.append_event(args.lane_log,
+                                review_log.lane_event(args.round, key, state, time.time(), reason))
+
+
+def _read_dispatch_inputs(args: argparse.Namespace, reviewers: list) -> tuple | None:
+    try:
+        if args.prompt_file == "-":
+            prompt = sys.stdin.read()
+        else:
+            with open(args.prompt_file, encoding="utf-8") as f:
+                prompt = f.read()
+        timeout_tiers = [int(t) for t in args.timeout_tiers.split(",") if t.strip()]
+    except (OSError, ValueError) as exc:
+        _record_dispatch(args, reviewers[args.index].get("key", ""), "failed", "configuration")
+        print(f"dispatch-reviewer: {exc}", file=sys.stderr)
+        return None
+    return prompt, timeout_tiers
+
+
+def _reviewer_round_start(args: argparse.Namespace, reviewers: list, deps: CliDeps) -> tuple | None:
+    """The review lane's transport round: the record --transport-record names, or
+    transport.json beside --lane-log. None when neither path applies, the row routes native or
+    names no runtime -- no record is read, written or locked."""
+    record = args.transport_record or (
+        os.path.join(os.path.dirname(os.path.abspath(args.lane_log)), "transport.json")
+        if args.lane_log else None)
+    if record is None:
+        return None
+    row = reviewers[args.index]
+    if not row.get("runtime") or row_is_native(row):
+        return None
+    entry = {**(row.get("extra") or {}), "key": row.get("key", ""),
+             "runtime": row.get("runtime"), "model": row.get("model", "")}
+    request = lane_transport.lane_request("review", args.index, entry, deps.env_fn(),
+                                          deps.which_fn)
+    # a spec-review lane's record lives beside a lane log that spec review's own cleanup
+    # removes, so a pane is never offered unless --transport-record names the record
+    if args.transport_record is None:
+        request = request._replace(interactive=False)
+    start = lane_transport.RoundStart(record, request, os.getpid())
+    choice = lane_transport.try_begin_round(start)
+    return None if choice is None else (start, choice)
+
+
+def _reviewer_seams(args: argparse.Namespace, deps: CliDeps, round_start):
+    """The reviewer's seams; an explicit pane record runs the tiers through the reused pane."""
+    tiers_fn = deps.runner_tiers_fn
+    if round_start is not None and args.transport_record is not None \
+            and round_start[1].transport == "pane":
+        tiers_fn = lane_transport.pane_runner(
+            round_start[0], args.cwd or os.getcwd(), "review", deps.runner_tiers_fn)
+    return ReviewerSeams(runner_tiers_fn=tiers_fn, custom_fn=deps.custom_fn,
+                         compose_seams=capability_block.DEFAULT_SEAMS)
+
+
 def _cmd_dispatch_reviewer(args: argparse.Namespace, deps: CliDeps) -> int:
     with open(args.reviewers_json, encoding="utf-8") as f:
         reviewers = json.load(f)
@@ -1322,12 +1478,17 @@ def _cmd_dispatch_reviewer(args: argparse.Namespace, deps: CliDeps) -> int:
         print(f"dispatch-reviewer: no reviewer at index {args.index} "
               f"({len(reviewers)} entries)", file=sys.stderr)
         return 1
-    if args.prompt_file == "-":
-        prompt = sys.stdin.read()
-    else:
-        with open(args.prompt_file, encoding="utf-8") as f:
-            prompt = f.read()
-    timeout_tiers = [int(t) for t in args.timeout_tiers.split(",") if t.strip()]
+    if args.lane_log is not None and (args.round is None or args.round < 1):
+        print("dispatch-reviewer: --lane-log needs --round <N >= 1>", file=sys.stderr)
+        return 2
+    inputs = _read_dispatch_inputs(args, reviewers)
+    if inputs is None:
+        return 1
+    prompt, timeout_tiers = inputs
+    round_start = _reviewer_round_start(args, reviewers, deps)
+    session_id = (round_start[1].session_id
+                  if round_start is not None and round_start[1].transport == "resume"
+                  else None)
     if args.tool_availability_json is not None:
         print("ai-kit-spec: --tool-availability-json is ignored: the capability block resolves "
               "tools on the lane's own PATH", file=sys.stderr)
@@ -1344,14 +1505,16 @@ def _cmd_dispatch_reviewer(args: argparse.Namespace, deps: CliDeps) -> int:
                 args.agents_tooling_path,
                 cwd=args.cwd,
                 files=None if args.files is None else tuple(args.files),
+                session_id=session_id,
             ),
-            seams=ReviewerSeams(runner_tiers_fn=deps.runner_tiers_fn, custom_fn=deps.custom_fn,
-                                compose_seams=capability_block.DEFAULT_SEAMS),
+            seams=_reviewer_seams(args, deps, round_start),
         )
     except LaneRefused as exc:
+        _record_dispatch(args, reviewers[args.index].get("key", ""), "failed", "configuration")
         print(json.dumps(exc.record, sort_keys=True), file=sys.stderr)
         return prompt_guard.REFUSED_EXIT
     except ValueError as exc:
+        _record_dispatch(args, reviewers[args.index].get("key", ""), "failed", "configuration")
         # Deliberately no "### Status:" substring -- same fail-closed convention
         # render-command uses: a malformed reviewer entry (bad/missing command template,
         # empty timeout tiers) leaves this reviewer's report file absent/statusless, which
@@ -1359,6 +1522,16 @@ def _cmd_dispatch_reviewer(args: argparse.Namespace, deps: CliDeps) -> int:
         # already handles with no new special-casing.
         print(f"dispatch-reviewer: {exc}", file=sys.stderr)
         return 1
+    if round_start is not None:
+        lane_transport.try_end_round(round_start[0], round_start[1], result.get("status"))
+    return _finish_dispatch(args, reviewers[args.index].get("key", ""), result)
+
+
+def _finish_dispatch(args: argparse.Namespace, key: str, result: dict) -> int:
+    if result.get("reason") is not None:
+        _record_dispatch(args, key, "failed", result["reason"])
+    else:
+        _record_dispatch(args, key, "chosen")
     if args.stdout_only:
         sys.stdout.write(result["stdout"])
         return result["returncode"] if result["returncode"] is not None else 1
@@ -1438,6 +1611,11 @@ _COMMANDS = {
     **edit_pass.COMMANDS,
     **skill_table.COMMANDS,
     **skill_classify.COMMANDS,
+    **lane_ping.COMMANDS,
+    **lane_switch.COMMANDS,
+    **jev_review.COMMANDS,
+    **fold_check.COMMANDS,
+    **code_review.COMMANDS,
 }
 
 def _dispatch(argv: list, deps: CliDeps) -> int:

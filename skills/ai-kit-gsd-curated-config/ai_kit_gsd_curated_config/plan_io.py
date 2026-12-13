@@ -299,6 +299,8 @@ def _validate_project(project: dict) -> str | None:
     for key in ("frontend", "intel_index_present"):
         if not isinstance(project.get(key), bool):
             return f"key project.{key}: expected bool"
+    if "graphify_installed" in project and not isinstance(project["graphify_installed"], bool):
+        return "key project.graphify_installed: expected bool"
     return None
 
 
@@ -438,6 +440,20 @@ def _planning_root(config_dir: str) -> str:
             return config_dir
         probe = parent
     return probe
+
+
+def project_dir_of(inv: dict) -> str | None:
+    """Return the lexical project root of the inventory's config, or None.
+
+    A linked .planning store keeps the checkout as its parent.
+    """
+    path = (inv.get("existing_config") or {}).get("path")
+    if not isinstance(path, str) or not os.path.isabs(path):
+        return None
+    planning = _planning_root(os.path.abspath(os.path.dirname(path)))
+    if os.path.basename(planning) != ".planning":
+        return None
+    return os.path.dirname(planning)
 
 
 def write_plan(path: str, plan: dict) -> None:
@@ -832,6 +848,50 @@ def gsd_skipped_skill_problem(plan: dict, inv: dict, check: SkillCheck) -> str |
     messages = []
     for entry in entries:
         skipped = [(n, verdicts[r]) for n, r in pairs[id(entry)] if verdicts.get(r)]
+        if skipped:
+            messages.append(_skip_text(entry, inv, roots, skipped))
+    return "; ".join(messages) or None
+
+
+PLUGIN_RUNTIME_CAUSE = "plugin skills load on {hosts} only (unverified on {runtime})"
+
+
+def _added_plugins(entry: dict, inv: dict, recorded: dict, cause: str) -> list[tuple[str, str]]:
+    current = presets.get_dotted(recorded, entry["key"])
+    held = {current} if isinstance(current, str) else (
+        {item for item in current if isinstance(item, str)} if isinstance(current, list) else set()
+    )
+    skipped = []
+    for name in entry["value"]:
+        if not isinstance(name, str):
+            continue
+        row = skills_mod.locate(name, inv)
+        if (row is not None and row.get("root_kind") == "plugin"
+                and skills_mod.reference_for(row) not in held):
+            skipped.append((name, cause))
+    return skipped
+
+
+def plugin_runtime_problem(plan: dict, inv: dict) -> str | None:
+    """Report newly added plugin skills the final runtime cannot load, or None."""
+    runtime = entry_effective_value(_plan_entry(plan, "runtime"))
+    recorded = (inv.get("existing_config") or {}).get("values") or {}
+    if not isinstance(runtime, str):
+        runtime = recorded.get("runtime")
+    if not isinstance(runtime, str):
+        runtime = plan.get("host")
+    if runtime in roles.PLUGIN_SKILL_HOSTS:
+        return None
+    roots = effective_trusted_roots(plan, inv)
+    cause = PLUGIN_RUNTIME_CAUSE.format(hosts=", ".join(roles.PLUGIN_SKILL_HOSTS), runtime=runtime)
+    messages = []
+    for entry in plan.get("entries") or []:
+        key = entry.get("key")
+        if (entry.get("op") != "set" or not isinstance(key, str)
+                or not key.startswith("agent_skills.") or entry.get("status") == "needs_choice"
+                or not isinstance(entry.get("value"), list)):
+            continue
+        skipped = _added_plugins(entry, inv, recorded, cause)
         if skipped:
             messages.append(_skip_text(entry, inv, roots, skipped))
     return "; ".join(messages) or None

@@ -89,7 +89,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 TESTS_DIR = REPO_ROOT / "tests"
 
 # arch-test tier: the AST architecture-fitness modules (35: the hardcoded-model guard).
-ARCH_MODULES = frozenset({"tests.test_arch", "tests.test_arch_hardcoded_models"})
+ARCH_MODULES = frozenset({
+    "tests.test_arch", "tests.test_arch_hardcoded_models", "tests.test_arch_no_grok_runtime",
+})
 # Needs PyYAML or LibCST, which only the uv env provides.
 UNIT_UV_MODULES = frozenset({
     "tests.test_cst_refactor_codemods",  # needs LibCST from the uv dev group (32.1)
@@ -151,6 +153,8 @@ E2E_MODULES = frozenset({
     "tests.test_ai_kit_commit_fold_e2e",
     # real gsd-tools and real git worktrees for the index step (30-01)
     "tests.test_flow_index_e2e",
+    # real node: the runner's own --sweep on a herdr_pane record
+    "tests.test_herdr_pane_sweep_e2e",
 })
 # Commit budget (SPEC R1, amended 2026-11-03): an e2e module recorded above this runs at push, not
 # at commit. It equals SPEC R3's push target for the two test hooks (the 2026-11-02 e2e run split
@@ -161,9 +165,11 @@ COMMIT_E2E_BUDGET_SECS = 60
 # These are this machine's times and are not scaled by CPU count. Refresh on a quiet machine with
 # `--group e2e`. A module missing from this table is over the budget. The self-test shard and
 # runner e2e entries come from one parallel run of those 13 modules, and the curated-config matrix
-# entry from one run of that module alone (2026-11-22, phase 38.1 tree).
+# entry from one run of that module alone (2026-11-22, phase 38.1 tree). The herdr sweep
+# entry comes from one run of that module alone (2026-11-27, one-minute load 4.92).
 E2E_RECORDED_SECS = {
     "tests.test_flow_index_e2e": 12,
+    "tests.test_herdr_pane_sweep_e2e": 1,
     "tests.test_ai_kit_commit_fold_e2e": 20,
     "tests.test_ai_kit_gsd_curated_config_matrix": 146,
     "tests.test_ai_kit_gsd_spec_discuss_e2e": 1,
@@ -171,17 +177,17 @@ E2E_RECORDED_SECS = {
     "tests.test_ai_kit_spec_e2e": 3,
     "tests.test_ai_kit_spec_goal_prompt_e2e": 2,
     "tests.test_cross_ai_runner_e2e": 18,
-    "tests.test_cross_ai_selftest_logic_1_e2e": 43,
+    "tests.test_cross_ai_selftest_logic_1_e2e": 44,
     "tests.test_cross_ai_selftest_logic_2_e2e": 43,
-    "tests.test_cross_ai_selftest_logic_3_e2e": 43,
-    "tests.test_cross_ai_selftest_logic_4_e2e": 43,
-    "tests.test_cross_ai_selftest_logic_5_e2e": 40,
+    "tests.test_cross_ai_selftest_logic_3_e2e": 44,
+    "tests.test_cross_ai_selftest_logic_4_e2e": 44,
+    "tests.test_cross_ai_selftest_logic_5_e2e": 43,
     "tests.test_cross_ai_selftest_runtime_1_e2e": 40,
     "tests.test_cross_ai_selftest_runtime_2_e2e": 40,
     "tests.test_cross_ai_selftest_runtime_3_e2e": 40,
-    "tests.test_cross_ai_selftest_runtime_4_e2e": 40,
+    "tests.test_cross_ai_selftest_runtime_4_e2e": 39,
     "tests.test_cross_ai_selftest_runtime_5_e2e": 40,
-    "tests.test_cross_ai_selftest_runtime_6_e2e": 39,
+    "tests.test_cross_ai_selftest_runtime_6_e2e": 38,
     "tests.test_cross_ai_selftest_runtime_7_e2e": 39,
     "tests.test_curated_config_apply_e2e": 29,
     "tests.test_curated_config_e2e": 11,
@@ -238,7 +244,7 @@ EXPLICIT_GROUPS = {
 # Host CLI binary names the tripwire stubs: copied from the RUNTIMES binaries plus the
 # goal-prompt HOST_BINARY values (cursor-agent comes from the table); pinned by a drift test.
 HOST_CLI_NAMES = frozenset({
-    "agent", "claude", "codex", "copilot", "cursor-agent", "grok", "opencode", "pi",
+    "agent", "claude", "codex", "copilot", "cursor-agent", "opencode", "pi",
 })
 # Non-host tools a test may reach only through a fake (tests/index_fakes.py); kept apart from
 # HOST_CLI_NAMES, which a drift test pins to the RUNTIMES binaries.
@@ -248,7 +254,7 @@ TRIPWIRE_MAX_LINES = 20
 # must not make a module believe it runs inside a host.
 HOST_SIGNAL_VARS = frozenset({
     "AI_AGENT", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT", "CODEX_SANDBOX",
-    "CODEX_THREAD_ID", "CODEX_VERSION", "CURSOR_AGENT", "GROK_AGENT", "OPENCODE",
+    "CODEX_THREAD_ID", "CODEX_VERSION", "CURSOR_AGENT", "OPENCODE",
     "PI_CODING_AGENT",
 })
 # Env names product code reads as a host config dir, XDG home, credential file, tooling path or

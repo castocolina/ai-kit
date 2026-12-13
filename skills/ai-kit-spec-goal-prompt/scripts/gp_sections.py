@@ -77,6 +77,10 @@ RAIL_WAIT = (
 RAIL_PING = (
     "In every progress or resume ping give the local time, the running step and when it started."
 )
+RAIL_BACK = (
+    "Go back to an earlier phase with fold.py start --phase <N>, then fold.py guard --phase <N>, "
+    "before planning or executing it; never move a branch or edit the stack record by hand."
+)
 OBJECTIVE_TAIL = ", each verified. Then leave the repository clean."
 OBJECTIVE_POINTER = " (full text: {path}section Full objective)"
 # Only the `/loop` row is typed as a `/loop` command; a schedule or wake tool never becomes an
@@ -121,8 +125,8 @@ GAP_KINDS = (
     ("Already verified (verify only)", lambda p: p["has_verification"]),
 )
 CREATE_FIRST = (
-    "No e2e suite exists. The first task, before any feature plan, creates one that launches the "
-    "real app (a PTY drive for a terminal UI, a browser for a web UI) and make it pass."
+    "No e2e command was detected. The first task, before any feature plan, checks for an existing "
+    "suite that launches the real app and reuses it; if none exists, it creates one that passes."
 )
 EVIDENCE = (
     "Print each command with its exact exit code, its count line and the last 20 lines of "
@@ -346,12 +350,13 @@ def _continue(path: str) -> str:
     return f"Continue the work described in {path} section Rails"
 
 
-def plain_block(path: str) -> list[str]:
-    """A paragraph that relies on the QUOTA A wake (an OS timer or no primitive at all)."""
-    return [
-        f"{_continue(path)}; stop and report once DONE WHEN holds. The OS-timer wake of QUOTA A "
-        "re-enters this session."
-    ]
+def plain_block(path: str, timer: str | None = None) -> list[str]:
+    """A paragraph for the QUOTA A wake: it promises the OS-timer wake only when detect found an
+    OS-timer row (`timer`); without one it says no wake primitive was seen."""
+    head = f"{_continue(path)}; stop and report once DONE WHEN holds."
+    if timer:
+        return [f"{head} The OS-timer wake of QUOTA A ({timer}) re-enters this session."]
+    return [f"{head} No wake primitive was seen on this host: resume this session by hand."]
 
 
 def loop_block(path: str, primitive: str | None, interval: str = "30m") -> list[str]:
@@ -364,7 +369,7 @@ def loop_block(path: str, primitive: str | None, interval: str = "30m") -> list[
             f"{_continue(path)}; stop and report once DONE WHEN holds. The {primitive} wake of "
             "QUOTA A re-enters this session."
         ]
-    return plain_block(path)
+    return plain_block(path, primitive)
 
 
 def strategy_heading(strategy: Mapping[str, Any], index: int) -> str:
@@ -483,9 +488,9 @@ def quota_lines(wake: Mapping[str, Any], runner: Mapping[str, Any]) -> list[str]
 def decision_lines() -> list[str]:
     return [
         "Verifiable questions: check and fix them directly; do not ask.",
-        "Gray areas: ask the jev-fast-decision skill and follow its SKILL.md. Advisory only: on "
-        "needs_fallback or no answer you decide; verify before acting. Prefer the best design over "
-        "the easiest.",
+        "Gray areas: ask the jev-fast-decision skill; its SKILL.md says who decides "
+        "needs_fallback or item errors; with no answer you decide; verify advisory answers. "
+        "Prefer the best design over the easiest.",
         RAIL_ASK,
         RAIL_WAIT,
         "Never remove existing features.",
@@ -516,6 +521,11 @@ def cleanup_lines(push: bool = False) -> list[str]:
         if push
         else "Merge the working branch into the main checkout; never push."
     )
+    # A project whose rules keep main for its own merge flow (stacked PRs, a merge chain) wins.
+    defer = (
+        "Where the project's rules reserve main for their own merge flow, leave main alone (no "
+        "merge into it, no push of it) and report the branch to merge."
+    )
     return [
         "Leave no stray files: commit, ignore or remove each.",
         "Act only on worktrees, branches and tags this run created and recorded in a run ledger "
@@ -527,6 +537,7 @@ def cleanup_lines(push: bool = False) -> list[str]:
         "Never force a merge, removal or branch delete. On a conflict or a dirty tree, stop and "
         "report.",
         merge,
+        defer,
         "Archive the unmerged work of each worktree this run created as a tag, then remove that "
         "worktree and its branch; remove this worktree last.",
     ]
@@ -563,8 +574,8 @@ def report_lines(jev: Mapping[str, Any], push: bool = False, language: str = "")
             "SKILL.md), objectives all, mostly, partly or not met, from text summaries only."
         )
         lines.append(
-            "Report jev's advisory answer under that heading; needs_fallback or no answer means "
-            "you judge it yourself."
+            "Report jev's advisory answer under that heading; with no answer you judge it "
+            "yourself, on needs_fallback or an item error follow its SKILL.md."
         )
     else:
         reason = _one_line(jev.get("reason") or "no usable backend")
@@ -664,7 +675,7 @@ def _rules_and_order(
     skills = detect["candidate_skills"]
     if work.family in GSD_FAMILIES:
         native = bool(answers.get("native_execution"))
-        return plan_rule_lines(skills, native), order_lines(work.phases, native)
+        return [*plan_rule_lines(skills, native), RAIL_BACK], order_lines(work.phases, native)
     if work.family == "superpowers":
         return superpowers_rule_lines(skills), superpowers_order_lines(
             work.plans, execution_order(work.plans)

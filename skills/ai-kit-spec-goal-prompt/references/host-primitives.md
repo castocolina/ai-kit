@@ -30,7 +30,9 @@ Rule: `not seen`, `absent` and `unverified` are not available. Relay them with t
 
 Detect's target is one of `claude`, `codex`, `opencode`, `pi`, `cursor`. Facts per host:
 
-- `claude`: `/goal` is documented, with a version floor of 2.1.139 (official docs). The installed
+- `claude`: Claude's docs introduce `/goal` in 2.1.139 (official docs). Detect does not use that
+  number: it labels `/goal` `available` only from the `version_floor` of the session-wake matrix row
+  (`matrix --json`), which is higher, so a host between the two reads `unverified`. The installed
   binary holds the `/goal`, `/loop`, `CronCreate`, `ScheduleWakeup` and `RemoteTrigger` strings
   (binary strings). Tool rows (`CronCreate`, `ScheduleWakeup`, `Monitor`, `RemoteTrigger`,
   `PushNotification`) are `available` only when their names are in `--tools`, else `not seen`.

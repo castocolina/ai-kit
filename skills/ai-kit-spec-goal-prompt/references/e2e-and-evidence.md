@@ -14,11 +14,14 @@ Detect lists them in `e2e.commands`, each with `source`, `kind` and `confidence`
 - Browser config (kind `playwright` or `cypress`, `detected`): a browser config file, added only
   when no package script already runs that browser.
 - PTY driver (kind `pty`, `inferred`): a test file that drives a terminal UI through a pseudo
-  terminal (Python `pty` use, `node-pty`, or `textual.pilot`), found by its file. An inferred
-  command is labelled inferred; never present it as a detected suite.
+  terminal, found by its file under `tests/`: a Python file that imports `pty`, `pexpect` or
+  `ptyprocess`, or a JavaScript file that loads `node-pty`. A file that imports `textual.pilot` is
+  never counted, even when it also imports `pty`. An inferred command is labelled inferred; never
+  present it as a detected suite.
 
 `e2e.gates` lists the commands the run checks first. `e2e.none` is true when `e2e.commands` is
-empty.
+empty: no matching signal, not proof that the project has no end-to-end suite (a Textual Pilot
+suite, for one). Look for an unrecognized suite before the run creates a new one.
 
 ## Zero-test markers
 
@@ -61,10 +64,10 @@ Each long-lived e2e process starts in its own process group. The run records eac
 
 ## Create-first rule
 
-When `e2e.none` is true, the generated file's first task, before any feature plan, creates an e2e
-suite. The suite launches the real app: a PTY drive for a terminal UI, a browser for a web UI. The
-task then makes it pass. Whether that task succeeds in the target repository is unverified until a
-run does it.
+When `e2e.none` is true (no e2e command was detected), the generated file's first task, before any
+feature plan, looks for an existing suite that launches the real app and reuses it; only if none
+exists does it create one (a PTY drive for a terminal UI, a browser for a web UI) and make it pass.
+Whether that task succeeds in the target repository is unverified until a run does it.
 
 ## Unit tests
 

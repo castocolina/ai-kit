@@ -111,12 +111,50 @@ def _worktree_warning(gsd_tools, main: str, host: str, install_root: str) -> str
     return None
 
 
-def _linked_main_checkout(project_dir: str, root: str, run_fn) -> str | None:
-    """The main checkout when `project_dir` sits in a linked worktree of another dir."""
+def linked_main_checkout(project_dir: str, root: str, run_fn) -> str | None:
+    """The main checkout when `project_dir` sits in a linked worktree of another dir,
+    where a session may load agents."""
     main = _main_checkout(project_dir, run_fn)
     if not main or os.path.normpath(main) == os.path.normpath(root):
         return None
     return main
+
+
+# User-level config folders a project config must never resolve into (relative to a home).
+USER_CONFIG_DIRS = (".claude", ".config/opencode", ".codex", ".pi", ".gsd", ".cursor")
+HOST_HOME_CLASS = "<host config home>"
+
+
+def gsd_home_dir(env: dict) -> str:
+    """gsd-core's user-level `.gsd` folder: under `$GSD_HOME` when set, else under the home."""
+    home = env.get("HOME") or os.path.expanduser("~")
+    return os.path.join(env.get("GSD_HOME") or home, ".gsd")
+
+
+def user_config_dirs(env: dict) -> dict[str, str]:
+    """User-level config folders by real path, each with the folder class a message names.
+
+    gsd-core's host homes (its resolver honours CLAUDE_CONFIG_DIR, CODEX_HOME,
+    OPENCODE_CONFIG_DIR or XDG_CONFIG_HOME, CURSOR_CONFIG_DIR, PI_CODING_AGENT_DIR, ...), the
+    GSD home, then the default names under $HOME and ~, which stay user-level when a variable
+    moves a host elsewhere. The home itself and its ancestors are never listed."""
+    found: dict[str, str] = {}
+    gsd_tools = gsd_catalog.load_ai_kit_spec_module("gsd_tools")
+    if gsd_tools is not None:
+        skip = len(gsd_tools.local_gsd_core_roots(""))
+        for root in gsd_tools.gsd_core_roots(env, "")[skip:]:
+            # The resolver falls back to a literal "~" when HOME is unset.
+            found[os.path.realpath(os.path.expanduser(os.path.dirname(root)))] = HOST_HOME_CLASS
+    found[os.path.realpath(gsd_home_dir(env))] = (
+        "$GSD_HOME/.gsd" if env.get("GSD_HOME") else "~/.gsd")
+    homes = [home for home in (env.get("HOME"), os.path.expanduser("~")) if home]
+    for home in homes:
+        for name in USER_CONFIG_DIRS:
+            found[os.path.realpath(os.path.join(home, name))] = f"~/{name}"
+    # A variable naming the home or a folder above it would refuse every project there.
+    real_homes = [os.path.realpath(home) for home in homes]
+    return {root: label for root, label in found.items()
+            if not any(os.path.commonpath([root, home]) == root for home in real_homes)}
 
 
 def resolve_gsd_core(
@@ -137,6 +175,6 @@ def resolve_gsd_core(
     local_set = {os.path.normpath(r) for r in _local_roots(gsd_tools, root, host)}
     scope = "local" if install_root in local_set else "global"
     version = gsd_tools.gsd_core_version(tools_path)
-    main = _linked_main_checkout(project_dir, root, deps.run_fn) if scope == "global" else None
+    main = linked_main_checkout(project_dir, root, deps.run_fn) if scope == "global" else None
     warning = _worktree_warning(gsd_tools, main, host, install_root) if main else None
     return GsdCore(tools_path, install_root, scope, version, (warning,) if warning else ()), None

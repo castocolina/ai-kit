@@ -81,17 +81,17 @@
     {
       "number": "35",
       "name": "Model discovery and catalog",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "36",
       "name": "spec-config as the hub",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "37",
       "name": "Shared runner options and session ids",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "38",
@@ -101,7 +101,7 @@
     {
       "number": "38.1",
       "name": "Runner error classification and retry policy",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "39",
@@ -111,27 +111,27 @@
     {
       "number": "40",
       "name": "Resilient review sized by jev",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "41",
       "name": "Superpowers adapter refactor with spec-config handoff",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "42",
       "name": "Code review after execution and jev-picked executors",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "43",
       "name": "curated-config reads docs at the installed tag",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "44",
       "name": "curated-config writes the agreed settings",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "45",
@@ -201,8 +201,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step (verify)",
-    "reason": "Phase 16 of 41 · 41% · ready to verify"
+    "label": "Advance to the next step (plan phase 45)",
+    "reason": "Phase 30 of 42 — needs a plan"
   },
-  "updated_at": "2026-11-23T20:32:09.180Z"
+  "updated_at": "2026-11-30T14:09:45.284Z"
 }

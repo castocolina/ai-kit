@@ -38,7 +38,7 @@ from ai_kit_spec import cache as spec_cache
 from ai_kit_spec import gsd_tools, model_catalog, model_heuristics, runner_dispatch
 from ai_kit_spec.tooling_guidance import resolve_cross_ai_template_path
 
-from tests.test_curated_config_recommend import build, entry_map, make_inventory
+from tests.test_curated_config_recommend import build, entry_map, make_inventory, no_jev
 
 
 def make_gsd_install(install_root, version="1.16.0", *, include_config_schema=True):
@@ -1094,6 +1094,22 @@ class TestBuildCandidates(unittest.TestCase):
         with open(catalog_path, encoding="utf-8") as fh:
             self.assertIn("cursor-agent", json.load(fh)["acme/m"]["runtimes"])
 
+    def test_stale_removed_runtime_row_yields_no_candidate(self):
+        home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, home, ignore_errors=True)
+        runtimes_path = os.path.join(home, "runtimes.json")
+        catalog_path = os.path.join(home, "model-catalog.json")
+        with open(runtimes_path, "w", encoding="utf-8") as fh:
+            json.dump({"clis": {"grok": {"installed": True, "models": ["fake-model-9"]},
+                                "pi": {"installed": True, "models": ["fake/fake-model-8"]}}}, fh)
+        with open(catalog_path, "w", encoding="utf-8") as fh:
+            json.dump({"_meta": {"schema_version": 2}}, fh)
+        paths = catalog_adapter._RefreshPaths("spec", runtimes_path, catalog_path, home)
+        runtimes, entries = catalog_adapter._read_cache(spec_cache, model_catalog, paths)
+        self.assertEqual(sorted(runtimes["clis"]), ["pi"])
+        out = catalog_adapter.build_candidates(runtimes, entries, "claude", self._weights())
+        self.assertEqual({c["runtime"] for c in out}, {"pi"})
+
 
 _BOTH = {"is_router": True, "fallback_quota": True}
 _ALIAS = {"value": "router", "label": "assumed", "source": "router-env alias naming"}
@@ -1960,7 +1976,7 @@ class TestCompleteInventory(unittest.TestCase):
             out_path = os.path.join(tmp, "plan.json")
             with open(inv_path, "w", encoding="utf-8") as handle:
                 handle.write(plan_io.canonical_json(parsed))
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
+            with no_jev(), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
                 io.StringIO()
             ):
                 rec_code = cli.main(

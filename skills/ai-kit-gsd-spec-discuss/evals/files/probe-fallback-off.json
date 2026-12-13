@@ -1,0 +1,12 @@
+{
+ "advisor_fallback": {
+  "on": false,
+  "source": "config"
+ },
+ "needs_answer": [],
+ "settings": {
+  "enabled": true,
+  "enabled_source": "config"
+ },
+ "status": "ok"
+}

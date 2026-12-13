@@ -1,0 +1,47 @@
+{
+ "answers": {
+  "b1": {
+   "backend": "laya",
+   "choice": "pin",
+   "confidence": 0.91,
+   "forced": false,
+   "model": "fake-1",
+   "needs_fallback": false,
+   "probabilities": {
+    "float": 0.09,
+    "pin": 0.91
+   },
+   "top": 0.91,
+   "type": "choice"
+  },
+  "b2": {
+   "backend": "laya",
+   "choice": "split",
+   "confidence": 0.55,
+   "forced": false,
+   "model": "fake-1",
+   "needs_fallback": true,
+   "probabilities": {
+    "single": 0.45,
+    "split": 0.55
+   },
+   "top": 0.55,
+   "type": "choice"
+  }
+ },
+ "backend": "laya",
+ "errors": {
+  "b3": "invalid_response"
+ },
+ "model": "fake-1",
+ "status": "ok",
+ "trail": {
+  "b3": [
+   {
+    "backend": "laya",
+    "error": "invalid_response",
+    "request_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  ]
+ }
+}

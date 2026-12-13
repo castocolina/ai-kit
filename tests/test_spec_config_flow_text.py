@@ -52,7 +52,7 @@ UNKNOWN_FIELDS_LINE = "An alias row or a model the owner names has no price or e
 PLANTED_BAD_PURPOSE = "- Run: `propose-lanes --purpose both --catalog-path c --detect`"
 PLANTED_OTHER_COMMAND = "- Run: `catalog-report --catalog-path c --detect`"
 NO_EFFORT_LINE = "the runner has no effort flag for <runtime> yet, so no effort is stored"
-ESCALATION_LINE = "stored and informational; no run reads them yet"
+ESCALATION_LINE = "the superpowers execute adapter reads them at fix rounds 4 and 5"
 ALLOWANCE_LINE = "This test call spends part of the lane's allowance."
 HERDR_LINE = "never in a herdr pane or by another agent"
 PROPOSAL_KEYS = ("default_view", "pool", "wider", "zero_price", "aliases", "empty", "message",
@@ -76,8 +76,10 @@ POOL_WARNING = ("Free models of <provider> appear to share one pool (reported by
                 " confirmed by the vendor): another free model of <provider> is not a fallback"
                 " for this one.")
 FLAG_LINE = "Only a yes writes `usage_limited = true`"
+INTERACTIVE_LINE = "Only a lane the owner names gets `interactive = true`"
 FALLBACK_LINE = ("A usage-limited lane's fallback is the first lane of the same role, in that"
                  " role's order, that is neither usage-limited nor in the same pool")
+FLAG_READERS = "the review run and the execute adapter"
 
 
 def run_line_problems(text, allowed) -> list[str]:
@@ -151,9 +153,21 @@ class TestWizardFlowText(unittest.TestCase):
         order = section(self.flow, FLOW_HEADINGS[8])
         self.assertIn("[lanes.policy.review]", order)
         self.assertIn("[lanes.policy.execute]", order)
+        self.assertIn("run the task on this session's own model?", order)
+        self.assertIn("Only a yes writes `session_fallback = true`", order)
+        self.assertIn("keep the fallback answer already given", order)
         escalation = section(self.flow, FLOW_HEADINGS[9])
         self.assertIn(ESCALATION_LINE, escalation)
+        self.assertIn("may it move from `<key>` to a more capable lane ranked above it", escalation)
+        self.assertIn("for review lanes they are recorded only", escalation)
         self.assertIn("two or more lanes", escalation)
+
+    def test_interactive_marker_is_written_only_when_named(self):
+        text = section(self.flow, FLOW_HEADINGS[9])
+        self.assertIn(INTERACTIVE_LINE, text)
+        self.assertIn("until then it runs like any other lane", text)
+        self.assertIn("a lane not marked never gets a pane", text)
+        self.assertIn("(execute and code-review lanes; spec review never uses a pane)", text)
 
     def test_proposal_keys_named(self):
         for key in PROPOSAL_KEYS:
@@ -223,6 +237,12 @@ class TestFreeLanesText(unittest.TestCase):
         self.assertIn(FLAG_LINE, text)
         self.assertIn("pool_key", section(self.free, FREE_HEADINGS[2]))
 
+    def test_usage_limited_names_its_readers(self):
+        for path in (FREE, CONFIG_FILE):
+            text = path.read_text(encoding="utf-8").lower()
+            self.assertIn(FLAG_READERS, text)
+            self.assertNotIn("no run reads", text)
+
     def test_fallback_and_alternative(self):
         self.assertIn(FALLBACK_LINE, section(self.free, FREE_HEADINGS[3]))
         text = section(self.free, FREE_HEADINGS[4])
@@ -264,6 +284,7 @@ class TestSkillSkeleton(unittest.TestCase):
         for phrase in ('ai-kit-spec-config cannot ask here; no config, cache or trust record '
                        'was written.',
                        'Installed runtimes:', 'Questions it would ask:',
+                       "run on this session's own model when no execute lane is available",
                        'A person must run ai-kit-spec-config.'):
             self.assertIn(phrase, self.headless)
         self.assertNotIn('--save', self.headless)
@@ -274,8 +295,8 @@ class TestSkillSkeleton(unittest.TestCase):
         for phrase in ("Never let the proposal's order stand as the owner's pick",
                        'Never ask a wizard question in a herdr pane or of another agent',
                        'Never write a lane whose data-use confirmation was declined or skipped',
-                       "Never set `usage_limited`, `escalate_runtime` or `escalate_model` "
-                       "without the owner's explicit yes"):
+                       "Never set `usage_limited`, `escalate_runtime`, `escalate_model` "
+                       "or `session_fallback` without the owner's explicit yes"):
             self.assertIn(phrase, text)
 
     def test_description_names_both_callers(self):
@@ -293,8 +314,10 @@ class TestSkillSkeleton(unittest.TestCase):
     def test_per_role_orders_replace_the_shared_ladder(self):
         self.assertNotIn('policy.ladder', self.skill)
         text = between(self.skill, '### Step 3 —', '### Step 4 —')
-        for phrase in ('"review": {"ladder"', '"execute": {"ladder"', '[--keep-backup]'):
+        for phrase in ('"review": {"ladder"', '"execute": {"ladder"', '[--keep-backup]',
+                       '"session_fallback": true', "only a yes adds `session_fallback`"):
             self.assertIn(phrase, text)
+        self.assertNotIn('"execute": {"ladder": ["<key>"], "session_fallback": true}', text)
         for role in ('review', 'execute'):
             self.assertIn(f'[lanes.policy.{role}]', self.skill[self.skill.index('### Step 4 —'):])
 
@@ -312,16 +335,24 @@ class TestSkillSkeleton(unittest.TestCase):
         self.assertGreater(text.rindex(KEEP_ANSWER), text.index('**Replacement gate'))
 
     def test_no_real_alias_names_in_step_2_7(self):
-        text = between(self.skill, '#### Step 2.7', '#### Step 2.8')
+        # Loop 39.1.3: the entry shapes moved to references/session-default.md, read at Step 2.7.
+        step = between(self.skill, '#### Step 2.7', '#### Step 2.8')
+        self.assertIn('(references/session-default.md)', step)
+        reference = SKILL.parent / 'references' / 'session-default.md'
+        text = step + reference.read_text(encoding='utf-8')
         self.assertIn('placeholder-alias-1', text)
         self.assertNotIn('never a full model id like', text)
         self.assertNotIn('pick one of those four', text)
 
     def test_cursor_effort_is_a_lane_key(self):
-        text = between(self.skill, '#### Step 2.4', '#### Step 2.5')
-        self.assertNotIn('[--effort <e>] [--fast', text)
-        self.assertNotIn('effort/fast/context', text)
-        self.assertIn('Leave `--effort` out', text)
+        # Judge loop 39.1.1 r1: the cursor id rules moved to references/runtime-ids.md.
+        step = between(self.skill, '#### Step 2.4', '#### Step 2.5')
+        self.assertIn('(references/runtime-ids.md)', step)
+        ref = (SKILL_DIR / "references" / "runtime-ids.md").read_text(encoding="utf-8")
+        for text in (step, ref):
+            self.assertNotIn('[--effort <e>] [--fast', text)
+            self.assertNotIn('effort/fast/context', text)
+        self.assertIn('Leave `--effort` out', ref)
 
     def test_allowance_line_in_step_2_5(self):
         self.assertIn(ALLOWANCE_LINE, between(self.skill, '#### Step 2.5', '#### Step 2.6'))
@@ -331,7 +362,7 @@ class TestSkillSkeleton(unittest.TestCase):
 
     def test_render_toml_passes_the_proposal_evidence(self):
         text = between(self.skill, '### Step 3 —', '### Step 4 —')
-        self.assertIn('--catalog-path <catalog> --runtimes-json "$RUNTIMES_JSON"', text)
+        self.assertIn('--catalog-path "<catalog>" --runtimes-json "$RUNTIMES_JSON"', text)
         cli._build_parser().parse_args(['render-toml', '--json-config', 'c.json', '--out', 't.toml',
                                         '--replace', '--keep-backup', '--catalog-path', 'c',
                                         '--runtimes-json', 'r'])
@@ -345,6 +376,12 @@ class TestConfigFileText(unittest.TestCase):
         for phrase in ('`[lanes.policy.review]`', '`[lanes.policy.execute]`', '## Lane settings',
                        *(f'`{key}`' for key in lane_settings.MODEL_BOUND)):
             self.assertIn(phrase, self.text)
+
+    def test_interactive_is_a_lane_setting(self):
+        self.assertIn("`interactive` only as `true`, for a lane the owner named.", self.text)
+        self.assertIn("- `interactive` (written only as `true`, for a lane the owner named"
+                      " in the wizard)", self.text)
+        self.assertIn('"interactive": true', self.text)
 
     def test_migration_default_and_read_only_commands(self):
         self.assertNotIn('stays recoverable', self.text)

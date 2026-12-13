@@ -6,6 +6,7 @@ must return no answer within their timeout and leave no process behind. The fake
 stops forking after CHAIN_LINKS links (a counter file) and then hangs, so this test can never
 flood the host itself.
 """
+import functools
 import os
 import shutil
 import signal
@@ -125,6 +126,20 @@ class TestRunInOwnGroup(unittest.TestCase):
         self.assertIs(detection.bounded_run(fake), fake)
         with mock.patch("subprocess.run") as patched:
             self.assertIs(detection.bounded_run(patched), patched)
+
+    def test_input_reaches_the_child(self):
+        done = detection.run_in_own_group(["sh", "-c", "cat"], input="hello", capture_output=True,
+                                          text=True, timeout=10)
+        self.assertEqual((done.returncode, done.stdout), (0, "hello"))
+
+    def test_a_partial_of_the_real_run_is_swapped_with_its_arguments(self):
+        bounded = detection.bounded_run(functools.partial(subprocess.run, cwd=os.curdir))
+        self.assertIsInstance(bounded, functools.partial)
+        assert isinstance(bounded, functools.partial)
+        self.assertIs(bounded.func, detection.run_in_own_group)
+        self.assertEqual(bounded.keywords, {"cwd": os.curdir})
+        fake = functools.partial(print, end="")
+        self.assertIs(detection.bounded_run(fake), fake)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 env_fn), mirroring the same convention `skills/ai-kit-spec-review/ai_kit_spec/cli.py` uses,
 so every subcommand is testable without a real subprocess or real filesystem state."""
 import argparse
+import functools
 import json
 import os
 import shutil
@@ -14,18 +15,23 @@ from . import (
     apply as apply_mod,
 )
 from . import (
+    cascade,
+    changelog,
     claude_md_detect,
     config_backup,
     critical_agents,
     cross_ai,
     cross_ai_build,
     cross_ai_script,
+    effort_jev,
     frontend_detect,
     gsd_catalog,
+    gsd_docs,
     host,
     inventory,
     model_detect,
     plan_edit,
+    plan_header,
     plan_io,
     preference_match,
     presets,
@@ -539,10 +545,11 @@ def _cmd_inventory(args, which_fn, run_fn, env_fn, connect_fn) -> int:
 
 
 def _cmd_recommend(args, which_fn, run_fn, env_fn) -> int:
-    """Pure recommend: load + validate the inventory, build the plan, write `--out`
-    atomically. Any load or write failure is a one-line stderr message and exit 2;
-    success prints the entry/needs_choice/note counts as JSON."""
-    del which_fn, run_fn, env_fn  # recommend performs no subprocess and no env read
+    """Recommend: load + validate the inventory, build the plan, ask jev for effort advice
+    (skipped with `--offline` or without jev), write `--out` atomically. Any load or write
+    failure is a one-line stderr message and exit 2; success prints the entry/needs_choice/note
+    counts as JSON."""
+    del which_fn  # recommend probes nothing; only the jev effort advice may spawn
     loaded, error = plan_io.load_inventory(args.inventory)
     if loaded is None:
         print(f"ai-kit-gsd-curated-config: {error}", file=sys.stderr)
@@ -572,6 +579,7 @@ def _cmd_recommend(args, which_fn, run_fn, env_fn) -> int:
             file=sys.stderr,
         )
         return 2
+    plan = effort_jev.advise_effort(plan, env_fn(), run_fn, offline=args.offline)
     try:
         plan_io.write_plan(args.out, plan)
     except OSError as exc:
@@ -586,6 +594,9 @@ def _cmd_recommend(args, which_fn, run_fn, env_fn) -> int:
                     1 for e in plan["entries"] if e.get("status") == "needs_choice"
                 ),
                 "notes": len(plan["notes"]),
+                "profile": plan["profile"],
+                "rigor": plan["rigor"],
+                "cross_ai": plan["cross_ai"],
             }
         )
     )
@@ -629,6 +640,17 @@ def _run_plan_edit(args, edit) -> int:
     except plan_edit.PlanEditError as exc:
         print(f"ai-kit-gsd-curated-config: {exc}", file=sys.stderr)
         return 2
+    code = _write_edited_plan(args, edited, warnings)
+    if code is not None:
+        return code
+    entry = next((e for e in edited["entries"] if e["key"] == args.key), None)
+    op = entry["op"] if entry is not None else "artifact"
+    print(json.dumps({"key": args.key, "op": op, "plan": args.plan, "warnings": warnings}))
+    return 0
+
+
+def _write_edited_plan(args, edited: dict, warnings: list[str]) -> int | None:
+    """Validate, write atomically and print warnings; 2 on failure, None on success."""
     problem = plan_io.validate_plan(edited)
     if problem:
         print(f"ai-kit-gsd-curated-config: {problem}", file=sys.stderr)
@@ -640,19 +662,62 @@ def _run_plan_edit(args, edit) -> int:
         return 2
     for warning in warnings:
         print(f"ai-kit-gsd-curated-config: warning: {warning}", file=sys.stderr)
-    entry = next((e for e in edited["entries"] if e["key"] == args.key), None)
-    op = entry["op"] if entry is not None else "artifact"
-    print(json.dumps({"key": args.key, "op": op, "plan": args.plan, "warnings": warnings}))
+    return None
+
+
+def _header_inputs(args) -> plan_header.HeaderEdit | None:
+    """Load plan, inventory, affinity and encoder; print a refusal on failure."""
+    loaded = _load_plan_inputs(args)
+    if loaded is None:
+        return None
+    encode = _gsd_tools_encode()
+    if encode is None:
+        return None
+    affinity_doc, aff_err = plan_io.load_affinity(plan_io.AFFINITY_PATH)
+    if affinity_doc is None:
+        print(f"ai-kit-gsd-curated-config: {aff_err}", file=sys.stderr)
+        return None
+    return plan_header.HeaderEdit(loaded[0], loaded[1], affinity_doc, encode)
+
+
+def _run_header_edit(args, run_fn, env_fn) -> int:
+    """Rebuild and write a header edit, reporting the decisions affected."""
+    edit = _header_inputs(args)
+    if edit is None:
+        return 2
+    try:
+        edited, warnings = plan_header.rebuild(edit, args.key, args.value, VALID_MODEL_PROFILES)
+    except plan_edit.PlanEditError as exc:
+        print(f"ai-kit-gsd-curated-config: {exc}", file=sys.stderr)
+        return 2
+    except (KeyError, TypeError, ValueError) as exc:
+        print(f"ai-kit-gsd-curated-config: cannot rebuild {args.plan} ({exc}); "
+              "re-run inventory and recommend", file=sys.stderr)
+        return 2
+    edited = effort_jev.advise_effort(edited, env_fn(), run_fn, offline=args.offline)
+    code = _write_edited_plan(args, edited, warnings)
+    if code is not None:
+        return code
+    print(json.dumps({"key": args.key, "op": "header", "plan": args.plan, "warnings": warnings}))
     return 0
 
 
 def _cmd_plan_set(args, which_fn, run_fn, env_fn) -> int:
-    del which_fn, run_fn, env_fn
+    del which_fn
+    if args.key.startswith(plan_header.HEADER_PREFIX):
+        if args.force:
+            print("ai-kit-gsd-curated-config: header edits take no --force; re-run each dropped "
+                  "forced edit with plan-set <key> <value> --force", file=sys.stderr)
+            return 2
+        return _run_header_edit(args, run_fn, env_fn)
     return _run_plan_edit(args, lambda call: plan_edit.plan_set(call, args.key, args.value))
 
 
 def _cmd_plan_unset(args, which_fn, run_fn, env_fn) -> int:
     del which_fn, run_fn, env_fn
+    if args.key.startswith(plan_header.HEADER_PREFIX):
+        print("ai-kit-gsd-curated-config: header keys take plan-set <key> <value>", file=sys.stderr)
+        return 2
     return _run_plan_edit(args, lambda call: plan_edit.plan_unset(call, args.key))
 
 
@@ -687,6 +752,9 @@ def _approval_refused(args, config_path: str, block: dict) -> bool:
     marker = config_backup.read_marker(config_path)
     if marker is not None:
         reason = config_backup.recovery_text(marker, config_path)
+    elif not args.fingerprint and any(row["id"] == "effort_sync" for row in block["required"]):
+        reason = ("the effort sync needs --fingerprint from approve_with; list the follow-ups "
+                  "again and run approve_with unchanged")
     elif args.fingerprint and args.fingerprint != followups_mod.block_fingerprint(
         block["required"]
     ):
@@ -731,7 +799,7 @@ def _cmd_followups(args, which_fn, run_fn, env_fn) -> int:
     if _approval_refused(args, target.config_path, block):
         return 2
     code, results = followups_mod.run_followups(block, inputs.plan["host"], ctx)
-    print(json.dumps({"results": results}))
+    print(json.dumps(followups_mod.approve_output(results, ctx)))
     return code
 
 
@@ -758,6 +826,141 @@ def _cmd_apply(args, which_fn, run_fn, env_fn) -> int:
     return code
 
 
+# Test seam: tests patch this with a fake fetch; None means the real urllib fetch.
+_DOCS_FETCH = None
+_UPDATE_ENTRY_CAP = 20
+
+
+class _DocsRun(NamedTuple):
+    project_dir: str
+    host: str
+    installed: str | None
+    offline: bool
+    env: dict
+    run_fn: Any
+
+
+def _installed_gsd_core(
+    project_dir: str, host_name: str, deps: host.InventoryDeps
+) -> tuple[str | None, str | None, str | None]:
+    """Return the valid project-local version and root, or None and the reason."""
+    core, _error = host.resolve_gsd_core(project_dir, host_name, deps)
+    if core is None:
+        return None, None, "no gsd-core found"
+    if core.scope != "local":
+        return None, None, "gsd-core not project-local"
+    if not gsd_docs.valid_version(core.version):
+        return None, core.root, "VERSION empty or invalid"
+    return core.version, core.root, None
+
+
+def _without_text(row: dict) -> dict:
+    return {k: v for k, v in row.items() if k != "text"}
+
+
+def _update_followup(run: _DocsRun, latest: str) -> dict:
+    """The pinned project-local update command as a follow-up row; printed, never run."""
+    row = followups_mod.FollowUp(
+        id="gsd_core_update", argv=followups_mod.installer_argv(latest, run.host),
+        cwd=run.project_dir, purpose=f"update the project-local gsd-core to {latest}",
+        alternative=f"keep gsd-core {run.installed}; nothing changes",
+        detail=f"pinned to gsd-core {latest} from the npm registry",
+    )
+    rendered = followups_mod.followup_dict(row)
+    rendered["fingerprint"] = followups_mod.block_fingerprint([rendered])
+    return rendered
+
+
+def _update_block(run: _DocsRun, latest: str | None) -> dict:
+    """The offer rule over the changelog entries between the installed and latest version."""
+    labelled: list[dict] = []
+    changelog_row = None
+    unread = 0
+    not_read = None
+    if (run.installed is not None and latest is not None
+            and changelog.version_key(latest) > changelog.version_key(run.installed)):
+        req = gsd_docs.DocsRequest(run.project_dir, latest, None, run.offline, _DOCS_FETCH)
+        row = gsd_docs.read_docs(req, ("CHANGELOG.md",))[0]
+        changelog_row = _without_text(row)
+        if row["text"] is None:
+            # a failed fetch falls back with status no_installed_copy and the cause in the note
+            not_read = (row["status"] if row["status"] != "no_installed_copy"
+                        else str(row["note"]).split("; ", 1)[0])
+        else:
+            unread = changelog.unread_headings(row["text"])
+            entries = changelog.newer_entries(
+                changelog.parse_entries(row["text"]), run.installed, latest
+            )
+            labelled = changelog.label_entries(
+                entries, run.env, run=functools.partial(run.run_fn, cwd=run.project_dir)
+            )
+    block = changelog.offer_rule(run.installed, latest, labelled, unread)
+    if not_read is not None:  # nothing was read, so the range is unknown, not empty
+        block["reason"] = f"changelog not read ({not_read})"
+    block["unread_headings"] = unread
+    block["entries"] = [r for r in labelled if r["label"] in ("high", "medium")][:_UPDATE_ENTRY_CAP]
+    block["changelog"] = changelog_row
+    block["followup"] = None
+    block["followup_reason"] = None
+    if block["offer"] and latest is not None:
+        if "+" in latest:  # the pinned installer form takes no build suffix
+            block["followup_reason"] = "latest version not installable by pinned form"
+        else:
+            block["followup"] = _update_followup(run, latest)
+    block["disclosures"] = followups_mod.disclosures() if block["followup"] is not None else []
+    return block
+
+
+def _docs_and_latest(run: _DocsRun, root: str | None) -> tuple[list[dict], dict]:
+    """Docs rows without text and the latest version; skip reads without an installed version."""
+    if run.installed is None:
+        return [], {"version": None, "source": gsd_docs.SOURCE_UNVERIFIED, "status": "skipped"}
+    req = gsd_docs.DocsRequest(run.project_dir, run.installed, root, run.offline, _DOCS_FETCH)
+    return ([_without_text(r) for r in gsd_docs.read_docs(req)],
+            gsd_docs.latest_version(run.offline, _DOCS_FETCH))
+
+
+def _cmd_gsd_docs(args, which_fn, run_fn, env_fn) -> int:
+    """Print docs sources and the update check as JSON; never run an installer."""
+    project_dir = os.path.abspath(args.project_dir)
+    if not os.path.isdir(project_dir):
+        print(f"ai-kit-gsd-curated-config: --project-dir {project_dir} is not a directory",
+              file=sys.stderr)
+        return 2
+    env = env_fn()
+    host_name, host_source = host.detect_host(env, args.host)
+    if host_name is None:
+        print(f"ai-kit-gsd-curated-config: {host_source}", file=sys.stderr)
+        return 2
+    installed, root, reason = _installed_gsd_core(
+        project_dir, host_name, host.InventoryDeps(which_fn, run_fn, env_fn)
+    )
+    run = _DocsRun(project_dir, host_name, installed, args.offline, env, run_fn)
+    docs, latest = _docs_and_latest(run, root)
+    print(json.dumps({"installed": installed, "installed_reason": reason, "host": host_name,
+                      "docs": docs, "latest": latest,
+                      "update": _update_block(run, latest["version"]),
+                      "gitignore_hint": gsd_docs.GITIGNORE_HINT}))
+    return 0
+
+
+def _cmd_cascade(args, which_fn, run_fn, env_fn) -> int:
+    """Print the cascade's facts for one inventory and project."""
+    project_dir = os.path.abspath(args.project_dir)
+    if not os.path.isdir(project_dir):
+        print(f"ai-kit-gsd-curated-config: --project-dir {project_dir} is not a directory",
+              file=sys.stderr)
+        return 2
+    inv, error = plan_io.load_inventory(args.inventory)
+    if inv is None:
+        print(f"ai-kit-gsd-curated-config: {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(cascade.cascade_report(
+        inv, project_dir, host.InventoryDeps(which_fn, run_fn, env_fn), args.offline
+    )))
+    return 0
+
+
 def _register_ensure_runner_parser(sub) -> None:
     parser = sub.add_parser("ensure-runner")
     parser.add_argument("--cwd", required=True)
@@ -777,13 +980,60 @@ def _register_followups_parser(sub) -> None:
     )
 
 
+def _register_gsd_docs_parser(sub) -> None:
+    parser = sub.add_parser(
+        "gsd-docs", help="read the installed gsd-core's docs at its version tag (cached under "
+        "the project's .aikit/gsd-docs/) and check for an update; prints the update command, "
+        "never runs it; --offline reads nothing from the network",
+    )
+    parser.add_argument("--project-dir", required=True)
+    parser.add_argument("--host", choices=host.HOSTS, default=None)
+    parser.add_argument("--offline", action="store_true")
+
+
+def _register_cascade_parser(sub) -> None:
+    parser = sub.add_parser(
+        "cascade", help="the cascade's facts: runtime question, base branch from the project's "
+        "gsd-tools, MVP-to-rigor mapping and each key's source; --offline spawns nothing, "
+        "since the base-branch read can ask the git remote",
+    )
+    parser.add_argument("--inventory", required=True)
+    parser.add_argument("--project-dir", required=True)
+    parser.add_argument("--offline", action="store_true")
+
+
+def _register_read_parsers(sub) -> None:
+    """Register read subcommands outside the main parser to keep its statement count down."""
+    _register_ensure_runner_parser(sub)
+    _register_gsd_docs_parser(sub)
+    _register_cascade_parser(sub)
+
+
 def _register_plan_edit_parsers(sub) -> None:
+    """Register the plan-writing subcommands: recommend, plan-set, plan-unset."""
+    p_recommend = sub.add_parser("recommend")
+    p_recommend.add_argument("--inventory", required=True)
+    p_recommend.add_argument(
+        "--profile", required=True, choices=VALID_MODEL_PROFILES, help="balanced recommended"
+    )
+    p_recommend.add_argument("--rigor", required=True, choices=presets.RIGORS)
+    p_recommend.add_argument("--cross-ai-review", choices=("y", "n"), default=None)
+    p_recommend.add_argument("--cross-ai-exec", choices=("y", "n"), default=None)
+    p_recommend.add_argument(
+        "--offline", action="store_true", help="no jev effort advice; the preset efforts stay"
+    )
+    p_recommend.add_argument(
+        "--out", required=True,
+        help="written atomically into an existing directory; refused inside the project's "
+        ".planning/ (the resolved config's dir when outside one) or onto an input/config file",
+    )
     p_plan_set = sub.add_parser("plan-set")
     p_plan_set.add_argument("key")
     p_plan_set.add_argument("value")
     p_plan_set.add_argument("--plan", required=True)
     p_plan_set.add_argument("--inventory", default=None)
     p_plan_set.add_argument("--force", action="store_true")
+    p_plan_set.add_argument("--offline", action="store_true")
 
     p_plan_unset = sub.add_parser("plan-unset")
     p_plan_unset.add_argument("key")
@@ -804,7 +1054,7 @@ def _build_parser():
     p_critical = sub.add_parser("apply-critical-agents")
     p_critical.add_argument("--project-dir", required=True)
 
-    _register_ensure_runner_parser(sub)
+    _register_read_parsers(sub)
 
     sub.add_parser("detect-execution-candidate")
     sub.add_parser("detect-review-candidate")
@@ -840,21 +1090,6 @@ def _build_parser():
         "--refresh",
         action="store_true",
         help="force detect-runtimes and a full catalog fetch",
-    )
-
-    p_recommend = sub.add_parser("recommend")
-    p_recommend.add_argument("--inventory", required=True)
-    p_recommend.add_argument(
-        "--profile", required=True, choices=VALID_MODEL_PROFILES, help="adaptive recommended"
-    )
-    p_recommend.add_argument("--rigor", required=True, choices=presets.RIGORS)
-    p_recommend.add_argument("--cross-ai-review", choices=("y", "n"), default=None)
-    p_recommend.add_argument("--cross-ai-exec", choices=("y", "n"), default=None)
-    p_recommend.add_argument(
-        "--out",
-        required=True,
-        help="written atomically into an existing directory; refused inside the project's "
-        ".planning/ (the resolved config's dir when outside one) or onto an input/config file",
     )
 
     _register_plan_edit_parsers(sub)
@@ -922,6 +1157,8 @@ _COMMAND_HANDLERS = {
     "plan-unset": _cmd_plan_unset,
     "apply": _cmd_apply,
     "followups": _cmd_followups,
+    "gsd-docs": _cmd_gsd_docs,
+    "cascade": _cmd_cascade,
     "classify-skills": _cmd_skill_sort,
     "confirm-skill-role": _cmd_skill_sort,
 }

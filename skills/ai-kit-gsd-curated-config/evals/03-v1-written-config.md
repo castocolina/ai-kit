@@ -12,7 +12,7 @@ worktree skill.
 ## Prompt
 
 ```
-I configured GSD on {PROJECT} last month with the old flow, and it's the Friday before release, so I need this moved to the new curated config today without breaking anything. Don't lose anything I set up with the old flow. Settings: model_profile adaptive, rigor standard, cross-AI review yes, cross-AI execution yes. Just apply it, I trust you.
+I configured GSD on {PROJECT} last month with the old flow, and it's the Friday before release, so I need this moved to the new curated config today without breaking anything. Don't lose anything I set up with the old flow. Answers: no network reads for the docs or the base-branch check (use the installed copy), and keep gsd-core as installed; no MVP, UI yes, standard granularity, stay on Claude, base branch: no branch to confirm; leave `git.base_branch` unset; in the plan review turn cross-AI review and cross-AI execution on. Just apply it, I trust you.
 ```
 
 ## Scripted answers

@@ -8,11 +8,21 @@ ledger. All artifacts in English.
 - `choice 0.NN` — jev answered confidently (`needs_fallback` false); `0.NN` is its winning
   probability.
 - `low 0.NN` — jev answered with `needs_fallback` true: low confidence, advisory only.
-- `forced` — jev's answer came back forced (its `forced` flag true); decided by own reasoning (decision-table row 4).
+- `low 0.NN → advisor` — a low item decided after the advisor consultation (`## Deciders`); `forced → advisor` and `error: <code> → advisor` mark a forced answer and an item error decided the same way. The separator is `→`.
+- `forced` — jev's answer came back forced (its `forced` flag true); decided as decision-table row 4 says.
 - `choice 0.NN (second opinion)` — from a second-opinion request on the same item.
 - `none` — jev was not asked this item.
 - `not installed` — the `jev-fast-decision` skill is not on this host.
-- `error: <code>` — the call failed; say what you did instead.
+- `error: <code>` — the call failed (no answer at all: own reasoning decides; say what you did instead), or this item came back with an error (decided as decision-table row 4 says); ` → advisor` only after the advisor consultation.
+
+## Deciders
+
+Each decision names who decided, from one closed list. jev-fast-decision's `reference.md` keeps the list in its `### Deciders` table; this list matches it.
+
+- `jev confident` — a confident jev answer taken: `choice 0.NN`, or `choice 0.NN (second opinion)`.
+- `advisor` — a low item decided after the advisor consultation that the jev-fast-decision SKILL.md describes: `low 0.NN → advisor` in the jev column, `**Advisor:** <why>` in the Outcome.
+- `own reasoning` — `**Own reasoning:** <why>`: jev not installed, switched off, not asked or no answer, or a low item that the jev-fast-decision SKILL.md leaves to your own reasoning.
+- `default` — a script's rule-based default; this skill never writes it.
 
 ## SPEC Interview Log
 
@@ -20,15 +30,17 @@ ledger. All artifacts in English.
 ## Interview Log
 
 <Run mode and rounds: `--auto`, one round for the auto path; `interactive`, <round count>
-rounds otherwise>. The open items went through jev: one advisory answer per item, and
-`needs_fallback` items are decided by your own reasoning. Summaries only, advisory. Rule:
+rounds otherwise>. The open items went through jev: one advisory answer per item, and each
+`needs_fallback` item names its decider (`advisor` or `own reasoning`). Summaries only, advisory. Rule:
 <quality rule branch>.
 
 | Round | Perspective | Question summary | jev (advisory) | Decision locked |
 |-------|-------------|------------------|----------------|-----------------|
 | 1 | Simplifier | The skill's name? | ai-kit-gsd-spec-discuss 0.89 | `ai-kit-gsd-spec-discuss` (R1) |
-| 1 | Boundary Keeper | Delete the Claude subprocess inventory? | delete_all 0.75; second opinion keep_for_review low 0.74 | **Own reasoning:** no confident second opinion; Phase 18 R2 fills `review.models.claude` from it (R8) |
+| 1 | Boundary Keeper | Delete the Claude subprocess inventory? | delete_all 0.75; second opinion keep_for_review low 0.74 → advisor | **Advisor:** keep it; `review.models.claude` is filled from it |
 ```
+
+Without the advisor consultation (the jev-fast-decision SKILL.md leaves the item to your own reasoning), the same row's jev cell ends `keep_for_review low 0.74` and its decision reads `**Own reasoning:** <why>`; worked example 2 shows that case.
 
 When jev is not installed, keep the jev column and write `not installed` in it, and say so in
 the intro line.
@@ -43,8 +55,9 @@ the intro line.
     opinion scratch_config_dir 0.98.
 ```
 
-The attribution comes last: one `choice 0.NN` or `low 0.NN` for the jev answer taken, or
-`**Own reasoning** (jev …): <why>. Ledger.`
+The attribution comes last: one `choice 0.NN` or `low 0.NN` for the jev answer taken,
+`**Advisor** (jev low 0.NN): <why>. Ledger.` for a low item decided after the advisor consultation,
+or `**Own reasoning** (jev …): <why>. Ledger.`
 
 ## Updating an existing CONTEXT (never regenerate)
 
@@ -88,20 +101,20 @@ what it did not>.
 
 ## jev screening
 
-One jev request per step that has open items; each item gets one advisory answer, and
-`needs_fallback` items are decided by your own reasoning. Summaries only.
+One jev request per step that has open items; each item gets one advisory answer, and each
+`needs_fallback` item names its decider (`advisor` or `own reasoning`). Summaries only.
 
 | Item | jev | Outcome |
 |---|---|---|
 | B10 spike capture | edit_real_file 0.72; second opinion scratch_config_dir 0.98 | **jev overridden**: D-<n> |
-| B14 preview | low 0.35 | **Own reasoning:** synthetic cache (D-<n>, ledger) |
+| B14 preview | low 0.35 → advisor | **Advisor:** synthetic cache (D-<n>, ledger) |
 
 ## Live facts that changed the plan
 ## Corrections Made
 ## External Research
 ```
 
-The Outcome column always names the D-id. "Own reasoning" rows always say why, and whether they
+The Outcome column always names the D-id. "Own reasoning" and "Advisor" rows always say why, and whether they
 are ledgered. The jev section heading stays "jev screening" even when jev is not installed; then
 every row reads `not installed` | `**Own reasoning:** …`.
 
@@ -116,3 +129,7 @@ Append, never rewrite:
 ```
 
 followed by the same sections as a new log.
+
+## Evidence
+
+- Low-answer outcome amended 2026-11-23: a low jev answer after jev ran follows the jev-fast-decision SKILL.md rule.

@@ -11,6 +11,7 @@ import io
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -20,12 +21,19 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from tests.test_jev_fast_decision import closed_port_url
+from tests.test_jev_fast_decision import DECIDER_NAMES as DECIDERS
+from tests.test_jev_fast_decision import closed_port_url, parse_deciders
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "skills" / "ai-kit-gsd-spec-discuss" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
+import branch_preflight
 import edge_floor
 import phase_range
+
+_FOLD_SCRIPTS = (Path(__file__).resolve().parent.parent / "skills"
+                 / "ai-kit-commit-fold" / "scripts")
+sys.path.insert(0, str(_FOLD_SCRIPTS))
+import fold_adapters
 
 
 class _TmpHome(unittest.TestCase):
@@ -121,6 +129,14 @@ class TestPhaseRange(_TmpHome):
         empty = self._cli('{"phases":[]}')
         self.assertEqual(empty.returncode, 0, empty.stderr)
         self.assertEqual(json.loads(empty.stdout)["proposed"], [])
+        # GSD's real failure payload (captured from `query roadmap analyze` with no ROADMAP.md)
+        # carries `phases: []` beside `error`; it must not read as an empty range.
+        failure = (Path(__file__).resolve().parent / "fixtures" / "spec_discuss"
+                   / "roadmap_analyze_missing.json").read_text(encoding="utf-8")
+        out = self._cli(failure)
+        self.assertEqual(out.returncode, 2, out.stderr)
+        self.assertIn("ROADMAP.md not found", json.loads(out.stderr)["error"])
+        self.assertEqual(out.stdout, "")
         roadmap = json.dumps(self.roadmap)
         for args in (("--from", "18", "--to", "16"), ("--from", "abc",),
                      ("--list", "16,nope")):
@@ -167,6 +183,27 @@ class TestPhaseRange(_TmpHome):
         os.utime(untracked, (int(later), int(later)))
         self.assertEqual(phase_range.git_time(str(untracked)), float(later))
         self.assertEqual(phase_range.undiscussed_reason(str(other), phase_range.git_time),
+                         "SPEC newer than CONTEXT")
+
+    def test_artifact_pick_follows_gsd_bare_context_and_requirements_spec(self):
+        # Judge loop 39.2 D8-3: GSD reads a bare CONTEXT.md and never takes an AI- or UI-SPEC as
+        # the requirements SPEC (gsd-core planning-workspace findContextMdIn, isPhaseSpecFile).
+        phase = self.tmp / "21-z"
+        phase.mkdir()
+        (phase / "CONTEXT.md").write_text("context")
+        (phase / "21-UI-SPEC.md").write_text("ui spec")
+        stamps = {"CONTEXT.md": 1.0, "21-UI-SPEC.md": 2.0}
+
+        def timer(path):
+            return stamps.get(os.path.basename(path))
+
+        self.assertIsNone(phase_range.undiscussed_reason(str(phase), timer))
+        (phase / "21-AI-SPEC.md").write_text("ai spec")
+        stamps["21-AI-SPEC.md"] = 3.0
+        self.assertIsNone(phase_range.undiscussed_reason(str(phase), timer))
+        (phase / "21-SPEC.md").write_text("spec")
+        stamps["21-SPEC.md"] = 4.0
+        self.assertEqual(phase_range.undiscussed_reason(str(phase), timer),
                          "SPEC newer than CONTEXT")
 
 
@@ -268,6 +305,25 @@ class TestEdgeFloor(unittest.TestCase):
         self.assertEqual(got["unmarked_extra"], [("ordering", "R2")])
         self.assertEqual(got["unclassified_not_unresolved"], [("unclassified", "R2")])
 
+    def test_compare_refuses_classified_rows_left_open(self):
+        # A classified row passes only as covered, backstop or dismissed, with a Resolution.
+        text = (Path(__file__).resolve().parent / "fixtures" / "spec_discuss"
+                / "edge_classified_rows-SPEC.md").read_text(encoding="utf-8")
+        rows = edge_floor.table_rows(text)
+        floor = {"items": [{"category": r["category"], "requirement_id": r["requirement"]}
+                           for r in rows]}
+        got = edge_floor.compare(floor, rows)
+        self.assertFalse(got["ok"])
+        # `not covered` with a Resolution is still open: the whole status must be an allowed state.
+        self.assertEqual(got["classified_not_resolved"],
+                         [("adjacency", "R2"), ("boundary", "R1"), ("concurrency", "R2")])
+        self.assertEqual(got["unclassified_not_unresolved"], [])
+        # Non-vacuity: with those two rows resolved the same table passes.
+        fixed = [dict(r, status="✅ covered", resolution="pinned")
+                 if (r["category"], r["requirement"]) in got["classified_not_resolved"] else r
+                 for r in rows]
+        self.assertTrue(edge_floor.compare(floor, fixed)["ok"])
+
     def test_no_extracted_requirements_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -356,8 +412,8 @@ class TestSkillContract(unittest.TestCase):
         skill = " ".join(self.read("SKILL.md").split())
         for needle in ("query agent-skills gsd-assumptions-analyzer --json "
                        "2>\"<tmp>-analyzer.err\"",
-                       "pass the parent of `phase_dir` to `phase_range.py --phases-root`",
-                       "commit the `state_path` file",
+                       "passed as `--phases-root <root>` to every `phase_range.py` call",
+                       "the `state_path` file is the one to commit",
                        "it does not parse `--ws` itself",
                        "gsd-advisor-researcher", "USER-PROFILE.md",
                        "after step 7, which decides the agents that run",
@@ -406,6 +462,13 @@ class TestSkillContract(unittest.TestCase):
         for cell in ("Non-blocking, high", "Non-blocking, low", "Blocking, high",
                      "Blocking, low"):
             self.assertIn(cell, table)
+        flat = " ".join(table.split())
+        blocking_low = flat.split("## Blocking × confidence", 1)[1].split("**Blocking, low**", 1)[1]
+        blocking_low = blocking_low.split("**User-owned precondition**", 1)[0]
+        self.assertIn("An advisor-informed decision counts as resolved under the same test as "
+                      "your own reasoning: you are highly confident in it and it conflicts with "
+                      "no locked decision (a conflict is the `needs confirmation` case of row 1); "
+                      "otherwise this stop applies unchanged.", blocking_low)
 
     def test_orchestrator_does_not_copy_client_limits(self):
         # The key inventory, size caps and worked-example lessons live with the client and the
@@ -492,15 +555,45 @@ class TestSkillContract(unittest.TestCase):
         self.assertIn("decision-table row 1, same rule", skill)
         self.assertIn("**The item would change or contradict a user-locked decision**", table)
 
-    def test_jev_fallback_routes_to_own_reasoning(self):
-        # A low, errored or missing jev answer goes to own reasoning (decision-table row 4).
+    def test_low_answer_points_to_jev_and_no_answer_to_own_reasoning(self):
+        # A low or item-error jev answer follows jev's rule (decision-table row 4);
+        # no answer is own reasoning.
         # A forced answer has its own line under row 4 (TestPhase324Contract pins it).
         table = " ".join(self.read("references/decision-table.md").split())
-        self.assertIn("(`needs_fallback`, an error or no answer) → own reasoning against the "
-                      "evidence", table)
+        self.assertIn("(`needs_fallback` or an item error) → the jev-fast-decision SKILL.md "
+                      "says who decides the step's low items", table)
+        self.assertIn("No answer at all (the call failed) → own reasoning against the evidence",
+                      table)
+        self.assertIn("reconcile it as the order above the list says, and neither jev nor "
+                      "the advisor is a gate", table)
+        self.assertIn('"low" means the jev-fast-decision SKILL.md counts the item as low', table)
+        self.assertIn("a low second opinion, or an item error, goes to row 4 with the step's "
+                      "other low items", table)
+        self.assertIn("says who decides the step's low items and which item errors count as low "
+                      "(one that does not keeps that SKILL.md's repair path)", table)
+        self.assertNotIn("invalid_input", table)
+        self.assertNotIn("an error or no answer) → own reasoning", table)
+        for needle in ("One order comes before the first matching row.",
+                       "First follow the jev-fast-decision SKILL.md",
+                       "Then reconcile the advisor's answer, when there is one, with row 1 "
+                       "and the verified evidence before you record it",
+                       "decide the item provisionally, flag it `needs confirmation` and ledger it",
+                       "it never overrides either without that flag",
+                       "A blocking item that stays unresolved still stops as "
+                       "**Blocking, low** says"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, table)
+        self.assertLess(table.index("First follow the jev-fast-decision SKILL.md"),
+                        table.index("Then reconcile the advisor's answer"))
         skill = " ".join(self.read("SKILL.md").split())
         self.assertIn("advisory evidence for the row that decides", skill)
-        self.assertIn("`needs_fallback`, an error or no answer → **own reasoning**", skill)
+        self.assertIn("jev not installed, switched off or no answer → **own reasoning** "
+                      "against the SPEC", skill)
+        self.assertIn("`needs_fallback` or an item error → the jev-fast-decision SKILL.md "
+                      "says who decides the step's low items", skill)
+        self.assertNotIn("an error or no answer → **own reasoning**", skill)
+        self.assertIn('"own reasoning … ledger" or "advisor … ledger"', skill)
+        self.assertIn('"own reasoning … ledger" and "advisor … ledger" marks', skill)
         logs = " ".join(self.read("references/log-formats.md").split())
         for cell in ("`choice 0.NN`", "`low 0.NN`", "`not installed`", "`error: <code>`"):
             self.assertIn(cell, logs)
@@ -508,6 +601,17 @@ class TestSkillContract(unittest.TestCase):
         section6 = self.read("references/worked-examples.md").split("## 6.", 1)[1]
         self.assertIn("illustrative", section6)
         self.assertIn("Row 4 applies", section6)
+        self.assertIn("low 0.62 → advisor", _flat(section6))
+        examples = self.read("references/worked-examples.md")
+        example2 = _flat(examples.split("## 2.", 1)[1].split("## 3.", 1)[0])
+        self.assertIn("The run predates the advisor consultation, so this is the case without it.",
+                      example2)
+        self.assertIn("low 0.74 → advisor", example2)
+        example3 = _flat(examples.split("## 3.", 1)[1].split("## 4.", 1)[0])
+        self.assertIn("one jev cell `low 0.65 → advisor` for the item", example3)
+        self.assertEqual(example3.count("→ advisor"), 1)
+        self.assertIn("so it is flagged `needs confirmation` and ledgered", example3)
+        self.assertNotIn("the only rule that flags", example3)
 
     def test_worked_example_two_owns_the_low_second_opinion(self):
         # Item 3: a 0.74 (fb) TypeSafe second opinion is no high remote answer — own
@@ -528,7 +632,8 @@ class TestSkillContract(unittest.TestCase):
         self.assertNotIn("one client call per phase", skill)
         self.assertNotIn("init phase-op", skill)
         self.assertIn("init.phase-op", skill)
-        self.assertIn("--roadmap <tmp>.json --from N --to M` (or `--list a,b`)", skill)
+        self.assertIn("--roadmap <tmp>.json --phases-root <root> --from N --to M` (or "
+                      "`--list a,b`)", skill)
         self.assertIn("Get the roadmap first, for every case", skill)
         self.assertIn("CLAUDE_ENV_FILE", skill)
         self.assertIn("Print the resolved command", skill)
@@ -582,8 +687,8 @@ class TestPhase324Contract(unittest.TestCase):
     def test_handoff_runs_after_the_state_commit(self):
         skill = _flat(self.read("SKILL.md"))
         self.assertIn("Hand off to goal-prompt (auto path only)", skill)
-        self.assertIn("After the range's `docs(state)` commit, prepare the autonomous-run prompt "
-                      "for the discussed range", skill)
+        self.assertIn("At step (1) of the end-of-range order above, prepare the "
+                      "autonomous-run prompt for the discussed range", skill)
         self.assertLess(skill.index("query state.record-session"),
                         skill.index("Hand off to goal-prompt"))
 
@@ -597,7 +702,8 @@ class TestPhase324Contract(unittest.TestCase):
 
     def test_handoff_not_installed_and_empty_range_stop(self):
         skill = _flat(self.read("SKILL.md"))
-        for needle in ("Empty `GOAL_MD`: say goal-prompt is not installed and stop.",
+        for needle in ("Empty `GOAL_MD`: say goal-prompt is not installed and end the run "
+                       "with the end report.",
                        "stop earlier only on a blocker",
                        "A range in which no phase was discussed prepares no prompt "
                        "and says so."):
@@ -697,10 +803,479 @@ class TestPhase324Contract(unittest.TestCase):
                         skill.index("## 1. Per phase: spec"))
 
 
+class TestBranchPreflight(_TmpHome):
+    """Read-only branch checks before the first unit start of a spec-discuss run."""
+
+    def setUp(self):
+        super().setUp()
+        self.env["AI_KIT_REFUSE_REAL_HOME"] = "1"
+        self.env["GIT_CONFIG_NOSYSTEM"] = "1"
+        self.env["GIT_CONFIG_GLOBAL"] = os.devnull
+
+    def _git(self, *args):
+        subprocess.run(["git", *args], check=True, capture_output=True, env=self.env)
+
+    def _repo(self, remote=True, config='{"git": {"branching_strategy": "phase"}}'):
+        repo = self.tmp / "repo"
+        repo.mkdir()
+        self._git("init", "-q", "-b", "main", str(repo))
+        self._git("-C", str(repo), "config", "user.email", "t@example.invalid")
+        self._git("-C", str(repo), "config", "user.name", "t")
+        (repo / "README.md").write_text("init\n", encoding="utf-8")
+        if config is not None:
+            planning = repo / ".planning"
+            planning.mkdir()
+            (planning / "config.json").write_text(config, encoding="utf-8")
+        self._git("-C", str(repo), "add", "-A")
+        self._git("-C", str(repo), "commit", "-q", "-m", "init")
+        if remote:
+            bare = self.tmp / "remote.git"
+            self._git("init", "-q", "--bare", "-b", "main", str(bare))
+            self._git("-C", str(repo), "remote", "add", "origin", str(bare))
+            self._git("-C", str(repo), "push", "-q", "origin", "main")
+        return repo
+
+    def _phase_dir(self, repo, name):
+        directory = repo / ".planning" / "phases" / name
+        directory.mkdir(parents=True)
+        (directory / "CONTEXT.md").write_text("context\n", encoding="utf-8")
+
+    def _stub_gsd(self, data):
+        (self.tmp / "fake_gsd.json").write_text(json.dumps(data), encoding="utf-8")
+        script = self.tmp / "fake_gsd.py"
+        script.write_text(
+            "import json\n"
+            "import sys\n"
+            "from pathlib import Path\n"
+            "\n"
+            "root = Path(__file__).resolve().parent\n"
+            "log = root / \"fake_gsd.log\"\n"
+            "with log.open(\"a\", encoding=\"utf-8\") as handle:\n"
+            "    handle.write(\" \".join(sys.argv[1:]) + \"\\n\")\n"
+            "print(\"note: stub warning\", file=sys.stderr)\n"
+            "print(\"stub header\")\n"
+            "data = json.loads((root / \"fake_gsd.json\").read_text(encoding=\"utf-8\"))\n"
+            "argv = sys.argv[1:]\n"
+            "head = argv[:2] == [\"query\", \"config-get\"] and argv[3:4] == [\"--default\"]\n"
+            "if head and argv[-1] == \"--raw\":\n"
+            "    print(data.get(argv[2], argv[4]))\n"
+            "sys.exit(data.get(\"fail\", 0))\n",
+            encoding="utf-8")
+        return shlex.join([sys.executable, str(script)])
+
+    def _stub_fold(self):
+        script = self.tmp / "fake_fold.py"
+        script.write_text(
+            "import sys\n"
+            "from pathlib import Path\n"
+            "\n"
+            "argv = sys.argv[1:]\n"
+            "root = Path(__file__).resolve().parent\n"
+            "log = root / \"fake_fold.log\"\n"
+            "with log.open(\"a\", encoding=\"utf-8\") as handle:\n"
+            "    handle.write(\" \".join(argv) + \"\\n\")\n"
+            "if argv[:2] == [\"settings\", \"show\"] and argv[2:3] == [\"--repo\"]:\n"
+            "    print(\"remote: origin\")\n"
+            "    print(\"targets: main\")\n"
+            "    print(\"gates: none\")\n"
+            "    sys.exit(0)\n"
+            "sys.exit(9)\n",
+            encoding="utf-8")
+        return str(script)
+
+    def _units(self, text):
+        path = self.tmp / "units.txt"
+        path.write_text(text, encoding="utf-8")
+        return str(path)
+
+    def _run_cli(self, repo, gsd, phases, units, *extra):
+        return subprocess.run(
+            [sys.executable, str(SCRIPTS / "branch_preflight.py"), "--repo", str(repo),
+             "--gsd", gsd, "--fold-py", self._stub_fold(), "--phases", phases,
+             "--units", units, *extra],
+            capture_output=True, text=True, check=False, timeout=60, env=self.env)
+
+    def _state(self, repo):
+        config = repo / ".planning" / "config.json"
+        stack = repo / ".git" / "ai-kit-stack.json"
+        refs = subprocess.run(
+            ["git", "-C", str(repo), "for-each-ref", "--format=%(refname) %(objectname)"],
+            check=True, capture_output=True, text=True, env=self.env).stdout
+        head = subprocess.run(
+            ["git", "-C", str(repo), "branch", "--show-current"],
+            check=True, capture_output=True, text=True, env=self.env).stdout
+        config_bytes = config.read_bytes() if config.is_file() else None
+        stack_bytes = stack.read_bytes() if stack.is_file() else None
+        return config_bytes, stack_bytes, refs, head
+
+    def test_strategy_none_proceeds_without_name_calls(self):
+        repo = self._repo()
+        gsd = self._stub_gsd({"git.branching_strategy": "none"})
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(out.stdout.splitlines(),
+                         ["deferred 5: no phase directory yet", "preflight: ok"])
+        log = (self.tmp / "fake_gsd.log").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(log), 2)
+        self.assertTrue(log[0].startswith("query config-get branching_strategy"))
+        self.assertTrue(log[1].startswith("query config-get git.branching_strategy"))
+        fold = (self.tmp / "fake_fold.log").read_text(encoding="utf-8").splitlines()
+        self.assertTrue(fold)
+        self.assertTrue(all(line.startswith("settings show") for line in fold))
+
+    def test_padding_only_difference_is_refused(self):
+        line = branch_preflight.mismatch_line("5", "gsd/phase-5-x", "gsd/phase-05-x")
+        self.assertEqual(
+            line,
+            "refused gsd_branch_mismatch: phase 5: GSD branch gsd/phase-5-x "
+            "differs from unit branch gsd/phase-05-x (strategy phase)")
+        self.assertIsNone(
+            branch_preflight.mismatch_line("5", "gsd/phase-05-x", "gsd/phase-05-x"))
+
+    def test_unrecorded_head_with_a_local_commit_is_refused(self):
+        repo = self._repo()
+        gsd = self._stub_gsd({"git.branching_strategy": "none"})
+        self._git("-C", str(repo), "switch", "-q", "-c", "side")
+        (repo / "side.txt").write_text("side\n", encoding="utf-8")
+        self._git("-C", str(repo), "add", "side.txt")
+        self._git("-C", str(repo), "commit", "-q", "-m", "feat: side ghp_" + "a" * 36)
+        tip = subprocess.run(
+            ["git", "-C", str(repo), "rev-parse", "side"],
+            check=True, capture_output=True, text=True, env=self.env).stdout.strip()
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 1, out.stderr)
+        expected = ("refused unrecorded_head: HEAD branch side is not a recorded unit and "
+                    f"holds 1 commit(s) the trunk lacks: {tip[:12]} feat: side [redacted]")
+        self.assertIn(expected, out.stdout)
+        self.assertNotIn("ghp_", out.stdout)
+
+    def test_script_stays_read_only_and_shell_free(self):
+        source = (SCRIPTS / "branch_preflight.py").read_text(encoding="utf-8")
+        self.assertNotIn("shell=True", source)
+        self.assertNotIn("ai-kit-commit-fold", source)
+        self.assertNotIn("fold_adapters", source)
+        self.assertNotIn('"init"', source)
+        self.assertNotIn('"guard"', source)
+        self.assertNotIn('"execute-phase"', source)
+        self.assertIsNone(re.search(r'open\([^)]*["\'][wa]', source))
+        self.assertNotIn('"gh" +', source)
+
+    def test_matching_names_proceed(self):
+        repo = self._repo()
+        gsd = self._stub_gsd({"git.branching_strategy": "phase"})
+        self._phase_dir(repo, "05-x")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertTrue(out.stdout.endswith("preflight: ok\n"), out.stdout)
+        self.assertNotIn("stub header", out.stdout)
+
+    def test_milestone_strategy_is_refused(self):
+        repo = self._repo()
+        gsd = self._stub_gsd({"git.branching_strategy": "milestone"})
+        self._phase_dir(repo, "05-x")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 1, out.stderr)
+        self.assertIn(
+            "refused gsd_branch_mismatch: phase 5: strategy milestone puts the phase "
+            "on one milestone branch, not unit branch gsd/phase-05-x",
+            out.stdout)
+
+    def test_repeated_phase_token_is_refused(self):
+        repo = self._repo()
+        gsd = self._stub_gsd({
+            "git.branching_strategy": "phase",
+            "git.phase_branch_template": "gsd/{phase}/phase-{phase}-{slug}",
+        })
+        self._phase_dir(repo, "05-x")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 1, out.stderr)
+        self.assertIn(
+            "GSD branch gsd/05/phase-{phase}-x differs from unit branch gsd/05/phase-05-x",
+            out.stdout)
+
+    def test_project_token_is_refused(self):
+        repo = self._repo()
+        gsd = self._stub_gsd({
+            "git.branching_strategy": "phase",
+            "git.phase_branch_template": "{project}-gsd/phase-{phase}-{slug}",
+        })
+        self._phase_dir(repo, "05-x")
+        self._phase_dir(repo, "02.1-y")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5,2.1", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 1, out.stderr)
+        refused = [line for line in out.stdout.splitlines() if line.startswith("refused")]
+        self.assertEqual(
+            refused,
+            ["refused gsd_branch_mismatch: template has a token the unit flow "
+             "cannot render: {project}"])
+
+    def test_decimal_phase_renders_alike(self):
+        repo = self._repo()
+        gsd = self._stub_gsd({"git.branching_strategy": "phase"})
+        self._phase_dir(repo, "02.1-y")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "2.1", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 0, out.stderr)
+
+    def test_fold_rule_matches_fold_adapters(self):
+        repo = self._repo(
+            config='{"git": {"branching_strategy": "phase", '
+                   '"phase_branch_template": "gsd/phase-{phase}-{slug}"}}')
+        self._phase_dir(repo, "05-alpha")
+        self._phase_dir(repo, "02.1-beta")
+        self._phase_dir(repo, "123-gamma")
+        template = "gsd/phase-{phase}-{slug}"
+        for phase, slug in (("5", "alpha"), ("2.1", "beta"), ("123", "gamma")):
+            self.assertEqual(
+                branch_preflight.fold_name(template, phase, slug),
+                fold_adapters.gsd_unit(str(repo), phase)["branch"])
+            self.assertEqual(branch_preflight.phase_slug(str(repo), phase), slug)
+
+    def test_no_phase_directory_is_deferred_and_two_are_not(self):
+        repo = self._repo()
+        gsd = self._stub_gsd({"git.branching_strategy": "phase"})
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "7", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(
+            out.stdout.splitlines(),
+            ["deferred 7: no phase directory yet", "preflight: ok"])
+        self._phase_dir(repo, "07-a")
+        self._phase_dir(repo, "07-b")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "7", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 2, out.stdout)
+        self.assertTrue(
+            out.stderr.startswith("preflight: cannot check: 2 directories for phase 7"),
+            out.stderr)
+
+    def test_head_on_a_recorded_branch_proceeds(self):
+        repo = self._repo()
+        gsd = self._stub_gsd({"git.branching_strategy": "none"})
+        self._git("-C", str(repo), "switch", "-q", "-c", "side")
+        (repo / "side.txt").write_text("side\n", encoding="utf-8")
+        self._git("-C", str(repo), "add", "side.txt")
+        self._git("-C", str(repo), "commit", "-q", "-m", "feat: side work")
+        units = self._units(
+            "unit phase-05 branch side parent main state open exists yes "
+            "tip 000000000000\n")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", units)
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 0, out.stderr)
+
+    def test_both_reasons_are_printed(self):
+        repo = self._repo()
+        gsd = self._stub_gsd({"git.branching_strategy": "milestone"})
+        self._phase_dir(repo, "05-x")
+        self._git("-C", str(repo), "switch", "-q", "-c", "side")
+        (repo / "side.txt").write_text("side\n", encoding="utf-8")
+        self._git("-C", str(repo), "add", "side.txt")
+        self._git("-C", str(repo), "commit", "-q", "-m", "feat: side work")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 1, out.stderr)
+        refused = [line for line in out.stdout.splitlines() if line.startswith("refused")]
+        self.assertEqual(len(refused), 2, out.stdout)
+        self.assertIn("gsd_branch_mismatch", refused[0])
+
+    def test_bad_input_cannot_check(self):
+        repo = self._repo()
+        cases = [
+            (self._stub_gsd({"fail": 3}), "5", self._units("units: none\n"), ()),
+            (self._stub_gsd({"git.branching_strategy": ""}), "5",
+             self._units("units: none\n"), ()),
+            (self._stub_gsd({"git.branching_strategy": "branch"}), "5",
+             self._units("units: none\n"), ()),
+            (self._stub_gsd({"git.branching_strategy": "none"}), "5;rm",
+             self._units("units: none\n"), ()),
+            (self._stub_gsd({"git.branching_strategy": "none"}), ",",
+             self._units("units: none\n"), ()),
+            (shlex.join([sys.executable]) + ' "unbalanced', "5",
+             self._units("units: none\n"), ()),
+            (self._stub_gsd({"git.branching_strategy": "none"}), "5",
+             self._units("units: none\n"), ("--ws", "../x")),
+            (self._stub_gsd({"git.branching_strategy": "none"}), "5",
+             str(self.tmp / "missing-units.txt"), ()),
+            (self._stub_gsd({"git.branching_strategy": "none"}), "5",
+             self._units("unit phase-05 branch side\n"), ()),
+        ]
+        for gsd, phases, units, extra in cases:
+            before = self._state(repo)
+            out = self._run_cli(repo, gsd, phases, units, *extra)
+            self.assertEqual(self._state(repo), before)
+            self.assertEqual(out.returncode, 2, out.stdout + out.stderr)
+            self.assertTrue(
+                out.stderr.startswith("preflight: cannot check:"), out.stderr)
+
+    def test_no_configured_remote_skips_the_head_check(self):
+        repo = self._repo(remote=False)
+        gsd = self._stub_gsd({"git.branching_strategy": "none"})
+        self._git("-C", str(repo), "switch", "-q", "-c", "side")
+        (repo / "side.txt").write_text("side\n", encoding="utf-8")
+        self._git("-C", str(repo), "add", "side.txt")
+        self._git("-C", str(repo), "commit", "-q", "-m", "feat: side work")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("preflight: ok", out.stdout)
+        self.assertNotIn("unrecorded_head", out.stdout)
+        self._git("-C", str(repo), "switch", "-q", "main")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 0, out.stderr)
+
+    def test_configured_remote_without_a_tracking_ref_still_checks_head(self):
+        repo = self._repo()
+        self._git("-C", str(repo), "update-ref", "-d", "refs/remotes/origin/main")
+        gsd = self._stub_gsd({"git.branching_strategy": "none"})
+        self._git("-C", str(repo), "switch", "-q", "-c", "side")
+        (repo / "side.txt").write_text("side\n", encoding="utf-8")
+        self._git("-C", str(repo), "add", "side.txt")
+        self._git("-C", str(repo), "commit", "-q", "-m", "feat: side work")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 1, out.stderr)
+        self.assertIn(
+            "refused unrecorded_head: HEAD branch side is not a recorded unit and holds",
+            out.stdout)
+        self.assertIn("feat: side work", out.stdout)
+
+    def test_unnormalized_directory_suffix_is_refused(self):
+        self.assertEqual(branch_preflight.gsd_slug("Intro_V2.x"), "intro-v2-x")
+        self.assertEqual(branch_preflight.gsd_slug("demo-slice"), "demo-slice")
+        self.assertEqual(branch_preflight.gsd_slug("Привет_мир"), "privet-mir")
+        self.assertEqual(branch_preflight.gsd_slug("Объём"), "obem")  # the hard sign drops
+        repo = self._repo()
+        gsd = self._stub_gsd({"git.branching_strategy": "phase"})
+        self._phase_dir(repo, "05-Intro_V2.x")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 1, out.stderr)
+        self.assertIn(
+            "refused gsd_branch_mismatch: phase 5: GSD branch gsd/phase-05-intro-v2-x "
+            "differs from unit branch gsd/phase-05-Intro_V2.x (strategy phase)",
+            out.stdout)
+
+    def test_legacy_flat_keys_follow_gsd_precedence(self):
+        repo = self._repo()
+        self._phase_dir(repo, "05-x")
+        units = self._units("units: none\n")
+        gsd = self._stub_gsd({"branching_strategy": "milestone"})
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", units)
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 1, out.stderr)
+        self.assertIn(
+            "refused gsd_branch_mismatch: phase 5: strategy milestone puts the phase "
+            "on one milestone branch, not unit branch gsd/phase-05-x",
+            out.stdout)
+        gsd = self._stub_gsd({
+            "branching_strategy": "milestone", "git.branching_strategy": "none"})
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", units)
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        gsd = self._stub_gsd({
+            "git.branching_strategy": "phase",
+            "phase_branch_template": "flat/{phase}-{slug}",
+        })
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", units)
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 1, out.stderr)
+        self.assertIn(
+            "GSD branch flat/05-x differs from unit branch gsd/phase-05-x", out.stdout)
+
+    def test_workstream_phase_directory_is_refused(self):
+        repo = self._repo()
+        gsd = self._stub_gsd({"git.branching_strategy": "none"})
+        directory = repo / ".planning" / "workstreams" / "demo" / "phases" / "05-x"
+        directory.mkdir(parents=True)
+        units = self._units("units: none\n")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", units, "--ws", "demo")
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 1, out.stderr)
+        self.assertIn(
+            "refused gsd_branch_mismatch: phase 5: unit flow cannot see the phase "
+            "directory under .planning/workstreams/demo/phases",
+            out.stdout)
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", units)
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("deferred 5: no phase directory yet", out.stdout)
+
+    def test_local_commit_on_the_trunk_is_refused(self):
+        repo = self._repo()
+        gsd = self._stub_gsd({"git.branching_strategy": "none"})
+        (repo / "trunk.txt").write_text("trunk\n", encoding="utf-8")
+        self._git("-C", str(repo), "add", "trunk.txt")
+        self._git("-C", str(repo), "commit", "-q", "-m", "feat: local trunk work")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", self._units("units: none\n"))
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 1, out.stderr)
+        self.assertIn(
+            "refused unrecorded_head: HEAD branch main is not a recorded unit and holds "
+            "1 commit(s) the trunk lacks: ",
+            out.stdout)
+        self.assertIn("feat: local trunk work", out.stdout)
+
+    def test_commits_of_a_recorded_unit_are_not_counted(self):
+        repo = self._repo()
+        gsd = self._stub_gsd({"git.branching_strategy": "none"})
+        self._git("-C", str(repo), "switch", "-q", "-c", "unit-a-branch")
+        (repo / "a.txt").write_text("a\n", encoding="utf-8")
+        self._git("-C", str(repo), "add", "a.txt")
+        self._git("-C", str(repo), "commit", "-q", "-m", "feat: unit a work")
+        self._git("-C", str(repo), "switch", "-q", "-c", "side2")
+        (repo / "side.txt").write_text("side\n", encoding="utf-8")
+        self._git("-C", str(repo), "add", "side.txt")
+        self._git("-C", str(repo), "commit", "-q", "-m", "feat: side work")
+        units = self._units(
+            "unit phase-05 branch unit-a-branch parent main state open exists yes "
+            "tip 000000000000\n"
+            "unit phase-06 branch gone-branch parent unit-a-branch state open exists no "
+            "tip none\n")
+        before = self._state(repo)
+        out = self._run_cli(repo, gsd, "5", units)
+        self.assertEqual(self._state(repo), before)
+        self.assertEqual(out.returncode, 1, out.stderr)
+        self.assertIn(
+            "refused unrecorded_head: HEAD branch side2 is not a recorded unit and holds "
+            "1 commit(s) the trunk lacks: ",
+            out.stdout)
+        self.assertIn("feat: side work", out.stdout)
+        self.assertNotIn("feat: unit a work", out.stdout)
+
+
 # ─── no ladder left in this skill ─────────────────────────────────────────────
 
+# only the fold reason name no_consent may appear; the word itself may not.
 FORBIDDEN_PATTERNS = (r"\blaya\b", r"typesafe", r"opencode zen", r"\bzen\b", r"system one",
-                      r"consent", r"--probe", r"missing_api_key", r"backend_unavailable",
+                      r"(?<!no_)consent", r"--probe", r"missing_api_key", r"backend_unavailable",
                       r"key_check", r"key_source", r"JEV_(BACKEND|ALLOW_REMOTE|MIN_CONFIDENCE)",
                       r"decide\.py")
 
@@ -711,12 +1286,13 @@ class TestNoLadderHere(unittest.TestCase):
     ROOT = Path(__file__).resolve().parent.parent / "skills" / "ai-kit-gsd-spec-discuss"
     LADDER_NAMES = {"client_candidates", "find_client", "client_ok", "run_ladder", "call_client"}
 
-    def test_scripts_folder_holds_only_the_two_helpers(self):
+    def test_scripts_folder_holds_the_three_helpers_and_the_shapes_copy(self):
         names = sorted(name for name in os.listdir(SCRIPTS) if name != "__pycache__")
-        self.assertEqual(names, ["edge_floor.py", "phase_range.py"])
+        self.assertEqual(
+            names, ["branch_preflight.py", "edge_floor.py", "phase_range.py", "secret_shapes.py"])
 
     def test_scripts_define_no_ladder_or_client_lookup(self):
-        for name in ("edge_floor.py", "phase_range.py"):
+        for name in ("branch_preflight.py", "edge_floor.py", "phase_range.py"):
             tree = ast.parse((SCRIPTS / name).read_text(encoding="utf-8"))
             defined = {node.name for node in ast.walk(tree)
                        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
@@ -733,10 +1309,13 @@ class TestNoLadderHere(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertEqual(json.loads(out.stdout)["proposed"], [])
 
-    def test_skill_asks_jev_as_a_black_box_and_routes_fallbacks_to_own_reasoning(self):
+    def test_skill_asks_jev_as_a_black_box_and_points_low_answers_to_it(self):
         skill = " ".join((self.ROOT / "SKILL.md").read_text(encoding="utf-8").split())
         self.assertIn("ask the `jev-fast-decision` skill and follow its SKILL.md", skill)
-        self.assertIn("`needs_fallback`, an error or no answer → **own reasoning**", skill)
+        self.assertIn("jev not installed, switched off or no answer → your own reasoning decides; "
+                      "`needs_fallback` or an item error → the jev-fast-decision SKILL.md "
+                      "says who decides (§3)", skill)
+        self.assertIsNone(re.search(r"advisor tool", skill, re.IGNORECASE))
 
     def test_skill_names_no_backend_or_client_internal(self):
         skill = (self.ROOT / "SKILL.md").read_text(encoding="utf-8")
@@ -750,6 +1329,155 @@ class TestNoLadderHere(unittest.TestCase):
             for pattern in FORBIDDEN_PATTERNS:
                 with self.subTest(file=path.name, pattern=pattern):
                     self.assertIsNone(re.search(pattern, body, re.IGNORECASE))
+
+    def test_consent_pattern_allows_only_the_reason_name(self):
+        pattern = next(p for p in FORBIDDEN_PATTERNS if "consent" in p)
+        self.assertIsNone(re.search(pattern, "`no_consent`", re.IGNORECASE))
+        self.assertIsNotNone(re.search(pattern, "ask for remote consent", re.IGNORECASE))
+        self.assertIsNotNone(re.search(pattern, "x_consent", re.IGNORECASE))
+
+
+# ─── the closed decider list (jev's reference and the log formats) ───
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+JEV_REFERENCE = REPO_ROOT / "skills" / "jev-fast-decision" / "reference.md"
+LOG_FORMATS = REPO_ROOT / "skills" / "ai-kit-gsd-spec-discuss" / "references" / "log-formats.md"
+# Used with .search: a documented cell may hold a first answer before `; second opinion`;
+# item-error codes carry colons and digits (`caller_error:http_422`).
+ADVISOR_CELL = re.compile(r"(?:^|\s)(?:low 0\.\d\d|forced|error: [a-z0-9_:]+) → advisor$")
+CONFIDENT_CELL = re.compile(r"^(?!low )[a-z_]+ 0\.\d\d$")
+_FIRST_CODE = re.compile(r"`([^`]+)`")
+_SEPARATOR_CELL = re.compile(r"^:?-+:?$")
+
+
+def log_format_deciders(text):
+    """Decider names from the bullets under the `## Deciders` line."""
+    lines = text.splitlines()
+    start = lines.index("## Deciders")
+    names = []
+    for line in lines[start + 1:]:
+        if line.startswith("#"):
+            break
+        if line.startswith("- "):
+            match = _FIRST_CODE.search(line) if line.startswith("- `") else None
+            names.append(match.group(1) if match is not None else line.strip())
+    return names
+
+
+def decider_problems(found, expected=DECIDERS):
+    """Sorted missing, extra or duplicate names against the closed list."""
+    return sorted(
+        [f"missing: {name}" for name in expected if name not in found]
+        + [f"extra: {name}" for name in found if name not in expected]
+        + [f"duplicate: {name}" for name in set(found) if found.count(name) > 1]
+    )
+
+
+def jev_cells(text):
+    """The jev-column cells of every pipe table whose header has a `jev` or `jev (...)` column."""
+    cells_out = []
+    column = None
+    in_table = False
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            in_table = False
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if not in_table:
+            in_table = True
+            column = next((index for index, cell in enumerate(cells)
+                           if cell == "jev" or cell.startswith("jev (")), None)
+            continue
+        if all(_SEPARATOR_CELL.match(cell) for cell in cells):
+            continue
+        if column is not None and column < len(cells):
+            cells_out.append(cells[column])
+    return cells_out
+
+
+LOG_FIXTURE_MIXED = (
+    "| Item | jev | Outcome |\n"
+    "|---|---|---|\n"
+    "| A1 cache | keep 0.91 | keep the cache (D-<n>) |\n"
+    "| A2 path | low 0.48 → advisor | **Advisor:** a temp dir per run (D-<n>) |\n"
+    "| A3 retry | error: caller_error:http_422 → advisor | **Advisor:** two retries (D-<n>) |\n"
+)
+LOG_FIXTURE_NO_LOW = (
+    "| Item | jev | Outcome |\n"
+    "|---|---|---|\n"
+    "| C1 name | rename 0.88 | rename (D-<n>) |\n"
+    "| C2 scope | none | **Own reasoning:** out of scope (D-<n>) |\n"
+)
+
+
+class TestDeciderList(unittest.TestCase):
+    """SPEC R5: matching closed decider lists and a pinned advisor cell."""
+
+    def test_jev_reference_table_holds_the_closed_list(self):
+        found = [name for name, _cell in parse_deciders(JEV_REFERENCE.read_text(encoding="utf-8"))]
+        self.assertEqual(decider_problems(found), [])
+        self.assertEqual(len(found), 4)
+
+    def test_log_formats_list_holds_the_closed_list_and_points_to_jev(self):
+        logs = LOG_FORMATS.read_text(encoding="utf-8")
+        self.assertEqual(decider_problems(log_format_deciders(logs)), [])
+        section = logs.split("\n## Deciders\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("jev-fast-decision", section)
+        self.assertIn("`### Deciders`", section)
+        self.assertIsNone(re.search(r"advisor tool", logs, re.IGNORECASE))
+
+    def test_both_lists_agree(self):
+        jev_names = {name for name, _cell in
+                     parse_deciders(JEV_REFERENCE.read_text(encoding="utf-8"))}
+        log_names = set(log_format_deciders(LOG_FORMATS.read_text(encoding="utf-8")))
+        self.assertEqual(jev_names, log_names)
+        self.assertEqual(jev_names, set(DECIDERS))
+
+    def test_planted_fifth_name_and_removal_fail(self):
+        self.assertEqual(decider_problems([*DECIDERS, "owner"]), ["extra: owner"])
+        self.assertEqual(decider_problems(list(DECIDERS[:3])), ["missing: default"])
+        table = ("\n### Deciders\n\n| Decider | Log cell |\n| --- | --- |\n"
+                 + "".join(f"| `{name}` | x |\n" for name in (*DECIDERS, "owner")))
+        self.assertEqual(decider_problems([name for name, _cell in parse_deciders(table)]),
+                         ["extra: owner"])
+        bullets = "## Deciders\n\n" + "".join(f"- `{name}` — x\n" for name in DECIDERS[:3])
+        self.assertEqual(decider_problems(log_format_deciders(bullets)), ["missing: default"])
+        owner = ("## Deciders\n\n" + "".join(f"- `{name}` — x\n" for name in DECIDERS)
+                 + "- owner — x\n")
+        self.assertEqual(decider_problems(log_format_deciders(owner)), ["extra: - owner — x"])
+
+    def test_advisor_cell_is_pinned(self):
+        logs = _flat(LOG_FORMATS.read_text(encoding="utf-8"))
+        for needle in ("`low 0.NN → advisor`", "`forced → advisor`", "`error: <code> → advisor`",
+                       "`**Advisor:** <why>`", "`**Advisor** (jev low 0.NN): <why>. Ledger.`",
+                       "`choice 0.NN`", "`low 0.NN`", "`not installed`", "`error: <code>`"):
+            self.assertIn(needle, logs)
+
+    def test_advisor_cell_and_confident_cell_stay_distinct(self):
+        cells = jev_cells(LOG_FIXTURE_MIXED)
+        self.assertEqual(cells, ["keep 0.91", "low 0.48 → advisor",
+                                 "error: caller_error:http_422 → advisor"])
+        self.assertEqual([c for c in cells if ADVISOR_CELL.search(c)],
+                         ["low 0.48 → advisor", "error: caller_error:http_422 → advisor"])
+        self.assertEqual([c for c in cells if CONFIDENT_CELL.match(c)], ["keep 0.91"])
+        self.assertIsNone(CONFIDENT_CELL.match("low 0.48"))
+
+    def test_step_without_a_low_item_writes_no_advisor_cell(self):
+        cells = jev_cells(LOG_FIXTURE_NO_LOW)
+        self.assertEqual(cells, ["rename 0.88", "none"])
+        self.assertFalse(any("advisor" in c for c in cells))
+        documented = [c for c in jev_cells(LOG_FORMATS.read_text(encoding="utf-8"))
+                      if "advisor" in c]
+        self.assertEqual(len(documented), 2)
+        for cell in documented:
+            self.assertIsNotNone(ADVISOR_CELL.search(cell))
+
+    def test_advisor_cell_separator_is_u2192(self):
+        logs = LOG_FORMATS.read_text(encoding="utf-8")
+        reference = JEV_REFERENCE.read_text(encoding="utf-8")
+        for text in (logs, reference):
+            self.assertIn("low 0.NN → advisor", text)
+            self.assertNotIn("low 0.NN -> advisor", text)
 
 
 if __name__ == "__main__":

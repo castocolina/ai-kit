@@ -1,8 +1,9 @@
 # Decision table
 
 Read before the first jev request. "High" means jev's answer is confident (`needs_fallback`
-false); "low" means `needs_fallback` true. The confidence bands are jev's to define (its
-SKILL.md and reference.md); this table does not restate them.
+false); "low" means the jev-fast-decision SKILL.md counts the item as low. Which items count
+as low, and the confidence bands, are jev's to define (its SKILL.md and reference.md); this
+table does not restate them.
 "Evidence" means what you verified live or what an earlier SPEC/CONTEXT locks — not what
 seems plausible.
 
@@ -10,6 +11,15 @@ seems plausible.
 
 Work down the list; the first matching row decides. jev gives one advisory answer per item, and
 you use that answer as evidence, never as the decision.
+
+One order comes before the first matching row. A low item (row 4, or a low second opinion under
+row 3) is settled in two steps. First follow the jev-fast-decision SKILL.md: it says whether the
+step's low items go to the advisor consultation it describes, or stay with your own reasoning.
+Then reconcile the advisor's answer, when there is one, with row 1 and the verified evidence before
+you record it: where it would change or contradict a user-locked decision or contradicts verified
+evidence, decide the item provisionally, flag it `needs confirmation` and ledger it; it never
+overrides either without that flag. A blocking item that stays unresolved still stops as
+**Blocking, low** says.
 
 1. **The item would change or contradict a user-locked decision** (a decision from an earlier
    interactive CONTEXT or one the user stated): decide provisionally, flag `needs
@@ -24,12 +34,17 @@ you use that answer as evidence, never as the decision.
      evidence.
    - A second opinion that agrees with the first → re-check the evidence (a stale doc? a
      misread?). Still contradicted → own reasoning, ledgered.
-   - No confident second opinion (low, `needs_fallback`, an error or no answer) → own reasoning,
-     ledgered. A low answer is final: do not ask again for a better one.
-4. **jev gave no confident answer** (`needs_fallback`, an error or no answer) → own reasoning
-   against the evidence. Log the low answer as `low 0.NN`, or the error as `error: <code>`. The
-   answer is one input, not the decision.
-   - A forced answer (`forced` true: the item or its request passed jev's size guard, so the answer is no real judgment) → own reasoning, logged `forced`; next time, shorten the item or split the request.
+   - No confident second opinion: a low second opinion, or an item error, goes to row 4 with the
+     step's other low items; no answer → own reasoning; ledgered either way.
+4. **jev gave no confident answer** (`needs_fallback` or an item error) → the jev-fast-decision
+   SKILL.md says who decides the step's low items and which item errors count as low (one that
+   does not keeps that SKILL.md's repair path). After the advisor consultation it describes, log
+   `low 0.NN → advisor` (or `error: <code> → advisor`); when it leaves them to your own reasoning,
+   reason against the evidence and log `low 0.NN` (or `error: <code>`). No answer at all (the call
+   failed) → own reasoning against the evidence, logged `error: <code>`. The answer is one input,
+   not the decision, and so is the advisor's: reconcile it as the order above the list says, and
+   neither jev nor the advisor is a gate.
+   - A forced answer (`forced` true: the item or its request passed jev's size guard, so the answer is no real judgment) is a low item like the others: logged `forced` when your own reasoning decides it, or `forced → advisor` after the advisor consultation; next time, shorten the item or split the request.
 5. **jev is not installed or was not asked** → own reasoning against the evidence; ledger it
    when it blocks nothing.
    - jev reports `no_client` (no jev client found) → this row; log `not installed`.
@@ -45,10 +60,13 @@ and the log says so.
 blocks only later planning or execution is not blocking here; ledger it with `Blocks: <what>`.
 
 - **Non-blocking, high** → decide and log.
-- **Non-blocking, low** → decide provisionally, log "own reasoning", ledger it.
+- **Non-blocking, low** → decide provisionally, log the decider (`advisor` or `own reasoning`, row 4), ledger it.
 - **Blocking, high** → decide and log; dependent items follow.
 - **Blocking, low** → first try to unblock: a live check, a scratch experiment, a second
   opinion. Still low → **stop** and ask the user that one question, with the ledger so far.
+  An advisor-informed decision counts as resolved under the same test as your own reasoning:
+  you are highly confident in it and it conflicts with no locked decision (a conflict is the
+  `needs confirmation` case of row 1); otherwise this stop applies unchanged.
 - **User-owned precondition** (land or shelve a branch, approve a real-token spike, an approval
   a skill asks for) → ledger it with what it blocks; it is not a spec/discuss stop.
 
@@ -68,6 +86,11 @@ the log why it is deferred.
 ```
 
 The `jev` column holds the answer in the cell format of `log-formats.md` (`choice 0.NN`,
-`low 0.NN`, `error: <code>`), or `not installed`.
+`low 0.NN`, `low 0.NN → advisor`, `error: <code>`), or `not installed`.
 
-The committed DISCUSSION-LOG marks the same row "**Own reasoning:** … (D-<n>, ledger)".
+The committed DISCUSSION-LOG marks the same row by its decider: "**Own reasoning:** … (D-<n>, ledger)"
+or "**Advisor:** … (D-<n>, ledger)".
+
+## Evidence
+
+- Low-answer outcome amended 2026-11-23: a low jev answer after jev ran follows the jev-fast-decision SKILL.md rule.

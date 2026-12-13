@@ -1,0 +1,253 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=852s out=1419527 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dd6e6af5cffeQvQTaOMGix1OrL applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-commit-fold\",\"judge\":\"opencode:router-env/my-referee-one\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":13,\"D3\":14,\"D4\":14,\"D5\":12,\"D6\":13,\"D7\":11,\"D8\":5},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":101,\"max_total\":125,\"percent\":80.8,\"grade\":\"B\",\"findings\":[{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":3,\"evidence\":\"The 978-character description lists implementation details up front. It says it can 'start a hotfix unit' and 'install the GSD hooks', but its explicit WHEN clause centers on phases and plans and misses requests to wire another planner through checkpoint JSON.\",\"fix\":\"Use when finished GSD or superpowers task commits should become one commit per logical feature, even if the user does not say fold, or when asked which GSD plans are still unfolded. Fold with a backup tag and a tree-equality check. In an ai-kit unit-flow repo, use before GSD plan-phase or execute-phase, or to start or brief a unit branch, checkpoint and push under consent, mark a draft PR ready, restack, start a hotfix unit, or run the owner's merge chain. Also use to install the project-scoped GSD hooks or connect another planner through checkpoint JSON. Not for a branch-wide squash, interactive rebase, an ordinary hotfix commit, a standalone index refresh, or a plain push or PR outside unit flow.\"},{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":248,\"evidence\":\"'Low-answer outcome amended 2026-11-23' repeats the operational rule already given in the five-line Grouping section. Across the H2 sections, the substantive lines are overwhelmingly ai-kit-specific; this is a small duplication, not a reason to cut the rule.\",\"fix\":\"Preserve the dated amendment in references/folding-policy.md beside the grouping rule. Keep the operational fallback and the no-advisor instruction in SKILL.md.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":140,\"evidence\":\"'Name what is pushed (the unit branches, to the remote, with their PRs)' omits the MVP path: a consented MVP checkpoint with no unmerged unit below fast-forwards and pushes the target itself without a PR. This happens in scripts/flow_mvp.py:35–67 and is covered by tests/test_flow_checkpoint_2.py:423–439.\",\"fix\":\"Before granting consent or proceeding under existing consent, establish whether the selected unit is in MVP mode. State the exact target and that it can be pushed without a PR; if the owner approved only unit-branch pushes, stop and ask before running that checkpoint. Distinguish intentional MVP `pr: none` from a failed draft-PR step.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":76,\"evidence\":\"'checkpoint <selector> [--checkpoint FILE|-]' makes the file look optional for every selector. `--unit` and `--unit-id` require it at runtime (scripts/fold.py:255–269, 330–343), and checkpoint can sync and push pending units before reaching that validation (scripts/flow_unit.py:344–356).\",\"fix\":\"Show separate invocation forms. Require a validated checkpoint JSON file for `--unit` and `--unit-id` before invoking the CLI; use separate files when both inputs would otherwise read stdin. Reserve the implicit adapter paths for `--phase` and `--plan`.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":68,\"evidence\":\"'is reported with exit 0 and nothing changes' is true of the reuse decision, not of the whole `start` call. scripts/flow_unit.py:280–296 syncs and can push pending work under recorded consent before it checks whether the selected unit was merged or reusable.\",\"fix\":\"Say that a reported unit is not checked out or recreated on that branch, but earlier sync and catch-up effects can still occur. Route inspection-only requests to `show` or `show --all`, and tell callers to check the resulting branch and report before writing.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":181,\"evidence\":\"'then commit `.gsd/capabilities/ai-kit-commit-fold/` and `.gsd-capabilities.json`' cannot be followed normally in this repository: .gitignore:17 and :24–25 deliberately keep both local. The GSD installer also writes a separate machine-local consent record, so a committed ledger would not activate the capability in a fresh checkout.\",\"fix\":\"Check the consuming repository's tracking policy after installation. In ai-kit leave the generated bundle and ledger ignored; keep the tracked source bundle and repeat the project-scoped installation after owner approval in each fresh checkout. Do not suggest force-adding the generated paths. Explain that GSD's no-`--yes` run discloses and aborts rather than waiting for input; cite the official capability-install documentation and date checked.\"},{\"id\":\"D8-5\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-commit-fold/references/adapter-guide.md\",\"line\":44,\"evidence\":\"'`plan:pre` point has no command arm, only skill and agent arms' contradicts the project-local GSD workflow at .claude/gsd-core/workflows/plan-phase.md:512 and the upstream workflow, which both dispatch active `ref.command` steps. This bundle does not register such a step; it registers a planner contribution.\",\"fix\":\"Describe the bundle rather than asserting a GSD limitation: it registers a planner contribution, not a `plan:pre` command step. Keep the explicit pre-plan boundary instruction and identify the reason for the orchestrator call. Cite the supported GSD workflow or instruct the operator to inspect the active hooks for the installed version.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":19,\"evidence\":\"'folds each finished plan of a GSD phase, in plan order' describes the command accurately, but the surrounding command list gives no decision step for a request naming one plan in a phase with several finished plans. The command can change more history than the requester intended.\",\"fix\":\"Before listing commands, route read-only status separately from rewrites, then choose recorded unit versus standalone fold. If the user names one GSD plan, use phase status to identify any other eligible plans and confirm phase-wide scope before running a phase-wide fold or checkpoint.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":133,\"evidence\":\"'Another merge chain is running. Wait; never delete the lock.' gives the action but not the non-obvious reason: the lock file persists after exit while the operating-system lock does not (scripts/flow_merge.py:45–64).\",\"fix\":\"Explain in the same row that file presence is normal after exit; only the `chain_locked` refusal indicates a held lock. Deleting the file does not release the holder's lock and can let a second process lock a different file.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":12,\"evidence\":\"'Read `references/adapter-guide.md` only when wiring a planning system other than GSD or superpowers' blocks the document's own stated use for GSD or superpowers command order. In particular, the inline superpowers lifecycle and when to capture `FOLD_BASE` are in that guide, not in the main skill. The unit-contract pointer also covers writing a checkpoint but not writing `--unit` JSON.\",\"fix\":\"Gate references at the relevant command: load adapter-guide.md for manual superpowers unit flow, GSD hook troubleshooting, or third-system wiring; load unit-contract.md before writing either JSON input or on an unlisted refusal. Keep both unloaded for a plain adapter fold.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":112,\"evidence\":\"'read or set the remote, the target branches and the project's gates' omits that supplying `--target` or `--gate` replaces that entire list (scripts/flow_record.py:273–281). Treating an approved addition as an append could silently remove existing validation gates.\",\"fix\":\"Run `settings show` first. On an approved additive change, pass every existing target or gate plus the new entry as repeated flags, then verify the full list with `settings show` before continuing.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/evals/evals.json\",\"line\":6,\"evidence\":\"The prompt supplies 'the plan' and 'the commit log', but those are loose files, not the Git refs, phase directory and SUMMARY the real command reads. The low-Jev case at line 152 reuses those files without providing a stub that returns a low answer. Both assert live tool behavior that the supplied inputs cannot produce on their own.\",\"fix\":\"Give each live-command case an isolated Git fixture or a deterministic setup recipe with the required commits, phase metadata and completion marker. Stub the Jev ladder in the low-answer case. Keep transcript-only cases such as dirty_tree separate from live-state checks.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-commit-fold/evals/trigger-queries.json\",\"line\":22,\"evidence\":\"'Push this checkpoint of the unit branch' and the adjacent ready query cover two unit-flow intents, but most of the 12 positives are variants of folding or status. There are no positives for restack, the owner merge chain, or pre-execution guard use.\",\"fix\":\"Replace several overlapping fold positives with realistic, less explicit restack, merge-chain and pre-execution prompts. Pair them with close negatives for ordinary rebases, PR merges and standalone indexing.\"},{\"id\":\"D7-3\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-commit-fold/scripts/fold.py\",\"line\":65,\"evidence\":\"The entry point exposes `--help`, fixed report formats and real smoke coverage (tests/test_ai_kit_commit_fold_e2e.py:138–144). However, argparse's help has no runnable examples or exit-code guide, and the publishing path inherits Git's credential-prompt behavior (scripts/flow_git.py:20–21, 135–136). The stateful suites were inspected, not executed in this read-only review.\",\"fix\":\"Add one standalone and one unit-flow example and exit-code meanings to `--help`. Make missing Git credentials fail without prompting in agent runs and cover that outcome with the existing isolated fixtures.\"}]}"
+  }
+ ],
+ "digest": "552843780731794fae8a3c5690fb0c71c5aa910dad66239d27e24313e2cc06df",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-one",
+ "loop": "44.1",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_config_design_record.py",
+  "tests/test_flow_boundary.py",
+  "tests/test_flow_brief.py",
+  "tests/test_flow_checkpoint.py",
+  "tests/test_flow_checkpoint_2.py",
+  "tests/test_flow_contract.py",
+  "tests/test_flow_contract_2.py",
+  "tests/test_flow_contract_3.py",
+  "tests/test_flow_docs.py",
+  "tests/test_flow_index.py",
+  "tests/test_flow_index_e2e.py",
+  "tests/test_flow_show_all.py",
+  "tests/test_flow_stack.py",
+  "tests/test_flow_stack_2.py",
+  "tests/test_flow_stack_3.py",
+  "tests/test_flow_stack_4.py",
+  "tests/test_flow_unit_refusals.py",
+  "tests/test_fold_check.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_lane_failure_text.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_setup_dev.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_discuss_branch_flow.py"
+ ],
+ "prompt_sha256": "2bdb434ca2a1e10ce94ee489661c8b993c6a977f6011a38f59c179c1e47b5dd1",
+ "round": 2,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-commit-fold",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D4",
+    "evidence": "The 978-character description lists implementation details up front. It says it can 'start a hotfix unit' and 'install the GSD hooks', but its explicit WHEN clause centers on phases and plans and misses requests to wire another planner through checkpoint JSON.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Use when finished GSD or superpowers task commits should become one commit per logical feature, even if the user does not say fold, or when asked which GSD plans are still unfolded. Fold with a backup tag and a tree-equality check. In an ai-kit unit-flow repo, use before GSD plan-phase or execute-phase, or to start or brief a unit branch, checkpoint and push under consent, mark a draft PR ready, restack, start a hotfix unit, or run the owner's merge chain. Also use to install the project-scoped GSD hooks or connect another planner through checkpoint JSON. Not for a branch-wide squash, interactive rebase, an ordinary hotfix commit, a standalone index refresh, or a plain push or PR outside unit flow.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D1",
+    "evidence": "'Low-answer outcome amended 2026-11-23' repeats the operational rule already given in the five-line Grouping section. Across the H2 sections, the substantive lines are overwhelmingly ai-kit-specific; this is a small duplication, not a reason to cut the rule.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Preserve the dated amendment in references/folding-policy.md beside the grouping rule. Keep the operational fallback and the no-advisor instruction in SKILL.md.",
+    "id": "D1-1",
+    "line": 248,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "'Name what is pushed (the unit branches, to the remote, with their PRs)' omits the MVP path: a consented MVP checkpoint with no unmerged unit below fast-forwards and pushes the target itself without a PR. This happens in scripts/flow_mvp.py:35–67 and is covered by tests/test_flow_checkpoint_2.py:423–439.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Before granting consent or proceeding under existing consent, establish whether the selected unit is in MVP mode. State the exact target and that it can be pushed without a PR; if the owner approved only unit-branch pushes, stop and ask before running that checkpoint. Distinguish intentional MVP `pr: none` from a failed draft-PR step.",
+    "id": "D8-1",
+    "line": 140,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "'checkpoint <selector> [--checkpoint FILE|-]' makes the file look optional for every selector. `--unit` and `--unit-id` require it at runtime (scripts/fold.py:255–269, 330–343), and checkpoint can sync and push pending units before reaching that validation (scripts/flow_unit.py:344–356).",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Show separate invocation forms. Require a validated checkpoint JSON file for `--unit` and `--unit-id` before invoking the CLI; use separate files when both inputs would otherwise read stdin. Reserve the implicit adapter paths for `--phase` and `--plan`.",
+    "id": "D8-2",
+    "line": 76,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "'is reported with exit 0 and nothing changes' is true of the reuse decision, not of the whole `start` call. scripts/flow_unit.py:280–296 syncs and can push pending work under recorded consent before it checks whether the selected unit was merged or reusable.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Say that a reported unit is not checked out or recreated on that branch, but earlier sync and catch-up effects can still occur. Route inspection-only requests to `show` or `show --all`, and tell callers to check the resulting branch and report before writing.",
+    "id": "D8-3",
+    "line": 68,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "'then commit `.gsd/capabilities/ai-kit-commit-fold/` and `.gsd-capabilities.json`' cannot be followed normally in this repository: .gitignore:17 and :24–25 deliberately keep both local. The GSD installer also writes a separate machine-local consent record, so a committed ledger would not activate the capability in a fresh checkout.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Check the consuming repository's tracking policy after installation. In ai-kit leave the generated bundle and ledger ignored; keep the tracked source bundle and repeat the project-scoped installation after owner approval in each fresh checkout. Do not suggest force-adding the generated paths. Explain that GSD's no-`--yes` run discloses and aborts rather than waiting for input; cite the official capability-install documentation and date checked.",
+    "id": "D8-4",
+    "line": 181,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "'`plan:pre` point has no command arm, only skill and agent arms' contradicts the project-local GSD workflow at .claude/gsd-core/workflows/plan-phase.md:512 and the upstream workflow, which both dispatch active `ref.command` steps. This bundle does not register such a step; it registers a planner contribution.",
+    "file": "skills/ai-kit-commit-fold/references/adapter-guide.md",
+    "fix": "Describe the bundle rather than asserting a GSD limitation: it registers a planner contribution, not a `plan:pre` command step. Keep the explicit pre-plan boundary instruction and identify the reason for the orchestrator call. Cite the supported GSD workflow or instruct the operator to inspect the active hooks for the installed version.",
+    "id": "D8-5",
+    "line": 44,
+    "severity": "high"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "'folds each finished plan of a GSD phase, in plan order' describes the command accurately, but the surrounding command list gives no decision step for a request naming one plan in a phase with several finished plans. The command can change more history than the requester intended.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Before listing commands, route read-only status separately from rewrites, then choose recorded unit versus standalone fold. If the user names one GSD plan, use phase status to identify any other eligible plans and confirm phase-wide scope before running a phase-wide fold or checkpoint.",
+    "id": "D2-1",
+    "line": 19,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "'Another merge chain is running. Wait; never delete the lock.' gives the action but not the non-obvious reason: the lock file persists after exit while the operating-system lock does not (scripts/flow_merge.py:45–64).",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Explain in the same row that file presence is normal after exit; only the `chain_locked` refusal indicates a held lock. Deleting the file does not release the holder's lock and can let a second process lock a different file.",
+    "id": "D3-1",
+    "line": 133,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "'Read `references/adapter-guide.md` only when wiring a planning system other than GSD or superpowers' blocks the document's own stated use for GSD or superpowers command order. In particular, the inline superpowers lifecycle and when to capture `FOLD_BASE` are in that guide, not in the main skill. The unit-contract pointer also covers writing a checkpoint but not writing `--unit` JSON.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Gate references at the relevant command: load adapter-guide.md for manual superpowers unit flow, GSD hook troubleshooting, or third-system wiring; load unit-contract.md before writing either JSON input or on an unlisted refusal. Keep both unloaded for a plain adapter fold.",
+    "id": "D5-1",
+    "line": 12,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "'read or set the remote, the target branches and the project's gates' omits that supplying `--target` or `--gate` replaces that entire list (scripts/flow_record.py:273–281). Treating an approved addition as an append could silently remove existing validation gates.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Run `settings show` first. On an approved additive change, pass every existing target or gate plus the new entry as repeated flags, then verify the full list with `settings show` before continuing.",
+    "id": "D6-1",
+    "line": 112,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The prompt supplies 'the plan' and 'the commit log', but those are loose files, not the Git refs, phase directory and SUMMARY the real command reads. The low-Jev case at line 152 reuses those files without providing a stub that returns a low answer. Both assert live tool behavior that the supplied inputs cannot produce on their own.",
+    "file": "skills/ai-kit-commit-fold/evals/evals.json",
+    "fix": "Give each live-command case an isolated Git fixture or a deterministic setup recipe with the required commits, phase metadata and completion marker. Stub the Jev ladder in the low-answer case. Keep transcript-only cases such as dirty_tree separate from live-state checks.",
+    "id": "D7-1",
+    "line": 6,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "'Push this checkpoint of the unit branch' and the adjacent ready query cover two unit-flow intents, but most of the 12 positives are variants of folding or status. There are no positives for restack, the owner merge chain, or pre-execution guard use.",
+    "file": "skills/ai-kit-commit-fold/evals/trigger-queries.json",
+    "fix": "Replace several overlapping fold positives with realistic, less explicit restack, merge-chain and pre-execution prompts. Pair them with close negatives for ordinary rebases, PR merges and standalone indexing.",
+    "id": "D7-2",
+    "line": 22,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The entry point exposes `--help`, fixed report formats and real smoke coverage (tests/test_ai_kit_commit_fold_e2e.py:138–144). However, argparse's help has no runnable examples or exit-code guide, and the publishing path inherits Git's credential-prompt behavior (scripts/flow_git.py:20–21, 135–136). The stateful suites were inspected, not executed in this read-only review.",
+    "file": "skills/ai-kit-commit-fold/scripts/fold.py",
+    "fix": "Add one standalone and one unit-flow example and exit-code meanings to `--help`. Make missing Git credentials fail without prompting in agent runs and cover that outcome with the existing isolated fixtures.",
+    "id": "D7-3",
+    "line": 65,
+    "severity": "low"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-one",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 80.8,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 13,
+   "D3": 14,
+   "D4": 14,
+   "D5": 12,
+   "D6": 13,
+   "D7": 11,
+   "D8": 5
+  },
+  "skill": "ai-kit-commit-fold",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 101
+ }
+}

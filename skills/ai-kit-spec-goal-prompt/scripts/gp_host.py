@@ -445,17 +445,24 @@ def _label(cli_listed: bool | None) -> str:
 
 
 def cross_ai_readiness(
-    seams: HostSeams, repo: str, *, native: bool, spec_cli: str | None = None
+    seams: HostSeams, repo: str, *, native: bool, spec_cli: str | None = None,
+    probe_runner: bool = True,
 ) -> dict:
-    """D-16: the runner, a listed external CLI and the reviewers, proven without a model call."""
+    """D-16: the runner, a listed external CLI and the reviewers, proven without a model call.
+
+    With `probe_runner` false the checkout's runner is never executed: `_listing` gets no tokens and
+    returns (None, []), so the listing reads unverified and the run is not ready for cross-AI.
+    """
     config = _load_config(repo)
     runner_problems, tokens = _runner_problems(seams, repo, _section(config, "workflow"))
     runner_ok = not runner_problems
-    cli_listed, clis = _listing(seams, repo, tokens if runner_ok else [])
+    cli_listed, clis = _listing(seams, repo, tokens if runner_ok and probe_runner else [])
     reviewer_problems = _reviewer_problems(seams, config, spec_cli)
     problems = runner_problems + reviewer_problems
     if cli_listed is False:
         problems.append("no external CLI listed")
+    if runner_ok and not probe_runner:
+        problems.append("runner not probed; CLI listing unverified")
     reviewers_ok = not reviewer_problems
     result = {
         "runner_ok": runner_ok,

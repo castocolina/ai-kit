@@ -80,3 +80,16 @@ longer tells the agent how to index. Not folded into Phase 30.
 Done: worktree indexing, by Phase 30 (FLOW-04, FLOW-13, 30-VERIFICATION): the `post-checkout` hook and the unit
 boundary index new worktrees. Still open (HOOK-03, Phase 49): the session-start report of what was indexed,
 install-relative doc paths and compact metrics.
+
+## Audit status (2026-11-30)
+
+Read-only audit of this todo against phases 39 to 44.1 (orchestrator, 2026-11-30): PARTLY. It stays pending until every item holds. Per-item evidence:
+
+Verdict: PARTLY
+Items:
+1a. Index new worktrees automatically -- HOLDS (earlier) -- evidence: .pre-commit-config.yaml:8, :107-114 (post-checkout hook); skills/ai-kit-commit-fold/scripts/flow_index.py:94 (index_repository), :191-219 (graphify update), :417 (post-checkout body); todo lines 80-81 record it; phase/commit: 30 (FLOW-04, FLOW-13)
+1b. Session-start line reports what was indexed or which CLI is missing -- OPEN -- evidence: rg "worktree|graphify|codebase-memory|list_projects" in tools/hooks/detect.py and claude_session_start.py finds nothing (absence evidence); REQUIREMENTS.md:708 HOOK-03 unchecked, :1188 Phase 49
+2a. User line shows the install-relative README path -- HOLDS (earlier) -- evidence: tools/hooks/detect.py:66-74 (realpath of the hook, home collapsed to ~)
+2b. Doc path in the model context too, and a test from a scratch XDG_DATA_HOME/ai-kit install -- OPEN -- evidence: detect.py:75-84 (model context has no path); tests/test_tool_substitution_hook.py:64 sets XDG_DATA_HOME but no test asserts the printed path from such an install (rg README.md hits only :1197-1256 doc checks); HOOK-03
+3. Compact metrics (window size and compaction duration, inferred flagged) -- OPEN -- evidence: precompact_core.py:633 records only classification elapsed_ms; rg "window|duration" finds no metric; HOOK-03, Phase 49
+Open items: indexing report at session start, doc path in model context plus scratch-install test, compact metrics (all HOOK-03, Phase 49).

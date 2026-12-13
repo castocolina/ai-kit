@@ -103,3 +103,25 @@ The skill and the AGENTS.md directives must keep these separate; each has its ow
 - Policy: on a quota signal, retry every 10 min for up to 4 h, until the error stops. Beyond 4 h, stop and report; never loop forever.
 - The retry must resume or re-dispatch only the unfinished work, and must check the working tree first, since the child may have left partial edits.
 - Needs a per-CLI table of quota/limit message patterns (the todo's "interpret these different messages"); build it from observed outputs rather than guesses, and flag unverified patterns.
+
+## Audit status (2026-11-30)
+
+Read-only audit of this todo against phases 39 to 44.1 (orchestrator, 2026-11-30): PARTLY. It stays pending until every item holds. Per-item evidence:
+
+Verdict: PARTLY
+Items:
+1. AGENTS.md rule for OpenGSD projects: on a cross-AI quota failure, schedule instead of retrying blindly -- HOLDS -- evidence: skills/ai-kit-project-rules-agents/ai_kit_project_rules_agents/rules.py:41-48 (R19 pointer), :263-273 (R19, CONDITION_OPENGSD); phase/commit: 26 (99b7c0f)
+2. Same directive built into reviewer and executor -- HOLDS -- evidence: skills/ai-kit-spec-review/SKILL.md:176-188 (probe-quota walk, flagged-lane switch); skills/ai-kit-spec-execute-superpowers/SKILL.md:3, :22-33 (quota waits, one-shot wait re-dispatch, usage_limited fallback); both go through the runner's hard tier; phase/commit: 26/38.1, extended 40 and 41
+3. Re-check every 10 minutes, capped at 4 hours -- HOLDS -- evidence: skills/ai-kit-cross-ai/SKILL.md:307, :316 (hard_every_s 600), :402 (14400 s cap, owner decision 2026-11-16); phase/commit: 38.1
+4. Main agent's hourly self-resume wake -- HOLDS -- evidence: rules.py:248-259 (R18, wake at reset + 60 s when known, else hourly); skills/ai-kit-session-wake/SKILL.md (a913fc6); setup.py:1999 (session-wake StopFailure hook); phase/commit: 26
+5. Subprocess quota (B): per-CLI pattern table built from observed output, unverified rows flagged -- HOLDS -- evidence: skills/ai-kit-spec-review/references/cross-ai-errors.json (rows with label verified/unverified and evidence); skills/ai-kit-cross-ai/references/subprocess-quota-policy.md:207-208
+6. Retry re-dispatches only unfinished work and checks the working tree first -- HOLDS -- evidence: skills/ai-kit-cross-ai/references/execute-checks.md:7, :11-18, :21 (findings since the baseline are "the missing list for the resume"; uncommitted_edits)
+7a. Goal-prompt skill: few questions, host detection (claude, codex, opencode, pi, cursor), GSD detection -- HOLDS -- evidence: skills/ai-kit-spec-goal-prompt/SKILL.md:36-49 (four questions), :51-70 (detect); references/host-primitives.md:31-46; phase/commit: 27 (219f628)
+7b. jcode host detection -- OPEN -- evidence: host-primitives.md:31 lists five targets without jcode; no drop record found
+8. Rails, superpowers one subagent per plan, OpenGSD cross-AI flag in the plan -- HOLDS -- evidence: skills/ai-kit-spec-goal-prompt/scripts/gp_sections.py:104 (cross_ai: true in PLAN frontmatter), :278 (one subagent per plan), :454-466 (QUOTA A wake and B children directives)
+9. Strategy-selection matrix (one to three strategies), ready-to-paste prompt, e2e done rule -- HOLDS -- evidence: SKILL.md:3, :72-73, :135-156, :174; references/strategy-matrix.md
+10. Jev advisory closeness-to-objectives score -- HOLDS -- evidence: gp_sections.py:571-582; low-answer wording updated by 44.1 (8777a1b, SKILL.md:217)
+11. Jev judging mockup fidelity (image/HTML) -- OPEN -- evidence: skills/ai-kit-spec-goal-prompt/SKILL.md:170 ("Never treat jev as ... a UI or mockup judge"); JEV-05 REQUIREMENTS.md:851-855, ROADMAP.md:1513 (named caller judges a screen against a mockup, Phase 54)
+12. Live checks of the generated prompt (pointer form, native-execution and done-when wording, quota-checked task) -- OPEN -- evidence: REQUIREMENTS.md:914-917 FEAT-03 unchecked; ROADMAP.md:1511 Phase 54 SC2
+13. Live checks of the session wake (real wake resume, wake during a GSD prompt, limit payload, reboot survival) -- OPEN -- evidence: REQUIREMENTS.md:914-917 FEAT-03 and :918-923 FEAT-04 unchecked; ROADMAP.md:1511, :1515 Phase 54
+Open items: jcode detection (7b, no drop record); jev mockup-fidelity judgment (11, JEV-05); agent-run live checks of goal-prompt output (12, FEAT-03); session-wake live checks (13, FEAT-03/FEAT-04); all but 7b are Phase 54.

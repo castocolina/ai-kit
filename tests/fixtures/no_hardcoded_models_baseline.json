@@ -842,6 +842,9 @@
     "slash openai/gpt-5.6-terra",
     "slash zai-coding-plan/glm-5.3",
     "slash zai-coding-plan/glm-5.3",
+    "slash zai-coding-plan/glm-5.3",
+    "slash zai-coding-plan/glm-5.3",
+    "slash zai-coding-plan/glm-5.3",
     "slash zai-coding-plan/glm-5.3"
    ]
   },
@@ -853,6 +856,8 @@
     "slash openai/gpt-5.6-terra",
     "slash openai/gpt-5.6-terra",
     "slash openai/gpt-5.6-terra",
+    "slash zai-coding-plan/glm-5.3",
+    "slash zai-coding-plan/glm-5.3",
     "slash zai-coding-plan/glm-5.3",
     "slash zai-coding-plan/glm-5.3"
    ]
@@ -1121,7 +1126,6 @@
     "keyval grok-4.6",
     "keyval grok-4.6",
     "keyval grok-4.6",
-    "keyval grok-x",
     "keyval local-llm-coding",
     "keyval m1-override",
     "keyval no-key-here",
@@ -1377,7 +1381,6 @@
     "keyval gpt-5.6-sol",
     "keyval gpt-5.6-sol",
     "keyval gpt-5.6-sol",
-    "keyval grok-4",
     "keyval opus",
     "keyval opus",
     "keyval opus",

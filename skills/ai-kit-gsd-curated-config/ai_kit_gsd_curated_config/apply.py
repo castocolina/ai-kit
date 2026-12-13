@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from typing import Any, NamedTuple
 
 from . import (
+    claude_md_detect,
     config_backup,
     cross_ai,
     cross_ai_script,
@@ -21,6 +22,8 @@ from . import (
     inventory,
     plan_io,
     presets,
+    recommend,
+    roles,
     skills,
 )
 
@@ -126,7 +129,76 @@ def _diff_kind(op: str, live: Any, planned: Any) -> str:
     return "add" if live is None else "change"
 
 
-def diff_entries(plan: dict, live: dict, inv: dict) -> list[dict]:
+SKILLS_CHANGED_WHY = ("not written: the config changed since the inventory; "
+                      "re-run inventory and recommend")
+
+
+def _unseen_skills_change(row: dict, inv: dict) -> bool:
+    """True for a write over a list the inventory did not record; it would drop unreviewed items."""
+    if not row["key"].startswith("agent_skills.") or row["kind"] == "keep":
+        return False
+    recorded = presets.get_dotted(
+        (inv.get("existing_config") or {}).get("values") or {}, row["key"])
+    return not plan_io.same_value(row["from"], recorded)
+
+
+def _skills_changed_problem(inputs: Inputs, config_path: str) -> str | None:
+    """Refuse an agent_skills write over a list changed after the inventory."""
+    if not os.path.isfile(config_path):
+        return None
+    try:
+        live = read_live_config(config_path)
+        rows = diff_entries(inputs.plan, live, inputs.inv)
+    except ValueError:
+        return None
+    keys = [row["key"] for row in rows if row.get("why") == SKILLS_CHANGED_WHY]
+    return (f"{', '.join(keys)}: config changed since the inventory; re-run inventory and recommend"
+            if keys else None)
+
+
+def _owner_false_at_apply(key: str, planned: Any, live_value: Any, seen_value: Any) -> bool:
+    """Keep a new owner false, but allow an explicit override of an inventoried false."""
+    return (key in recommend.OWNER_FALSE_KEPT and planned is True and live_value is False
+            and seen_value is not False)
+
+
+def _root_live(project_dir: str, config_path: str) -> dict:
+    """Read a workstream's root fallback, or return empty for the root or unreadable config."""
+    root = inventory.project_config_path(project_dir, None)
+    if os.path.abspath(config_path) == os.path.abspath(root) or not os.path.isfile(root):
+        return {}
+    try:
+        return read_live_config(root)
+    except ValueError:
+        return {}
+
+
+AUTO_UPDATE_HELD_WHY = "not written: graphify.enabled stays false"
+
+
+def _hold_auto_update(rows: list[dict], live: dict, live_root: dict) -> None:
+    """Hold auto-update unless graphify is enabled after apply.
+
+    GSD preserves it while the graph is off; absent enabled means off
+    (workflows/settings.md:58-59 and :141).
+    """
+    enabled = next((row for row in rows if row["key"] == "graphify.enabled"), None)
+    final = (enabled["to"] if enabled is not None and enabled["kind"] != "keep"
+             else presets.effective_value(live, live_root, "graphify.enabled"))
+    if final is True:
+        return
+    for row in rows:
+        if (row["key"] == "graphify.auto_update" and row["kind"] in ("add", "change")
+                and row["to"] is True):
+            row["kind"] = "keep"
+            row["why"] = AUTO_UPDATE_HELD_WHY
+
+
+def diff_entries(plan: dict, live: dict, inv: dict, *, live_root: dict | None = None) -> list[dict]:
+    section = inv.get("existing_config") or {}
+    seen = section.get("values") or {}
+    seen_root = section.get("root_values") or {}
+    fallback = live_root or {}
     rows: list[dict] = []
     for entry in plan.get("entries") or []:
         key = entry.get("key")
@@ -135,14 +207,20 @@ def diff_entries(plan: dict, live: dict, inv: dict) -> list[dict]:
             continue
         from_val = presets.get_dotted(live, key)
         to_val = _planned_to(entry, inv)
-        rows.append(
-            {
-                "key": key,
-                "kind": _diff_kind(op, from_val, to_val),
-                "from": from_val,
-                "to": to_val,
-            }
-        )
+        row = {"key": key, "kind": _diff_kind(op, from_val, to_val),
+               "from": from_val, "to": to_val}
+        if op == "set" and _owner_false_at_apply(
+            key, to_val, presets.effective_value(live, fallback, key),
+            presets.effective_value(seen, seen_root, key),
+        ):
+            row["kind"] = "keep"
+            row["why"] = recommend.OWNER_FALSE_WHY
+        rows.append(row)
+    _hold_auto_update(rows, live, fallback)
+    for row in rows:
+        if _unseen_skills_change(row, inv):
+            row["kind"] = "keep"
+            row["why"] = SKILLS_CHANGED_WHY
     return sorted(rows, key=lambda row: row["key"])
 
 
@@ -248,6 +326,37 @@ def _encode_entry(entry: dict, inv: dict, encode: Callable[[str, object], str]) 
     return None
 
 
+def _entry_value_problem(entry: dict, project_dir: str) -> str | None:
+    """Refuse invalid effort, model values and project instruction files on apply or dry run."""
+    if entry.get("op") != "set" or not isinstance(entry.get("key"), str):
+        return None
+    if entry["key"] == "claude_md_path":
+        return claude_md_detect.claude_md_problem(project_dir, entry.get("value"))
+    return (roles.effort_problem(entry["key"], entry.get("value"))
+            or cross_ai.model_value_problem(entry["key"], entry.get("value")))
+
+
+def _user_defaults_problem(env: dict) -> str | None:
+    """Refuse a config creation that would make gsd-core rewrite the user-level defaults file."""
+    path = os.path.join(host.gsd_home_dir(env), "defaults.json")
+    raw, _warn = plan_io.read_json_object(path)
+    if isinstance(raw, dict) and "depth" in raw and "granularity" not in raw:
+        return (f"apply refused: {path} holds the legacy depth key without granularity; creating "
+                "the project config would make gsd-core rewrite that user-level file; "
+                "move depth to granularity there first")
+    return None
+
+
+def _user_root_problem(config_path: str, env: dict) -> str | None:
+    """Refuse user-level destinations, naming the folder class rather than the path."""
+    real = os.path.realpath(config_path)
+    for root, label in host.user_config_dirs(env).items():
+        if real == root or real.startswith(root + os.sep):
+            return (f"apply refused: the project config resolves into the user-level folder "
+                    f"{label}; curated-config writes only a project config")
+    return None
+
+
 def preflight(
     inputs: Inputs,
     target: Target,
@@ -256,9 +365,23 @@ def preflight(
 ) -> list[str]:
     problems: list[str] = []
     for entry in inputs.plan.get("entries") or []:
-        msg = _encode_entry(entry, inputs.inv, encode)
+        msg = (_entry_value_problem(entry, inputs.project_dir)
+               or _encode_entry(entry, inputs.inv, encode))
         if msg:
             problems.append(msg)
+    if not os.path.isfile(target.config_path):
+        problem = _user_defaults_problem(target.env)
+        if problem:
+            problems.append(problem)
+    problem = _user_root_problem(target.config_path, target.env)
+    if problem:
+        problems.append(problem)
+    problem = _skills_changed_problem(inputs, target.config_path)
+    if problem:
+        problems.append(problem)
+    problem = plan_io.plugin_runtime_problem(inputs.plan, inputs.inv)
+    if problem:
+        problems.append(problem)
     keys = write_keys(inputs.plan)
     probe_deps = host.InventoryDeps(deps.which_fn, deps.run_fn, lambda: target.env)
     tables, error = inventory.probe_gsd_tables(
@@ -306,14 +429,30 @@ def _predicted_reconcile(inputs: Inputs) -> list[dict]:
     ]
 
 
+def effort_notes(plan: dict) -> list[str]:
+    """Notes for the effort values the plan's host renders as another level."""
+    notes = []
+    for entry in plan.get("entries") or []:
+        if entry.get("op") != "set" or not isinstance(entry.get("key"), str):
+            continue
+        note = roles.effort_clamp_note(entry["key"], entry.get("value"), plan["host"])
+        if note is not None:
+            notes.append(note)
+    return notes
+
+
 def dry_run_report(
     inputs: Inputs,
     target: Target,
     live: dict,
     template: bytes,
 ) -> dict:
-    diff = diff_entries(inputs.plan, live, inputs.inv)
+    diff = diff_entries(inputs.plan, live, inputs.inv,
+                        live_root=_root_live(inputs.project_dir, target.config_path))
     warnings = _apply_warnings(inputs.plan)
+    note = recommend.tier_models_note(inputs.plan.get("entries") or [], live)
+    if note:
+        warnings.append(note)
     if not os.path.isfile(target.config_path):
         predicted = _predicted_reconcile(inputs)
         if predicted:
@@ -327,6 +466,7 @@ def dry_run_report(
         "diff": diff,
         "artifacts": script_preview(inputs, template),
         "warnings": warnings,
+        "effort_notes": effort_notes(inputs.plan),
     }
 
 
@@ -394,8 +534,13 @@ class ExecuteCtx(NamedTuple):
     report: dict
 
 
+# Within a key family a listed key is written before the others: GSD reads
+# graphify.auto_update only while graphify.enabled is on (workflows/settings.md:141).
+WRITE_FIRST = {"graphify.enabled": 0}
+
+
 def write_order(key: str, op: str) -> tuple:
-    return (key.split(".")[0], 0 if op == "unset" else 1, key)
+    return (key.split(".")[0], 0 if op == "unset" else 1, WRITE_FIRST.get(key, 1), key)
 
 
 def _rel_path(project_dir: str, path: str) -> str:
@@ -429,6 +574,10 @@ def _rmdir_chain(dirs: list[str]) -> None:
 
 
 def _reconcile_candidate(key: str, host_name: str) -> bool:
+    if key.startswith("dynamic_routing.tier_models."):
+        return False  # never removed: tier models copied from user defaults stay
+    if key.startswith("agent_skills."):
+        return False  # lists copied from user defaults are kept
     if presets.is_managed(key, host_name):
         return True
     if key.startswith("model_policy."):
@@ -829,13 +978,20 @@ def _prepare_writes(
             return _rollback_report(ctx.progress, config_path, ctx.report, str(exc))
     reconcile = reconcile_writes(plan, live, plan["host"]) if created_config else []
     ctx.report["reconciled"] = [key for key, _ in reconcile]
+    note = recommend.tier_models_note(plan.get("entries") or [], live)
+    if note:
+        ctx.report["warnings"].append(note)
     # One no-op rule for the dry-run diff, the writes and the skipped count (PT-02).
-    rows = diff_entries(plan, live, ctx.inputs.inv)
+    rows = diff_entries(plan, live, ctx.inputs.inv,
+                        live_root=_root_live(ctx.inputs.project_dir, config_path))
     writes: list[tuple[str, object]] = [
         *reconcile, *((row["key"], row["to"]) for row in rows if row["kind"] != "keep")
     ]
     writes.sort(key=lambda row: write_order(row[0], "unset" if row[1] is None else "set"))
     ctx.report["skipped"] = sum(1 for row in rows if row["kind"] == "keep")
+    ctx.report["owner_kept"] = [f"{row['key']}: {row['why']}" for row in rows if "why" in row]
+    for line in ctx.report["owner_kept"]:
+        print(f"ai-kit-gsd-curated-config: note: {line}", file=sys.stderr)
     return writes
 
 
@@ -868,10 +1024,18 @@ def _pre_commit(
     return None
 
 
+def inputs_has_work(plan: dict) -> bool:
+    """False for a plan with no entries and no artifacts: an existing config needs no write."""
+    return bool(plan.get("entries")) or bool(plan.get("artifacts"))
+
+
 def _execute_apply(ctx: ExecuteCtx) -> tuple[int, dict]:
     project_dir = ctx.inputs.project_dir
     config_path = ctx.target.config_path
     config_existed = os.path.isfile(config_path)
+    if config_existed and not inputs_has_work(ctx.inputs.plan):
+        ctx.report["applied"] = True
+        return 0, ctx.report
     progress = Progress()
     progress.created_dirs.extend(_missing_dir_chain(config_path))
     blocked = _open_marker(config_path, config_existed, progress, ctx.deps, ctx.report)

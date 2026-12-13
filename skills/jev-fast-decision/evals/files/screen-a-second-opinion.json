@@ -1,0 +1,22 @@
+{
+ "advisory": true,
+ "answers": {
+  "q-naming": {
+   "backend": "typesafe",
+   "choice": "export_next",
+   "confidence": 0.57,
+   "forced": false,
+   "model": "fake-1",
+   "needs_fallback": true,
+   "probabilities": {
+    "export_next": 0.57,
+    "export_v2": 0.43
+   },
+   "top": 0.57,
+   "type": "choice"
+  }
+ },
+ "backend": "typesafe",
+ "model": "fake-1",
+ "status": "ok"
+}

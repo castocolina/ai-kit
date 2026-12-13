@@ -69,3 +69,39 @@ The jev classification (items 5 and 6) must never be a hard dependency:
 ## Related backlog
 
 The xai execute/review script lessons (script versus agent causes, a bundled-script skill, role and output classification) are captured as backlog 999.15; see its LESSONS file.
+
+## Audit status (2026-11-30)
+
+Read-only audit of this todo against phases 39 to 44.1 (orchestrator, 2026-11-30): PARTLY. It stays pending until every item holds. Per-item evidence:
+
+Verdict: PARTLY (resolves_phase: 36. Split: items 1-4 and the addendum land before 39 (phases 33, 34, 36, 37); the readers
+of items 3-4 and item 6 land in 41 and 42; item 5 is half done)
+Items:
+0. TOML shape (one table with a role, or two) -- HOLDS (decided: two role tables) -- evidence:
+   skills/ai-kit-spec-config/references/config-file.md:22-27,38-44 (`[[lanes.review]]`, `[[lanes.execute]]`, per-role
+   `ladder`); phase 33 (33-CONTEXT.md:261-262, 0cfadf3) and 36 (36-CONTEXT.md:174-177 folds items 1-4).
+1. Effort only where the model supports it -- HOLDS -- evidence: skills/ai-kit-spec-review/ai_kit_spec/lane_effort.py:137-179
+   (`offered_levels` from catalog or runtimes snapshot; `write_problems` refuses a level outside the model's list);
+   phase 36 (38e03e6, 36-05) and 37 (runner owns the effort spelling, OWNER-DECISIONS-2026-11-16.md:25-27).
+2. Caller states role and passes runtime, model, effort together -- HOLDS -- evidence:
+   skills/ai-kit-spec-review/ai_kit_spec/runner_dispatch.py:69-113 (`RunnerSpec` runtime/model/mode/effort, `role` property,
+   `spec_with_effort`); phase 36 (efdb175, 36-18).
+3. Runtime escalation flag, opt-in, off by default, follows declared order -- HOLDS -- evidence: lane_settings.py:11,121-124,
+   195-216 (`escalate_runtime`, false by default); config-file.md:147,156; read at fix rounds 4-5 by
+   skills/ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/dispatch_injection.py:27,265; flag phase 36 (lane_settings.py
+   added in ea030ce, 36-11), reader phase 41 (7af5a8a; 41-VERIFICATION.md:40).
+4. Model escalation flag inside one runtime -- HOLDS -- evidence: same lines as item 3 (`escalate_model`); phases 36 and 41.
+5. jev classifies the input to choose the effort the task needs -- OPEN (half) -- evidence: execute side:
+   skills/ai-kit-spec-review/ai_kit_spec/executor_pick.py:41-100 (phase 42, 255a4cb) has jev pick one roster candidate whose
+   configured effort is only an input label (`effort` at :55); no effort level is chosen per task. Review side:
+   jev_review.py `size_review` (:417) picks lane count and first reviewer, with no effort label (no `effort` in jev_review.py).
+   Assignment record: 36-CONTEXT.md:176-177 and 37-CONTEXT.md:188 hand items 5-6 to Phase 42 ("EXE-03 picks effort by task").
+6. jev classifies the output (success, another round, severity fit by kind, test tier, reproducibility, end-user reach,
+   MVP vs production) -- HOLDS -- evidence: jev_review.py:62-71 (execute classes done/partial/another_round), :87-93 (fit
+   question with all five factors), :501 `classify_execute_result`, :555 `classify_findings`; phase 42 (255a4cb).
+7. Addendum: optional, switchable decision system, knob in TOML, first-run ask, reachability without secrets -- HOLDS --
+   evidence: skills/jev-fast-decision/reference.md:105-124 (`[jev] enabled`, `laya_url`, first-run `needs_answer` ask,
+   `config set`), :126 (remote consent); SKILL.md:10-12 (`--probe`, laya then typesafe ladder, key presence); phase 34
+   (422c7a8; jev_config.py:2 "Phase 34 D-01..D-03"; 33-CONTEXT.md:261 placed the knob in `[jev]`). Pluggable backend seam
+   is the client's backend table (`backends/<selected>.md`); no OpenAI/Vercel backend exists (not asked as a deliverable).
+Open items: item 5 (no per-task effort choice; review side chooses no effort).

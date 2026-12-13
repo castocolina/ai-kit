@@ -70,3 +70,17 @@ Future scope; sequence after the plan-execution todo and aligned with v1.3 Phase
    empty-key error.
 4. Deliver as an ai-kit-installed piece (installer option or skill) so the wiring is portable
    and reproducible across machines; any new SKILL.md content passes the skill-judge loop.
+
+## Audit status (2026-11-30)
+
+Read-only audit of this todo against phases 39 to 44.1 (orchestrator, 2026-11-30): PARTLY. It stays pending until every item holds. Per-item evidence:
+
+Verdict: PARTLY
+Items:
+1a. Installer links the skill for Claude Code and pi -- HOLDS -- evidence: tools/setup.py:49-50 (PI_SKILLS), :1806-1819 (Claude link), :1857-1894 (pi mirror); phase/commit: 21.1 / 26 (a913fc6)
+1b. Installer links it into ~/.agents/skills (codex, cursor discovery) -- OPEN -- evidence: rg "\.agents" in tools/setup.py and tools/install.sh finds nothing (absence evidence); cross-host sync is Phases 52/53 (DIST, not started)
+2. Short jev marker block in the four global instruction files -- OPEN -- evidence: REQUIREMENTS.md:849 JEV-04 unchecked, :1223 "Phase 54 Pending"; ROADMAP.md:1512 Phase 54 SC3 (needs owner consent)
+3. Credential guidance for non-interactive shells, fail closed with a clear reason -- HOLDS -- evidence: skills/jev-fast-decision/reference.md:178 (key order, ~/.mycreds parsed line by line, never sourced); jev_review.py:942-985, :1420-1422 (missing_api_key); REQUIREMENTS.md:834-839 JEV-01; phase/commit: 34
+4a. Skill delivered as an ai-kit-installed piece that passed skill-judge -- HOLDS -- evidence: setup.py:49; judge verdicts .planning/judge/verdicts/44.1/jev-fast-decision/ (8777a1b)
+4b. Marker-block wiring delivered as an installer option -- OPEN -- evidence: same as item 2 (JEV-04)
+Open items: ~/.agents/skills (codex, cursor) discovery; the jev marker block in the four global files (JEV-04, Phase 54, owner consent).

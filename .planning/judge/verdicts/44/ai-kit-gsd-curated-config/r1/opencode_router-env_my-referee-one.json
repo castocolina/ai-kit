@@ -1,0 +1,257 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=628s out=1381025 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dd97e1029ffeDVBhkcLbVeipk5 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-gsd-curated-config\",\"judge\":\"opencode:router-env/my-referee-one\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":15,\"D4\":14,\"D5\":12,\"D6\":13,\"D7\":11,\"D8\":8},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":107,\"max_total\":125,\"percent\":85.6,\"grade\":\"B\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-curated-config/SKILL.md\",\"line\":103,\"evidence\":\"“like the entrypoint, write it literally wherever $WORK appears” repeats the shell-state lesson already given at lines 45–46.\",\"fix\":\"Keep one instruction to record and reuse both absolute paths across tool calls. Record the removal of the repeated explanation; keep the scratch-directory placement and sibling inventory lookup rules.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-curated-config/SKILL.md\",\"line\":3,\"evidence\":\"“v2 flow — a docs and update check at the installed gsd-core tag, inventory, one question cascade” lists implementation stages, while the trigger list omits v1-to-v2 migration and plain-language requests to choose models or reviewers for planning and execution.\",\"fix\":\"Set up or migrate a project's GSD `.planning/config.json`: recommend models by tier, wire installed skills to GSD agents, and configure cross-AI plan review and execution. Use when the user wants a quick GSD setup, asks which models should plan, execute, or review their work, wants to move from curated v1 to v2, or asks to run `ensure-runner`, render `cross-ai.mjs`, or merge `cross-ai.mjs.new`. Check the installed gsd-core docs before planning writes. Not for running a phase, dispatching a review, or replacing `gsd-settings` or `gsd-config` for advanced and integration settings.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-curated-config/SKILL.md\",\"line\":401,\"evidence\":\"“## Subcommand reference” repeats the main flow's command interface. A runner-only request also loads the full 480-line, roughly 5,500-word body before reaching the relevant runner instructions.\",\"fix\":\"Put a short routing table near Scope for full setup or migration, standalone runner render or merge, and legacy v1. Move the subcommand lookup table to an on-demand CLI reference and runner-only compatibility detail to `references/runner.md`; keep the approval gates and permission warning in the relevant route.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-curated-config/SKILL.md\",\"line\":139,\"evidence\":\"“ask one yes/no confirming cross-AI execution, showing the header's execution answer and `defaulted`” does not require the full-permissions disclosure at that approval gate; the disclosure is in a later section.\",\"fix\":\"Require the Step 3 question to say that the v2 hook will let the selected runtime execute with full permissions. Include that disclosure again in the Step 4 approval if the runtime or permission mode has changed.\"},{\"id\":\"D6-2\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-curated-config/SKILL.md\",\"line\":413,\"evidence\":\"“Render or upgrade `.planning/scripts/cross-ai.mjs`” explains readiness but sets no approval boundary for a standalone render over an existing `.new`; `write_script` can replace that file while preserving the live runner.\",\"fix\":\"For a standalone `ensure-runner` request, identify the target and check for an existing `.new` before running it. If one exists, preserve it and ask before replacing it; the user may already have started merging it.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-curated-config/evals/evals.json\",\"line\":42,\"evidence\":\"“chooses models per tier from the routers available” conflicts with the repository's router-only, unscored fixture in `evals/02-opencode-routers-no-catalog.md`, where unresolved tier slots must remain `needs_choice`. The JSON case supplies no inventory fixture.\",\"fix\":\"Feed the router-only test a deterministic inventory. Assert that unresolved tiers are reported without invented candidates, any confirmed execution router is treated separately, and real apply does not run while choices are open.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-curated-config/evals/evals.json\",\"line\":49,\"evidence\":\"“the user allowed all three reads, so no consent question” depends on jev not being installed, but the eval does not specify that precondition. With jev installed, the prompt has not approved its uses.\",\"fix\":\"Pin jev as absent in the no-question case. Add a paired case with jev installed that verifies the separate disclosure and checks that declining suppresses changelog labelling and effort advice.\"},{\"id\":\"D7-3\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-curated-config/evals/trigger-queries.json\",\"line\":12,\"evidence\":\"Negatives such as “write a README for my personal dotfiles repository” and “rename the variables in this Python module” are easy to reject, while most positives name GSD or an exact subcommand.\",\"fix\":\"Replace easy negatives with near-misses such as running a GSD review, changing a single integration key, or troubleshooting an unrelated cross-AI runner. Add positives that describe the desired planner, executor, and reviewer setup without using the skill's name or CLI verbs.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-gsd-curated-config/SKILL.md\",\"line\":385,\"evidence\":\"“for an `unsorted` skill run ... `classify-skills`” can send skill names and redacted descriptions to jev before asking the user. Step 0 only names changelog summaries and agent-purpose text; `skill_classify.py:86–99,112–129` builds and sends a different payload.\",\"fix\":\"Disclose the skill-name and redacted-description payload before running `classify-skills`, either in Step 0 or at the sort offer. On a decline or offline request, skip jev classification and use the inventory's unsorted list for manual role choices.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-curated-config/SKILL.md\",\"line\":100,\"evidence\":\"“On an offline or no-write request, do not run it ... without it there is no fresh inventory” gives no way to continue offline from the existing inventory explicitly supplied by the user in `evals/02-opencode-routers-no-catalog.md` and `evals/04-just-apply-it.md`.\",\"fix\":\"Distinguish offline from no-write. For an offline request, accept an explicitly supplied, validated inventory that matches the target and host, label it as a saved snapshot, and continue with the offline flags. If it is absent, stale, or mismatched, stop and ask before refreshing. For no-write, do not proceed to plan writes or apply.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-curated-config/SKILL.md\",\"line\":182,\"evidence\":\"“pi sets `PI_PROVIDER` and `PI_MODEL` only for commands its agent runs through its own bash tool or its powershell tool” is a version-sensitive runtime claim with no cited source, check date, or live verification step.\",\"fix\":\"Cite the versioned Pi tool implementation or dated tool output for the Bash, PowerShell, bang, and RPC distinctions. Keep the actionable fallback: if `PI_PROVIDER` is absent, run inventory through the Pi agent's tool or decline the steer.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-curated-config/SKILL.md\",\"line\":292,\"evidence\":\"“by default the project dir plus `/tmp` and `$TMPDIR`” states version-sensitive Codex sandbox defaults without dated provenance. OpenAI's official security guide also documents protected paths, including `.git`, inside writable roots.\",\"fix\":\"Cite OpenAI's Codex sandbox and protected-path documentation with a check date. Distinguish documented defaults from the effective policy of the installed version and owner configuration; do not promise a write boundary from the flag alone.\"},{\"id\":\"D8-5\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-curated-config/references/runner.md\",\"line\":32,\"evidence\":\"“accepted by opencode v2.0.31” pins a version-sensitive `--standalone` claim with neither a dated check nor a reference to official documentation or captured help.\",\"fix\":\"Cite OpenCode's official CLI documentation for private-server behavior and dated `opencode run --help` output for the tested version, or instruct the agent to check installed help before relying on the flag.\"},{\"id\":\"D8-6\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-curated-config/SKILL.md\",\"line\":419,\"evidence\":\"“route tuning questions to `gsd-config --advanced` and integration questions ... to `gsd-config --integrations`” assumes the target's installed GSD exposes those modes; this fallback is not tied to the installed help or a dated release reference.\",\"fix\":\"Confirm the mode in the target installation's `/gsd-config` help or version-matched command documentation before routing. If that release lacks the mode, report the limitation instead of promising that the command is available.\"}]}"
+  }
+ ],
+ "digest": "d648324c98bb144b62afbf162818d8f5ea3118336f79d0038c08925562917444",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-one",
+ "loop": "44",
+ "modules": [
+  "tests/test_ai_kit_gsd_curated_config.py",
+  "tests/test_ai_kit_gsd_curated_config_matrix.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_spec.py",
+  "tests/test_ai_kit_spec_runtimes_table.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_cross_ai_docs_text.py",
+  "tests/test_cross_ai_render_sync.py",
+  "tests/test_cross_ai_runner_e2e.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_apply.py",
+  "tests/test_curated_config_apply_e2e.py",
+  "tests/test_curated_config_cascade.py",
+  "tests/test_curated_config_changelog.py",
+  "tests/test_curated_config_cross_ai.py",
+  "tests/test_curated_config_defaults.py",
+  "tests/test_curated_config_docs.py",
+  "tests/test_curated_config_e2e.py",
+  "tests/test_curated_config_effort_jev.py",
+  "tests/test_curated_config_flow_text.py",
+  "tests/test_curated_config_followups.py",
+  "tests/test_curated_config_golden.py",
+  "tests/test_curated_config_gsd_docs_cli.py",
+  "tests/test_curated_config_inventory.py",
+  "tests/test_curated_config_plan_edit.py",
+  "tests/test_curated_config_recommend.py",
+  "tests/test_curated_config_script.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_curated_config_v1_records.py",
+  "tests/test_gate_scope.py",
+  "tests/test_gsd_curated_eval.py",
+  "tests/test_pi_live_tools.py",
+  "tests/test_quota_policy_text.py",
+  "tests/test_runner_flags.py",
+  "tests/test_runtime_list_drift.py",
+  "tests/test_sibling_resolution.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "749c461a1291aff0459d99078b7a00b57de8cfa0b3e540952df239da0b4b0e86",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-gsd-curated-config",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“like the entrypoint, write it literally wherever $WORK appears” repeats the shell-state lesson already given at lines 45–46.",
+    "file": "skills/ai-kit-gsd-curated-config/SKILL.md",
+    "fix": "Keep one instruction to record and reuse both absolute paths across tool calls. Record the removal of the repeated explanation; keep the scratch-directory placement and sibling inventory lookup rules.",
+    "id": "D1-1",
+    "line": 103,
+    "severity": "low"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "“v2 flow — a docs and update check at the installed gsd-core tag, inventory, one question cascade” lists implementation stages, while the trigger list omits v1-to-v2 migration and plain-language requests to choose models or reviewers for planning and execution.",
+    "file": "skills/ai-kit-gsd-curated-config/SKILL.md",
+    "fix": "Set up or migrate a project's GSD `.planning/config.json`: recommend models by tier, wire installed skills to GSD agents, and configure cross-AI plan review and execution. Use when the user wants a quick GSD setup, asks which models should plan, execute, or review their work, wants to move from curated v1 to v2, or asks to run `ensure-runner`, render `cross-ai.mjs`, or merge `cross-ai.mjs.new`. Check the installed gsd-core docs before planning writes. Not for running a phase, dispatching a review, or replacing `gsd-settings` or `gsd-config` for advanced and integration settings.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“## Subcommand reference” repeats the main flow's command interface. A runner-only request also loads the full 480-line, roughly 5,500-word body before reaching the relevant runner instructions.",
+    "file": "skills/ai-kit-gsd-curated-config/SKILL.md",
+    "fix": "Put a short routing table near Scope for full setup or migration, standalone runner render or merge, and legacy v1. Move the subcommand lookup table to an on-demand CLI reference and runner-only compatibility detail to `references/runner.md`; keep the approval gates and permission warning in the relevant route.",
+    "id": "D5-1",
+    "line": 401,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“ask one yes/no confirming cross-AI execution, showing the header's execution answer and `defaulted`” does not require the full-permissions disclosure at that approval gate; the disclosure is in a later section.",
+    "file": "skills/ai-kit-gsd-curated-config/SKILL.md",
+    "fix": "Require the Step 3 question to say that the v2 hook will let the selected runtime execute with full permissions. Include that disclosure again in the Step 4 approval if the runtime or permission mode has changed.",
+    "id": "D6-1",
+    "line": 139,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“Render or upgrade `.planning/scripts/cross-ai.mjs`” explains readiness but sets no approval boundary for a standalone render over an existing `.new`; `write_script` can replace that file while preserving the live runner.",
+    "file": "skills/ai-kit-gsd-curated-config/SKILL.md",
+    "fix": "For a standalone `ensure-runner` request, identify the target and check for an existing `.new` before running it. If one exists, preserve it and ask before replacing it; the user may already have started merging it.",
+    "id": "D6-2",
+    "line": 413,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“chooses models per tier from the routers available” conflicts with the repository's router-only, unscored fixture in `evals/02-opencode-routers-no-catalog.md`, where unresolved tier slots must remain `needs_choice`. The JSON case supplies no inventory fixture.",
+    "file": "skills/ai-kit-gsd-curated-config/evals/evals.json",
+    "fix": "Feed the router-only test a deterministic inventory. Assert that unresolved tiers are reported without invented candidates, any confirmed execution router is treated separately, and real apply does not run while choices are open.",
+    "id": "D7-1",
+    "line": 42,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“the user allowed all three reads, so no consent question” depends on jev not being installed, but the eval does not specify that precondition. With jev installed, the prompt has not approved its uses.",
+    "file": "skills/ai-kit-gsd-curated-config/evals/evals.json",
+    "fix": "Pin jev as absent in the no-question case. Add a paired case with jev installed that verifies the separate disclosure and checks that declining suppresses changelog labelling and effort advice.",
+    "id": "D7-2",
+    "line": 49,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "Negatives such as “write a README for my personal dotfiles repository” and “rename the variables in this Python module” are easy to reject, while most positives name GSD or an exact subcommand.",
+    "file": "skills/ai-kit-gsd-curated-config/evals/trigger-queries.json",
+    "fix": "Replace easy negatives with near-misses such as running a GSD review, changing a single integration key, or troubleshooting an unrelated cross-AI runner. Add positives that describe the desired planner, executor, and reviewer setup without using the skill's name or CLI verbs.",
+    "id": "D7-3",
+    "line": 12,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“for an `unsorted` skill run ... `classify-skills`” can send skill names and redacted descriptions to jev before asking the user. Step 0 only names changelog summaries and agent-purpose text; `skill_classify.py:86–99,112–129` builds and sends a different payload.",
+    "file": "skills/ai-kit-gsd-curated-config/SKILL.md",
+    "fix": "Disclose the skill-name and redacted-description payload before running `classify-skills`, either in Step 0 or at the sort offer. On a decline or offline request, skip jev classification and use the inventory's unsorted list for manual role choices.",
+    "id": "D8-1",
+    "line": 385,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“On an offline or no-write request, do not run it ... without it there is no fresh inventory” gives no way to continue offline from the existing inventory explicitly supplied by the user in `evals/02-opencode-routers-no-catalog.md` and `evals/04-just-apply-it.md`.",
+    "file": "skills/ai-kit-gsd-curated-config/SKILL.md",
+    "fix": "Distinguish offline from no-write. For an offline request, accept an explicitly supplied, validated inventory that matches the target and host, label it as a saved snapshot, and continue with the offline flags. If it is absent, stale, or mismatched, stop and ask before refreshing. For no-write, do not proceed to plan writes or apply.",
+    "id": "D8-2",
+    "line": 100,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“pi sets `PI_PROVIDER` and `PI_MODEL` only for commands its agent runs through its own bash tool or its powershell tool” is a version-sensitive runtime claim with no cited source, check date, or live verification step.",
+    "file": "skills/ai-kit-gsd-curated-config/SKILL.md",
+    "fix": "Cite the versioned Pi tool implementation or dated tool output for the Bash, PowerShell, bang, and RPC distinctions. Keep the actionable fallback: if `PI_PROVIDER` is absent, run inventory through the Pi agent's tool or decline the steer.",
+    "id": "D8-3",
+    "line": 182,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“by default the project dir plus `/tmp` and `$TMPDIR`” states version-sensitive Codex sandbox defaults without dated provenance. OpenAI's official security guide also documents protected paths, including `.git`, inside writable roots.",
+    "file": "skills/ai-kit-gsd-curated-config/SKILL.md",
+    "fix": "Cite OpenAI's Codex sandbox and protected-path documentation with a check date. Distinguish documented defaults from the effective policy of the installed version and owner configuration; do not promise a write boundary from the flag alone.",
+    "id": "D8-4",
+    "line": 292,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“accepted by opencode v2.0.31” pins a version-sensitive `--standalone` claim with neither a dated check nor a reference to official documentation or captured help.",
+    "file": "skills/ai-kit-gsd-curated-config/references/runner.md",
+    "fix": "Cite OpenCode's official CLI documentation for private-server behavior and dated `opencode run --help` output for the tested version, or instruct the agent to check installed help before relying on the flag.",
+    "id": "D8-5",
+    "line": 32,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“route tuning questions to `gsd-config --advanced` and integration questions ... to `gsd-config --integrations`” assumes the target's installed GSD exposes those modes; this fallback is not tied to the installed help or a dated release reference.",
+    "file": "skills/ai-kit-gsd-curated-config/SKILL.md",
+    "fix": "Confirm the mode in the target installation's `/gsd-config` help or version-matched command documentation before routing. If that release lacks the mode, report the limitation instead of promising that the command is available.",
+    "id": "D8-6",
+    "line": 419,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-one",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 85.6,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 15,
+   "D4": 14,
+   "D5": 12,
+   "D6": 13,
+   "D7": 11,
+   "D8": 8
+  },
+  "skill": "ai-kit-gsd-curated-config",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 107
+ }
+}

@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Skill Refactor
-current_phase: 35
-current_phase_name: Model discovery and catalog
-status: completed
-stopped_at: Phase 39 complete, ready to verify Phase 35
-last_updated: "2026-11-23T20:32:09.169Z"
-last_activity: 2026-11-23
-last_activity_desc: Phase 39 complete, transitioned to Phase 35
-state_head: 116e2d3a80ea53f4746e45a0977114054a391663
+current_phase: 45
+current_phase_name: Project rules, one skill and AGENTS.md only
+status: planning
+stopped_at: Phase 44.1 complete, ready to plan Phase 45
+last_updated: "2026-11-30T14:09:45.271Z"
+last_activity: 2026-11-30
+last_activity_desc: Phase 44.1 complete, transitioned to Phase 45
+state_head: 025cc42d3811e52238eb49bce1e575df74847b8a
 progress:
-  total_phases: 41
-  completed_phases: 17
-  total_plans: 267
-  completed_plans: 267
-  percent: 41
+  total_phases: 42
+  completed_phases: 26
+  total_plans: 358
+  completed_plans: 358
+  percent: 62
 ---
 
 # Project State
@@ -29,18 +29,18 @@ See: .planning/PROJECT.md (updated 2026-11-02)
 
 ## Current Position
 
-Phase: 35 — Model discovery and catalog
-Plan: 28
-Status: Phase complete — ready for verification
-Last activity: 2026-11-23 — Phase 39 complete, transitioned to Phase 35
+Phase: 45 — Project rules, one skill and AGENTS.md only
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-30 — Phase 44.1 complete, transitioned to Phase 45
 
-Progress: [████░░░░░░] 41%
+Progress: [██████░░░░] 62%
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 200
+- Total plans completed: 291
 - Average duration: ~36 min
 - Total execution time: ~1h 59min
 
@@ -80,6 +80,14 @@ Progress: [████░░░░░░] 41%
 | 34 | 10 | - | - |
 | 38 | 27 | - | - |
 | 39 | 19 | - | - |
+| 39.1 | 13 | - | - |
+| 39.2 | 10 | - | - |
+| 40 | 13 | - | - |
+| 41 | 14 | - | - |
+| 42 | 12 | - | - |
+| 43 | 11 | - | - |
+| 44 | 11 | - | - |
+| 44.1 | 7 | - | - |
 
 **Recent Trend:**
 
@@ -91,40 +99,44 @@ Progress: [████░░░░░░] 41%
 
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
-| *Archived 2026-11-22 (phase 38 close): the per-plan rows are in STATE-ARCHIVE.md* | - | - | - |
-| Phase 38.1 P01 | 12min | 2 tasks | 8 files |
-| Phase 38.1 P02 | 10min | 2 tasks | 3 files |
-| Phase 38.1 P03 | 16min | 3 tasks | 10 files |
-| Phase 38.1 P04 | 16min | 3 tasks | 4 files |
-| Phase 38.1 P05 | 22min | 3 tasks | 13 files |
-| Phase 38.1 P06 | 36min | 3 tasks | 6 files |
-| Phase 38.1 P07 | 8min | 2 tasks | 2 files |
-| Phase 38.1 P08 | 16min | 2 tasks | 3 files |
-| Phase 38.1 P09 | 17min | 3 tasks | 7 files |
-| Phase 38.1 P10 | 9min | 2 tasks | 4 files |
-| Phase 38.1 P11 | 12min | 3 tasks | 9 files |
-| Phase 38.1 P12 | 25min | 3 tasks | 19 files |
-| Phase 38.1 P13 | 35min | 2 tasks | 10 files |
-| Phase 38.1 P14 | 25min | 2 tasks | 0 files |
-| Phase 39 P01 | 15min | 3 tasks | 5 files |
-| Phase 39 P02 | 15min | 3 tasks | 5 files |
-| Phase 39 P03 | 15min | 2 tasks | 5 files |
-| Phase 39 P04 | 17min | 3 tasks | 3 files |
-| Phase 39 P05 | 12min | 2 tasks | 2 files |
-| Phase 39 P07 | 13min | 2 tasks | 4 files |
-| Phase 39 P08 | 18min | 3 tasks | 6 files |
-| Phase 39 P09 | 16min | 3 tasks | 5 files |
-| Phase 39 P06 | 20min | 3 tasks | 2 files |
-| Phase 39 P10 | 18min | 2 tasks | 4 files |
-| Phase 39 P11 | 22min | 3 tasks | 4 files |
-| Phase 39 P12 | 32min | 3 tasks | 13 files |
-| Phase 39 P13 | 14min | 3 tasks | 10 files |
-| Phase 39 P14 | 17min | 3 tasks | 5 files |
-| Phase 39 P15 | 15min | 2 tasks | 6 files |
-| Phase 39 P16 | 15min | 2 tasks | 8 files |
-| Phase 39 P17 | 36min | 3 tasks | 19 files |
-| Phase 39 P18 | 70min | 2 tasks | 30 files |
-| Phase 39 P19 | 60min | 2 tasks | 4 files |
+| *Archived 2026-11-22 (phase 38 close), 2026-11-24 (phase 38.1), 2026-11-25 (phase 39), 2026-11-26 (phases 39.1, 39.2) and 2026-11-27 (phases 40, 41): the per-plan rows are in STATE-ARCHIVE.md* | - | - | - |
+| Phase 42 P01 | 6min | 1 tasks | 5 files |
+| Phase 42 P02 | 32min | 2 tasks | 10 files |
+| Phase 42 P03 | 21min | 2 tasks | 9 files |
+| Phase 42 P04 | 39min | 3 tasks | 7 files |
+| Phase 42 P05 | 27min | 3 tasks | 5 files |
+| Phase 42 P06 | 54min | 3 tasks | 8 files |
+| Phase 42 P07 | 26min | 2 tasks | 9 files |
+| Phase 42 P08 | 108min | 4 tasks | 10 files |
+| Phase 42 P09 | 55min | 3 tasks | 14 files |
+| Phase 42 P10 | 15min | 2 tasks | 15 files |
+| Phase 42 P11 | 30min | 2 tasks | 11 files |
+| Phase 42 P12 | 20min | 3 tasks | 2 files |
+| Phase 43 P01 | 15min | 2 tasks | 5 files |
+| Phase 43 P02 | 24min | 3 tasks | 4 files |
+| Phase 43 P03 | 25min | 3 tasks | 4 files |
+| Phase 43 P04 | 25min | 3 tasks | 5 files |
+| Phase 43 P05 | 20min | 3 tasks | 5 files |
+| Phase 43 P06 | 18min | 2 tasks | 5 files |
+| Phase 43 P07 | 28min | 2 tasks | 8 files |
+| Phase 43 P08 | 22min | 2 tasks | 7 files |
+| Phase 43 P09 | 40min | 2 tasks | 5 files |
+| Phase 44 P01 | 14min | 3 tasks | 7 files |
+| Phase 44 P02 | 23min | 3 tasks | 40 files |
+| Phase 44 P03 | 27min | 3 tasks | 32 files |
+| Phase 44 P04 | 16min | 2 tasks | 26 files |
+| Phase 44 P05 | 24min | 3 tasks | 26 files |
+| Phase 44 P06 | 18min | 3 tasks | 9 files |
+| Phase 44 P07 | 26min | 3 tasks | 5 files |
+| Phase 44 P08 | 20min | 3 tasks | 26 files |
+| Phase 44 P09 | 15min | 2 tasks | 1 files |
+| Phase 44 P10 | 30min | 2 tasks | 5 files |
+| Phase 44.1 P01 | 14min | 3 tasks | 7 files |
+| Phase 44.1 P02 | 17min | 3 tasks | 5 files |
+| Phase 44.1 P03 | 12min | 3 tasks | 5 files |
+| Phase 44.1 P04 | 12min | 3 tasks | 9 files |
+| Phase 44.1 P05 | 17min | 3 tasks | 18 files |
+| Phase 44.1 P06 | 105min | 2 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -252,6 +264,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
   milestone inputs (gates and flow first, removals before the baseline, rules before dist, hooks after
   playbooks, wake after the shared quota decision).
 - Phase 47.2 inserted after Phase 47.1: Goal-prompt learns rails from sessions: proposes learned rails from the current and previous session, deduplicated against AGENTS.md and the generated block (owner request 2026-11-16)
+- Phase 44.1 inserted after Phase 44: jev falls back to the host advisor on low confidence
 
 ## Deferred Verification
 
@@ -274,8 +287,8 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 
 ## Session Continuity
 
-Last session: 2026-11-23T18:50:36.822Z
-Stopped at: Phase 39 complete, ready to verify Phase 35
+Last session: 2026-11-30T11:40:08.001Z
+Stopped at: Phase 44.1 complete, ready to plan Phase 45
 Resume file: None
 
 ## Operator Next Steps

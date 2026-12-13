@@ -48,7 +48,6 @@ PRESETS: dict[str, dict[str, Any]] = {
         "workflow.code_review_depth": "quick",
         "workflow.security_asvs_level": 1,
         "workflow.security_block_on": "critical",
-        "workflow.ui_review": False,
         "intel.enabled": False,
     },
     "standard": {
@@ -68,6 +67,9 @@ PRESETS: dict[str, dict[str, Any]] = {
         "workflow.security_asvs_level": 1,
         "workflow.security_block_on": "high",
         "intel.enabled": True,
+        "dynamic_routing.enabled": True,
+        "dynamic_routing.escalate_on_failure": True,
+        "dynamic_routing.max_escalations": 1,
     },
     "rigorous": {
         "granularity": "fine",
@@ -86,7 +88,6 @@ PRESETS: dict[str, dict[str, Any]] = {
         "workflow.code_review_depth": "deep",
         "workflow.security_asvs_level": 2,
         "workflow.security_block_on": "medium",
-        "workflow.ui_review": True,
         "intel.enabled": True,
         "code_quality.fallow.enabled": True,
         "code_quality.fallow.profile": "standard",
@@ -104,9 +105,8 @@ PHASE_SHIFTS: dict[str, dict[str, str]] = {
     "rigorous": {"planning": "opus", "verification": "sonnet"},
 }
 
-# Conditional preset keys: `workflow.ui_phase` on every rigor, `workflow.ui_review`
-# on standard (both mirror `project.frontend`), and the grounding authority only
-# when the intel index exists.
+# Conditional preset keys: `workflow.ui_phase` and `workflow.ui_review` on every rigor (both
+# mirror `project.frontend`), and the grounding authority only when the intel index exists.
 CONDITIONAL_KEYS = (
     "workflow.ui_phase",
     "workflow.ui_review",
@@ -127,11 +127,44 @@ PROBED_EXTRA_KEYS = (
     "workflow.cross_ai_timeout",
     "manager.flags.execute",
     "agent_skills_security.trusted_global_roots",
+    "dynamic_routing.tier_models.light",
+    "dynamic_routing.tier_models.standard",
+    "dynamic_routing.tier_models.heavy",
+    "response_language",
+    "claude_md_path",
+    "git.branching_strategy",
+    "graphify.enabled",
+    "graphify.auto_update",
 )
 
 DYNAMIC_ROUTING_EFFECT = (
-    "unverified: no tier_models; resolve-model --attempt unchanged in gsd-core 1.16"
+    "unverified: this plan sets no dynamic_routing.tier_models, so routing picks no model "
+    "unless the config already holds tier models; the profile and phase shifts stay in force "
+    "(references/model-profiles.md)"
 )
+DYNAMIC_ROUTING_STANDARD_EFFECT = (
+    "installed docs: escalates one tier on a soft failure; tier models outrank the profile "
+    "(references/model-profiles.md)"
+)
+DYNAMIC_ROUTING_PARTIAL_EFFECT = (
+    "unverified: routing or escalation is not planned on, or a used tier has no tier model, "
+    "so an escalation can keep the first-spawn model (references/model-profiles.md)"
+)
+# A tier model on a host without tier slots: what the installed resolver does (read, not run).
+TIER_MODEL_HOST_EFFECT = {
+    "claude": (
+        "unverified: read from the installed gsd-core resolver (bin/lib/model-resolver.cjs), "
+        "not run: with routing on, a tier model outranks the profile on claude, so it picks the "
+        "first-spawn model of every agent in its tier unless a model_overrides entry, the model "
+        "policy, the resolve_model_ids omit rule or a model_profile_overrides.claude slot answers "
+        "first"
+    ),
+    "pi": (
+        "unverified (not read from the installed code, not run): pi runs only "
+        "model_profile_overrides.pi.sonnet for the whole session (the gsd-core pi hook reads that "
+        "slot only), so a tier model does not change pi's model"
+    ),
+}
 PI_EFFECT = "effect unverified on pi (gsd-core registry: namedDispatch false)"
 
 PRICE_PERCENTILE = {"mvp": 0.40, "standard": 0.75, "rigorous": None}
@@ -185,8 +218,7 @@ def preset_values(rigor: str, project: dict) -> dict:
     inventory's `project` facts. Returns a fresh dict on every call."""
     values = dict(PRESETS[rigor])
     values["workflow.ui_phase"] = bool(project.get("frontend", False))
-    if rigor == "standard":
-        values["workflow.ui_review"] = values["workflow.ui_phase"]
+    values["workflow.ui_review"] = values["workflow.ui_phase"]
     if rigor == "rigorous" and project.get("intel_index_present", False):
         values["plan_review.source_grounding_authority"] = "intel"
     return values
@@ -216,6 +248,12 @@ def get_dotted(values: dict, key: str) -> Any:
             return None
         node = node[segment]
     return node
+
+
+def effective_value(values: dict, root_values: dict, key: str) -> Any:
+    """Look up a workstream value, falling back per key to the root config."""
+    value = get_dotted(values, key)
+    return value if value is not None else get_dotted(root_values, key)
 
 
 def flatten_config(values: dict) -> dict:
