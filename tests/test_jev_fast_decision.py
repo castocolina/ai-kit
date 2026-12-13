@@ -2473,6 +2473,8 @@ class TestDocs(unittest.TestCase):
             "other hosts are unverified",
             "Only a call that answered at least one item can have low items",
             "a low second opinion is one more low item of the same step",
+            # a low remote answer still disagrees with the locked decision: flag it, do not adopt it
+            "flag that item \"needs confirmation\" and keep the locked decision or the evidence",
             "in the order of jev's input",
             "List only the low items",
             # the listing must be visible text before the call: the advisor reads the conversation
@@ -2486,6 +2488,9 @@ class TestDocs(unittest.TestCase):
             "your tool list has no host advisor tool",
             "say which case applied",
             "`invalid_value:advisor_fallback`",
+            # a repair for that problem must name the layer it writes, or a project value is lost
+            "writes only the user `config.toml`",
+            "a project `./.aikit/config.toml` value for that key wins over the saved user value",
             "an item is low only when jev attempted it",
             "has an entry in the result's `trail`",
             "(not all columns null)",
@@ -2985,6 +2990,13 @@ class TestEntryPointDocs(unittest.TestCase):
                        "reference.md", "Installed-skill lookup", "invalid choice",
                        "re-run the ai-kit installer"):
             self.assertIn(needle, callers)
+        # A release script has no calling skill, so the lookup row that names one is not its first
+        # root; the no-ladder recovery stays next to the lookup pointer, not only in the prose.
+        lookup = self.reference_text.split("## Installed-skill lookup", 1)[1]
+        for needle in ("A caller that is not itself a skill (a release script, a hook with no "
+                       "checkout) has no own root: start at row 2",
+                       "re-run the ai-kit installer"):
+            self.assertIn(needle, lookup)
 
     def test_consent_is_asked_in_the_skill_not_by_callers(self):
         consent = _section(self.skill_text, "## Consent (asked here, never by the caller)")

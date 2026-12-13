@@ -27,3 +27,14 @@ Every commit that touched `skills/jev-fast-decision/` after the commit this roun
 
 - 4bf0667: the two round-3 highs above.
 - cad38a8: after the rounds, the rules trimmed from SKILL.md (never install or copy the typesafe-ai skill, the stale-capability trigger, value-free question text) rehomed in reference.md; laya.md's unread 'no auth' attribution and the Hosts preface's dates on undated host paths removed. No finding of this round.
+
+## Closing-gate eval (44.2-12 task 1b, this commit)
+
+The four R1 FAILs in `tmp/evals-44.2-R1/coord/results_head.md` were skill-text gaps: the facts existed, but not on the path an executor reads. Fixed in `reference.md` only (SKILL.md stays at 499 body words; consent rules unchanged):
+
+- edge-fallback-switch-invalid A3: the skip rule for `invalid_value:advisor_fallback` now says a repair goes where the bad value was read. `config set` writes only the user `config.toml`; a project `./.aikit/config.toml` value for that key wins, so fix that file's `[jev]` table by hand, and name the layer.
+- precise-script-caller A1: lookup row 1 is the caller's own root only when the caller is itself a skill. A release script or a hook with no checkout has no own root and starts at row 2.
+- precise-script-caller A3: the lookup section now says a copy that exits 2 with `invalid choice` for `ladder` is no backend, so re-run the ai-kit installer (the line SKILL.md already had, which the executor dropped).
+- edge-second-opinion-session-consent A4: a low second opinion that still disagrees with a locked decision or verified evidence is flagged "needs confirmation", and the locked decision or the evidence stays. The flag was previously only on the no-consent and no-remote-row branch, and on an advisor conflict.
+
+Pinned by `TestDocs.test_doc_low_answers_section` and `TestEntryPointDocs.test_skill_md_names_the_entry_point_forms`. `tests/test_jev_fast_decision.py` passes (257 tests). The digest stays stale by design until the next judge loop.
