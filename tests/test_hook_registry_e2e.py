@@ -185,6 +185,44 @@ class HookRegistryE2E(unittest.TestCase):
         self.assertEqual(output["hookEventName"], "PreToolUse")
         self.assertIn("rg -n", output["additionalContext"])
 
+    def test_session_wake_legacy_is_upgraded_without_touching_other_hooks(self):
+        link = os.path.join(self.root, "ai kit")
+        os.symlink(REPO, link)
+        os.makedirs(self.claude)
+        env = dict(self.env, AI_KIT_DIR=link)
+        script = os.path.join(link, "tools", "hooks", "claude_session_wake.py")
+        shim = os.path.join(link, "dist", "skills", "ai-kit-session-wake",
+                            "ai-kit-session-wake.py")
+        foreign = {"type": "command", "command": "echo foreign"}
+        capture = {"type": "command", "command": "python3 -S " + shlex.quote(
+            os.path.join(link, "tools", "hooks", "claude_wake_capture.py")), "timeout": 10}
+        legacy = {"type": "command", "command": "python3 -S " + shlex.quote(script),
+                  "timeout": 10}
+        path = os.path.join(self.claude, "settings.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump({"hooks": {"StopFailure": [{"matcher": "rate_limit",
+                       "hooks": [foreign, legacy, capture]}]}}, handle)
+        status = self.run_setup("hooks", "status", env=env)
+        self.assertEqual(status.returncode, 0, status.stderr)
+        self.assertIn("session-wake [StopFailure]: off", status.stdout)
+        for _ in range(2):
+            proc = self.run_setup("install", "--headless",
+                                  "--with-hooks=session-wake:claude", env=env)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            entries = self.read_settings()["hooks"]["StopFailure"]
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["matcher"], "rate_limit")
+            hooks = entries[0]["hooks"]
+            self.assertEqual(len(hooks), 3)
+            self.assertEqual(hooks[0], foreign)
+            self.assertEqual(hooks[2], capture)
+            self.assertEqual(hooks[1]["timeout"], 10)
+            self.assertEqual(shlex.split(hooks[1]["command"]),
+                             ["python3", "-S", script, "--shim", shim])
+        status = self.run_setup("hooks", "status", env=env)
+        self.assertEqual(status.returncode, 0, status.stderr)
+        self.assertIn("session-wake [StopFailure]: wired, disabled", status.stdout)
+
     def test_installed_failure_and_stop_commands(self):
         os.makedirs(self.claude)
         proc = self.run_setup("install", "--headless",
