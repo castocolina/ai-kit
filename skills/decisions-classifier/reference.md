@@ -36,18 +36,19 @@ Pick the call: one-off advisory items from you go through a screen call (it hono
 
 ### Screen example
 
-Runnable as written from the project root once `<skill-dir>` is replaced by the skill's path; the forty zeros are the no-reviewed-commit form, so for a real review put the output of `git rev-parse HEAD` there.
+Resolve `<skill-dir>` to this skill's directory. Copy this sanitized JSON to `<private-scratch-file>`, an approved private scratch file, using the runtime's file tool where possible; never write secrets. Supply stdin via the runtime tool where supported; otherwise replace both placeholders with actual paths (keeping the quotes) and run the command from the project root. Remove the scratch file afterwards. The forty zeros are the no-reviewed-commit form; for a real review put the output of `git rev-parse HEAD` in the JSON.
 
-```bash
-GSD_PATH_JEV_TIMEOUT_SECONDS=20 \
-python3 -B <skill-dir>/scripts/jev_review.py <<'JSON'
+```json
 {"reviewed_head": "0000000000000000000000000000000000000000", "items": [
  {"id": "F1", "criterion": "The export test fails because the CSV writer drops quoted newlines.",
   "evidence": "test_export fails only on rows with a quoted newline; first app frame: writer.py"},
  {"id": "sev", "type": "score", "instructions": "How severe is this crash?",
   "context": "the app crashes on launch for every user; no data loss reported",
   "criteria": ["cosmetic","minor","major","critical"]}]}
-JSON
+```
+
+```bash
+GSD_PATH_JEV_TIMEOUT_SECONDS=20 python3 -B "<skill-dir>/scripts/jev_review.py" < "<private-scratch-file>"
 ```
 
 ## Writing an item

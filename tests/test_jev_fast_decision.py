@@ -3067,28 +3067,52 @@ class TestEntryPointDocs(unittest.TestCase):
         ):
             self.assertIn(needle, consent)
 
-    def test_ladder_example_runs_through_the_client(self):
-        blocks = re.findall(r"```[^\n]*\n(.*?)```", self.skill_text, re.S)
-        block = next(text for text in blocks if "ladder" in text)
-        self.assertIn("python3 -B <skill-dir>/scripts/jev_review.py ladder", block)
-        payload = block.split("<<'JSON'\n", 1)[1].split("\nJSON", 1)[0]
-        home = Path(tempfile.mkdtemp(prefix="ai-kit-p29-"))
-        self.addCleanup(shutil.rmtree, home, ignore_errors=True)
-        env = {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
-               "XDG_STATE_HOME": str(home / ".local" / "state"),
-               "PATH": os.environ.get("PATH", ""), "GSD_PATH_JEV": "1",
-               "GSD_PATH_JEV_TIMEOUT_SECONDS": "5", "JEV_LAYA_URL": closed_port_url()}
-        out = subprocess.run([sys.executable, "-B", str(SCRIPT), "ladder"], input=payload,
-                             capture_output=True, text=True, check=False, env=env, cwd=home,
-                             timeout=120)
-        self.assertEqual(out.returncode, 0, out.stderr)
-        result = json.loads(out.stdout)
-        self.assertIn("items", result)
-        self.assertEqual(result["items"]["c1"]["decided_by"], "own_reasoning")
-        # The example must be valid input, not just reach own reasoning (an item with no context
-        # is rejected as invalid_input/empty_context before any backend is asked).
-        self.assertNotIn("invalid_input", out.stdout)
-        self.assertNotIn("empty_context", out.stdout)
+    def test_examples_run_through_the_client_without_heredocs(self):
+        examples = (
+            (self.skill_text.split("## Classify", 1)[1].split("## Consent", 1)[0], "ladder"),
+            (
+                self.reference_text.split("### Screen example", 1)[1].split("## Writing", 1)[0],
+                "screen",
+            ),
+        )
+        for section, mode in examples:
+            with (
+                self.subTest(mode=mode),
+                tempfile.TemporaryDirectory(prefix="jev examples ") as tmp,
+            ):
+                self.assertNotIn("<<", section)
+                payloads = re.findall(r"```json\n(.*?)\n```", section, re.S)
+                self.assertEqual(len(payloads), 1)
+                payload = json.loads(payloads[0])
+                commands = re.findall(r"```bash\n(.*?)\n```", section, re.S)
+                command = ('python3 -B "<skill-dir>/scripts/jev_review.py"'
+                           + (' ladder' if mode == 'ladder' else '')
+                           + ' < "<private-scratch-file>"')
+                if mode == "screen":
+                    command = "GSD_PATH_JEV_TIMEOUT_SECONDS=20 " + command
+                self.assertEqual(commands, [command])
+                home = Path(tmp)
+                scratch = home / "private payload.json"
+                scratch.write_text(json.dumps(payload), encoding="utf-8")
+                scratch.chmod(0o600)
+                env = {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
+                       "XDG_STATE_HOME": str(home / ".local" / "state"),
+                       "PATH": os.environ.get("PATH", ""), "GSD_PATH_JEV": "1",
+                       "GSD_PATH_JEV_TIMEOUT_SECONDS": "20", "JEV_LAYA_URL": closed_port_url()}
+                argv = [sys.executable, "-B", str(self.SKILL_DIR / "scripts/jev_review.py")]
+                if mode == "ladder":
+                    argv.append("ladder")
+                with scratch.open(encoding="utf-8") as stdin:
+                    out = subprocess.run(argv, stdin=stdin, capture_output=True, text=True,
+                                         check=False, env=env, cwd=home, timeout=120)
+                self.assertEqual(out.returncode, 0, out.stderr)
+                result = json.loads(out.stdout)
+                if mode == "ladder":
+                    self.assertEqual(result["items"]["c1"]["decided_by"], "own_reasoning")
+                else:
+                    self.assertEqual(result["reason"], "no_backend_available")
+                self.assertNotIn("invalid_input", out.stdout)
+                self.assertNotIn("empty_context", out.stdout)
 
     def test_unknown_subcommand_exits_two_with_invalid_choice(self):
         # The older-copy case SKILL.md names: an entry point without `ladder` rejects it with

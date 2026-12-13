@@ -1372,7 +1372,7 @@
   },
   "ai-kit-spec-config/SKILL.md": {
     "mode": 420,
-    "sha256": "0e889c55004fbb40e35a1bf14f4d1763e3dba9200e665fc4f70c497bcc1dede1",
+    "sha256": "ded072e7c5772da8e74850042f952698771f15321157efe068378fa96fb581b5",
     "type": "file"
   },
   "ai-kit-spec-config/references": {
@@ -2419,7 +2419,7 @@
   },
   "decisions-classifier/SKILL.md": {
     "mode": 420,
-    "sha256": "d4051fda939bf0f37ea41cd230535532dba8bdd5a8d545b814a3937d4f101393",
+    "sha256": "2fbc84968d32f8b32310be48e4f79c29c2c6e1e5890e9d6099e9e06ab90a9d38",
     "type": "file"
   },
   "decisions-classifier/backends": {
@@ -2438,7 +2438,7 @@
   },
   "decisions-classifier/reference.md": {
     "mode": 420,
-    "sha256": "92fc972ce8124ec92a540a6bbe51a529efebe72adfe3ffbe401da0612887433c",
+    "sha256": "01de344aa9880e72dc74e362763c6c76b3b8d6596cd2713309773461eef35de1",
     "type": "file"
   },
   "decisions-classifier/scripts": {

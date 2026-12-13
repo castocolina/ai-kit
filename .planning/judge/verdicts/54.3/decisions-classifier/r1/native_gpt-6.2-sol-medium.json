@@ -1,0 +1,144 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent gpt-6.2-sol medium, successful native lane ping",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"decisions-classifier\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":20,\"D2\":15,\"D3\":14,\"D4\":15,\"D5\":15,\"D6\":14,\"D7\":15,\"D8\":11},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":119,\"max_total\":125,\"percent\":95.2,\"grade\":\"A\",\"findings\":[{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/decisions-classifier/SKILL.md\",\"line\":29,\"evidence\":\"“Never send an item off-machine without specific consent” gives the rule, while reference.md’s “Red Flags (full text)” is where the documented mistakes explain why a configured key or the next rung is insufficient. The primary consent step never points to those gotchas.\",\"fix\":\"Point from the consent step to the existing Red Flags section so the common rationalizations are available when routing a remote call.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"low\",\"file\":\"skills/decisions-classifier/SKILL.md\",\"line\":9,\"evidence\":\"The opening `python3 -B <skill-dir>/scripts/jev_review.py --probe` leaves the script path unquoted, while the ladder command explicitly preserves path quotes. The opening form cannot be used with a skill path containing spaces by simple placeholder substitution.\",\"fix\":\"Quote the full script path in the probe and consent command examples, as in the ladder example, and define <skill-dir> before the first use.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/decisions-classifier/SKILL.md\",\"line\":9,\"evidence\":\"“If disabled or unavailable, use your own reasoning” also catches an explicitly selected TypeSafe backend awaiting consent. An isolated probe with JEV_BACKEND=typesafe and a dummy key returned status unavailable, reason backend_unavailable:typesafe:consent_required_for_remote, and no remote_available field. The reference’s Status and reason table correctly routes that result to consent.\",\"fix\":\"Handle both the consent-required status and an unavailable reason ending in :consent_required_for_remote via Consent and safety before applying generic unavailable fallback.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/decisions-classifier/reference.md\",\"line\":260,\"evidence\":\"“codex is a documented gap” and “Nothing is linked” conflict with the current dist setup instructions in README.md, the Codex selection accepted by tools/setup.py, and the installed classifier that resolves from ~/.agents/skills in this session.\",\"fix\":\"Describe current host selection and shared installation roots from the installer, keep dated historical link behavior expressly historical if retained, and cite https://learn.chatgpt.com/docs/build-skills for Codex discovery.\"}]}"
+  }
+ ],
+ "digest": "380ad019065051fd18db939270277a84a7e301474f0575a41207f8f6964035be",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "54.3",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_atomic_json_shared.py",
+  "tests/test_catalog_jev_names.py",
+  "tests/test_compose_for_lane.py",
+  "tests/test_curated_config_flow_text.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_decisions_classifier.py",
+  "tests/test_dist_closure.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_jev_fast_decision_guard.py",
+  "tests/test_jev_learn.py",
+  "tests/test_project_rules_playbooks.py",
+  "tests/test_setup.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "501c05e43341f906607582c1ae8c0059ca60ad3422045067db9446f98f09ce4a",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "decisions-classifier",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D3",
+    "evidence": "“Never send an item off-machine without specific consent” gives the rule, while reference.md’s “Red Flags (full text)” is where the documented mistakes explain why a configured key or the next rung is insufficient. The primary consent step never points to those gotchas.",
+    "file": "skills/decisions-classifier/SKILL.md",
+    "fix": "Point from the consent step to the existing Red Flags section so the common rationalizations are available when routing a remote call.",
+    "id": "D3-1",
+    "line": 29,
+    "severity": "low"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "The opening `python3 -B <skill-dir>/scripts/jev_review.py --probe` leaves the script path unquoted, while the ladder command explicitly preserves path quotes. The opening form cannot be used with a skill path containing spaces by simple placeholder substitution.",
+    "file": "skills/decisions-classifier/SKILL.md",
+    "fix": "Quote the full script path in the probe and consent command examples, as in the ladder example, and define <skill-dir> before the first use.",
+    "id": "D6-1",
+    "line": 9,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“If disabled or unavailable, use your own reasoning” also catches an explicitly selected TypeSafe backend awaiting consent. An isolated probe with JEV_BACKEND=typesafe and a dummy key returned status unavailable, reason backend_unavailable:typesafe:consent_required_for_remote, and no remote_available field. The reference’s Status and reason table correctly routes that result to consent.",
+    "file": "skills/decisions-classifier/SKILL.md",
+    "fix": "Handle both the consent-required status and an unavailable reason ending in :consent_required_for_remote via Consent and safety before applying generic unavailable fallback.",
+    "id": "D8-1",
+    "line": 9,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“codex is a documented gap” and “Nothing is linked” conflict with the current dist setup instructions in README.md, the Codex selection accepted by tools/setup.py, and the installed classifier that resolves from ~/.agents/skills in this session.",
+    "file": "skills/decisions-classifier/reference.md",
+    "fix": "Describe current host selection and shared installation roots from the installer, keep dated historical link behavior expressly historical if retained, and cite https://learn.chatgpt.com/docs/build-skills for Codex discovery.",
+    "id": "D8-2",
+    "line": 260,
+    "severity": "high"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 95.2,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 14,
+   "D4": 15,
+   "D5": 15,
+   "D6": 14,
+   "D7": 15,
+   "D8": 11
+  },
+  "skill": "decisions-classifier",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 119
+ }
+}
