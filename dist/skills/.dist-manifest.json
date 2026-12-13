@@ -635,7 +635,7 @@
   },
   "ai-kit-project-rules/ai_kit_project_rules_precommit/parity_checker.py": {
     "mode": 420,
-    "sha256": "db93dc2d8f69d77e5f4e79cd9126b94e4816d4fdb871fbaf4af23789d9f8887a",
+    "sha256": "58a4684b45595faa6bd069e43694911a5aaa822ade53381abd51a766183a7fac",
     "type": "file"
   },
   "ai-kit-project-rules/ai_kit_project_rules_precommit/precommit_checker.py": {
@@ -660,7 +660,7 @@
   },
   "ai-kit-project-rules/ai_kit_project_rules_precommit/taxonomy_checker.py": {
     "mode": 420,
-    "sha256": "0511c34cd69eda13c473f5bf14e030d681ce6642acb7ec69964f4461dd24c77d",
+    "sha256": "27f639da6de59f46755a6f0b1539ac12e79d3c9ea0d46da82d65eaffcac6e43a",
     "type": "file"
   },
   "ai-kit-project-rules/ai_kit_project_rules_precommit/tooling_payload.py": {

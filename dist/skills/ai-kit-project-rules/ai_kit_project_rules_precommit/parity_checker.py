@@ -208,13 +208,49 @@ def _parity_hook_without_target_findings(
     return findings
 
 
+def _non_gating_targets(makefile_path: str) -> set[str]:
+    """Read explicit declarations in the contiguous comment run above a target."""
+    if not os.path.isfile(makefile_path):
+        return set()
+    with open(makefile_path, encoding="utf-8") as handle:
+        lines = handle.read().splitlines()
+    comments: list[str] = []
+    targets: set[str] = set()
+    for line in lines:
+        if line.startswith("#"):
+            comments.append(line[1:].strip())
+            continue
+        match = re.match(r"^(?!\.)([A-Za-z0-9_.-]+)[ \t]*:(?!=)", line)
+        if match and comments:
+            declaration = " ".join(comments)
+            explicit = any(
+                re.match(
+                    r"^(?:(?:this target is |deliberately |informational/))?"
+                    r"non-gating(?:\s*[.—;]|$)", comment, re.IGNORECASE,
+                )
+                for comment in comments
+            )
+            unwired = re.search(
+                r"\bdeliberately\s+not\s+wired\s+into\s+the\s+"
+                r"(?:validate|commit)(?:/(?:validate|commit))?\s+gate\b",
+                declaration, re.IGNORECASE,
+            )
+            if explicit or unwired:
+                targets.add(match.group(1))
+        comments = []
+    return targets
+
+
 def _parity_target_without_hook_findings(
     makefile_path: str,
     targets: set[str],
     normalized_hooks: dict[str, str],
 ) -> list[dict]:
     findings: list[dict] = []
+    non_gating = _non_gating_targets(makefile_path)
     for target in sorted(targets):
+        if target in non_gating:
+            continue
         recipe_text = parse_makefile_recipe(makefile_path, target)
         prerequisites = parse_makefile_prerequisites(makefile_path, target)
         shape = classify_target_shape(target, recipe_text, prerequisites)

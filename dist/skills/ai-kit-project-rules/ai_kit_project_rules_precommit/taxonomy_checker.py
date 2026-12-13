@@ -18,11 +18,10 @@ the outcomes below):
   5. Nothing matched: unclassified, carrying the detected stacks so a
      research pass knows what to research.
 
-`build_category_absence_findings` flags complete absence of Duplicate-code
-or Dead-code category tooling (ROADMAP Phase 11 Success Criterion 4),
-computed FROM `classify_precommit_tools`'s result rather than a second
-keyword scan (D-T5) -- a repo can never be told it has no dead-code tooling
-by one part of the output while another part lists one.
+`build_category_absence_findings` flags when no classified pre-commit hook
+is detected in the Duplicate-code or Dead-code categories. It uses
+`classify_precommit_tools`'s result rather than a second keyword scan; it
+does not establish whether standalone tools exist.
 """
 
 from __future__ import annotations
@@ -234,7 +233,7 @@ def _absence_finding(
     stacks: set[str],
     cache_root: str | None,
 ) -> dict:
-    base_summary = f"no {category} tooling detected -- {_ABSENCE_RATIONALE}"
+    base_summary = f"no {category} hook detected -- {_ABSENCE_RATIONALE}"
 
     if not stacks:
         summary = (
@@ -283,7 +282,7 @@ def _absence_finding(
             "stacks": sorted(stacks),
         }
 
-    recommendation = f"add {category} tooling -- " + "; ".join(named)
+    recommendation = f"wire a {category} pre-commit hook; candidates -- " + "; ".join(named)
     return {
         "category": "category-absence",
         "issue": issue,
@@ -304,9 +303,8 @@ def build_category_absence_findings(
 ) -> list[dict]:
     """D-T5: absence is computed from `classification`, never from a second
     keyword scan -- a hook classified into a category at ANY confidence
-    (baseline, cache, or inferred) counts as present, so a repo can never be
-    told it has no dead-code tooling by one part of the output while
-    another part lists one.
+    (baseline, cache, or inferred) counts as present. This does not inspect
+    standalone tools or determine the category of unclassified hooks.
 
     `detected_stacks` is an injectable override, same as
     `classify_precommit_tools`'s -- so a synthetic stack (e.g. one outside

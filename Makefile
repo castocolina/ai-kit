@@ -149,6 +149,7 @@ format:
 
 check-lint: shellcheck py-compile
 
+# Non-gating. Advisory formatting check outside validate.
 check-format:
 	uv run ruff format --check tools/ skills/ tests/
 

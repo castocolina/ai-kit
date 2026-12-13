@@ -180,6 +180,41 @@ class TestDirectionBTargetWithoutHook(unittest.TestCase):
             self.assertEqual(hits, [])
 
 
+class TestNonGatingAnnotations(unittest.TestCase):
+    def test_only_clear_adjacent_comments_exempt_target(self):
+        cases = {
+            "# Informational/non-gating — not wired into validate.\n": False,
+            "# Deliberately non-gating.\n": False,
+            "# This target is non-gating.\n": False,
+            "# Formatter: deliberately NOT wired into the\n# validate/commit gate.\n": False,
+            "# non-gating\n\n": True,
+            "# This mentions the gate.\n": True,
+            "# Is this non-gating?\n": True,
+            "# not non-gating\n": True,
+            "# other-tool is non-gating\n": True,
+            "# deliberately NOT wired into the docs\n": True,
+        }
+        with tempfile.TemporaryDirectory() as repo:
+            _write(os.path.join(repo, ".pre-commit-config.yaml"), _precommit_yaml())
+            for comment, expected in cases.items():
+                with self.subTest(comment=comment):
+                    _write(os.path.join(repo, "Makefile"),
+                           comment + "security-scanner:\n\tbandit -r .\n")
+                    findings = parity_checker.check_parity(repo)
+                    flagged = any(f.get("target") == "security-scanner" for f in findings)
+                    self.assertEqual(flagged, expected)
+
+    def test_target_matching_is_anchored(self):
+        with tempfile.TemporaryDirectory() as repo:
+            _write(os.path.join(repo, "Makefile"),
+                   "# non-gating\nsecurity-scanner-extra:\n\tbandit .\n\n"
+                   "security-scanner:\n\tbandit .\n")
+            findings = parity_checker.check_parity(repo)
+            targets = {f.get("target") for f in findings}
+            self.assertIn("security-scanner", targets)
+            self.assertNotIn("security-scanner-extra", targets)
+
+
 class TestNormalization(unittest.TestCase):
     """D-P1 normalized name matching, paired."""
 
@@ -686,10 +721,12 @@ class TestPredicateExtensionClauseIII(unittest.TestCase):
             hits = [f for f in findings if f.get("issue") == "target_without_hook"]
             self.assertEqual(hits, [])
 
-    def test_real_repo_security_scanner_newly_flagged_duplicate_code_not(self):
-        f = cli.check(".")["precommit"]
+    def test_real_repo_non_gating_annotations_exclude_check_format(self):
+        f = cli.check(_REPO)["precommit"]
         targets = {x["target"] for x in f if x.get("issue") == "target_without_hook"}
-        self.assertIn("security-scanner", targets)
+        self.assertNotIn("check-format", targets)
+        self.assertNotIn("format", targets)
+        self.assertNotIn("security-scanner", targets)
         self.assertNotIn("duplicate-code", targets)
 
 
@@ -736,6 +773,24 @@ class TestCategoryAbsenceThreeRealCases(unittest.TestCase):
 
 
 class TestCategoryAbsenceRecommendation(unittest.TestCase):
+    def test_absence_only_claims_hooks_and_recommends_wiring(self):
+        with tempfile.TemporaryDirectory() as repo:
+            _write(os.path.join(repo, "Makefile"),
+                   "duplicate-code:\n\tpylint --enable=duplicate-code .\n")
+            _write(os.path.join(repo, ".pre-commit-config.yaml"), _precommit_yaml())
+            classification = taxonomy_checker.classify_precommit_tools(
+                repo, detected_stacks={"python"}
+            )
+            findings = taxonomy_checker.build_category_absence_findings(
+                classification, repo, detected_stacks={"python"}
+            )
+            self.assertEqual({f["issue"] for f in findings},
+                             {"duplicate_code_absent", "dead_code_absent"})
+            for finding in findings:
+                self.assertIn(f"no {finding['target']} hook detected", finding["summary"])
+                self.assertIn("hook", finding["recommendation"])
+                self.assertNotIn("add", finding["recommendation"])
+
     def test_recommendation_names_concrete_tool_for_detected_stack(self):
         with tempfile.TemporaryDirectory() as repo:
             _write(os.path.join(repo, "pyproject.toml"), '[project]\nname="x"\n')
