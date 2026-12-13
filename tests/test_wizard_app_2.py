@@ -638,17 +638,34 @@ class TestPreviewEdges(unittest.IsolatedAsyncioTestCase):
             release.set()
 
     async def test_three_quick_changes_debounce_to_one_render(self):
+        import asyncio
+
         calls = []
-        app = _edge_app(_render_fake(calls), debounce_s=0.2)
+        rendered = threading.Event()
+        renderer = _render_fake(calls)
+
+        def fake(segments, layout=None, cols=None):
+            result = renderer.render_preview(segments, layout=layout, cols=cols)
+            rendered.set()
+            return result
+
+        app = _edge_app(types.SimpleNamespace(render_preview=fake), debounce_s=0.2)
         async with app.run_test() as pilot:
             await pilot.pause()
             await pilot.press("enter")
+            self.assertTrue(await asyncio.to_thread(rendered.wait, 5))
             await _settle(app, pilot)
             before = len(calls)
+            rendered.clear()
+            seq = app.preview.seq
             for _ in range(3):
-                await pilot.press("space")
-            await _settle(app, pilot)
-            await pilot.pause(0.3)
+                app._toggle_chip()
+                app._schedule_preview()
+            self.assertEqual(app.preview.seq - seq, 3)
+            window_closed = asyncio.Event()
+            app.set_timer(2 * app.preview.debounce_s, window_closed.set)
+            self.assertTrue(await asyncio.to_thread(rendered.wait, 5))
+            await asyncio.wait_for(window_closed.wait(), 5)
             await _settle(app, pilot)
             self.assertEqual(len(calls) - before, 1)
 

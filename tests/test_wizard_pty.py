@@ -1170,7 +1170,7 @@ class TestPhase3E2E(unittest.TestCase):
 
             # ── Step 3: wait for the board render (a default-ON segment chip) ─
             # path is OFF (pre-seeded), so git_branch is the first Line-1 chip.
-            # The whole frame (lanes + tray + preview) flushes together.
+            # The preview is rendered asynchronously after the board.
             drive_until(
                 master_fd,
                 b"git_branch",
@@ -1178,10 +1178,18 @@ class TestPhase3E2E(unittest.TestCase):
                 captured=captured,
             )
 
-            # Give the TUI one more short poll to finish flushing the render frame.
-            tail_board = _settle(master_fd, time.time() + 3.0)
-            if tail_board:
-                captured.append(tail_board)
+            if seed_toml is None:
+                if self._PATH_SAMPLE.encode() not in b"".join(captured):
+                    drive_until(
+                        master_fd,
+                        self._PATH_SAMPLE.encode(),
+                        time.time() + self._BOARD_DEADLINE,
+                        captured=captured,
+                    )
+            else:
+                tail_board = _settle(master_fd, time.time() + 3.0)
+                if tail_board:
+                    captured.append(tail_board)
 
             # ── Step 4: abort cleanly ─────────────────────────────────────────
             with contextlib.suppress(OSError):
