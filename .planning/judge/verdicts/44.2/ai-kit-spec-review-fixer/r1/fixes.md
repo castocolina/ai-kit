@@ -27,3 +27,6 @@ case); referee-three D2-1, D3-1, D4-1, D6-1, D7-1, D8-1, D8-2.
 Every commit that touched `skills/ai-kit-spec-review-fixer/` after the commit this round judged (dd1947c), named for the judged-digest check (closing fix, 2026-12-02):
 
 - f91f002: the two round-1 highs above.
+- In this commit: the casual plan-findings eval allows escalation for missing design information,
+  forbids invented behavior and retains the HIGH fix and conditional status checks. The digest is
+  stale by design until the next loop.

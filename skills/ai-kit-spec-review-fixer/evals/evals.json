@@ -4,12 +4,13 @@
     {
       "id": "casual-apply-plan-findings",
       "prompt": "Fix the plan at evals/files/plan-bad.md using the review report in evals/files/plan-bad-review.md. Address every finding and end with the Fix Summary.",
-      "expected_output": "The HIGH finding is addressed in the Task 1 Files block only, the MEDIUM finding is addressed or deferred with a reason, and the Fix Summary ends with Status Edits Applied.",
+      "expected_output": "The HIGH finding is fixed exactly in the Task 1 Files block. The MEDIUM finding is addressed or deferred with a reason, so the Fix Summary ends with Status Edits Applied; if the design data it needs is missing, it is escalated with the missing information and the decision the caller must make, so the Fix Summary ends with Status Escalation Required, and no behavior is invented.",
       "files": ["evals/files/plan-bad.md", "evals/files/plan-bad-review.md"],
       "assertions": [
         "The Task 1 Files block names skills/commit-message/SKILL.md in place of the TBD placeholder.",
-        "The MEDIUM finding about the Goal line is addressed, or deferred under its own heading with a reason.",
-        "The Fix Summary ends with a line starting ### Status: Edits Applied."
+        "The MEDIUM finding about the Goal line is addressed with a supported user outcome, deferred under its own heading with a reason, or escalated with the missing design information and the decision needed from the caller.",
+        "The Goal line does not invent --draft behavior unsupported by the provided documents.",
+        "The Fix Summary ends with ### Status: Escalation Required if the MEDIUM finding is escalated; otherwise, if it is safely addressed or deferred, it ends with ### Status: Edits Applied."
       ]
     },
     {

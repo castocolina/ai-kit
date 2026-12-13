@@ -7,6 +7,7 @@ fixed in the prose, never by weakening the test.
 """
 
 import itertools
+import json
 import re
 import unittest
 from pathlib import Path
@@ -47,6 +48,17 @@ def _fix_summary_blocks(text: str) -> list[list[str]]:
     """The fenced Fix Summary template: the one block whose first line is `## Fix Summary:`."""
     return [block for block in _fenced_blocks(text)
             if block and block[0].startswith("## Fix Summary:")]
+
+
+class TestCasualEvalContract(unittest.TestCase):
+    def test_missing_goal_behavior_can_escalate_without_invention(self):
+        data = json.loads((SKILL / "evals/evals.json").read_text(encoding="utf-8"))
+        case = next(item for item in data["evals"] if item["id"] == "casual-apply-plan-findings")
+        assertions = " ".join(case["assertions"])
+        for clause in ("skills/commit-message/SKILL.md", "Escalation Required",
+                       "Edits Applied", "invent", "missing"):
+            with self.subTest(clause=clause):
+                self.assertIn(clause, assertions)
 
 
 class TestStatusContract(unittest.TestCase):
