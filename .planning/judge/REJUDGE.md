@@ -51,7 +51,7 @@ Rubric: loop 44.4: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-gsd-spec-discuss | 32.4 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 89.6 | B | 0 | 2 | 0 | met: grade B or better; lowest percent 89.6, loop 44.1 base 85.6 | 3.2 | f3b29fea1283 |
 | ai-kit-spec-goal-prompt | 32.4 | 44.2 | 4 | 4 | 2 | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 89.6 | B | 0 | 4 | 0 | met: grade B or better; lowest percent 89.6, loop 44.1 base 85.6 | 4.8 | 8b9c08594dfd |
 | ai-kit-commit-fold | 39.2 | 44.3 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 92.0 | A | 0 | 3 | 0 | met: grade B or better; lowest percent 92.0, loop 44.2 base 85.6 | - | 098937805712 |
-| decisions-advisor | 44.4 | 44.4 | 1 | 1 | 1 (second judge unavailable) | 2: no rubric-v4 verdict | 92.8 | A | 0 | 2 | 0 | met: grade B or better | - | 9a6a76e967eb |
+| decisions-advisor | 44.4 | 44.4 | 2 | 2 | 1 (second judge unavailable) | 2: no rubric-v4 verdict | 95.2 | A | 0 | 1 | 0 | met: grade B or better | - | 42775007991e |
 | decisions-classifier | 44.4 | 44.4 | 1 | 1 | 1 (second judge unavailable) | 2: no rubric-v4 verdict | 88.0 | B | 0 | 3 | 0 | met: grade B or better | - | 58d5d8b30426 |
 
 ## Verdicts
@@ -89,7 +89,7 @@ Rubric: loop 44.4: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-spec-goal-prompt | 44.2 | 4 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=333s out=1241099 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dceecdf56ffeb5MGZUkSR7eUFN applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 112/125 | 89.6 | B | 0 | 4 |
 | ai-kit-spec-goal-prompt | 44.2 | 4 | native:opus-high | native Opus high (owner D-01) | - | 118/125 | 94.4 | A | 0 | 0 |
 | ai-kit-commit-fold | 44.3 | 1 | native:gpt-6.2-sol-medium | Independent Codex gpt-6.2-sol medium native subagent | - | 115/125 | 92.0 | A | 0 | 3 |
-| decisions-advisor | 44.4 | 1 | native:gpt-6.2-sol-medium | Native Codex gpt-6.2-sol medium, independent subagent, requested model and effort | - | 116/125 | 92.8 | A | 0 | 2 |
+| decisions-advisor | 44.4 | 2 | native:gpt-6.2-sol-medium | Native Codex gpt-6.2-sol medium, same verdict with percentage rounded to one decimal per schema | - | 119/125 | 95.2 | A | 0 | 1 |
 | decisions-classifier | 44.4 | 1 | native:gpt-6.2-sol-medium | Native Codex gpt-6.2-sol medium, independent subagent, requested model and effort | - | 110/125 | 88.0 | B | 0 | 3 |
 
 ## Judge count inputs
