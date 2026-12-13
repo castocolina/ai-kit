@@ -5,16 +5,16 @@ milestone_name: Skill Refactor
 current_phase: 54
 current_phase_name: Owner-attended live checks and consent items
 status: in_progress
-stopped_at: "Release pushed; recovery audit recorded; gaps remain open"
+stopped_at: "Recovery integrated; verification gaps remain open"
 last_updated: "2026-12-13"
 last_activity: 2026-12-13
-last_activity_desc: Recorded audit checkpoint and parallel recovery handoff
-state_head: 93ca6c9
+last_activity_desc: Integrated recovery changes and refreshed continuity
+state_head: 6f09952
 progress:
   total_phases: 45
   completed_phases: 29
   tracked_plans: 387
-  plans_with_summaries: 386
+  plans_with_summaries: 387
   percent: 64
 ---
 
@@ -29,7 +29,9 @@ See: .planning/PROJECT.md (updated 2026-11-02)
 
 ## Current Position
 
-As of 2026-12-13, local `main` is at audit checkpoint `93ca6c9`, one commit ahead of pushed `origin/main` at release `1242ec5`; local rollback tag `checkpoint/v2-recovery-93ca6c9` points to the checkpoint. The [milestone audit](v2.0-MILESTONE-AUDIT.md) records gaps against the release, not a completed milestone. Recovery resumes existing plans in parallel worktrees `recovery/rules` (45–47.1), `recovery/advisor` (48–49), `recovery/wake` (50–51), and `recovery/goal` (47.2), with prerequisites and integration sequenced in the [recovery goal](goals/2026-12-13-v2-recovery.md). Historical verification below belongs to its stated candidate; owner and platform checks remain open.
+As of 2026-12-13, integrated code is at `6f09952`; the recovery worktrees and their lanes have been integrated. Rollback checkpoint `checkpoint/v2-recovery-93ca6c9` remains. The [milestone audit](v2.0-MILESTONE-AUDIT.md) at `93ca6c9` is historical evidence against release candidate `1242ec5`, not a current completion verdict. Continue from the [recovery goal](goals/2026-12-13-v2-recovery.md), checking evidence against the integrated candidate. Owner and platform checks remain open.
+
+The historical roadmap has 29 of 45 phases checked; 127 of 196 requirements are checked, and 30 specs are recorded. All 387 indexed plans have summaries; summaries do not establish closure. Native verification includes 29 stale reports; other findings include gaps and human checks. Phase 54 is `gaps_found` with no outstanding implementation plan: see its [verification](phases/54-owner-attended-live-checks-and-consent-items/54-VERIFICATION.md), [roadmap audit](phases/54-owner-attended-live-checks-and-consent-items/54-ROADMAP-AUDIT.md), [archive audit](phases/54-owner-attended-live-checks-and-consent-items/54-ARCHIVES.md), [prior phases](phases/54-owner-attended-live-checks-and-consent-items/54-PRIOR-PHASES.md), and [Herdr experiment](phases/54-owner-attended-live-checks-and-consent-items/54-HERDR.md). The installed commit-fold capability matches 0.3.2. No release or live acceptance is claimed.
 
 ### Historical candidate evidence
 
@@ -53,7 +55,7 @@ Historically, `make check-dogfood` (`tmp/actual-dogfood.log`) ran 3/3 no-write g
 - Phase 52: the [inventory](phases/52-script-ownership-and-dist/52-SCRIPT-INVENTORY.md) lists 357 script paths, not a dead-code verdict. The scratchpad is retained; its deletion requirement remains unresolved.
 - Phase 53: the [offline host matrix](phases/53-install-and-readme/53-HOST-MATRIX.md) records the fresh selected Pi root fix and RPC discovery of all eight eligible skills and the empty selection. When Pi is unselected it can still discover shared skills; other host discovery and public transport remain open.
 
-Roadmap progress: 29 of 45 v2.0 phase checkboxes checked (64% rounded down). The git index lists 387 non-backlog plans; 386 have matching summaries. Only 54-01 lacks one. A summary is not proof of plan or phase closure.
+Roadmap progress: 29 of 45 v2.0 phase checkboxes checked (64% rounded down). All 387 indexed non-backlog plans have matching summaries. A summary is not proof of plan or phase closure.
 
 Skill-judge grades and findings remain as recorded in `.planning/judge/REJUDGE.md` and the correction records; corrections do not retroactively change grades or establish fresh verdicts. Owner rollout and remaining live checks are open; the previously required capability refresh is complete. No overall live release is claimed.
 
@@ -61,7 +63,7 @@ Skill-judge grades and findings remain as recorded in `.planning/judge/REJUDGE.m
 
 **Velocity:**
 
-- Matching plan summaries: 386 of 387 indexed non-backlog plans (artifact count, not a closure verdict)
+- Matching plan summaries: 387 of 387 indexed non-backlog plans (artifact count, not a closure verdict)
 - Average duration: ~36 min
 - Total execution time: ~1h 59min
 
@@ -274,11 +276,12 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 ## Session Continuity
 
 Last activity: 2026-12-13
-Position: Local `main` is at audit checkpoint `93ca6c9`; pushed `origin/main` is at release `1242ec5`. Recovery worktrees are based on the checkpoint; audit gaps, strict checks and owner/platform checks remain open.
-Resume file: `goals/2026-12-13-v2-recovery.md`, the milestone audit and the phase 54 roadmap audit; the earlier goal file is historical.
+Position: Integrated code is at `6f09952`; the rollback checkpoint remains. Recovery lanes are integrated; audit gaps, strict checks and owner/platform checks remain open.
+Resume file: `goals/2026-12-13-v2-recovery.md`, the historical milestone audit and the linked phase 54 reports; the earlier goal file is historical.
 
 ## Operator Next Steps
 
-- Rerun `make check-dogfood` before push; reconcile strict judge/eval gates on one candidate. Resolve the phase 52 scratchpad requirement and phase 53 publication and host-discovery checks before claiming completion.
-- Keep 54-01 open; follow `54-VERIFICATION.md` for the remaining owner-attended checks and consent items, including live Cursor acceptance.
-- Resolve phase 44.2's recorded gaps and complete formal closure of phase 44.3, phase 44.4 and other phases only when their evidence supports it. The capability refresh no longer needs approval; unrelated real account access and future projects remain outside this run's authorization.
+- Reconcile current candidate evidence against the historical audit and phase 54 reports, including stale native verification, prior phases, archives and Herdr; record unresolved owner and platform limits without claiming acceptance.
+- Reconcile the strict judge gate, remaining evaluation worlds and trigger checks; D-14 accepts recorded B grades only for phase 44.2. Resolve phase 52 scratchpad and phase 53 publication and host-discovery gaps.
+- Follow `54-VERIFICATION.md` for remaining owner-attended checks and consent, including live Cursor acceptance. Phase 54 has no outstanding implementation plan; plan any newly established implementation gap before executing it.
+- Run applicable final gates on the actual candidate before closure or push. The capability matches 0.3.2; unrelated real account access and future projects remain outside this run's authorization.
