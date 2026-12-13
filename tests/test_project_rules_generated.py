@@ -74,6 +74,24 @@ class GeneratedBlockTest(unittest.TestCase):
         self.assertTrue(text.startswith(HAND))
         self.assertTrue(text.endswith(LOCAL))
 
+    def test_update_preserves_exact_prefix_and_suffix_bytes(self):
+        for suffix in (b"\n", b"\n\nOwner notes\r\n\n", b""):
+            for crlf in (False, True):
+                with self.subTest(suffix=suffix, crlf=crlf):
+                    path = self.root / "AGENTS.md"
+                    prefix = b"# Owner\r\n\r\n"
+                    old_block = self.mod.render_block(BODY_A).encode()[:-1]
+                    if crlf:
+                        old_block = old_block.replace(b"\n", b"\r\n")
+                    new_block = self.mod.render_block(BODY_B).encode()[:-1]
+                    path.write_bytes(prefix + old_block + suffix)
+                    self.assertEqual(
+                        self.mod.apply(self.root, BODY_A, consent=True).status, "unchanged"
+                    )
+                    result = self.mod.apply(self.root, BODY_B, consent=True)
+                    self.assertEqual(result.status, "update")
+                    self.assertEqual(path.read_bytes(), prefix + new_block + suffix)
+
     def test_edited_body_is_a_conflict_and_untouched(self):
         path = self._agents(HAND + LOCAL)
         self.mod.apply(self.root, BODY_A, consent=True)

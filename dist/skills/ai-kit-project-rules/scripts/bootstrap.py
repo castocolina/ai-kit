@@ -133,21 +133,32 @@ def opencode_plan(root):
     return path, updated
 
 
-def runbook_topic(root, topic, body):
-    """Write one hash-owned runbook. An edited body is kept and reported."""
+def owned_document(root, relative, topic, body, *, apply=False):
+    """Preview or atomically write a hash-owned document, preserving owner edits."""
     if not body.endswith("\n"):
         body += "\n"
-    path = safe(root, f"docs/run-book/{topic}.md")
+    path = safe(root, relative)
     digest = hashlib.sha256(body.encode()).hexdigest()
     desired = f"<!-- ai-kit:runbook topic={topic} sha256={digest} -->\n{body}"
+    status = "insert"
     if path.exists():
         current = path.read_text(encoding="utf-8")
         header, sep, existing = current.partition("\n")
         expected = hashlib.sha256(existing.encode()).hexdigest() if sep else ""
         if not sep or header != f"<!-- ai-kit:runbook topic={topic} sha256={expected} -->":
-            print(f"drift: keeping edited {topic} runbook")
-            return "drift"
-    write(path, desired)
+            return "drift", desired
+        status = "unchanged" if current == desired else "update"
+    if apply:
+        write(path, desired)
+    return status, desired
+
+
+def runbook_topic(root, topic, body):
+    """Write one hash-owned runbook. An edited body is kept and reported."""
+    status, _ = owned_document(root, f"docs/run-book/{topic}.md", topic, body, apply=True)
+    if status == "drift":
+        print(f"drift: keeping edited {topic} runbook")
+        return status
     return "written"
 
 

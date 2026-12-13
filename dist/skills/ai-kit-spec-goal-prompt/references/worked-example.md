@@ -42,17 +42,17 @@ name, so the file has no autonomous block. It writes the `/goal` pointer and a p
 
 ## The paste block (excerpt)
 
-The pasteable pointer, copied from `tests/fixtures/goal_prompt/golden/opengsd-recommended.md`
-(golden line 10). The complete instructions, from OBJECTIVE through REPORT, are in that file
-under `## Full goal`. Golden line 16 is the plain fallback, pasted only when the pointer is not
-runnable:
+In `tests/fixtures/goal_prompt/golden/opengsd-recommended.md`, golden line 7 recommends plain,
+and golden line 10 is its pasteable paragraph between the markers. The complete instructions,
+from OBJECTIVE through REPORT, are under `## Full goal`. The heading at golden line 15 marks the
+pointer at golden line 18 as an unavailable example, not a pasteable block:
 
 ```
 /goal read document `.planning/goals/2026-01-02-phases-16-16-1-17.md` at section `Full goal` and finish only when that section's DONE WHEN conditions hold
 ```
 
-Paste one block. The pointer is pasteable only when a goal primitive is `available`; otherwise
-paste the plain fallback on golden line 16. "Each verified" in the rails covers the phases
+For this fixture plain is recommended, and the unavailable pointer is not pasteable. Paste the
+plain block between the markers. "Each verified" in the rails covers the phases
 `/gsd-autonomous` would run when that block is present: it skips complete and deferred phases on
 its own, and a `--to` run that leaves milestone phases incomplete skips the milestone cleanup
 ([strategy-matrix.md](strategy-matrix.md), What `/gsd-autonomous` skips on its own).
@@ -62,8 +62,8 @@ its own, and a `--to` run that leaves milestone phases incomplete skips the mile
 - Path: the file is `<date>-<slug>.md` in the output directory; for the fixture,
   `.planning/goals/<date>-phases-16-16-1-17.md` (the pointer golden names that path). The recorded
   `phases:27` run above wrote `<date>-phases-27.md` into a scratch directory.
-- Strategies: `goal` is recommended; `plain` is the alternative. The preliminary `autonomous`
-  candidate is not rendered because the fixture supplies no command evidence.
+- Strategies: `plain` is the only recommended pasteable block. The preliminary `autonomous`
+  candidate is not rendered because the fixture supplies no command evidence; `/goal` is unavailable.
 - Derived: `must_outlive` true and `provable` true (no mockups were given; with a mockup render
   prints `provable` false and selects again).
 - Goal form: `"pointer"`. The one `conditions` entry gives `chars`, the characters of the pointer
@@ -76,10 +76,10 @@ its own, and a `--to` run that leaves milestone phases incomplete skips the mile
 
 ## Hand off
 
-Give the path, then say: "The available `/goal` pointer is recommended; plain is the manual
-alternative because `/gsd-autonomous` was not evidenced." Tell the user to paste only the chosen
-block between the markers into a new session at the repository root, keep the file at that path,
-and note that following the pointer is unverified. Offer to commit the file. Then stop.
+Give the path, then say: "Plain is recommended; `/goal` is unavailable and `/gsd-autonomous`
+was not evidenced." Tell the user to paste only the marked plain block into a new session at the
+repository root and keep the file at that path. Following the pointer is unverified; do not paste
+this unavailable example. Offer to commit the file. Then stop.
 
 A separate verified-command scenario in `tests/test_ai_kit_spec_goal_prompt_strategies.py`
 provides an available `/gsd-autonomous` primitive for verified OpenGSD and renders the

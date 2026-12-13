@@ -400,7 +400,7 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
 - `make security-scanner` / `make duplicate-code` — informational/non-gating checks, not wired into `validate`
 - `make doctor` / `make check` — installer diagnostics
 
-<!-- ai-kit:generated sha256=8b94d9d8a9871c8ac5cfaffe6dcc1632711c08d84f204b27fe8136983c594e8d -->
+<!-- ai-kit:generated sha256=7ba586cee94c3464f3916bddb4e608de0d02b89e27b071d279f4b4ee894e6a8e -->
 AGENTS.md is the only shared instructions file. Private notes stay in gitignored AGENTS.local.md.
 
 Build in vertical slices. Each slice ends with something a person can see. The stages, the lens skills and what "visible at the end of phase 1" means are in docs/run-book/vertical-slices.md.
@@ -434,6 +434,8 @@ Written artifacts are in one language, English by default. A project may choose 
 The project's artifact language is English.
 
 Only a confirmed GSD project changes GSD settings, and only through the project-local gsd-tools: config-set, and effort sync --apply for agent model and effort. Run the tool from the project root. Sync the agent folders the session loads and check them afterwards. claude_md_path names the real file, never a symlink.
+
+Before folding commits, pushing a unit branch, or closing a unit, read [the commit folding decision](docs/adr/ai-kit-commit-fold.md) and follow its policy and unit flow.
 
 At session start, worktree creation, end of a task, plan or phase, CI wait, PR review, delegation, quota, requirement intake, audit, milestone close and worktree close, follow docs/run-book/playbooks/index.md. That index points at one procedure per event. A GSD project also follows its session-wake and cross-AI runner rules there; other projects do not add them.
 <!-- /ai-kit:generated -->

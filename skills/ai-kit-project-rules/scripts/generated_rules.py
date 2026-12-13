@@ -11,7 +11,7 @@ from dataclasses import dataclass
 BEGIN = "<!-- ai-kit:generated sha256={digest} -->"
 END = "<!-- /ai-kit:generated -->"
 _BLOCK = re.compile(
-    r"<!-- ai-kit:generated sha256=([0-9a-f]{64}) -->\n(.*?)\n<!-- /ai-kit:generated -->",
+    r"<!-- ai-kit:generated sha256=([0-9a-f]{64}) -->\r?\n(.*?)\r?\n<!-- /ai-kit:generated -->",
     re.DOTALL,
 )
 LOCAL = "@AGENTS.local.md"
@@ -54,12 +54,12 @@ def propose(text: str, body: str | None) -> Result:
         if body is None:
             return Result("absent", text)
         return Result("insert", _place(text, render_block(body)))
-    current = matches[0].group(2) + "\n"
+    current = matches[0].group(2).replace("\r\n", "\n") + "\n"
     if matches[0].group(1) != _digest(current):
         return Result("conflict", text)
     if body is None or current == (body if body.endswith("\n") else body + "\n"):
         return Result("unchanged", text)
-    block = render_block(body)
+    block = render_block(body)[:-1]
     return Result("update", text[: matches[0].start()] + block + text[matches[0].end() :])
 
 
@@ -82,9 +82,9 @@ def apply(root, body: str, *, consent: bool) -> Result:
     except (OSError, ValueError):
         return Result("refused", "")
     if not consent or not path.is_file():
-        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        text = path.read_bytes().decode("utf-8") if path.is_file() else ""
         return Result("refused", text)
-    text = path.read_text(encoding="utf-8")
+    text = path.read_bytes().decode("utf-8")
     result = propose(text, body)
     if result.status in ("insert", "update"):
         _atomic_write(path, result.text)

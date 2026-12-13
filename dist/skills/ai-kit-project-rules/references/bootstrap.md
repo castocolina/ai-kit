@@ -17,4 +17,4 @@ Linked worktrees link their local instructions to the main checkout. When GSD's 
 
 The `instruction-files`, `vertical-slices` and `decisions` runbooks each have a SHA-256 header covering the body. A changed or unrecognized file is preserved and reported as drift. A matching owned file may be updated when the template changes. Writes are atomic individually. JSONC configuration changes insert only the required text and preserve existing comments and formatting.
 
-`ai-kit-project-rules.py generate` uses the same writer for the two new runbooks and inserts the generated rules block only with `--consent`. Preview and a missing `--consent` flag write nothing.
+`ai-kit-project-rules.py generate` uses the same writer for the two runbooks and, for confirmed GSD projects, the commit-fold ADR at `docs/adr/ai-kit-commit-fold.md`. Preview shows the proposed ADR and ownership status without writing. With `--consent`, the ADR is written before its generated AGENTS.md link; edited documents are preserved. Each write is atomic, not a transaction: retry safely after reviewing a partial failure. A missing `--consent` flag writes nothing.

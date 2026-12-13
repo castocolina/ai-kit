@@ -1,8 +1,10 @@
 """Bootstrap exercises isolated project files, never host configuration."""
 
+import importlib
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -63,6 +65,30 @@ class BootstrapTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(book.read_text().endswith("owner edit\n"))
         self.assertIn("drift", result.stdout.lower())
+
+    def test_owned_document_statuses_and_runbook_return(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        self.addCleanup(sys.path.remove, str(SCRIPT.parent))
+        bootstrap = importlib.import_module("bootstrap")
+        relative = "docs/run-book/example.md"
+        document = self.root / relative
+        self.assertEqual(
+            bootstrap.owned_document(self.root, relative, "example", "one")[0], "insert"
+        )
+        self.assertFalse(document.exists())
+        self.assertEqual(bootstrap.runbook_topic(self.root, "example", "one"), "written")
+        self.assertEqual(
+            bootstrap.owned_document(self.root, relative, "example", "one")[0], "unchanged"
+        )
+        self.assertEqual(
+            bootstrap.owned_document(self.root, relative, "example", "two")[0], "update"
+        )
+        self.assertEqual(bootstrap.runbook_topic(self.root, "example", "two"), "written")
+        document.write_text(document.read_text() + "owner edit\n")
+        self.assertEqual(
+            bootstrap.owned_document(self.root, relative, "example", "two")[0], "drift"
+        )
+        self.assertEqual(bootstrap.runbook_topic(self.root, "example", "two"), "drift")
 
     def test_reappearance_and_invalid_config(self):
         (self.root / "AGENTS.md").write_text("existing\n")

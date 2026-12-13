@@ -386,6 +386,30 @@ class DistTransactionTest(unittest.TestCase):
                 self.assertEqual(self.calls, [])
                 self.assertFalse(self.paths.config_dir.exists())
 
+    def test_retired_fold_links_removed_only_from_selected_roots(self):
+        name = "ai-kit-commit-fold"
+        roots = [self.paths.claude_dir / "skills", self.paths.pi_dir / "skills",
+                 self.home / ".agents" / "skills"]
+        for root in roots:
+            root.mkdir(parents=True)
+            (root / name).symlink_to(self.paths.install_dir / "skills" / name)
+        self.sync({"claude": [], "pi": []})
+        for root in roots[:2]:
+            self.assertFalse(os.path.lexists(root / name))
+        self.assertTrue((roots[2] / name).is_symlink())
+
+    def test_retired_fold_foreign_links_are_preserved(self):
+        name = "ai-kit-commit-fold"
+        foreign = Path(self.tmp.name) / "foreign" / name
+        roots = [self.paths.claude_dir / "skills", self.paths.pi_dir / "skills"]
+        for root in roots:
+            root.mkdir(parents=True)
+            (root / name).symlink_to(foreign)
+        self.sync({"claude": [], "pi": []})
+        for root in roots:
+            self.assertTrue((root / name).is_symlink())
+            self.assertEqual(os.readlink(root / name), str(foreign))
+
     def test_fresh_explicit_pi_directory_gets_shared_skill_exclusion(self):
         self.paths.pi_dir = Path(self.tmp.name) / "custom" / "pi-agent"
         settings = self.paths.pi_dir / "settings.json"

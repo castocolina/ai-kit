@@ -214,6 +214,23 @@ class TestSkillText(unittest.TestCase):
         self.assertLessEqual(len(excerpts[0]), 25)
         self.assertTrue(_excerpt_is_golden(excerpts[0], golden))
 
+    def test_worked_example_handoff_matches_golden_copy_and_unavailable_sections(self):
+        example = " ".join((REFS / "worked-example.md").read_text(encoding="utf-8").split())
+        golden = GOLDEN.read_text(encoding="utf-8")
+        copy = golden.split("▼▼▼ COPY FROM HERE ▼▼▼", 1)[1].split("▲▲▲ COPY TO HERE ▲▲▲", 1)[0]
+        unavailable = golden.split("## Unavailable /goal example (do not paste)", 1)[1]
+        self.assertIn("## Strategy 1 (recommended): plain", copy)
+        self.assertNotIn("/goal read document", copy)
+        self.assertIn("/goal read document", unavailable)
+        for phrase in ("golden line 7", "golden line 10", "golden line 15", "golden line 18",
+                       "plain is recommended", "unavailable pointer is not pasteable"):
+            self.assertIn(phrase, example)
+
+    def test_runner_reference_requires_complete_command(self):
+        matrix = " ".join((REFS / "strategy-matrix.md").read_text(encoding="utf-8").split())
+        self.assertIn("complete command in `workflow.cross_ai_command`", matrix)
+        self.assertIn("descriptive, not runnable", matrix)
+
     def test_pointer_form_prose_matches_the_code_constants(self):
         skill = SKILL_MD.read_text(encoding="utf-8")
         matrix = (REFS / "strategy-matrix.md").read_text(encoding="utf-8")

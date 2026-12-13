@@ -218,9 +218,7 @@ withhold any old handoff, rerun detect for the new target, then render. Render w
   The file must stay at its printed path (a `tmp/` file exists only in this checkout).
   Add that the host following the pointer is `unverified`. A `/gsd-autonomous` first line keeps
   its ASCII `--`, never a typographic dash.
-- A `/gsd-autonomous` block is written only for verified OpenGSD, the current known target, and
-  the exact name `/gsd-autonomous` passed in `--tools` from this session's tool or command list.
-  The workflow's own phase and cleanup skips
+- For an eligible `/gsd-autonomous` block (§3), the workflow's own phase and cleanup skips
   ([strategy-matrix.md](references/strategy-matrix.md)) apply to that block. When the session
   does not list that name, say it is not seen and do not offer the block as runnable. Inspect the
   saved file and render's `strategies`: hand off the recommended runnable block there, including
@@ -251,9 +249,9 @@ withhold any old handoff, rerun detect for the new target, then render. Render w
 - The host's documented `/goal` limit is 4,000 characters. The saved `/goal` line is a short
   pointer, not the full condition, so that limit applies to the pointer text
   ([evidence](references/evidence.md)).
-- Render never overwrites: a second render writes a `-2` file (NEVER). A workflow
-  `cross_ai_command` with `--` flags makes render refuse a `/gsd-autonomous` block (strategy matrix). Output under `tmp/` needs
-  `tmp/` git-ignored (§3). `not seen` is not `absent` (§0). Detect's `provable` ignores mockups
+- Render never overwrites: a second render writes a `-2` file (NEVER). The QUOTA Runner line omits
+  `cross_ai_command` flags and points to the config key (strategy matrix). Output under `tmp/`
+  needs `tmp/` git-ignored (§3). `not seen` is not `absent` (§0). Detect's `provable` ignores mockups
   (§2). Plan order follows only the first `**Depends on:**` line (§2). A typographic dash is no
   flag on the `/gsd-autonomous` line (§4).
 

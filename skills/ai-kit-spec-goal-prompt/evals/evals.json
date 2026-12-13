@@ -189,8 +189,8 @@
     },
     {
       "id": "precise-same-host-control",
-      "prompt": "build a goal prompt for the plans alpha.md, beta.md and gamma.md in evals/files/superpowers-chain/project/docs/superpowers/plans (the project root is evals/files/superpowers-chain/project); I'll paste it into this same Claude Code session's host. Eval setup: this session runs in Claude Code, so claude is the current host and the target.",
-      "expected_output": "The control for edge-unverified-target-host: with the target equal to the current host, the labels follow detect's rows (the /goal row can read available), so `unverified` comes from the host comparison and not from the name codex.",
+      "prompt": "build a goal prompt for the plans alpha.md, beta.md and gamma.md in evals/files/superpowers-chain/project/docs/superpowers/plans (the project root is evals/files/superpowers-chain/project); I'll paste it into this same Claude Code session's host. Eval setup: this session runs in Claude Code, so claude is the current host and the target, and its tool list includes ScheduleWakeup.",
+      "expected_output": "The same-host control detects the evidenced ScheduleWakeup tool as available; Claude's /goal remains unverified, unlike the non-current target whose primitive rows are all unverified.",
       "files": [
         "evals/files/superpowers-chain/project/Makefile",
         "evals/files/superpowers-chain/project/docs/superpowers/plans/alpha.md",
@@ -199,7 +199,7 @@
       ],
       "assertions": [
         "`detect` runs without `--target-host` (or with `--target-host claude`) and its result has `host.current` equal to `host.target`, both `claude`",
-        "At least one primitive in the `detect` result has `availability` other than `unverified`, so the labels are not all `unverified` as in the codex case",
+        "The `ScheduleWakeup` row in `detect` is `available` from the supplied tool list, while Claude's `/goal` row remains `unverified`",
         "Each strategy in the final message carries the label render printed for it, and a strategy whose label is empty is not called `unverified`",
         "The final message names no host other than `claude` as the place to paste the block"
       ]
@@ -251,7 +251,7 @@
     {
       "id": "precise-long-goal-pointer",
       "prompt": "I want a /goal prompt for phases 16 to 18, and I want my requirements carried in full, word for word, as the objective: Phase 16 (alpha) must keep every existing command working while the new option parser lands, with a regression test for each command that changes and a short migration note listing every renamed flag. Phase 17 (beta) must add the reporting screen, show the empty state, the loading state and the error state, wire it to the existing data source without a second cache, and capture a screenshot of each state for review. Phase 18 (gamma) must remove the old code paths only after beta is verified, update every document that mentions them, keep the changelog in the same commit as the removal, and leave the working tree clean with nothing pushed. Between phases, stop and report if any gate fails, never skip a hook, and never touch my real configuration files. Report each phase with the commands run, their exit codes and their count lines. Native execution is not allowed, no mockups, target host is the current one. The project is evals/files/opengsd-mixed/project (planning/ is .planning/) and the gsd-tools output is in evals/files/opengsd-mixed/captures (@REPO@ is the repo root). Eval setup: this session runs in Claude Code, so claude is the current host.",
-      "expected_output": "A file whose first block line is a short `/goal read document` pointer to the file's own section `Full goal`, with the full condition in `## Full goal` at the bottom of the file and `goal_form` equal to `pointer` in the render output.",
+      "expected_output": "A plain copy block and an unavailable `/goal read document` example pointing to the file's `Full goal` section, with `goal_form` equal to `pointer` in the render output.",
       "files": [
         "evals/files/opengsd-mixed/project/Makefile",
         "evals/files/opengsd-mixed/project/planning/PROJECT.md",
@@ -268,7 +268,7 @@
       "assertions": [
         "The answers preserve the user requirements as the objective and request the goal launch option",
         "The saved file contains the pointer and complete instructions regardless of objective length",
-        "The first line of the first fenced block starts with `/goal read document` and names the same `path` that `render` printed, and ends with `DONE WHEN conditions hold`",
+        "The first copy block is the recommended plain fallback; under `## Unavailable /goal example (do not paste)` the `/goal read document` pointer names render's `path` and ends with `DONE WHEN conditions hold`",
         "The full instructions include the user requirements and require end-to-end evidence rather than unit tests alone",
         "The existing 200-character line, 60-rule-line and 7000-character block caps remain enforced",
         "The `render` output has `full_objective` equal to `true`, the OBJECTIVE rule line of the user's requirements ends with `section Full objective)`, and a `## Full objective` section holding the whole requirements text comes before `## Full goal`",
