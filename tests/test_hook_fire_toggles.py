@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HOOKS = ROOT / "tools" / "hooks"
 REMINDER = HOOKS / "claude_tool_reminder.py"
 PI_REMINDER = HOOKS / "pi" / "ai-kit-tool-reminder.ts"
+PI_ADVISOR = HOOKS / "pi" / "ai-kit-tool-advisor.ts"
 TOOL_FIXTURE = ROOT / "tests" / "fixtures" / "advisor" / "pi_tool_result_bash.json"
 PI_PRECOMPACT = HOOKS / "pi" / "ai-kit-precompact.ts"
 HARNESS = ROOT / "tests" / "fixtures" / "precompact" / "run_shim.mjs"
@@ -74,6 +75,61 @@ class FireToggleTests(unittest.TestCase):
                               capture_output=True, text=True, env=self.env, cwd=self.base,
                               timeout=20, check=False)
         self.assertEqual((0, "null"), (proc.returncode, proc.stdout.strip()), proc.stderr)
+
+    def test_pi_advisor_forwards_search_and_source_edits(self):
+        node = _node()
+        if node is None:
+            self.skipTest("node is not installed")
+        binary = Path(self.base) / "bin"
+        binary.mkdir()
+        fake = binary / "ast-grep"
+        fake.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        fake.chmod(0o755)
+        self.env["PATH"] = str(binary) + os.pathsep + self.env["PATH"]
+        source = Path(self.project) / "app.py"
+        source.write_text("def example():\n    pass\n", encoding="utf-8")
+        content = [{"type": "text", "text": "original result\n"},
+                   {"type": "image", "data": "unchanged", "mimeType": "image/png"}]
+        for tool, tool_input in (("grep", {"pattern": "def example", "glob": "*.py"}),
+                                 ("edit", {"path": "app.py", "oldText": "pass",
+                                           "newText": "return 1"}),
+                                 ("write", {"path": "app.py", "content": "pass\n"})):
+            with self.subTest(tool=tool):
+                fixture = {"event": {"toolName": tool, "toolCallId": tool,
+                                     "input": tool_input, "content": content,
+                                     "structuredContent": {"original": True},
+                                     "details": {}, "isError": False},
+                           "ctx": {"sessionId": "pi-" + tool, "cwd": self.project}}
+                fixture_path = Path(self.base) / (tool + ".json")
+                fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+                proc = subprocess.run([node, str(HARNESS), "pi-tool", str(PI_ADVISOR),
+                                       str(fixture_path)], capture_output=True, text=True,
+                                      env=self.env, cwd=self.base, timeout=20, check=False)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                result = json.loads(proc.stdout)
+                self.assertIsNotNone(result)
+                self.assertEqual(result["content"][:-1], content)
+                advice = result["content"][-1]["text"]
+                self.assertIn("ast-grep", advice)
+                self.assertIn("syntax-aware searches" if tool == "grep" else
+                              "structural source rewrites", advice)
+                self.assertEqual(result["structuredContent"], {"original": True})
+
+    def test_pi_advisor_fails_open_when_core_cannot_start(self):
+        node = _node()
+        if node is None:
+            self.skipTest("node is not installed")
+        self.env["AI_KIT_PYTHON"] = os.path.join(self.base, "missing-python")
+        fixture = {"event": {"toolName": "edit", "toolCallId": "broken",
+                             "input": {"path": "app.py"},
+                             "content": [{"type": "text", "text": "unchanged"}]},
+                   "ctx": {"sessionId": "pi-broken", "cwd": self.project}}
+        fixture_path = Path(self.base) / "broken.json"
+        fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+        proc = subprocess.run([node, str(HARNESS), "pi-tool", str(PI_ADVISOR),
+                               str(fixture_path)], capture_output=True, text=True,
+                              env=self.env, cwd=self.base, timeout=20, check=False)
+        self.assertEqual((proc.returncode, proc.stdout.strip()), (0, "null"), proc.stderr)
 
     def test_pi_precompact_requires_personal_opt_in(self):
         node = _node()

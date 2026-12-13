@@ -74,6 +74,23 @@ class AdvisorStateTests(unittest.TestCase):
         self.assertNotIn("SECRET-TOKEN", (Path(self.env["XDG_RUNTIME_DIR"])
                                            / "ai-kit/advisor/s-a.json").read_text())
 
+    def test_syntax_advice_frequency_and_legacy_reminder(self):
+        with mock.patch.object(core, "installed_tools", return_value={"rg", "ast-grep"}):
+            shown = []
+            for index in range(1, 13):
+                event = self.event(session="syntax", call_id=f"s{index}",
+                                   command="grep 'class Foo' src/app.py")
+                message = self.advise(event)
+                if message and "ast-grep" in message:
+                    shown.append(index)
+            self.assertEqual(shown, [1, 11])
+            reminder = self.event("reminder", session="syntax-reminder", call_id="r1",
+                                  command="grep foo src/app.py", output_lines=300,
+                                  output_chars=1200)
+            message = self.advise(reminder)
+            self.assertIn("rg instead of grep", message)
+            self.assertNotIn("ast-grep", message)
+
     def test_corrupt_state_is_first(self):
         directory = Path(precompact.private_dir(self.env, name="advisor"))
         seeds = ["{not json", json.dumps({"session": "s-a", "counts": {"grep": "bad"},

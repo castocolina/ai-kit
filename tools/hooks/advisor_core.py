@@ -167,6 +167,8 @@ def installed_tools(env):
     names = {pair["modern"] for pair in result["pairs"] if pair["installed"]}
     if shutil.which("codebase-memory-mcp", path=env.get("PATH", "")):
         names.add("codebase-memory-mcp")
+    if shutil.which("ast-grep", path=env.get("PATH", "")):
+        names.add("ast-grep")
     return names
 
 
@@ -495,6 +497,79 @@ def with_state(env, session_id, update):
         os.close(fd)
 
 
+_CODE_EXTENSIONS = frozenset({"py", "js", "jsx", "ts", "tsx", "rs", "go", "java", "c",
+                              "h", "cpp", "hpp", "cs", "rb", "php", "sh", "swift", "kt"})
+_CODE_TYPES = _CODE_EXTENSIONS | frozenset({"python", "javascript", "typescript", "rust",
+                                             "golang", "ruby", "bash"})
+
+
+def _code_scope(value):
+    if not isinstance(value, str) or not value or value.startswith("!"):
+        return False
+    value = unquote(value).lower()
+    return value in _CODE_TYPES or value.rsplit(".", 1)[-1] in _CODE_EXTENSIONS
+
+
+def _syntax_advice(event, installed):
+    if "ast-grep" not in installed:
+        return []
+    tool = event.get("tool")
+    scoped = False
+    if tool == "grep":
+        filters = [event.get(key) for key in ("glob", "type")
+                   if isinstance(event.get(key), str) and event.get(key)
+                   and not event.get(key).startswith("!")]
+        scoped = any(_code_scope(value) for value in (filters or [event.get("search_path")]))
+    elif tool == "bash" and isinstance(event.get("command"), str):
+        for name, tail in _command_words(_command_tokens(event["command"])):
+            args = _arguments(tail)
+            if name not in ("rg", "grep") or any(
+                    arg in ("-F", "--fixed-strings") or
+                    (arg.startswith("-") and not arg.startswith("--") and "F" in arg)
+                    for arg in args):
+                continue
+            paths, filters = _search_scope(name, tail)
+            if any(_code_scope(value) for value in (filters or paths)):
+                scoped = True
+                break
+    if scoped:
+        return [("syntax-search", "ai-kit advice: use ast-grep for syntax-aware searches. "
+                "Use rg or Grep for literal text.")]
+    path = event.get("path")
+    cwd = event.get("cwd")
+    resolved = (os.path.join(cwd, path) if isinstance(path, str) and not os.path.isabs(path)
+                and isinstance(cwd, str) else path)
+    if tool in ("write", "edit") and _code_scope(path) and os.path.isfile(resolved):
+        return [("syntax-edit", "ai-kit advice: use ast-grep for structural source rewrites. "
+                "Preview on a narrow path before applying. Use native edits for targeted or "
+                "prose changes.")]
+    return []
+
+
+def _complex_command_advice(event):
+    command = event.get("command")
+    if event.get("tool") != "bash" or not isinstance(command, str):
+        return []
+    tokens = _command_tokens(command)
+    heredoc = any(token.startswith("<<") and not token.startswith("<<<") for token in tokens)
+    inline = False
+    for name, tail in _command_words(tokens):
+        flags = (("-c",) if name in ("sh", "bash", "zsh", "python", "python3") else
+                 ("-e", "--eval") if name in ("node", "ruby") else
+                 ("-e",) if name == "perl" else ())
+        for arg in _arguments(tail):
+            if arg in flags:
+                inline = True
+                break
+            if not arg.startswith("-") or arg == "--":
+                break
+    if heredoc or inline:
+        return [("complex-command", "ai-kit advice: heredocs and inline interpreter commands "
+                "increase trust and scanner complexity; use direct bounded commands or an "
+                "existing or scratch script file.")]
+    return []
+
+
 def _candidate_advice(event, installed, env):
     items = []
     if event.get("tool") == "bash":
@@ -502,6 +577,8 @@ def _candidate_advice(event, installed, env):
     elif event.get("tool") == "read":
         item = read_report(event.get("path"), event.get("offset"), event.get("limit"), installed)
         items = [item] if item else []
+    if event.get("kind", "advisor") == "advisor":
+        items += _syntax_advice(event, installed) + _complex_command_advice(event)
     return items + cbm_advice(event, installed, env)
 
 

@@ -65,6 +65,56 @@ COMMANDS = [
 
 
 class AdvisorCoreTests(unittest.TestCase):
+    def test_syntax_advice_scoped_and_literal_searches(self):
+        installed = {"ast-grep"}
+        cases = (
+            ({"tool": "bash", "command": "rg 'def foo' -t py"}, True),
+            ({"tool": "bash", "command": "grep 'class Foo' --include='*.py' src"}, True),
+            ({"tool": "bash", "command": "rg foo src/app.py"}, True),
+            ({"tool": "grep", "glob": "*.ts", "pattern": "class Foo"}, True),
+            ({"tool": "grep", "type": "py", "pattern": "def foo"}, True),
+            ({"tool": "bash", "command": "rg -F foo src/app.py"}, False),
+            ({"tool": "bash", "command": "rg foo --glob '*.md'"}, False),
+            ({"tool": "bash", "command": "rg foo src/app.py --glob '*.md'"}, False),
+            ({"tool": "grep", "search_path": "app.py", "glob": "*.md"}, False),
+            ({"tool": "bash", "command": "rg foo ."}, False),
+            ({"tool": "grep", "glob": "*.md", "pattern": "foo"}, False),
+        )
+        for event, expected in cases:
+            with self.subTest(event=event):
+                lines = core._candidate_advice(event, installed, {})
+                self.assertEqual(any(key == "syntax-search" for key, _ in lines), expected)
+        self.assertFalse(core._candidate_advice(cases[0][0], {"sg"}, {}))
+
+    def test_syntax_edits_and_complex_commands(self):
+        with tempfile.TemporaryDirectory() as root:
+            source = os.path.join(root, "app.py")
+            with open(source, "w", encoding="utf-8") as handle:
+                handle.write("pass\n")
+            for tool, path, expected in (("edit", source, True), ("write", source, True),
+                                         ("write", os.path.join(root, "new.py"), False),
+                                         ("edit", os.path.join(root, "notes.md"), False)):
+                event = {"tool": tool, "path": path}
+                with self.subTest(event=event):
+                    result = core._candidate_advice(event, {"ast-grep"}, {})
+                    self.assertEqual(any(key == "syntax-edit" for key, _ in result), expected)
+            event = {"tool": "edit", "path": "app.py", "cwd": root}
+            self.assertIn("syntax-edit", dict(core._candidate_advice(event, {"ast-grep"}, {})))
+            for command, expected in (("python3 - <<'PY'\nprint(1)\nPY", True),
+                                      ("bash -c 'echo ok'", True),
+                                      ("python3 -c 'print(1)'", True),
+                                      ("node -e 'console.log(1)'", True),
+                                      ("ruby -e 'puts 1'", True),
+                                      ("perl -e 'print 1'", True),
+                                      ("bash -e script.sh", False),
+                                      ("python3 script.py", False),
+                                      ("node script.js -e", False),
+                                      ("echo '<< EOF'", False)):
+                event = {"tool": "bash", "command": command}
+                with self.subTest(command=command):
+                    result = core._candidate_advice(event, set(), {})
+                    self.assertEqual(any(key == "complex-command" for key, _ in result), expected)
+
     def test_bash_advice_table(self):
         self.assertGreaterEqual(len(COMMANDS), 20)
         for command, expected in COMMANDS:

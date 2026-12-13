@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -134,6 +135,53 @@ def dispatch(payload, env, event):
             "action": "advise" if lines else "none", "message": "\n".join(lines)}
 
 
+def claude_failed_check(payload):
+    """Return one known hook id only when a single git command failed."""
+    error = payload.get("error")
+    if not isinstance(error, str) or not re.match(r"\AExit code [1-9][0-9]*\r?(?:\n|\Z)", error):
+        return None
+    tool_input = payload.get("tool_input")
+    command = tool_input.get("command") if isinstance(tool_input, dict) else None
+    if (payload.get("tool_name") != "Bash" or not isinstance(command, str)
+            or len(command) > advisor_core.MAX_COMMAND_CHARS or "<<" in command):
+        return None
+    tokens = advisor_core._command_tokens(command)  # pylint: disable=protected-access
+    words = list(advisor_core._command_words(tokens))  # pylint: disable=protected-access
+    # A chain can fail in a different command; do not attribute its exit to git.
+    if (any(advisor_core._separator(token) for token in tokens)  # pylint: disable=protected-access
+            or len(words) != 1 or not fold_advice(payload)):
+        return None
+    name, args = words[0]
+    args = [advisor_core.unquote(arg) for arg in args]
+    while args and args[0] in ("-C", "-c", "--git-dir", "--work-tree", "--namespace"):
+        if len(args) < 2:
+            return None
+        args = args[2:]
+    if name != "git" or not args or args[0] not in ("commit", "push"):
+        return None
+    return next((match.group(1) for match in re.finditer(
+        r"(?m)^- hook id: ([a-z0-9][a-z0-9-]*)\r?$", error)
+        if match.group(1) in CHECK_TARGETS), None)
+
+
+def claude_event(payload, env):
+    """Translate documented Claude failure and stop events into advisory output."""
+    if not isinstance(payload, dict):
+        return {}
+    event = payload.get("hook_event_name")
+    if event in ("Stop", "SubagentStop"):
+        message = dispatch(payload, env, "stop")["message"]
+        return {"systemMessage": message} if message else {}
+    if event == "PostToolUseFailure" and payload.get("is_interrupt", False) is False:
+        check = claude_failed_check(payload)
+        if check:
+            message = dispatch({**payload, "check": check}, env, "failed")["message"]
+            if message:
+                return {"hookSpecificOutput": {"hookEventName": event,
+                                               "additionalContext": message}}
+    return {}
+
+
 def main():
     """Read one bounded shim payload; errors produce an empty object."""
     try:
@@ -142,41 +190,47 @@ def main():
             raise ValueError("payload too large")
         payload = json.loads(raw)
         entry = sys.argv[1] if len(sys.argv) > 1 else ""
-        reminder = entry == "pi" and isinstance(payload, dict) and payload.get("kind") == "reminder"
-        result = dispatch(payload, os.environ, "reminder" if reminder else
-                          "tool" if entry == "pi" else "compact")
-        if entry == "opencode":
-            result["enabled"] = personal_precompact_enabled(payload, os.environ)
-        if reminder:
-            cwd = payload_cwd(payload)
-            if enabled("tool-reminder", cwd=cwd, env=os.environ):
-                advice = advisor_core.advise(advisor_core.event_from_pi(payload), os.environ)
-                if advice:
-                    result["text"] = advice
-        elif entry == "pi":
-            cwd = payload_cwd(payload)
-            event = advisor_core.event_from_pi(payload)
-            if enabled("tool-advisor", cwd=cwd, env=os.environ):
-                advice = advisor_core.advise(event, os.environ)
-                if advice:
-                    result["lines"].insert(0, advice)
-            if enabled("guard", default=False, cwd=cwd, env=os.environ) and event:
-                import guard  # pylint: disable=import-outside-toplevel
-                import hook_settings  # pylint: disable=import-outside-toplevel
-                options = hook_settings.layered_hooks(cwd, os.environ).get("guard", {})
-                options = options if isinstance(options, dict) else {}
-                if event.get("tool") == "bash":
-                    _, advice = guard.evaluate(
-                        event.get("command"), segment_threshold=options.get("segment_threshold", 3))
-                    if advice:
-                        result["lines"].append(advice)
-            result["message"] = "\n".join(result["lines"])
-            result["action"] = "advise" if result["lines"] else "none"
-        print(json.dumps(result))
+        print(json.dumps(claude_event(payload, os.environ) if entry in ("", "claude")
+                         else shim_event(payload, entry)))
     except Exception:  # pylint: disable=broad-exception-caught
         # Hook boundary: unexpected failures must not affect the host.
         print("{}")
     return 0
+
+
+def shim_event(payload, entry):
+    """Preserve existing pi and opencode shim behavior."""
+    reminder = entry == "pi" and isinstance(payload, dict) and payload.get("kind") == "reminder"
+    result = dispatch(payload, os.environ, "reminder" if reminder else
+                      "tool" if entry == "pi" else "compact")
+    if entry == "opencode":
+        result["enabled"] = personal_precompact_enabled(payload, os.environ)
+    if reminder:
+        cwd = payload_cwd(payload)
+        if enabled("tool-reminder", cwd=cwd, env=os.environ):
+            advice = advisor_core.advise(advisor_core.event_from_pi(payload), os.environ)
+            if advice:
+                result["text"] = advice
+    elif entry == "pi":
+        cwd = payload_cwd(payload)
+        event = advisor_core.event_from_pi(payload)
+        if enabled("tool-advisor", cwd=cwd, env=os.environ):
+            advice = advisor_core.advise(event, os.environ)
+            if advice:
+                result["lines"].insert(0, advice)
+        if enabled("guard", default=False, cwd=cwd, env=os.environ) and event:
+            import guard  # pylint: disable=import-outside-toplevel
+            import hook_settings  # pylint: disable=import-outside-toplevel
+            options = hook_settings.layered_hooks(cwd, os.environ).get("guard", {})
+            options = options if isinstance(options, dict) else {}
+            if event.get("tool") == "bash":
+                _, advice = guard.evaluate(
+                    event.get("command"), segment_threshold=options.get("segment_threshold", 3))
+                if advice:
+                    result["lines"].append(advice)
+        result["message"] = "\n".join(result["lines"])
+        result["action"] = "advise" if result["lines"] else "none"
+    return result
 
 
 if __name__ == "__main__":

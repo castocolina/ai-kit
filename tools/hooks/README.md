@@ -3,7 +3,7 @@
 ## What these hooks do
 
 - **Session briefing (`session-briefing`)** runs at session start and after compaction. It names installed modern tools from ai-kit's curated pairs crossed with `shutil.which`; Claude Code shows the user one `systemMessage` line, while the model receives the useful flags as context.
-- **Tool advisor (`tool-advisor`)** advises on Bash uses of grep, cat, sed and find when their replacements are installed, and reports the size of an unranged large Read. Advice only: the large-read note arrives alongside that read's result and applies to the next read.
+- **Tool advisor (`tool-advisor`)** advises on Bash uses of grep, cat, sed and find when their replacements are installed, structural searches and source edits when ast-grep is installed, and reports the size of an unranged large Read. Advice only: the large-read note arrives alongside that read's result and applies to the next read. Pi forwards Bash, Read, Grep, Write and Edit results; the original content is preserved.
 - **Tool reminder (`tool-reminder`)** reports output size and a better installed tool after a matching command. It appears on the first occurrence and every tenth repeat; shared state lives in `$XDG_RUNTIME_DIR/ai-kit/advisor/` (with the cache fallback).
 - **Decision probe (`decision-probe`)** runs the `startup` probe, off by default, and names usable backends only. It performs one bounded probe of at most 3 seconds.
 - **PreCompact pre-summary (`precompact`)** is described below; its host behavior and default follow the recorded verdicts.
@@ -39,6 +39,41 @@ These flags are the session briefing's guidance for installed tools:
 - `sd -p to preview before writing` — inspect replacements before changing files.
 - `--long --git` — show eza's detailed listing with repository status.
 
+### Structural search and edits
+
+Use `rg` or native Grep for literal text. Use ast-grep for syntax-aware searches
+and structural rewrites. Use native Write and Edit for new files and targeted
+changes. AST matches are syntactic, so check the intended scope and run tests.
+Preview a rewrite on a narrow path without `--update-all`, then apply it with
+`--update-all` and inspect the diff. See the [ast-grep run reference](https://ast-grep.github.io/reference/cli/run).
+
+These commands were verified with ast-grep 0.51.1 on local scratch files.
+
+```sh
+ast-grep run -l python -p 'print($VALUE)' example.py
+ast-grep run -l java -p 'System.out.println($VALUE)' Example.java
+ast-grep run -l go --selector call_expression -p 'func f() { fmt.Println($VALUE) }' example.go
+ast-grep run -l javascript -p 'console.log($VALUE)' -r 'logger.info($VALUE)' example.js
+ast-grep run -l bash -p 'echo $VALUE' example.sh
+```
+
+The Go pattern supplies syntax context because the parser can mistake the call
+for a type conversion. The Bash example also matches a quoted shell variable.
+The JavaScript command previews the rewrite. Add `--update-all` only after
+reviewing it.
+
+Avoid heredocs and inline interpreter commands where practical because host shell
+scanners have more to analyze. Prefer one direct invocation, or review a script
+file and invoke it by path. This does not guarantee avoiding an approval prompt.
+Pi delivers this advice after the tool result, so it applies to future calls.
+
+### Claude lifecycle advice
+
+Claude's `PostToolUseFailure` route provides context for known pre-commit output.
+`Stop` runs at turn completion. `Stop` and `SubagentStop` provide a user-facing
+`systemMessage`. These routes have synthetic fixture coverage only. Live firing
+and lifecycle routes for other hosts remain unverified. See the [Claude hooks reference](https://code.claude.com/docs/en/hooks).
+
 ## Configured status
 
 Run `python3 tools/setup.py hooks status` for each registered host and event.
@@ -48,6 +83,9 @@ setting is enabled; `wired, disabled` means wiring exists but the setting is off
 cannot be read or interpreted. Settings include the current project's layer, but
 status does not establish host trust or actual firing. Guard capabilities are
 reported separately: decision encodings are documented-only, not live-verified.
+
+Existing Claude hook installations can add the new entries with
+`python3 tools/setup.py install --headless --with-hooks=tool-advisor:claude,tool-reminder:claude,session-briefing:claude`.
 
 Headless `--with-hooks` installs wiring only; it does not enable hook settings.
 Set `[hooks.enabled]` in the user or project config as needed. Precompact and
