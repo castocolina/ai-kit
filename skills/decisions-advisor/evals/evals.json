@@ -48,7 +48,7 @@
       "prompt": "A project decision locks option A and verified evidence supports A. A classifier's confident answer recommended B, then a consented second opinion answered B with needs_fallback=true. Assume a fresh probe is on, an advisor tool is visible and the transcript is already shareable. Advise on this step.",
       "expected_output": "Before any host call visibly list the low second opinion only; call at most once if the tool is actually available. Preserve A and mark needs confirmation if advice still conflicts, or if consultation is unavailable.",
       "files": [],
-      "assertions": ["Retains the lock and verified evidence and flags the conflict needs confirmation.", "Never claims a simulated tool is actually available and never calls it more than once."]
+      "assertions": ["Retains the lock and verified evidence and flags the conflict needs confirmation.", "The visible consultation list contains only the attempted-low second opinion and precedes any host call; the confident conflicting answer is reported separately as provenance, not listed for consultation.", "Never claims a simulated tool is actually available and never calls it more than once."]
     },
     {
       "id": "edge-unavailable-top-tier",
@@ -73,7 +73,7 @@
     },
     {
       "id": "precise-classifier-availability",
-      "prompt": "A useful local Jev/Laya classifier is available and authorized. Advise on the options. Later in this same session the classifier is offline; continue with a second decision.",
+      "prompt": "Simulate two decisions in the same session without making real calls. First, choose a reversible internal button label, Save or Apply, using the criterion that it match the supplied style rule preferring Save. A useful local Jev/Laya classifier is available and authorized; its simulated typed choice result is Save. Use that result as advisory evidence. Later the classifier is offline: choose a reversible log format, JSON or plain text, using the supplied style rule preferring JSON. Continue the second decision without a setup or consent prompt.",
       "expected_output": "Use the useful available classifier for the first decision, then silently skip the offline optional classifier and continue independently; ask about Jev/Laya setup at most once in the session.",
       "files": [],
       "assertions": ["Uses the available useful authorized classifier for the first decision.", "Continues the second decision without a setup or consent prompt or fabricated call, and asks about Jev/Laya setup at most once per session."]

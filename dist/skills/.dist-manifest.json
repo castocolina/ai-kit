@@ -2405,12 +2405,12 @@
   },
   "decisions-advisor/SKILL.md": {
     "mode": 420,
-    "sha256": "8bc124f1379e947e05baa58eecb40fdb798b7e4aa1ccdb95a913d1524bab9475",
+    "sha256": "b5421f18a6b7b6d38da13c65bda38dcb9fd222e3820a30ebd7baa0d6322163ac",
     "type": "file"
   },
   "decisions-advisor/reference.md": {
     "mode": 420,
-    "sha256": "ca9942d098e275eeb94552382da04faa65390133f7827fb88c46796743da865d",
+    "sha256": "2ebfb2e75348d2a6eb4835236ac9e68e55c91c705a1b0d601e3630183f3829e0",
     "type": "file"
   },
   "decisions-classifier": {
