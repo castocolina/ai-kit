@@ -5,11 +5,11 @@ milestone_name: Skill Refactor
 current_phase: 54
 current_phase_name: Owner-attended live checks and consent items
 status: in_progress
-stopped_at: "Integration pending; phase 54-01 partial; phases 44.2–44.4 remain open"
+stopped_at: "Candidate tests passed; dogfood blocked; phase 54-01 and phase closures remain open"
 last_updated: "2026-12-13"
 last_activity: 2026-12-13
-last_activity_desc: Reconciled integration state and phase 48–49 evidence
-state_head: 93be2df
+last_activity_desc: Recorded integrated candidate results and remaining owner gates
+state_head: c47ed5e114704b0b981a78e27c56fd8bde5047a6
 progress:
   total_phases: 45
   completed_phases: 29
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-11-02)
 
 ## Current Position
 
-On `gsd/v2-integrated`, HEAD `93be2df` precedes the staged integration of phases 52–53 and Cursor FEAT-02. Phases 45–51, including 47.2, are implemented on the branch; no formal phase closures are claimed. Phase 54-01 is partial and remains open without a summary. The full suite and integration gate are pending.
+On `gsd/v2-integrated`, candidate `c47ed5e114704b0b981a78e27c56fd8bde5047a6` integrates phases 52–53 and Cursor FEAT-02. Phases 45–51, including 47.2, are implemented; no formal phase closures are claimed. Phase 54-01 remains partial without a summary. `make -k test` exited 0 (`tmp/all2.log`): 251 unit, 3 unit-uv, 9 integration, 30 e2e and 3 arch modules, plus 57 shell installer tests; the matrix took 169.8 seconds. Pyright, Vulture and dist-check passed. A synthetic Claude markdown-to-pdf dry run left temporary HOME empty; health warnings were resolved. `make check-dogfood` (`tmp/dogfood5.log`) passed 3/3 no-write checks but failed on the missing `ai-kit-commit-fold` capability in this checkout. The integration release gate remains open.
 
 - Phase 44.2: gaps remain in the strict judge gate, single-candidate coverage and owner-attended/live verification. Owner decision D-14 accepts the recorded B grades for this phase, not as A; it does not close the gaps.
 - Phase 44.3: installed GSD capability executable matches the shipped version, but its installed manifest remains 0.3.1 with planner text stale against 0.3.2; refresh requires consent. Formal integration remains open.
@@ -95,7 +95,7 @@ Skill-judge grades and high findings remain as recorded in `.planning/judge/REJU
 **Recent Trend:**
 
 - v1.0–v1.3 are shipped with carried owner items; v2.0 is in progress.
-- Phases 45–51 are implemented; phases 52–53 and partial Cursor work are in integration. Formal closures and integration gates remain open.
+- Phases 45–53 and partial Cursor work are in the integrated candidate. The aggregate suite passed; dogfood, owner checks and formal closures remain open.
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -256,11 +256,11 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 ## Session Continuity
 
 Last activity: 2026-12-13
-Position: `gsd/v2-integrated` at `93be2df`, with phases 52–53 and partial phase 54 work staged for integration; phases 44.2–44.4 remain open.
+Position: `gsd/v2-integrated` candidate `c47ed5e114704b0b981a78e27c56fd8bde5047a6`; aggregate tests passed, dogfood is blocked, and phases 44.2–44.4 and 54-01 remain open.
 Resume file: None
 
 ## Operator Next Steps
 
-- Review and finish the staged integration; run the full suite and integration gate before claiming completion. Resolve the phase 52 ownership conflict and phase 53 distribution and publication checks recorded in their summaries.
+- Resolve the missing `ai-kit-commit-fold` capability and rerun dogfood; reconcile strict judge/eval gates on one candidate. Resolve the phase 52 ownership conflict and phase 53 publication and host-discovery checks before claiming completion.
 - Keep 54-01 open; follow `54-VERIFICATION.md` for the remaining owner-attended checks and consent items, including live Cursor acceptance.
 - Resolve phase 44.2's recorded gaps and phase 44.3's manifest drift. Disclose the active primary `.gsd` capability 0.3.1 and obtain approval before refresh or owner rollout; complete formal closure of phase 44.4 and other phases only when their evidence supports it.
