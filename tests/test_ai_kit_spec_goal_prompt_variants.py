@@ -137,6 +137,33 @@ class TestDoneVariants(unittest.TestCase):
         lines = gp_sections.done_lines(NO_E2E, [])
         self.assertEqual(lines[0], CREATE_FIRST)
 
+    def test_no_e2e_for_conditional_authority_depends_on_all_selected_phases(self):
+        complete = {**phase("16"), "disk_status": "complete"}
+        review = {**phase("17"), "has_verification": True}
+        unfinished = phase("18")
+        detect = make_detect(e2e=NO_E2E)
+        for phases in ([complete], [review], [complete, review]):
+            with self.subTest(phases=phases):
+                work = gp_sections.Work("opengsd", "phases", phases)
+                done = dict(gp_sections.rail_sections(detect, make_answers(), work))["DONE WHEN"]
+                self.assertIn("No e2e command was detected", done[0])
+                self.assertIn("Reuse", done[0])
+                self.assertIn("authorized in-scope gap fixes", done[0])
+                self.assertIn("human verification", done[1])
+                self.assertIn("without writes", done[1])
+                self.assertIn("no pass claim", done[1])
+                self.assertEqual(done[2:], gp_sections.done_lines(NO_E2E, [])[2:])
+                self.assertTrue(all(len(line) + 2 <= 200 for line in done))
+        for phases in ([], [unfinished], [complete, unfinished]):
+            with self.subTest(phases=phases):
+                work = gp_sections.Work("opengsd", "phases", phases)
+                done = dict(gp_sections.rail_sections(detect, make_answers(), work))["DONE WHEN"]
+                self.assertEqual(done, gp_sections.done_lines(NO_E2E, []))
+        work = gp_sections.Work("opengsd", "phases", [complete, review])
+        detected = make_detect()
+        done = dict(gp_sections.rail_sections(detected, make_answers(), work))["DONE WHEN"]
+        self.assertEqual(done, gp_sections.done_lines(detected["e2e"], []))
+
     def test_no_e2e_holds_the_reused_or_created_suite_to_a_nonzero_count(self):
         # The detected-command branch states exit 0 and a count above zero; the suite the first
         # task reuses or creates is held to the same gate.

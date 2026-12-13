@@ -87,7 +87,7 @@ def make_detect(**overrides):
             "identity": "opengsd",
             "ask": None,
             "phases": [
-                phase("16", verification=True),
+                phase("16"),
                 phase("16.1"),
                 phase("17", spec=False, plans=2),
             ],
@@ -230,8 +230,8 @@ class TestTemplateAndSections(unittest.TestCase):
         self.assertIn("No SPEC (spec, then discuss, then plan): 17.", lines)
         self.assertIn("Plans already exist (execute them; the plan checker still runs): 17.", lines)
         self.assertIn(
-            "Check verdict first (pass: verify only; gaps: in-scope fixes only; "
-            "unclear: report): 16.",
+            "Live GSD verdict (pass/stale: verify only; gaps: in-scope fixes; "
+            "unclear: human verification with reason): 16.",
             lines,
         )
         self.assertFalse(any(line.startswith("No CONTEXT") for line in lines))
@@ -250,8 +250,8 @@ class TestTemplateAndSections(unittest.TestCase):
                 self.assertEqual(lines[0], "Phases in numeric order: 16, 16.1, 17, 18.")
                 self.assertIn("Complete (verify only): 16, 18.", lines)
                 self.assertIn(
-                    "Check verdict first (pass: verify only; gaps: in-scope fixes only; "
-                    "unclear: report): 16.1.",
+                    "Live GSD verdict (pass/stale: verify only; gaps: in-scope fixes; "
+                    "unclear: human verification with reason): 16.1.",
                     lines,
                 )
                 for prefix in ("No CONTEXT", "No SPEC", "Plans already exist"):
@@ -262,9 +262,9 @@ class TestTemplateAndSections(unittest.TestCase):
                 if retrofit:
                     self.assertTrue(retrofit[0].endswith(": 17."))
                 text = " ".join(lines)
-                self.assertIn("pass: verify only", text)
-                self.assertIn("gaps: in-scope fixes only", text)
-                self.assertIn("unclear: report", text)
+                self.assertIn("pass/stale: verify only", text)
+                self.assertIn("gaps: in-scope fixes", text)
+                self.assertIn("unclear: human verification with reason", text)
 
     def test_order_lines_handle_empty_and_single_phase_categories(self):
         self.assertEqual(gp_sections.order_lines([]), ["Phases in numeric order: ."])
@@ -272,8 +272,8 @@ class TestTemplateAndSections(unittest.TestCase):
             (phase("1", disk_status="complete"), "Complete (verify only): 1."),
             (
                 phase("1", verification=True),
-                "Check verdict first (pass: verify only; gaps: in-scope fixes only; "
-                "unclear: report): 1.",
+                "Live GSD verdict (pass/stale: verify only; gaps: in-scope fixes; "
+                "unclear: human verification with reason): 1.",
             ),
             (
                 phase("1", plans=1),
@@ -1127,7 +1127,8 @@ class TestOwnerRunRules(unittest.TestCase):
             gp_sections.phase_end_lines(["x"], "none")[0], "The work ends with, in order:"
         )
         self.assertIn(
-            "- Each phase ends with, in order:\n   1. b step\n   2. a step",
+            "- For executed phases only. Each phase ends with, in order:\n"
+            "   1. b step\n   2. a step",
             self._text(phase_end=["b step", "a step"]),
         )
         self.assertNotIn("ends with, in order:", self._text())
@@ -1136,6 +1137,25 @@ class TestOwnerRunRules(unittest.TestCase):
         self.assertIn("ORDER", [heading for heading, _ in with_order])
         without = gp_sections.rail_sections(make_detect(), {}, free)
         self.assertNotIn("ORDER", [heading for heading, _ in without])
+
+    def test_mixed_phase_render_with_phase_end_steps(self):
+        detect = make_detect()
+        detect["scope"]["phases"] = [
+            phase("16", disk_status="complete"),
+            phase("16.1", verification=True),
+            phase("17", plans=1),
+        ]
+        text = self._text(detect, phase_end=["review changes"])
+        self.assertIn("Complete (verify only): 16.", text)
+        self.assertIn(
+            "Live GSD verdict (pass/stale: verify only; gaps: in-scope fixes; "
+            "unclear: human verification with reason): 16.1.", text,
+        )
+        self.assertIn("Plans already exist (execute them; the plan checker still runs): 17.", text)
+        self.assertIn(
+            "For executed phases only. Each phase ends with, in order:\n   1. review changes", text,
+        )
+        self.assertIn("human verification with its reason", text)
 
     def test_report_language_set_and_absent(self):
         self.assertIn(

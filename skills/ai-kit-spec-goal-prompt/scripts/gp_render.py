@@ -734,6 +734,10 @@ def _autonomous_line(work: Work) -> str:
     numbers = [str(p["number"]) for p in work.phases]
     if work.family not in GSD_FAMILIES or not numbers:
         return ""
+    if all(p.get("disk_status") == "complete" for p in work.phases) or any(
+        p.get("has_verification") and p.get("disk_status") != "complete" for p in work.phases
+    ):
+        return ""
     if len(numbers) == 1:
         flags = f"--only {numbers[0]}"
     else:

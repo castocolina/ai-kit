@@ -421,7 +421,8 @@ def order_lines(phases: Sequence[Mapping[str, Any]], native: bool = False) -> li
                             ".", section="ORDER")
     if review:
         lines += wrap_items(
-            "Check verdict first (pass: verify only; gaps: in-scope fixes only; unclear: report): ",
+            "Live GSD verdict (pass/stale: verify only; gaps: in-scope fixes; "
+            "unclear: human verification with reason): ",
             [p["number"] for p in review], ".", section="ORDER",
         )
     for label, applies in GAP_KINDS:
@@ -474,7 +475,7 @@ def phase_end_lines(steps: Sequence[str], family: str) -> list[str]:
     if not steps:
         return []
     if family in GSD_FAMILIES:
-        lead = "Each phase ends with, in order:"
+        lead = "For executed phases only. Each phase ends with, in order:"
     elif family == "superpowers":
         lead = "Each plan ends with, in order:"
     else:
@@ -705,7 +706,8 @@ def _e2e_lines(commands: Sequence[Mapping[str, str]]) -> list[str]:
 
 
 def done_lines(
-    e2e: Mapping[str, Any], mockups: Sequence[Any], family: str = "opengsd"
+    e2e: Mapping[str, Any], mockups: Sequence[Any], family: str = "opengsd",
+    conditional_authority: bool = False,
 ) -> list[str]:
     """DONE WHEN: the create-first task when no e2e suite exists, the detected e2e commands
     otherwise, a human-review line when mockups are given, and a status line for the family."""
@@ -713,6 +715,13 @@ def done_lines(
     fallback = ["the project's lint and unit commands (none detected: find them)"]
     none = bool(e2e.get("none"))
     lines = [CREATE_FIRST, NONE_GATE] if none else []
+    if none and conditional_authority:
+        lines = [
+            "No e2e command was detected. Reuse an available real-app suite; create one only "
+            "for authorized in-scope gap fixes. The suite must exit 0 with a nonzero test count.",
+            "If no suite is available and creation is not authorized, report missing evidence "
+            "for human verification without writes; make no pass claim.",
+        ]
     lines += [EVIDENCE, *wrap_items("Gates first: ", gates or fallback, ".", section="DONE WHEN")]
     if not none:
         lines += _e2e_lines(e2e["commands"])
@@ -778,7 +787,16 @@ def rail_sections(
         ("QUOTA", quota_lines(detect["wake"], detect["runner"])),
         ("DECISIONS", decision_lines()),
         ("SAFETY", safety_lines(push)),
-        ("DONE WHEN", done_lines(detect["e2e"], answers.get("mockups") or [], work.family)),
+        (
+            "DONE WHEN",
+            done_lines(
+                detect["e2e"], answers.get("mockups") or [], work.family,
+                bool(work.phases) and all(
+                    p.get("disk_status") == "complete" or p.get("has_verification")
+                    for p in work.phases
+                ),
+            ),
+        ),
         ("CLEANUP", cleanup_lines(push, answers.get("leave_main") is True)),
         (
             "STOP IF",

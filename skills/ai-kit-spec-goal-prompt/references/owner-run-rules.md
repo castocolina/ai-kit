@@ -29,8 +29,10 @@ wording. A wrong type or an empty value exits 2 naming the field, never its valu
 - `review_lens`: `{"name": "...", "skill": "...", "questions": "..."}` (`questions` optional;
   `skill` may be `plugin:skill`); one RULES line gives the lens to the planner and each reviewer and
   names the review skill.
-- `phase_end`: a list of short steps. ORDER gets "Each phase ends with, in order:" (each plan for
-  superpowers plans, the work for free text) and one numbered line per step.
+- `phase_end`: a list of short steps. For GSD, ORDER gets "For executed phases only. Each phase ends
+  with, in order:" and one numbered line per step. Apply them only after actual in-scope execution,
+  not to verify-only or blocked phases. For superpowers plans the lead says each plan; for free text,
+  the work.
 - `report_language`: for example `"Spanish"`. REPORT says to write the report in it; files stay in
   the project's language.
 

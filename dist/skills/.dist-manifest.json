@@ -1619,7 +1619,7 @@
   },
   "ai-kit-spec-goal-prompt/references/owner-run-rules.md": {
     "mode": 420,
-    "sha256": "b918d97be395dc613e1193b44cdb3e108d54d00eaf35aa1e9f8897dcd3a19be9",
+    "sha256": "367a4b3d2ba083d796cacd7ec1f8d3fe807e1913a963b09a3f003c8da6a3692b",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/references/strategy-matrix.md": {
@@ -1668,7 +1668,7 @@
   },
   "ai-kit-spec-goal-prompt/scripts/gp_render.py": {
     "mode": 420,
-    "sha256": "07c31c98fe349ef98cab22f84f7d318ce0f86d09eabb1f90d0a9f42d3b6a4d0c",
+    "sha256": "385d72fede7fd12f247bba79d319e827132567de9bde17b62f4ea81d5f50e090",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/scripts/gp_scope.py": {
@@ -1678,7 +1678,7 @@
   },
   "ai-kit-spec-goal-prompt/scripts/gp_sections.py": {
     "mode": 420,
-    "sha256": "9b9c9ac4cba1a184c2c1a938fa0de58ec836f4889bfc9fe5551ca2dfecb84049",
+    "sha256": "d0f344c50ab4d7b50a729ed41709ffc2b5b093c053e358ff0037b59d92c1a497",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/scripts/secret_shapes.py": {

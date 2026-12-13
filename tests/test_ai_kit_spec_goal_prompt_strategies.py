@@ -393,6 +393,43 @@ class TestBlocks(_RepoCase):
         self.assertGreater(text.index("## Rails"), text.index(gp_render.CLOSE_MARKER))
         self.assertEqual(self.problems(text), [])
 
+    def test_autonomous_requires_actionable_range_without_pending_verification(self):
+        cases = (
+            (("planned", True), ("no_directory", False), False),
+            (("complete", True), ("complete", True), False),
+            (("complete", True), ("no_directory", False), True),
+        )
+        for first, second, allowed in cases:
+            for requested in ("autonomous", "goal"):
+                with self.subTest(first=first, second=second, requested=requested):
+                    scope = gsd_scope()
+                    for item, (status, verified) in zip(scope["phases"][:2], (first, second),
+                                                        strict=True):
+                        item.update(disk_status=status, has_verification=verified)
+                    detect = make_detect(scope, [
+                        strategy("autonomous", recommended=True), strategy("goal", rank=2),
+                    ])
+                    detect["primitives"] = [
+                        {"primitive": "/gsd-autonomous", "availability": "available"},
+                        {"kind": "goal", "primitive": "/goal", "availability": "available"},
+                    ]
+                    answers = phase_answers(
+                        work_set={"kind": "phases", "numbers": ["16", "16.1"]},
+                        strategy=requested,
+                    )
+                    result = gp_render.render(detect, answers, self.ctx())
+                    text = self.read(result)
+                    commands = re.findall(r"(?m)^/gsd-autonomous(?:\s.*)?$", text)
+                    expected = (
+                        ["/gsd-autonomous --from 16 --to 16.1 --converge"] if allowed else []
+                    )
+                    self.assertEqual(commands, expected)
+                    self.assertEqual(
+                        any(item["id"] == "autonomous" for item in result["strategies"]),
+                        allowed,
+                    )
+                    self.assertIn("/goal read document `", text)
+
     def test_gsd_unproven_autonomous_is_labelled_unverified_and_lands_in_goals(self):
         detect = make_detect(
             gsd_scope("unverified"),
