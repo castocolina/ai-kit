@@ -135,8 +135,8 @@ Runtime ids match exactly (`Claude` is not `claude`). For an id the runner has n
 
 Read [`references/hosting-and-locks.md`](references/hosting-and-locks.md) when a lane is hosted in herdr, a `run lock`, `cross-ai: host:` or `cross-ai: sweep:` line must be explained, or a run was killed hard. The caller rules:
 
-- An execute run that cannot take the checkout's run lock ends `locked`, a bare exit 75 (the `cross-ai: run lock` line says why): report it, or, when another run holds the lock, start the run after that run's own exit; never re-invoke in a loop. The lock is best-effort (Pitfalls), so never claim exclusive access from the absence of `locked`; a caller that needs it uses an owner-approved isolated checkout or serializes its runs before dispatch.
-- `--host auto` runs the lane in a herdr tab when herdr is available; argv and exit code match headless, and only the `host` setting line names the transport. `--host none` or `AIKIT_HOST=none` switches it off (no config key). A one-off request gets the flag on that call and writes no shell profile; a profile is only for a persistent switch the owner asked to keep. Only the launcher's `rc` is a verdict. After `cross-ai: host: kept <dir>/run.json for tab <id>` the tab may still be open: report the path and tab id, never a successful cleanup.
+- An execute run that cannot take the checkout's run lock ends `locked`, a bare exit 75 (the `cross-ai: run lock` line says why): tell the owner the run was locked, report the lock line and give the section 4 notice. When another run holds the lock, explain that this run may start after the other run's own exit; never re-invoke in a loop. The lock is best-effort (Pitfalls), so never claim exclusive access from the absence of `locked`; a caller that needs it uses an owner-approved isolated checkout or serializes its runs before dispatch.
+- Tell the owner: `--host auto` runs the lane in a herdr tab when herdr is available; `--host none` or `AIKIT_HOST=none` switches it off, and there is no config key. Equivalent hosted and headless calls have the same argv and exit code; only the `host` setting line names the transport. A one-off request gets the flag on that call and writes no shell profile; a profile is only for a persistent switch the owner asked to keep. Only the launcher's `rc` is a verdict. After `cross-ai: host: kept <dir>/run.json for tab <id>` the tab may still be open: report the path and tab id, never a successful cleanup.
 - `--sweep` cleans up after runs killed hard (every real run sweeps first); it never touches a live run.
 
 ### Skills and MCP servers for a lane
@@ -165,6 +165,11 @@ carries the whole evidence trailer (Python's 2048-character `stderr_tail` is not
 channel). Re-reading never re-runs the lane. When `lane.rc` is missing or not a number, the last
 line is not `AIKIT-XAI`, or its `exit=` differs from `lane.rc`, the outcome is unverified: report
 the lane directory and what is on disk, and never infer success, retry or chain from it.
+
+For a request asking advice about reported symptoms, rather than a launch or replay, explain the
+next steps conditionally from the details reported even when no lane files are available. Do not
+invent missing report, upstream or `AIKIT-XAI` lines; identify the missing evidence. Before acting
+on a lane outcome, still verify it from `lane.rc` and `lane.err` as above.
 
 The last line is `AIKIT-XAI`. A real run's line (a hermetic review run against the runner's test fake opencode, model `fake/auth`):
 
@@ -279,7 +284,7 @@ To continue a session in the next round, pass the `session=` value as `--session
 
 pi and copilot take the caller's id, or a generated one when none is given; cursor, opencode, codex and claude continue an id they printed. An id the host rejects fails the call with the host's first error line, and the runner never falls back to a fresh session. codex review, and codex execute with `--codex-sandbox`, have no resume form: the call starts fresh, prints the new id and reports the `session` setting `ignored` with `reason=mode_forbids`. An applied id is pinned: a step that would need a fresh session ends the call with `stopped=class` ([`references/subprocess-quota-policy.md`](references/subprocess-quota-policy.md), The soft series).
 
-A `partial` execute lane: report its finding lines. Under GSD the answer is abort (section 7), and the owner decides the fix round. A caller that manages its own fix round:
+A `partial` execute lane: report its finding lines and explain the finding and that stdout is empty, so GSD cannot record a summary. For an advisory question, explain the fix paragraph, preview and stop conditions below; do not launch an unrequested fix round. Under GSD the answer is abort (section 7), and the owner decides the fix round. A caller that manages its own fix round:
 
 1. Stops as an owner stop when `session=-`, the prompt has no `<objective>` block, or the caller is under GSD's retry prompt (section 7).
 2. Builds the fix prompt: the original prompt unchanged (its `<objective>` block before its task blocks, which keep the coverage check) plus one plain paragraph at the end naming the missing tasks or the matched phrase. The stored baseline is keyed on the `<objective>` text before the prompt's last blank-line `<` block (else the text before that block).
@@ -364,12 +369,13 @@ A quota stop off a confirmed router lane, whose matched row carries a pool (open
 When GSD asks retry, skip or abort, answer retry only after an exit 75 that carries
 `retry_after_s=`, once that one wait (section 6) has passed: under GSD the wake only answers retry
 at that prompt, never running the runner itself (GSD's retry relaunches the plan); a wake that
-cannot reach it hands off to the owner. Every other non-zero exit (a bare
-75, any 69 including `stopped=hard-waits` or `stopped=cap`, 1, 2, 124, 127) gets the section 6
-notice and the answer abort; a bare 75 has no `retry_after_s=`, so it is never retry. Without a
-scheduler, print the section 6 handoff and leave the retry answer to the owner. Never answer skip:
-it runs the plan on GSD's normal executor, the main session's, a harness switch. Whether a wake
-fires while that prompt is pending is unverified.
+cannot reach it hands off to the owner. For that `retry_after_s=` exit without a scheduler, print
+the section 6 handoff and leave the retry answer to the owner. Every other non-zero exit (a bare
+75, any 69 including `stopped=hard-waits` or `stopped=cap`, 1, 2, 124, 127) gets the section 4
+notice and the answer abort; a bare 75 has no `retry_after_s=`, so it is never retry. Never answer skip:
+it runs the plan on GSD's normal executor, the main session's, a harness switch. Explicitly explain
+that switch to the owner when responding, alongside the verbatim notice required by section 4.
+Whether a wake fires while that prompt is pending is unverified.
 
 ## 8. Never switch
 

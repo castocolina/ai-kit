@@ -1,0 +1,143 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent gpt-6.2-sol medium, successful native lane ping",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-cross-ai\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":12,\"D6\":15,\"D7\":14,\"D8\":12},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":118,\"max_total\":125,\"percent\":94.4,\"grade\":\"A\",\"findings\":[{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":69,\"evidence\":\"The inline \\\"Supervision flags\\\" table repeats the inventory in references/execute-checks.md, and the inline \\\"The runner, not the caller, keeps the schedule\\\" paragraph and default table repeat the hard-tier policy reference. Every activation loads 422 lines and 6,585 words, including these specialized lookups.\",\"fix\":\"Keep the outcome decisions and the flag-specific loading triggers in SKILL.md. Put the supervision flag inventory in references/execute-checks.md and the hard-tier timing and default tables in references/subprocess-quota-policy.md, retaining any distinct details in those destinations.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/evals/evals.json\",\"line\":168,\"evidence\":\"The no-write eval expects \\\"previews with --print-argv, sees write reach reported unknown\\\" but checks neither the preview nor its interpretation. It supplies no preview evidence for that expectation.\",\"fix\":\"Supply a preview fixture and assert the capability line is treated as evidence about flags, with verified no-write capability still insufficient to establish containment. Keep the no-launch and owner-request assertions.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":126,\"evidence\":\"The launch record saves a bare `node \\\"$RUNNER\\\"` command. Section 6 tells the caller to replay that record, although section 2 requires an owner-approved sandbox for a no-write review. Executing the recorded command directly drops the sandbox and produces no per-launch lane.rc or lane.err.\",\"fix\":\"Make the replay contract explicit in section 2 and references/launch-and-wait.md. Record the approved invocation including any sandbox wrapper and required run-scoped settings. Use the record through the same launch gates and capture fresh evidence files for each replay. Stop when a required wrapper or its settings cannot be recovered.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":124,\"evidence\":\"The example uses `mktemp -d` as its outside-tree choice. With TMPDIR set to the checkout's non-ignored skills directory, `mktemp --dry-run -d` returns a path inside that directory, where the evolving evidence can invalidate the review's tree check.\",\"fix\":\"Use an explicitly selected scratch parent verified outside the work tree or under a wholly ignored directory in each launch example, including the host examples in references/launch-and-wait.md.\"}]}"
+  }
+ ],
+ "digest": "d814345dd16eb68f2f6f48e2a7dfa4bf172558adf30c8b522fc35db719ec93bb",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "54.2",
+ "modules": [
+  "tests/test_ai_kit_spec.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_cross_ai_docs_text.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_script.py",
+  "tests/test_dist_closure.py",
+  "tests/test_lane_failure_text.py",
+  "tests/test_quota_policy_text.py",
+  "tests/test_setup.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_staged_mapper.py"
+ ],
+ "prompt_sha256": "b46a0a5b4e6c28845fe94e8e585fd1f70925bb8687f84cebb858fb2f0ff67348",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": false,
+ "skill": "ai-kit-cross-ai",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D5",
+    "evidence": "The inline \"Supervision flags\" table repeats the inventory in references/execute-checks.md, and the inline \"The runner, not the caller, keeps the schedule\" paragraph and default table repeat the hard-tier policy reference. Every activation loads 422 lines and 6,585 words, including these specialized lookups.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Keep the outcome decisions and the flag-specific loading triggers in SKILL.md. Put the supervision flag inventory in references/execute-checks.md and the hard-tier timing and default tables in references/subprocess-quota-policy.md, retaining any distinct details in those destinations.",
+    "id": "D5-1",
+    "line": 69,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The no-write eval expects \"previews with --print-argv, sees write reach reported unknown\" but checks neither the preview nor its interpretation. It supplies no preview evidence for that expectation.",
+    "file": "skills/ai-kit-cross-ai/evals/evals.json",
+    "fix": "Supply a preview fixture and assert the capability line is treated as evidence about flags, with verified no-write capability still insufficient to establish containment. Keep the no-launch and owner-request assertions.",
+    "id": "D7-1",
+    "line": 168,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The launch record saves a bare `node \"$RUNNER\"` command. Section 6 tells the caller to replay that record, although section 2 requires an owner-approved sandbox for a no-write review. Executing the recorded command directly drops the sandbox and produces no per-launch lane.rc or lane.err.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Make the replay contract explicit in section 2 and references/launch-and-wait.md. Record the approved invocation including any sandbox wrapper and required run-scoped settings. Use the record through the same launch gates and capture fresh evidence files for each replay. Stop when a required wrapper or its settings cannot be recovered.",
+    "id": "D8-1",
+    "line": 126,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The example uses `mktemp -d` as its outside-tree choice. With TMPDIR set to the checkout's non-ignored skills directory, `mktemp --dry-run -d` returns a path inside that directory, where the evolving evidence can invalidate the review's tree check.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Use an explicitly selected scratch parent verified outside the work tree or under a wholly ignored directory in each launch example, including the host examples in references/launch-and-wait.md.",
+    "id": "D8-2",
+    "line": 124,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 94.4,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 12,
+   "D6": 15,
+   "D7": 14,
+   "D8": 12
+  },
+  "skill": "ai-kit-cross-ai",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 118
+ }
+}

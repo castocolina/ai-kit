@@ -5,8 +5,8 @@ description: >
   decision: weigh evidence and locked decisions, choose a suitable reasoning tier,
   and give a recommendation with uncertainty. Use when a caller needs a decision
   or an advisory second opinion, including when a classifier or model route is
-  missing. Not for arithmetic, mechanical lookups, implementing the decision, or
-  a binding verdict.
+  missing. Not for review-lane roster setup (ai-kit-spec-config), arithmetic,
+  mechanical lookups, implementing the decision, or a binding verdict.
 ---
 
 # Decisions advisor

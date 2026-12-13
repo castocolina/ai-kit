@@ -37,6 +37,7 @@ Rubric: loop 47.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 Rubric: loop 51: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 Rubric: loop 54: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 Rubric: loop 54.1: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
+Rubric: loop 54.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 
 ## Judged skills
 | Skill | Batch | Loop | Round | Rounds | Judges | Why this many | Worst percent | Worst grade | Critical | High | Refuted | Bar | Spread | Digest |
@@ -49,17 +50,17 @@ Rubric: loop 54.1: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-spec-config | 32.2 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 86.4 is within 7.0 points of 80 | 89.6 | B | 0 | 2 | 0 | met: grade B or better; lowest percent 89.6, loop 41.1 base 86.4 | 1.6 | ca652f2babd7 |
 | ai-kit-spec-execute | 32.2 | 32 | 1 | 1 | 2 | 2: last verdict had a critical or high finding; last percent 80.8 is within 7.0 points of 80 | 85.6 | B | 0 | 1 | 0 | met: grade B or better | 1.6 | 5811a9263ec9 |
 | ai-kit-spec-review | 32.2 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 84.8 is within 7.0 points of 80 | 88.8 | B | 0 | 4 | 0 | met: grade B or better; lowest percent 88.0, loop 40 base 84.8 | 0.8 | 4b860938c2ca |
-| ai-kit-spec-review-checklist | 32.2 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding | 91.2 | A | 0 | 2 | 0 | met: grade B or better; lowest percent 91.2, loop 39.1 base 88.8 | 0.0 | 110e18105af4 |
-| ai-kit-cross-ai | 32.3 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 89.6 | B | 0 | 3 | 0 | met: grade B or better; lowest percent 89.6, loop 41 base 85.6 | 7.2 | 9ada63230323 |
+| ai-kit-spec-review-checklist | 32.2 | 54.2 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 96.0 | A | 0 | 1 | 0 | met: grade B or better; lowest percent 96.0, loop 44.2 base 91.2 | - | 1007e163064e |
+| ai-kit-cross-ai | 32.3 | 54.2 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 94.4 | A | 0 | 1 | 0 | met: grade B or better; lowest percent 94.4, loop 44.2 base 89.6 | - | d814345dd16e |
 | ai-kit-session-wake | 32.3 | 54.1 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 94.4 | A | 0 | 2 | 0 | met: grade B or better; lowest percent 94.4, loop 51 base 92.0 | - | 32c8331628df |
 | ai-kit-spec-execute-superpowers | 32.3 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 84.0 is within 7.0 points of 80 | 89.6 | B | 0 | 3 | 0 | met: grade B or better; lowest percent 89.6, loop 42 base 84.0 | 4.8 | 3ec50851d930 |
 | ai-kit-gsd-curated-config | 32.4 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 84.0 is within 7.0 points of 80 | 91.2 | A | 0 | 2 | 0 | met: grade B or better; lowest percent 91.2, loop 44 base 84.0 | 0.8 | d60221450bef |
 | ai-kit-gsd-spec-discuss | 32.4 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 89.6 | B | 0 | 2 | 0 | met: grade B or better; lowest percent 89.6, loop 44.1 base 85.6 | 3.2 | f3b29fea1283 |
 | ai-kit-spec-goal-prompt | 32.4 | 54.1 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 92.0 | A | 0 | 2 | 0 | met: grade B or better; lowest percent 92.0, loop 54 base 96.0 | - | 8af2d9bb86f1 |
 | ai-kit-commit-fold | 39.2 | 44.3 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 92.0 | A | 0 | 3 | 0 | met: grade B or better; lowest percent 92.0, loop 44.2 base 85.6 | - | 098937805712 |
-| decisions-advisor | 44.4 | 44.4 | 3 | 3 | 1 (second judge unavailable) | 2: no rubric-v4 verdict | 94.4 | A | 0 | 0 | 0 | met: no critical or high finding | - | 8f248aca985d |
+| decisions-advisor | 44.4 | 54.2 | 1 | 1 | 1 | 1: no deterministic trigger; jev not asked (--no-jev) | 95.2 | A | 0 | 1 | 0 | met: grade B or better; lowest percent 95.2, loop 44.4 base 94.4 | - | 0eda3174a98e |
 | decisions-classifier | 44.4 | 44.4 | 1 | 1 | 1 (second judge unavailable) | 2: no rubric-v4 verdict | 88.0 | B | 0 | 3 | 0 | met: grade B or better | - | 58d5d8b30426 |
-| ai-kit-project-rules | 45 | 54.1 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 92.0 | A | 0 | 1 | 0 | met: grade B or better; lowest percent 92.0, loop 54 base 94.4 | - | 792e6e6480e3 |
+| ai-kit-project-rules | 45 | 54.2 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 97.6 | A | 0 | 0 | 0 | met: no critical or high finding; lowest percent 97.6, loop 54.1 base 92.0 | - | 96b5669ea7ee |
 
 ## Verdicts
 | Skill | Loop | Round | Judge | Lane status | Substitute | Score | Percent | Grade | Critical | High |
@@ -81,10 +82,8 @@ Rubric: loop 54.1: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-spec-execute | 32 | 1 | opencode:router-env/my-referee-three | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=41s out=40257 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 | - | 105/125 | 84.0 | B | 0 | 0 |
 | ai-kit-spec-review | 44.2 | 3 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=1041s out=1555403 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcbcb8312ffenEV0Xvma9svhMr applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 111/125 | 88.8 | B | 0 | 4 |
 | ai-kit-spec-review | 44.2 | 3 | opencode:router-env/my-referee-three | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=58s out=252518 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcbcb8314ffefdjeKNwgA8j3Of applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 110/125 | 88.0 | B | 0 | 0 |
-| ai-kit-spec-review-checklist | 44.2 | 3 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=485s out=823177 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcb4b189affeADbcEpKc0EreYe applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 114/125 | 91.2 | A | 0 | 2 |
-| ai-kit-spec-review-checklist | 44.2 | 3 | opencode:router-env/my-referee-three | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=42s out=86141 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcb4b189effe6D4OCBcQzD308b applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 114/125 | 91.2 | A | 0 | 0 |
-| ai-kit-cross-ai | 44.2 | 3 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=635s out=1066714 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcc1fe789ffeGvzgQ8wjod83wF applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 112/125 | 89.6 | B | 0 | 3 |
-| ai-kit-cross-ai | 44.2 | 3 | native:opus-high | native Opus high (owner D-01) | - | 121/125 | 96.8 | A | 0 | 0 |
+| ai-kit-spec-review-checklist | 54.2 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping | - | 120/125 | 96.0 | A | 0 | 1 |
+| ai-kit-cross-ai | 54.2 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping | - | 118/125 | 94.4 | A | 0 | 1 |
 | ai-kit-session-wake | 54.1 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium after successful isolated ping | - | 118/125 | 94.4 | A | 0 | 2 |
 | ai-kit-spec-execute-superpowers | 44.2 | 3 | opencode:router-env/my-referee-one | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=659s out=1514544 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcc697019ffe5VuhofPkaicyaP applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=- | - | 112/125 | 89.6 | B | 0 | 3 |
 | ai-kit-spec-execute-superpowers | 44.2 | 3 | native:opus-high | native Opus high (owner D-01) | - | 118/125 | 94.4 | A | 0 | 0 |
@@ -94,9 +93,9 @@ Rubric: loop 54.1: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-gsd-spec-discuss | 44.2 | 3 | native:opus-high | native Opus high (owner D-01) | - | 116/125 | 92.8 | A | 0 | 0 |
 | ai-kit-spec-goal-prompt | 54.1 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium after successful isolated native lane ping | - | 115/125 | 92.0 | A | 0 | 2 |
 | ai-kit-commit-fold | 44.3 | 1 | native:gpt-6.2-sol-medium | Independent Codex gpt-6.2-sol medium native subagent | - | 115/125 | 92.0 | A | 0 | 3 |
-| decisions-advisor | 44.4 | 3 | native:gpt-6.2-sol-medium | Native Codex gpt-6.2-sol medium, independent subagent, ping passed | - | 118/125 | 94.4 | A | 0 | 0 |
+| decisions-advisor | 54.2 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping | - | 119/125 | 95.2 | A | 0 | 1 |
 | decisions-classifier | 44.4 | 1 | native:gpt-6.2-sol-medium | Native Codex gpt-6.2-sol medium, independent subagent, requested model and effort | - | 110/125 | 88.0 | B | 0 | 3 |
-| ai-kit-project-rules | 54.1 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping | - | 115/125 | 92.0 | A | 0 | 1 |
+| ai-kit-project-rules | 54.2 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping | - | 122/125 | 97.6 | A | 0 | 0 |
 
 ## Judge count inputs
 | Skill | Loop | Last v4 percent | Critical | High | Base commit | Source | jev | Count | Reasons |
@@ -109,17 +108,17 @@ Rubric: loop 54.1: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-spec-config | 44.2 | 86.4 | 0 | 2 | - | verdicts/41.1/ai-kit-spec-config/r1/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 86.4 is within 7.0 points of 80 |
 | ai-kit-spec-execute | 32 | 80.8 | 0 | 1 | - | .planning/phases/31-removals-and-small-defects/31-VERIFICATION.md:69 | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 80.8 is within 7.0 points of 80 |
 | ai-kit-spec-review | 44.2 | 84.8 | 0 | 3 | - | verdicts/40/ai-kit-spec-review/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 84.8 is within 7.0 points of 80 |
-| ai-kit-spec-review-checklist | 44.2 | 88.8 | 0 | 1 | 47117a3b94d21a441efc4397447da92a146c741d | verdicts/39.1/ai-kit-spec-review-checklist/r1/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
-| ai-kit-cross-ai | 44.2 | 85.6 | 0 | 3 | - | verdicts/41/ai-kit-cross-ai/r1/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 |
+| ai-kit-spec-review-checklist | 54.2 | 91.2 | 0 | 2 | aa3b057951418b954e65d436fbc7b820f9507be3 | verdicts/44.2/ai-kit-spec-review-checklist/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
+| ai-kit-cross-ai | 54.2 | 89.6 | 0 | 3 | 8e4d7339edf757d96c06f57b934f7ea9f4a0a868 | verdicts/44.2/ai-kit-cross-ai/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 | ai-kit-session-wake | 54.1 | 92.0 | 0 | 2 | - | verdicts/51/ai-kit-session-wake/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 | ai-kit-spec-execute-superpowers | 44.2 | 84.0 | 0 | 3 | - | verdicts/42/ai-kit-spec-execute-superpowers/r1/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 84.0 is within 7.0 points of 80 |
 | ai-kit-gsd-curated-config | 44.2 | 84.0 | 0 | 2 | - | verdicts/44/ai-kit-gsd-curated-config/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 84.0 is within 7.0 points of 80 |
 | ai-kit-gsd-spec-discuss | 44.2 | 85.6 | 0 | 3 | - | verdicts/44.1/ai-kit-gsd-spec-discuss/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 |
 | ai-kit-spec-goal-prompt | 54.1 | 96.0 | 0 | 1 | - | verdicts/54/ai-kit-spec-goal-prompt/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 | ai-kit-commit-fold | 44.3 | 85.6 | 0 | 3 | 4cd6928f33b7b0229e7315ead8edbd69369ab622 | verdicts/44.2/ai-kit-commit-fold/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 |
-| decisions-advisor | 44.4 | - | - | - | - | - | not asked (deterministic two) | 2 | no rubric-v4 verdict |
+| decisions-advisor | 54.2 | 94.4 | 0 | 0 | - | verdicts/44.4/decisions-advisor/r3/native_gpt-6.2-sol-medium.json | jev not asked (--no-jev) | 1 | no deterministic trigger; jev not asked (--no-jev) |
 | decisions-classifier | 44.4 | - | - | - | - | - | not asked (deterministic two) | 2 | no rubric-v4 verdict |
-| ai-kit-project-rules | 54.1 | 94.4 | 0 | 2 | - | verdicts/54/ai-kit-project-rules/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
+| ai-kit-project-rules | 54.2 | 92.0 | 0 | 1 | ad179258985797e62a16bacdcd2d02f5b4ab9c7e | verdicts/54.1/ai-kit-project-rules/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 
 ## Evals and tests
 | Skill | evals.json | Trigger queries | Near-misses | Test modules | Brought to the bar by |
@@ -475,6 +474,14 @@ Members: native:gpt-6.2-sol-medium
 Substitutes: native:gpt-6.2-sol-medium: judge list empty
 
 ### Loop 54.1
+
+| Judge | Probe | Status line | Reason |
+|---|---|---|---|
+
+Members: native:gpt-6.2-sol-medium
+Substitutes: native:gpt-6.2-sol-medium: judge list empty
+
+### Loop 54.2
 
 | Judge | Probe | Status line | Reason |
 |---|---|---|---|

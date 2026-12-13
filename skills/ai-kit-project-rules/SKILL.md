@@ -1,6 +1,6 @@
 ---
 name: ai-kit-project-rules
-description: "Audit project rules for AGENTS.md, Makefiles, pre-commit, architecture tests, Docker Compose and CI; assess a README or migrate CLAUDE.md. Generate rules, area scaffolding or event playbooks. Fold finished GSD or superpowers plans into feature commits, list unfolded plans or units, or manage recorded stacked-PR units. Not for routine branch squashes, standalone PR operations or general code reviews."
+description: "Audit project rules for AGENTS.md, Makefiles, pre-commit, architecture tests, Docker Compose and CI; assess a README or migrate CLAUDE.md. Generate rules, area scaffolding or event playbooks. Fold finished GSD or superpowers plans into feature commits, list unfolded plans or units, or manage recorded stacked-PR units, including restacking stale branches after a hotfix and checkpoint pushes with draft PRs as part of the unit flow. Not for routine branch squashes, standalone PR operations or general code reviews."
 ---
 
 # Project rules

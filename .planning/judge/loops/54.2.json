@@ -1,0 +1,96 @@
+{
+ "counts": {
+  "ai-kit-cross-ai": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 3,
+    "judged_at": "8e4d7339edf757d96c06f57b934f7ea9f4a0a868",
+    "percent": 89.6,
+    "source": "verdicts/44.2/ai-kit-cross-ai/r3/opencode_router-env_my-referee-one.json"
+   },
+   "reasons": [
+    "last verdict had a critical or high finding"
+   ]
+  },
+  "ai-kit-project-rules": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 1,
+    "judged_at": "ad179258985797e62a16bacdcd2d02f5b4ab9c7e",
+    "percent": 92,
+    "source": "verdicts/54.1/ai-kit-project-rules/r1/native_gpt-6.2-sol-medium.json"
+   },
+   "reasons": [
+    "last verdict had a critical or high finding"
+   ]
+  },
+  "ai-kit-spec-review-checklist": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 2,
+    "judged_at": "aa3b057951418b954e65d436fbc7b820f9507be3",
+    "percent": 91.2,
+    "source": "verdicts/44.2/ai-kit-spec-review-checklist/r3/opencode_router-env_my-referee-one.json"
+   },
+   "reasons": [
+    "last verdict had a critical or high finding"
+   ]
+  },
+  "decisions-advisor": {
+   "count": 1,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "jev not asked (--no-jev)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 0,
+    "judged_at": null,
+    "percent": 94.4,
+    "source": "verdicts/44.4/decisions-advisor/r3/native_gpt-6.2-sol-medium.json"
+   },
+   "reasons": [
+    "no deterministic trigger",
+    "jev not asked (--no-jev)"
+   ]
+  }
+ },
+ "loop": "54.2",
+ "pool": {
+  "judges": [],
+  "members": [
+   "native:gpt-6.2-sol-medium"
+  ],
+  "native": "native:gpt-6.2-sol-medium",
+  "probes": [],
+  "substitutes": [
+   {
+    "judge": "native:gpt-6.2-sol-medium",
+    "reason": "judge list empty"
+   }
+  ]
+ }
+}

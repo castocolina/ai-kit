@@ -1318,7 +1318,7 @@ Plans:
   3. No feature is removed; SKILL.md caps and the pinned sentences stay; every code change carries a test.
   4. The closing gate (make test, e2e-docker, check-dogfood, the installer dry run) passes on the final candidate, and the eval worlds the plan names pass.
   5. Backlog 999.35, 999.55 and 999.59 move to Done only on a recorded A. *(amended 2026-12-13, 44.2 D-14: grade A was recorded for ai-kit-gsd-curated-config, ai-kit-spec-review-fixer and ai-kit-spec-review-checklist; the skills that closed below A keep grade B, and grade A for them stays in 999.35, 999.59, 999.62 and 999.63. This amendment records the decision; it does not mark those backlog entries Done)*
-**Plans:** 11/12 plans executed *(amended 2026-12-13: plans 01-11 have summaries; plan 12, the closing gate, has a plan and no summary. Not closed.)*
+**Plans:** 11/12 plans executed *(amended 2026-12-13: all 12 plans have summaries; plan 12's summary reports gaps, so the closing gate remains open. Not closed.)*
 
 Plans:
 **Waves 1-11** *(executed; summaries on disk)*

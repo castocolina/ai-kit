@@ -5,7 +5,7 @@
   },
   "ai-kit-cross-ai/SKILL.md": {
     "mode": 420,
-    "sha256": "4fabe71268b0ff3fb26aaf8b72860036a7f85ee019edc9d88ef40012130d3bad",
+    "sha256": "90a6e62b42c419499dbd5b1b70bd9b1f52d970672d1a4ee7ba294bfe954310e8",
     "type": "file"
   },
   "ai-kit-cross-ai/references": {
@@ -347,7 +347,7 @@
   },
   "ai-kit-project-rules/SKILL.md": {
     "mode": 420,
-    "sha256": "6507ae5cc5655aaaf56d4065f2f8edf94d045b8298788e4cbf4210c030210607",
+    "sha256": "9feeae70f07314f9776fc1d2e004f72fb1575f1cf565976f002ecdb6e2471a9a",
     "type": "file"
   },
   "ai-kit-project-rules/ai-kit-project-rules-agents.py": {
@@ -1696,7 +1696,7 @@
   },
   "ai-kit-spec-review-checklist/SKILL.md": {
     "mode": 420,
-    "sha256": "a7298117abe830a9027d54acaee1e9205da35b691cbc7746a2afdb3c29188704",
+    "sha256": "491c372ad33f7f07361f9e71fd13469981f84ed8816c55c288fb1c7e2a3c4d34",
     "type": "file"
   },
   "ai-kit-spec-review-checklist/references": {
@@ -2405,7 +2405,7 @@
   },
   "decisions-advisor/SKILL.md": {
     "mode": 420,
-    "sha256": "1da8314a5c758a8d65b2485ca26b71148711f796a27bacba4d8fabe39a54047b",
+    "sha256": "c84778850bab68fd71c54cf8b1a7655583bd59120b7ffdc7dd4f5cd2414a3c5a",
     "type": "file"
   },
   "decisions-advisor/reference.md": {

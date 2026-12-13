@@ -234,15 +234,23 @@ class SkillShape(unittest.TestCase):
         self.assertIn("changing `--effort` alone keeps it, so only the owner removes or "
                       "replaces that suffix", settings)
         launch = flat(_section(text, "## 2. Launch").split())
-        self.assertIn("argv and exit code match headless", launch)
+        self.assertIn("Equivalent hosted and headless calls have the same argv and "
+                      "exit code", launch)
+        self.assertIn("Tell the owner: `--host auto` runs the lane in a herdr tab", launch)
+        self.assertIn("there is no config key", launch)
         self.assertIn("only the `host` setting line names the transport", launch)
         self.assertIn("A one-off request gets the flag on that call and writes no shell "
                       "profile", launch)
+        result = flat(_section(text, "## 4. Read the result").split())
+        self.assertIn("Do not invent missing report, upstream or `AIKIT-XAI` lines; "
+                      "identify the missing evidence", result)
         partial = flat(_section(text, "## 5. Chain review or execution").split())
+        self.assertIn("do not launch an unrequested fix round", partial)
         self.assertIn("or the caller is under GSD's retry prompt", partial)
         gsd = flat(_section(text, "## 7. GSD retry, skip, abort").split())
         self.assertIn("a bare 75 has no `retry_after_s=`, so it is never retry", gsd)
         self.assertIn("GSD's normal executor, the main session's, a harness switch", gsd)
+        self.assertIn("Explicitly explain that switch to the owner when responding", gsd)
 
     def test_frontmatter_name_and_description_bound(self):
         meta = _frontmatter(SKILL.read_text(encoding="utf-8"))

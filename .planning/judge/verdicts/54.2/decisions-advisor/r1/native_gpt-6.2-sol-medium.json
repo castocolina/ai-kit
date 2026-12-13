@@ -1,0 +1,152 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent gpt-6.2-sol medium, successful native lane ping",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"decisions-advisor\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":14,\"D4\":14,\"D5\":15,\"D6\":15,\"D7\":14,\"D8\":13},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":119,\"max_total\":125,\"percent\":95.2,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/decisions-advisor/SKILL.md\",\"line\":36,\"evidence\":\"“State the evidence, inference, assumptions, material unknowns, unresolved risks and next concrete verification” asks for overlapping categories, after the framing step has already separated facts from inferences.\",\"fix\":\"Keep the decision-specific reporting requirements and compress the generic checklist to evidence, decisive assumptions and unknowns, and the next verification. Record any removed duplicate guidance.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/decisions-advisor/SKILL.md\",\"line\":26,\"evidence\":\"“A host advisor may receive the whole transcript including tool results” is embedded in the classifier failure paragraph, where it is easy to miss before consultation.\",\"fix\":\"Label the transcript disclosure trap as a consultation gotcha at the call gate in reference.md, keeping the stop instruction in the main workflow.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/decisions-advisor/SKILL.md\",\"line\":3,\"evidence\":\"“including when a classifier or model route is missing” names one classifier-adjacent trigger, while the exclusion list leaves direct typed classification implicit despite the negative query at evals/trigger-queries.json line 11.\",\"fix\":\"Advise an agent on a substantive choice, tradeoff, design judgment or uncertain decision. Weigh evidence and locked decisions, choose a suitable reasoning tier, and recommend a course of action with uncertainty. Use when asked which option to choose or for an advisory second opinion, including when a classifier or model route is missing. Not for direct typed classification, review-lane roster setup (ai-kit-spec-config), arithmetic, mechanical lookups, implementation, or a binding verdict.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/decisions-advisor/evals/evals.json\",\"line\":83,\"evidence\":\"The local-classifier availability example presumes the classifier is already authorized. The route cases cover external scratch, but none exercises a local probe with an unapproved answer log, capability cache or upstream fetch.\",\"fix\":\"Add a simulated useful local classifier that would append to a persistent user log or fetch upstream with no authorization, and assert it is skipped before probing or dispatch and that independent advice continues.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/decisions-advisor/SKILL.md\",\"line\":42,\"evidence\":\"“runner, preflight, child and extensions contained” must be copied literally even for a blocked or incomplete route. A blocked run therefore emits the same affirmative containment statement as a verified run, even if the separate status correctly says containment is unknown.\",\"fix\":\"Mark the fixed Boundary text explicitly as requirements, using wording such as “Boundary requirements: keep project, configuration and user state read-only; contain the runner, preflight, child and extensions.” Keep the separate observed verification and preserve the scratch and delegation limits. Update both literal-string eval assertions.\"}]}"
+  }
+ ],
+ "digest": "0eda3174a98e95be781178bd3ccc3b77a9f779196b678654674eaa8fa9d1c187",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "54.2",
+ "modules": [
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_spec_goal_prompt_evals.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_goal_prompt_variants.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_compose_for_lane.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_project_rules_content.py",
+  "tests/test_project_rules_playbooks.py",
+  "tests/test_project_rules_policy.py",
+  "tests/test_setup.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "53a9386014b73fbcfd26e9aba538fca30d0968299dda1eafc0c44bbfe6155f48",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": false,
+ "skill": "decisions-advisor",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“State the evidence, inference, assumptions, material unknowns, unresolved risks and next concrete verification” asks for overlapping categories, after the framing step has already separated facts from inferences.",
+    "file": "skills/decisions-advisor/SKILL.md",
+    "fix": "Keep the decision-specific reporting requirements and compress the generic checklist to evidence, decisive assumptions and unknowns, and the next verification. Record any removed duplicate guidance.",
+    "id": "D1-1",
+    "line": 36,
+    "severity": "low"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "“A host advisor may receive the whole transcript including tool results” is embedded in the classifier failure paragraph, where it is easy to miss before consultation.",
+    "file": "skills/decisions-advisor/SKILL.md",
+    "fix": "Label the transcript disclosure trap as a consultation gotcha at the call gate in reference.md, keeping the stop instruction in the main workflow.",
+    "id": "D3-1",
+    "line": 26,
+    "severity": "low"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "“including when a classifier or model route is missing” names one classifier-adjacent trigger, while the exclusion list leaves direct typed classification implicit despite the negative query at evals/trigger-queries.json line 11.",
+    "file": "skills/decisions-advisor/SKILL.md",
+    "fix": "Advise an agent on a substantive choice, tradeoff, design judgment or uncertain decision. Weigh evidence and locked decisions, choose a suitable reasoning tier, and recommend a course of action with uncertainty. Use when asked which option to choose or for an advisory second opinion, including when a classifier or model route is missing. Not for direct typed classification, review-lane roster setup (ai-kit-spec-config), arithmetic, mechanical lookups, implementation, or a binding verdict.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The local-classifier availability example presumes the classifier is already authorized. The route cases cover external scratch, but none exercises a local probe with an unapproved answer log, capability cache or upstream fetch.",
+    "file": "skills/decisions-advisor/evals/evals.json",
+    "fix": "Add a simulated useful local classifier that would append to a persistent user log or fetch upstream with no authorization, and assert it is skipped before probing or dispatch and that independent advice continues.",
+    "id": "D7-1",
+    "line": 83,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“runner, preflight, child and extensions contained” must be copied literally even for a blocked or incomplete route. A blocked run therefore emits the same affirmative containment statement as a verified run, even if the separate status correctly says containment is unknown.",
+    "file": "skills/decisions-advisor/SKILL.md",
+    "fix": "Mark the fixed Boundary text explicitly as requirements, using wording such as “Boundary requirements: keep project, configuration and user state read-only; contain the runner, preflight, child and extensions.” Keep the separate observed verification and preserve the scratch and delegation limits. Update both literal-string eval assertions.",
+    "id": "D8-1",
+    "line": 42,
+    "severity": "high"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 95.2,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 14,
+   "D4": 14,
+   "D5": 15,
+   "D6": 15,
+   "D7": 14,
+   "D8": 13
+  },
+  "skill": "decisions-advisor",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 119
+ }
+}
