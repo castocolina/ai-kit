@@ -17,6 +17,13 @@ for cfg_dir in "$HOME/.claude" "$HOME/.cursor" "$HOME/.config/opencode" "$HOME/.
 done
 echo "==> preflight: confirmed absent: \$HOME/.claude \$HOME/.cursor \$HOME/.config/opencode \$HOME/.codex"
 
+for cfg_dir in .codex .opencode .pi; do
+  if [ -e "$cfg_dir" ] || [ -L "$cfg_dir" ]; then
+    echo "FATAL: repo/$cfg_dir exists — this container is not clean-room" >&2
+    exit 1
+  fi
+done
+
 echo "==> uv sync (dev/lint env only — runtime under test stays stdlib-only)"
 uv sync
 

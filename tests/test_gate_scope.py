@@ -4,6 +4,7 @@ import importlib.util
 import os
 import pathlib
 import re
+import subprocess
 import tempfile
 import tomllib
 import unittest
@@ -38,16 +39,27 @@ PRE_WIDEN_RUFF_FILES = (
     r"^((tools|tests)/.*|skills/ai-kit-spec-review/ai-kit-spec-review|"
     r"skills/ai-kit-spec-execute/.*|"
     r"skills/ai-kit-usage-metrics/.*|"
-    r"skills/ai-kit-project-rules-agents/.*|skills/ai-kit-project-rules-makefile/.*|"
-    r"skills/ai-kit-project-rules-precommit/.*|skills/ai-kit-project-rules-arch/.*|"
-    r"skills/ai-kit-project-rules-docker/.*|skills/ai-kit-project-rules-cicd/.*|"
-    r"skills/ai-kit-project-rules-all/.*|skills/ai-kit-gsd-curated-config/.*|"
+    r"skills/ai-kit-project-rules/.*|skills/ai-kit-gsd-curated-config/.*|"
     r"skills/ai-kit-gsd-spec-discuss/.*|skills/_shared/.*)\.py$"
 )
 
 TIER_TARGETS = ("test-unit", "test-integration", "e2e-test", "arch-test")
 UV_TARGETS = ("test-integration", "e2e-test")
 WORKER_RE = re.compile(r"-j\s*\d|--jobs\b|--workers \d|max_workers\s*=\s*\d")
+
+
+class TestMakeHelp(unittest.TestCase):
+    def test_bare_make_prints_help_without_running_install(self):
+        help_result = subprocess.run(
+            ["make", "help"], cwd=REPO_ROOT, capture_output=True, text=True, check=False
+        )
+        self.assertEqual(help_result.returncode, 0, help_result.stderr)
+        self.assertIn("make test", help_result.stdout)
+        default = subprocess.run(
+            ["make"], cwd=REPO_ROOT, capture_output=True, text=True, check=False
+        )
+        self.assertEqual(default.returncode, 0, default.stderr)
+        self.assertEqual(default.stdout, help_result.stdout)
 
 
 def load_tool(path: pathlib.Path):
@@ -488,6 +500,62 @@ def load_pyproject_tool() -> dict:
 
 
 class TestGateScope(unittest.TestCase):
+    def test_context_dependent_hooks_have_no_standalone_targets(self):
+        for hook in ("staged-tests", "deferred-e2e", "ai-kit-index"):
+            with self.subTest(hook=hook):
+                self.assertIsNotNone(hook_block(self.hooks, hook))
+                self.assertIsNone(make_target_line(self.makefile, hook))
+                self.assertNotIn(hook, prerequisites(self.makefile, "validate"))
+
+    def test_setup_docker_and_e2e_share_one_build(self):
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = pathlib.Path(tmp) / "engine"
+            log = pathlib.Path(tmp) / "calls"
+            engine.write_text('#!/bin/sh\necho "$*" >> "$ENGINE_LOG"\n', encoding="utf-8")
+            engine.chmod(0o755)
+            env = {**os.environ, "ENGINE_LOG": str(log)}
+            result = subprocess.run(["make", f"CONTAINER_ENGINE={engine}", "setup-docker",
+                                     "e2e-docker"], cwd=REPO_ROOT, env=env,
+                                    capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            calls = log.read_text().splitlines()
+            self.assertEqual(sum(line.startswith("build ") for line in calls), 1)
+            self.assertIn("info", calls)
+            self.assertTrue(any(line.startswith("run --rm ai-kit-e2e") for line in calls), calls)
+
+    def test_setup_and_check_aliases(self):
+        import subprocess
+
+        for target, expected in (("setup-env", "setup_dev.py"),
+                                 ("check-lint", "shellcheck"),
+                                 ("check-format", "ruff format --check")):
+            with self.subTest(target=target):
+                result = subprocess.run(["make", "-n", target], cwd=REPO_ROOT,
+                                        capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(expected, result.stdout)
+
+    def test_dev_is_narrow_and_format_check_is_advisory(self):
+        import subprocess
+
+        for target, expected in (
+            ("dev", ["uv sync", "uv run pre-commit install"]),
+            ("check-format", ["uv run ruff format --check tools/ skills/ tests/"]),
+        ):
+            with self.subTest(target=target):
+                result = subprocess.run(["make", "--no-print-directory", "-n", target],
+                                        cwd=REPO_ROOT, capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.splitlines(), expected)
+        self.assertNotIn("check-format", prerequisites(self.makefile, "validate"))
+
+    def test_e2e_docker_recipe_has_at_most_three_lines(self):
+        makefile = MAKEFILE.read_text(encoding="utf-8")
+        self.assertLessEqual(len([line for line in recipe_lines(makefile, "e2e-docker")
+                                  if line.startswith("\t")]), 3)
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.runner = load_runner()

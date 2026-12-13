@@ -34,7 +34,7 @@ import typing
 import uuid
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FOLD = ROOT / "skills" / "ai-kit-commit-fold" / "scripts" / "fold.py"
+FOLD = ROOT / "skills" / "ai-kit-project-rules" / "scripts" / "fold.py"
 FIXTURE_URL = "https://github.com/ai-kit-fixture/demo.git"
 FIXTURE_SLUG = "ai-kit-fixture/demo"
 LIVE_REPO = "ai-kit-flow-live"

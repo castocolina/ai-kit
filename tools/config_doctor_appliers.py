@@ -1,19 +1,14 @@
-"""Atomic/surgical writers for Config Doctor apply.
-
-Stdlib-only. Imports nothing from setup.py and nothing from any skills/*
-package — every primitive is ported into this file with a source citation.
-A tools/ module importing a skills/ package would be a layering violation
-(tools/setup.py:1383-1394's own documented rule, applied here to a THIRD
-writer this project did not have before; 04-RESEARCH.md Common Pitfall 1).
-"""
+"""Atomic/surgical writers for Config Doctor apply (stdlib-only)."""
 
 from __future__ import annotations
 
 import contextlib
+import importlib
 import json
 import os
 import re
 import stat
+import sys
 import tempfile
 import tomllib
 from datetime import UTC, datetime
@@ -28,42 +23,12 @@ KIND_COMMENT = "comment"
 
 
 def atomic_write_json(path, data):
-    """Atomically write JSON with indent=2 + trailing newline.
-
-    Adapted from tools/setup.py::_atomic_write_json (lines 1383-1423) rather
-    than imported (a tools/ module importing a skills/ package would be a
-    layering violation). Fresh files get mode 0o600 — the mode both
-    hosts' own config files were measured to carry — rather than a
-    umask-derived mode. An existing target's real mode is copied, never
-    overwritten. Unlink-then-re-raise on OSError is the durability contract
-    the failure-injection test executes against.
-    """
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    target = os.path.realpath(path)
-    dirname = os.path.dirname(target) or "."
-    existed = os.path.isfile(target)
-    mode = stat.S_IMODE(os.stat(target).st_mode) if existed else 0o600
-    fd, tmp = tempfile.mkstemp(dir=dirname, suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, indent=2)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.chmod(tmp, mode)
-        os.replace(tmp, target)
-    except OSError:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
-        raise
-    try:
-        dir_fd = os.open(dirname, os.O_RDONLY)
-        try:
-            os.fsync(dir_fd)
-        finally:
-            os.close(dir_fd)
-    except OSError:
-        pass
+    """Atomically write JSON, following symlinks and preserving target mode."""
+    shared = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                          "skills", "_shared")
+    if shared not in sys.path:
+        sys.path.insert(0, shared)
+    importlib.import_module("atomic_json").write_json(path, data)
 
 
 def write_toml_region_replace(path, new_text):

@@ -9,7 +9,25 @@
 - **PreCompact pre-summary (`precompact`)** is described below; its host behavior and default follow the recorded verdicts.
 - **Session wake reset (`session-wake`)** is a Claude Code `StopFailure` hook for `rate_limit`, off by default and experimental. It passes the host's reset text to `ai-kit-session-wake arm --only-if-armed`, so only a session already armed refreshes its wake (reset plus 60 s). Whether the payload carries the reset text is unverified (RESEARCH Q5); with no reset text it does nothing. It has an 8 s deadline, under the row's 10 s timeout.
 
-No hook rewrites, approves, denies or blocks a tool call. Hook results are fail-open.
+The complex-command guard is off by default. When enabled, the Claude advisor currently
+adds advice only; it never blocks or prompts. Guard settings live in the project's
+`.aikit/config.toml` or the user's `${XDG_CONFIG_HOME:-~/.config}/ai-kit/config.toml`:
+set `[hooks.enabled] guard = true` to enable advice. Project settings are untrusted:
+they do not authorize command execution or a guard decision. The guard recognizes
+heredocs, subshells, command substitutions, `cd`, long chains and append redirects
+in chains; its lexer cannot see commands after a heredoc line. Short pipes and
+`a && b` pass. Claude and Cursor decision encodings have synthetic fixture coverage
+only; live enforcement and prompts are unverified. pi and opencode have no verified
+decision route and must fall back to advice.
+
+Launch mode is reported from `AI_KIT_RUN_CONTEXT`, `HERDR_ENV=1`, or Claude's
+nonempty agent fields, in that order; without evidence, direct mode is unverified.
+Hook results fail open. Agentless execution is inert by default: a project may list argv
+prefixes under `[hooks] agentless`, but each exact prefix must also be approved in the
+personal `[hooks.agentless]` table under the checkout's real absolute path. Only an
+executable resolved inside that checkout runs, without a shell and with a five-second
+timeout. This contract does not install a git hook or add a host event. Approving a
+prefix trusts the checkout's command and its arguments; approve only projects you trust.
 
 ## Modern tools: how to use them
 
@@ -20,6 +38,31 @@ These flags are the session briefing's guidance for installed tools:
 - `fd --type f --glob to find files by pattern` — filter directly by file type and glob.
 - `sd -p to preview before writing` — inspect replacements before changing files.
 - `--long --git` — show eza's detailed listing with repository status.
+
+## Configured status
+
+Run `python3 tools/setup.py hooks status` for each registered host and event.
+`on` means installer-managed wiring and its target are present and the layered
+setting is enabled; `wired, disabled` means wiring exists but the setting is off.
+`off` means wiring or its target is absent; `unknown` means host configuration
+cannot be read or interpreted. Settings include the current project's layer, but
+status does not establish host trust or actual firing. Guard capabilities are
+reported separately: decision encodings are documented-only, not live-verified.
+
+Headless `--with-hooks` installs wiring only; it does not enable hook settings.
+Set `[hooks.enabled]` in the user or project config as needed. Precompact and
+decision-probe additionally require an affirmative personal user setting; a project
+setting alone cannot authorize them. The wizard records that personal opt-in when
+selected, and updates an existing project setting when necessary.
+Installed legacy Cursor CLI bundle evidence points to `$HOME/.cursor/hooks.json`
+for user hooks and `.cursor/hooks.json` for project hooks. Desktop locations are
+documented only, and desktop runtime behavior is untested. CLI config may use
+`CURSOR_CONFIG_DIR` or `XDG_CONFIG_HOME`. If you relied on an old override hook
+file, create `$HOME/.cursor` if needed and run
+`python3 tools/setup.py install --headless --with-hooks=session-briefing:cursor`.
+The old override file and project configuration are left untouched. See the
+[Phase 48 spike record](../../.planning/phases/48-host-hooks-spikes-and-status/48-SPIKE.md)
+for evidence and pending checks.
 
 ## Host coverage
 

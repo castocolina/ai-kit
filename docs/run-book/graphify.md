@@ -30,8 +30,10 @@ under `## Code Exploration`; this file holds the steps.
 
 ## Refresh
 
-- The unit flow's boundary step refreshes both indexes at a unit's start, before
-  its planning and before its first execution wave.
+- Unit start does not run a boundary or prepare a brief. Explicit boundaries at
+  start, planning or the first wave prepare or reuse the brief without rebuilding indexes.
+  Check freshness when querying; recover a missing or stale index then, or use
+  `fold.py index` to refresh both.
 - Every new worktree gets a refresh through ai-kit's `post-checkout` hook. It runs
   as a detached job, one per repository at a time.
 - GSD's auto-update runs after commits, only on the default branch. It does not

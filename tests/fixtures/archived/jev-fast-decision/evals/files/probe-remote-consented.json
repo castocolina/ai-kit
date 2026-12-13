@@ -1,0 +1,53 @@
+{
+ "advisor_fallback": {
+  "on": true,
+  "source": "default"
+ },
+ "backends": [
+  {
+   "batch": false,
+   "fingerprint": "f46ef21b10a1",
+   "host": "127.0.0.1",
+   "key_source": null,
+   "name": "laya",
+   "record": "known",
+   "remote": false,
+   "url_source": "config",
+   "usable": true,
+   "version": null,
+   "version_source": "not_exposed"
+  },
+  {
+   "batch": true,
+   "consent": null,
+   "host": "api.typesafe.ai",
+   "key_check": "documented",
+   "key_expected": [
+    "env:TYPESAFE_API_KEY",
+    "env:JEV_API_KEY",
+    "file:secrets.env",
+    "state",
+    "file:.mycreds"
+   ],
+   "key_source": "env:TYPESAFE_API_KEY",
+   "model_id": null,
+   "model_record": "none",
+   "name": "typesafe",
+   "remote": true,
+   "usable": true
+  }
+ ],
+ "candidates": [
+  "laya",
+  "typesafe"
+ ],
+ "leftover": [],
+ "needs_answer": [],
+ "selected": "laya",
+ "settings": {
+  "enabled": true,
+  "enabled_source": "config"
+ },
+ "status": "ok",
+ "unavailable": {}
+}

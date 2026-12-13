@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Skill Refactor
-current_phase: 45
-current_phase_name: Project rules, one skill and AGENTS.md only
-status: planning
-stopped_at: Phase 44.1 complete, ready to plan Phase 45
-last_updated: "2026-11-30T14:09:45.271Z"
-last_activity: 2026-11-30
-last_activity_desc: Phase 44.1 complete, transitioned to Phase 45
-state_head: 025cc42d3811e52238eb49bce1e575df74847b8a
+current_phase: 54
+current_phase_name: Owner-attended live checks and consent items
+status: in_progress
+stopped_at: "Candidate clean-room passed; release verification and owner checks remain open"
+last_updated: "2026-12-13"
+last_activity: 2026-12-13
+last_activity_desc: Recorded candidate clean-room results and release position
+state_head: 734d643
 progress:
-  total_phases: 42
-  completed_phases: 26
-  total_plans: 358
-  completed_plans: 358
-  percent: 62
+  total_phases: 45
+  completed_phases: 29
+  tracked_plans: 387
+  plans_with_summaries: 386
+  percent: 64
 ---
 
 # Project State
@@ -25,22 +25,39 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-02)
 
 **Core value:** ai-kit must never corrupt uz's AI-CLI configuration and must never claim more certainty than it has
-**Current focus:** Phase 35 — Model discovery and catalog
+**Current focus:** Integration of phases 45–54 and outstanding verification
 
 ## Current Position
 
-Phase: 45 — Project rules, one skill and AGENTS.md only
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-11-30 — Phase 44.1 complete, transitioned to Phase 45
+Primary checkout `release/v2-project-rules` is at candidate `734d643`. GitHub PRs #17, #18 and #20–#25 merged through phase 44.1 into main `dbcd4db`, the exact tree of `cbec212`. Historical phase 44.2 SHAs remain intact for judge and evidence links; newer changes are grouped by feature. Release preparation continues; no subsequent merge, push or phase closure is claimed. Phase 54-01 remains partial without a summary.
 
-Progress: [██████░░░░] 62%
+The [quick release summary](quick/261213-nbf-generate-the-commit-fold-adr-through-pro/261213-nbf-SUMMARY.md) records the generated ADR, installer migration, runner fixes and single native reviews (goal 96.0 A, one high; rules 94.4 A, two highs; fixes leave digests stale). Candidate clean-room verification passed: 251 unit, 3 unit-uv, 9 integration, 30 e2e and 3 arch modules, 57 installer shell tests, shellcheck and py-compile; the curated matrix took 182.5 seconds. The supplied SHA manifest matched changed code, tests, distribution, docs and AGENTS bytes here and in the image. Primary `make dist-check` and `make check-dogfood` passed, the latter with 3/3 no-write guards after project-local installation. [Phase 54 verification](phases/54-owner-attended-live-checks-and-consent-items/54-VERIFICATION.md) records partial FEAT-03 checks; strict closure, live tests and formal checkboxes remain open.
+
+The owner authorized autonomous conflict resolution, dependency sequencing, merging tested work into main and pushing origin for this run. Earlier leave-main and no-push instructions in `2026-12-13-v2-0-verification.md` are superseded for this run; that historical file is not the next handoff. This grants no standing authority for future projects or unrelated real account access.
+
+Both worktrees have project-scope `ai-kit-commit-fold` 0.3.2 installed under delegated authorization after disclosure. The reviewed CJS executable differences were the consolidated skill path and unavailable message; live GSD lists it active and `cmp` matches the shipped files. Nine retired links were backed up and migrated to consolidated Claude/Pi links; a synthetic dry run and install verified both. Project rules generate the [commit-fold ADR](../docs/adr/ai-kit-commit-fold.md) and AGENTS link idempotently for confirmed GSD projects; generation does not install the capability.
+
+Historical candidate `1391a0d` integrated work through phases 52–53 and Cursor FEAT-02. Its `make e2e-docker` clean-room run passed (`tmp/accepted.log`): 251 unit, 3 unit-uv, 9 integration, 30 e2e and 3 arch modules (296 total), 57 shell installer tests, plus shellcheck and py-compile; the curated matrix took 214.7 seconds. The supplied `tmp/accepted.sha` matches all changed tracked source, tests, dist, docs and AGENTS files in the container. `make dist-check`, Pyright and Vulture passed, including test-only Git fixture fix `a35bf60`. Passes at `c47ed5e` and `55231a3` are separate.
+
+Historically, `make check-dogfood` (`tmp/actual-dogfood.log`) ran 3/3 no-write guards but failed for the missing capability; `tmp/capability-preview.log` aborted on the unpinned module. After installation, dogfood passed with 3/3 guards in the integrated worktree and subsequently in the primary checkout. The focused judge grade check passed with stale-digest warnings; the strict gate and owner checks remain open. No overall release pass is claimed.
+
+- Phase 44.2: [successor coverage](phases/44.2-worked-skills-reach-grade-a/44.2-SUCCESSOR-COVERAGE.md) statically compares 22 retired cases: 14 assertion lists match by ID, 7 complete objects match after fixture path updates, and 2 IDs are absent. The historical 110 selected cases plus 17 earlier worlds, triggers and owner live HV requirements remain unresolved. [Judge reconciliation](phases/44.2-worked-skills-reach-grade-a/44.2-JUDGE-RECONCILIATION.md) records historical strict failures; D-14 accepts recorded B grades, not an A or strict-gate waiver.
+- Phase 44.3: `a52bbce` removes synchronous startup brief discovery while retaining local branch guards and hotfix identity; planning and first wave prepare the brief, and the optional initializer is inactive. The commit hook passed 113 modules. A separate focused run passed 660 tests across 11 modules. The earlier 0.3.1 manifest and planner drift is historical; both worktrees now have project-scope 0.3.2 installed after disclosure and delegated authorization. Formal integration remains open.
+- Phase 44.4: `5df0671` follows advisor r3's native Sol medium A 94.4 with zero highs; corrections leave its digest stale. The [behavioral eval](phases/44.4-decisions/44.4-ADVISOR-EVAL.md) recorded 16/18 primary cases and 5/5 boundary repetitions; both missed targeted conditions were corrected in three repeats each, not an unconditional or live pass. Classifier's prior B 88 remains unchanged. Historically, primary `cf7437b` passed dogfood and contained two advisor backports; all six installed SKILL and reference links matched the decision instructions, not an integrated installation. Primary `d4192b9` reconciled the installed decision backports without changing the `bd10d22` tree.
+- Phase 45: [integration evidence](phases/45-project-rules/45-INTEGRATION.md) records zero parity findings and host-level integration with two separate native proposal workers; the CLI validates assignments and the host launches workers, with no live target mutation. Project rules r2 scored A 92.0; one high was corrected, including unreadable README and path fixes, leaving the [digest stale](judge/verdicts/47.1/ai-kit-project-rules/r2/fixes.md). The architecture `no_parse_call` advisory, eight unclassified hooks and unverified GSD checks remain.
+- Phase 47.2: `b40e6d4` / R18 requires a verified personal subscription, matching window and known reset only after a stop, with no periodic preflight. The historical [goal pointer and full goal](goals/2026-12-13-v2-0-verification.md) include seven sanitized handoff rails and a manual fallback; its leave-main and no-push instructions are superseded for this run and it is not the next handoff. Codex slash support is unverified. `6169d30` checks notification availability before composition.
+- Phase 52: the [inventory](phases/52-script-ownership-and-dist/52-SCRIPT-INVENTORY.md) lists 357 script paths, not a dead-code verdict. The scratchpad is retained; its deletion requirement remains unresolved.
+- Phase 53: the [offline host matrix](phases/53-install-and-readme/53-HOST-MATRIX.md) records the fresh selected Pi root fix and RPC discovery of all eight eligible skills and the empty selection. When Pi is unselected it can still discover shared skills; other host discovery and public transport remain open.
+
+Roadmap progress: 29 of 45 v2.0 phase checkboxes checked (64% rounded down). The git index lists 387 non-backlog plans; 386 have matching summaries. Only 54-01 lacks one. A summary is not proof of plan or phase closure.
+
+Skill-judge grades and findings remain as recorded in `.planning/judge/REJUDGE.md` and the correction records; corrections do not retroactively change grades or establish fresh verdicts. Owner rollout and remaining live checks are open; the previously required capability refresh is complete. No overall live release is claimed.
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 291
+- Matching plan summaries: 386 of 387 indexed non-backlog plans (artifact count, not a closure verdict)
 - Average duration: ~36 min
 - Total execution time: ~1h 59min
 
@@ -91,8 +108,8 @@ Progress: [██████░░░░] 62%
 
 **Recent Trend:**
 
-- Last 5 plans: 05-06, 05-05, 05-04, 05-03, 05-02 (v1.0 close-out)
-- Trend: v1.0/v1.1/v1.2 complete; v1.3 roadmap created, no plans executed yet
+- v1.0–v1.3 are shipped with carried owner items; v2.0 is in progress.
+- Phases 45–53 and partial Cursor work were in historical candidate `1391a0d`, whose clean-room automated gate passed. Dogfood later passed in the integrated worktree after capability installation; rerun it before push. The strict gate, owner checks and formal closures remain open.
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -100,43 +117,7 @@ Progress: [██████░░░░] 62%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | *Archived 2026-11-22 (phase 38 close), 2026-11-24 (phase 38.1), 2026-11-25 (phase 39), 2026-11-26 (phases 39.1, 39.2) and 2026-11-27 (phases 40, 41): the per-plan rows are in STATE-ARCHIVE.md* | - | - | - |
-| Phase 42 P01 | 6min | 1 tasks | 5 files |
-| Phase 42 P02 | 32min | 2 tasks | 10 files |
-| Phase 42 P03 | 21min | 2 tasks | 9 files |
-| Phase 42 P04 | 39min | 3 tasks | 7 files |
-| Phase 42 P05 | 27min | 3 tasks | 5 files |
-| Phase 42 P06 | 54min | 3 tasks | 8 files |
-| Phase 42 P07 | 26min | 2 tasks | 9 files |
-| Phase 42 P08 | 108min | 4 tasks | 10 files |
-| Phase 42 P09 | 55min | 3 tasks | 14 files |
-| Phase 42 P10 | 15min | 2 tasks | 15 files |
-| Phase 42 P11 | 30min | 2 tasks | 11 files |
-| Phase 42 P12 | 20min | 3 tasks | 2 files |
-| Phase 43 P01 | 15min | 2 tasks | 5 files |
-| Phase 43 P02 | 24min | 3 tasks | 4 files |
-| Phase 43 P03 | 25min | 3 tasks | 4 files |
-| Phase 43 P04 | 25min | 3 tasks | 5 files |
-| Phase 43 P05 | 20min | 3 tasks | 5 files |
-| Phase 43 P06 | 18min | 2 tasks | 5 files |
-| Phase 43 P07 | 28min | 2 tasks | 8 files |
-| Phase 43 P08 | 22min | 2 tasks | 7 files |
-| Phase 43 P09 | 40min | 2 tasks | 5 files |
-| Phase 44 P01 | 14min | 3 tasks | 7 files |
-| Phase 44 P02 | 23min | 3 tasks | 40 files |
-| Phase 44 P03 | 27min | 3 tasks | 32 files |
-| Phase 44 P04 | 16min | 2 tasks | 26 files |
-| Phase 44 P05 | 24min | 3 tasks | 26 files |
-| Phase 44 P06 | 18min | 3 tasks | 9 files |
-| Phase 44 P07 | 26min | 3 tasks | 5 files |
-| Phase 44 P08 | 20min | 3 tasks | 26 files |
-| Phase 44 P09 | 15min | 2 tasks | 1 files |
-| Phase 44 P10 | 30min | 2 tasks | 5 files |
-| Phase 44.1 P01 | 14min | 3 tasks | 7 files |
-| Phase 44.1 P02 | 17min | 3 tasks | 5 files |
-| Phase 44.1 P03 | 12min | 3 tasks | 5 files |
-| Phase 44.1 P04 | 12min | 3 tasks | 9 files |
-| Phase 44.1 P05 | 17min | 3 tasks | 18 files |
-| Phase 44.1 P06 | 105min | 2 tasks | 12 files |
+| *Phases 42–44.1: see [v2 performance history](milestones/v2-performance-history.md)* | - | - | - |
 
 ## Accumulated Context
 
@@ -265,6 +246,7 @@ Decisions are logged in PROJECT.md Key Decisions table.
   playbooks, wake after the shared quota decision).
 - Phase 47.2 inserted after Phase 47.1: Goal-prompt learns rails from sessions: proposes learned rails from the current and previous session, deduplicated against AGENTS.md and the generated block (owner request 2026-11-16)
 - Phase 44.1 inserted after Phase 44: jev falls back to the host advisor on low confidence
+- Phase 44.2 inserted after Phase 44: worked skills reach grade A (owner goal 2026-11-30: judges native Opus high + referee-one) (URGENT)
 
 ## Deferred Verification
 
@@ -287,10 +269,12 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 
 ## Session Continuity
 
-Last session: 2026-11-30T11:40:08.001Z
-Stopped at: Phase 44.1 complete, ready to plan Phase 45
-Resume file: None
+Last activity: 2026-12-13
+Position: Primary `release/v2-project-rules` is at `d4192b9`; release preparation continues. Main is at `dbcd4db` through phase 44.1. The strict gate, owner checks, phases 44.2–44.4 and 54-01 remain open.
+Resume file: This state and `phases/54-owner-attended-live-checks-and-consent-items/54-ROADMAP-AUDIT.md`; not the superseded historical goal file.
 
 ## Operator Next Steps
 
-- Spec and discuss phases 28-32 (`/gsd-spec-phase`, `/gsd-discuss-phase`), then `/gsd-autonomous`
+- Rerun `make check-dogfood` before push; reconcile strict judge/eval gates on one candidate. Resolve the phase 52 scratchpad requirement and phase 53 publication and host-discovery checks before claiming completion.
+- Keep 54-01 open; follow `54-VERIFICATION.md` for the remaining owner-attended checks and consent items, including live Cursor acceptance.
+- Resolve phase 44.2's recorded gaps and complete formal closure of phase 44.3, phase 44.4 and other phases only when their evidence supports it. The capability refresh no longer needs approval; unrelated real account access and future projects remain outside this run's authorization.

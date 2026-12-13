@@ -1,0 +1,2529 @@
+{
+  "ai-kit-cross-ai": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-cross-ai/SKILL.md": {
+    "mode": 420,
+    "sha256": "4fabe71268b0ff3fb26aaf8b72860036a7f85ee019edc9d88ef40012130d3bad",
+    "type": "file"
+  },
+  "ai-kit-cross-ai/references": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-cross-ai/references/execute-checks.md": {
+    "mode": 420,
+    "sha256": "0c30566ff5b87ce8d820bb6687214e8efcf01352dc8b9a90199ba0ee11dc25a7",
+    "type": "file"
+  },
+  "ai-kit-cross-ai/references/hosting-and-locks.md": {
+    "mode": 420,
+    "sha256": "baf0e89fdb92091ffc00090cab3c40c9314b194dd37f89fef779128516d2d399",
+    "type": "file"
+  },
+  "ai-kit-cross-ai/references/launch-and-wait.md": {
+    "mode": 420,
+    "sha256": "59d2822f5090e0c57be274d9b0b216114b08a1479fece226521810732b8aca8f",
+    "type": "file"
+  },
+  "ai-kit-cross-ai/references/setting-reasons.md": {
+    "mode": 420,
+    "sha256": "64432707307854fcb6e56adbefcad1a797bfdf4b3e889e831829f712f400c2a7",
+    "type": "file"
+  },
+  "ai-kit-cross-ai/references/subprocess-quota-policy.md": {
+    "mode": 420,
+    "sha256": "65039881d9217784f272fb278550f50d0e4284fef0a6a109296b0a234d2719bf",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-gsd-curated-config/SKILL.md": {
+    "mode": 420,
+    "sha256": "330e51b8b17479474a3b5801e748c9157275af1140f65215cac67a4f9c354172",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai-kit-gsd-curated-config.py": {
+    "mode": 420,
+    "sha256": "94d3d730b9679a920da517e55c4d1814a151635bcb06a6a5c1189dfdc288e1c8",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/__init__.py": {
+    "mode": 420,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/apply.py": {
+    "mode": 420,
+    "sha256": "3e0b7c9be420d5ee6419666508e5725f4763fa1153606f943451808b2c9dbddc",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/cascade.py": {
+    "mode": 420,
+    "sha256": "5e581c2a84bfaa6afa1a0b73caa30ba981d6b23b38d5a94b521e3f046e0b6578",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/catalog_adapter.py": {
+    "mode": 420,
+    "sha256": "3adfea9ccc4ad2fcd1fd8ef6db82a73eb64c1cc89aadf134df96f40278d83338",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/changelog.py": {
+    "mode": 420,
+    "sha256": "484879dd0fc2ce2d1f5801083c932ef9341d49a29570837ef49c2117f07a6658",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/claude_md_detect.py": {
+    "mode": 420,
+    "sha256": "3d8944ff13e30026d0e790f9832ed0d1c3599bb2b7e7593b42ad2fe68ef1711c",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/cli.py": {
+    "mode": 420,
+    "sha256": "be3a70e550935b39782e307d2e15a82c560ffdf3c08efc8ca1236ac5acbe70d4",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/config_backup.py": {
+    "mode": 420,
+    "sha256": "c05b11c170263f3cda7b5423e5df56e2c1fcae0a3f942a1244e0eb7cf7ab013b",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/critical_agents.py": {
+    "mode": 420,
+    "sha256": "635d8067dedc1fdc4b0efaed0a32aff4bfa35afff852107f3f67a93a16ac8376",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/cross_ai.py": {
+    "mode": 420,
+    "sha256": "380edec97be26e1b43089d543bd46b6cfc2e430e14abd009a9c9cc314eaff342",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/cross_ai_build.py": {
+    "mode": 420,
+    "sha256": "0eaecd8ca4abdb1601e1800f6234ebdda37d2414027a1a6000e74be3f8953437",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/cross_ai_script.py": {
+    "mode": 420,
+    "sha256": "cf2ea061260a0777e036c416e0c05a4ba624f7aab64b7b4d6cb486cc4a0c5365",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/effort_jev.py": {
+    "mode": 420,
+    "sha256": "1d4deed42a10745c2e29cb34e97aa43e6622d9d97693a24d43ec127cab68f15c",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/followups.py": {
+    "mode": 420,
+    "sha256": "b9074e6c74ec00f036d994e8dcf6019d51238065131a4044dec6f3b51ba4a479",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/frontend_detect.py": {
+    "mode": 420,
+    "sha256": "bb2c32c422cce3279ee6b5613acff511368951d5359bce43a02f1d28c68a5a2d",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/gsd_catalog.py": {
+    "mode": 420,
+    "sha256": "aba812bdec2281095ae04c23bed78f07645ce2727139c12db98de2c97652ad5e",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/gsd_docs.py": {
+    "mode": 420,
+    "sha256": "1f35c27c12ef6e00651fada0f33a392f9180a43856f136bb4f3c08e445dbe067",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/host.py": {
+    "mode": 420,
+    "sha256": "9c8653a82ad50e7deb9e62052b80bf544af9c8eca164d3dac9dabdaec13237bb",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/inventory.py": {
+    "mode": 420,
+    "sha256": "f3569d3dd41a507ae6bbadd0f185d4ab8e3d72be5528b9571991f63cca9b36e6",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/model_detect.py": {
+    "mode": 420,
+    "sha256": "be6c20e3d9754449d5fbda6ed12167ee612516c369269013647fe433efd42bd5",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/plan_edit.py": {
+    "mode": 420,
+    "sha256": "3e716555add8273abfacbf68c655bade2ce1a9cc450e40d1eb611dd525ae7fb4",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/plan_header.py": {
+    "mode": 420,
+    "sha256": "ca45798549971350db82a14df6e7dfb8855d32be39d7e786a79ae0587118bc87",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/plan_io.py": {
+    "mode": 420,
+    "sha256": "b99ac4efaa6c899ffb4da742c1a6f12fed11936a70edec4cb8d4652d1ccddfbb",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/plan_schema.py": {
+    "mode": 420,
+    "sha256": "fb235ccc4ef58e6f95d6294adee3308f4fd0584c42f5a1dd1fcfe9671498109b",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/preference_match.py": {
+    "mode": 420,
+    "sha256": "9125026d59658a660500b52f86952e4976b3cf8b1acd1f8d0836c9a4985b5436",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/presets.py": {
+    "mode": 420,
+    "sha256": "6548c30e4e30765e4d142439d6cdc9f3cd0eac3ad1e970ac92a5ef6df3700699",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/project_facts.py": {
+    "mode": 420,
+    "sha256": "9c8440a2b9ce7151d41ad0108acce2d9e0ac09678ee089869f5980a86d0cfe85",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/recommend.py": {
+    "mode": 420,
+    "sha256": "e39877fa212a4c4870aa0536a6912b76e3a15f9d250af0f76df8d665e54783a0",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/roles.py": {
+    "mode": 420,
+    "sha256": "a8328d7f117e67437bec253ff19dc8dd84d4afaa531611b60c0d143fd63aea87",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/skill_scan.py": {
+    "mode": 420,
+    "sha256": "c4f341ebf7a7a08a781ff06d2ee9edc675db7d7492f36c3a3fa298c24113782b",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/skill_wiring.py": {
+    "mode": 420,
+    "sha256": "058f0c381c572b9b2e379a90583f429c7728954be389270c1cd67a2fdfb106d9",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/skills.py": {
+    "mode": 420,
+    "sha256": "11969dc7ec11286c79e5841b1c8c61849b0f3313b0fa5ac896e84f9357408aec",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/workflow_defaults.py": {
+    "mode": 420,
+    "sha256": "dbf615fe2e67394fe22eacf371e05de7a9d2cd88ed24642fb7ec102a702d4b41",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/references": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-gsd-curated-config/references/commands.md": {
+    "mode": 420,
+    "sha256": "f870cf7f1de4d3a1889aa3ec7264b288df994f835d3719f4184551f31cfa9808",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/references/docs-and-cascade.md": {
+    "mode": 420,
+    "sha256": "b7c19770ea14ce8652017c0bfdf6625fba705e880aadafbd574294131bb425e3",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/references/runner.md": {
+    "mode": 420,
+    "sha256": "42b5ad1313054ef2433ce829fe5853f00405718b1acbdbcdcb48b2a8f960f07a",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/references/skills.md": {
+    "mode": 420,
+    "sha256": "98d63ede36dd554064920210ad6795cea953a1da0563d78ae8c0d392b20ec7c0",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/references/sources.md": {
+    "mode": 420,
+    "sha256": "09e7e6abebb505a5624d4946b5a5195287ebc22d4d2ccadd083f62ef6cfad57b",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/references/v1-path.md": {
+    "mode": 420,
+    "sha256": "5762f5ee5afe3ca0d0a2128d2e006dc33946b039badc1abfb7815f48eabb65c5",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/references/writes.md": {
+    "mode": 420,
+    "sha256": "374effb44210d5509fade714e302d5dabdf40ef67383b4eab6606c7a325b8e31",
+    "type": "file"
+  },
+  "ai-kit-gsd-curated-config/skill_affinity.json": {
+    "mode": 420,
+    "sha256": "e1efbeae55776f9e98d69be2e73fca5afbcdd0327888283ad8db6847ca8b596d",
+    "type": "file"
+  },
+  "ai-kit-gsd-spec-discuss": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-gsd-spec-discuss/SKILL.md": {
+    "mode": 420,
+    "sha256": "00e09e8597442de186e1f2852a2dd4743f93219a99aed8d79aa0a49052f75f34",
+    "type": "file"
+  },
+  "ai-kit-gsd-spec-discuss/references": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-gsd-spec-discuss/references/agent-skills-diagnostics.md": {
+    "mode": 420,
+    "sha256": "5b2858c386c05ea4da660487fd121193ba2136b0504d7cfc2516d9eb0b9e986f",
+    "type": "file"
+  },
+  "ai-kit-gsd-spec-discuss/references/analyzer-brief.md": {
+    "mode": 420,
+    "sha256": "1cfb569072ceaad5c92da60616ca82d21d9ea036a3a1deca1709971c4520960a",
+    "type": "file"
+  },
+  "ai-kit-gsd-spec-discuss/references/branches.md": {
+    "mode": 420,
+    "sha256": "d7ed44d95c06e961c64b227ae0f48ae4a49477c27bb3fed6e8987a7dade8dfc3",
+    "type": "file"
+  },
+  "ai-kit-gsd-spec-discuss/references/decision-table.md": {
+    "mode": 420,
+    "sha256": "4b143d6c1e9724ca7d8d3126fccbfdc45c860203d7117682b671e19bacf6f617",
+    "type": "file"
+  },
+  "ai-kit-gsd-spec-discuss/references/log-formats.md": {
+    "mode": 420,
+    "sha256": "9a12f62f569c0c50418ef388575b94a2fabfb1ef197ab3cd4261bae664c78185",
+    "type": "file"
+  },
+  "ai-kit-gsd-spec-discuss/references/relay-and-summary.md": {
+    "mode": 420,
+    "sha256": "b5f4caf0244efc92e44f24a1c67dfee6d535a1ae04c7caf57bf2d9c41ea2596a",
+    "type": "file"
+  },
+  "ai-kit-gsd-spec-discuss/references/spec-step.md": {
+    "mode": 420,
+    "sha256": "38ae8a4f9562fb9b02c571daff069aa3f08986c737d8a1960a9db4c3d01670e3",
+    "type": "file"
+  },
+  "ai-kit-gsd-spec-discuss/references/worked-examples.md": {
+    "mode": 420,
+    "sha256": "2555cbe958c360f6ad8e27fed76ba703533075e572ef15a347e119b5f2baa322",
+    "type": "file"
+  },
+  "ai-kit-gsd-spec-discuss/scripts": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-gsd-spec-discuss/scripts/branch_preflight.py": {
+    "mode": 420,
+    "sha256": "a8c68b0975caafd1565e9f1d7fcbc3f9847289c35626a5d794b84014d427f4f6",
+    "type": "file"
+  },
+  "ai-kit-gsd-spec-discuss/scripts/edge_floor.py": {
+    "mode": 420,
+    "sha256": "48af4962e5c6e2beb4aa2ce3419cf9e7dbd494359946b234cb166a31314e7b5a",
+    "type": "file"
+  },
+  "ai-kit-gsd-spec-discuss/scripts/phase_range.py": {
+    "mode": 420,
+    "sha256": "b478ab11dd1abb75936e5567cd8234d07b5c42320d91a213bd7cee5988d0bac2",
+    "type": "file"
+  },
+  "ai-kit-gsd-spec-discuss/scripts/secret_shapes.py": {
+    "mode": 420,
+    "sha256": "f1d58d29a3535f317acd0e78e47b5c7b98e49078f541ceaa7584944164ae5220",
+    "type": "file"
+  },
+  "ai-kit-project-rules": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/SKILL.md": {
+    "mode": 420,
+    "sha256": "7080f42ecc32e91d7b3bb92a0835e0d084cb504a49d7a13b5c35cf4b8ebf33b5",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai-kit-project-rules-agents.py": {
+    "mode": 420,
+    "sha256": "8498905de973050cde9c9215cd8ae25168e41d322d74edac6d94f2d5efbf622c",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai-kit-project-rules-all.py": {
+    "mode": 493,
+    "sha256": "0957c28b20a0d01f85a8c56a185f77aed321ad664d53816dbc72018afe96e71f",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai-kit-project-rules-arch.py": {
+    "mode": 493,
+    "sha256": "0d79e523a025734dcae21fcbaffc9e6d3b4fb47f456ad7adc2d872f0b2d67da2",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai-kit-project-rules-cicd.py": {
+    "mode": 493,
+    "sha256": "24fdd3b9bfeb43c9ccbaf3ceb792d70bcd4d55374b99e2a888ba129b17a2b201",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai-kit-project-rules-docker.py": {
+    "mode": 493,
+    "sha256": "9403f76dd7271f8933345c31a8a6391e8bab89f8364d2acb85f07a3e9d6dcfb9",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai-kit-project-rules-makefile.py": {
+    "mode": 420,
+    "sha256": "73e36674529377fd122a63604432d56ed1c7c48dc495a2348833d2eaaf75c5a3",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai-kit-project-rules-precommit.py": {
+    "mode": 493,
+    "sha256": "aaddbb554ad1bce62d4da963b075b152548fba2959c384d6b1b3583b6c9ed51b",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai-kit-project-rules.py": {
+    "mode": 420,
+    "sha256": "795474d61d02ea0ed99824061d79d08500ef59b6b1b61503bccb156d8db5f2b7",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_agents": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_agents/__init__.py": {
+    "mode": 420,
+    "sha256": "3ef199d34cac3e1f2ec6ef938f32ae0eb74ebe73d09a87c4cf366a5f85efa5f8",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_agents/cli.py": {
+    "mode": 420,
+    "sha256": "50dff3a61088d6a86e737ffaf9b28b0bac1a359486529606d5e2ed69b6ca7c8a",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_agents/remediation.py": {
+    "mode": 420,
+    "sha256": "e45eecf6cd096cef28004fa4499a834683a2aa4536abb6786884ea5885af7744",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_agents/rule_checker.py": {
+    "mode": 420,
+    "sha256": "23884148ac4681ea45966093f1e8199f2fa887eb58ebd799eb65f8afb5d69fcf",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_agents/rules.py": {
+    "mode": 420,
+    "sha256": "47d14b4f67295d7b4dd2c1bd5f7290c58bbcce73daef637592203e96962a7fa5",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_agents/tool_presence.py": {
+    "mode": 420,
+    "sha256": "b44710e57ea6f3618896b5905b634842c8ee0b817a7c3e6102bd092b268a6047",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_all": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_all/__init__.py": {
+    "mode": 420,
+    "sha256": "97c9c9720740764b4dfbdce734a218cf42c8ec9906ea4120b50e77eb4b3fc444",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_all/aggregate.py": {
+    "mode": 420,
+    "sha256": "7493857b0919cb510bcdeda5005e9f58dd6fbe050b923006bc29b8c40bfb6f3f",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_all/cli.py": {
+    "mode": 420,
+    "sha256": "a23c41ceb93cc4c6d50bf5b8a6689be29c6efb6ee8878e7d52679ea296e39965",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_all/dispatch.py": {
+    "mode": 420,
+    "sha256": "387a4eb5cc22eb71b8a3c6e905dac89d52a4c6977e993273132d9beab0512cfc",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_arch": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_arch/__init__.py": {
+    "mode": 420,
+    "sha256": "9bbee194c6079fff773aee35c725d320e93448a6c0278a2176521c04c3bdf755",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_arch/arch_checker.py": {
+    "mode": 420,
+    "sha256": "c6fd78a486338df5207226b00f5203ee82c8f5a577345219d11cfcd9ca7acbdb",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_arch/ast_only.py": {
+    "mode": 420,
+    "sha256": "670f1349ecc445fd12caaa7c7065a75433c792f0b48091f6c0eaf493218e4b7a",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_arch/canonical_tools.py": {
+    "mode": 420,
+    "sha256": "f52203ae82696c16d25ba78f488c58d7c8121d6581bcc15755fad62420fcb5fd",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_arch/cli.py": {
+    "mode": 420,
+    "sha256": "3b7be4fe7b771c2769f9fc603758ed79c21d831e4aa81d8759860207aeffb8c4",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_arch/remediation.py": {
+    "mode": 420,
+    "sha256": "f01f7c775e897cd083708754df75548cba3930ccf9fe3ff123f11946e443383d",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_cicd": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_cicd/__init__.py": {
+    "mode": 420,
+    "sha256": "df9dd9997cf6d6f81a7658d4da0cf958ff3bff6cf91960943898be11d947100c",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_cicd/ci_parse.py": {
+    "mode": 420,
+    "sha256": "d195de4362fd75a00c8996196221a639cac34ead22a71d220a136e5d6b73893c",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_cicd/cicd_checker.py": {
+    "mode": 420,
+    "sha256": "b426b18e09ef09aae709c467642cf2f87a45bf3140c8baa2b5431597c57385a5",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_cicd/cli.py": {
+    "mode": 420,
+    "sha256": "2b89b8a37b9f9d52fa95dff0fde707775e9daedc23492b78a292d95fe568af9a",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_cicd/gradle_tasks.py": {
+    "mode": 420,
+    "sha256": "b95c2766450210e454b81a81da1d4edd6f39c46acef19f34419a6d4d467d48c9",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_cicd/package_scripts.py": {
+    "mode": 420,
+    "sha256": "c4b4dfbe1715a1f01f678f47fb8fed97bcf3323d190cd90a54eada1b295a34aa",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_cicd/remediation.py": {
+    "mode": 420,
+    "sha256": "27c695811db6b73fd332743e5656fa934b341c5ad0fb2d54135a0e868bcc780f",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_cicd/reuse_sources.py": {
+    "mode": 420,
+    "sha256": "1254724e3732ba01dc2e83573c87ad6752bcf950d05c85b33a615675e7535157",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_docker": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_docker/__init__.py": {
+    "mode": 420,
+    "sha256": "c6ec6767c7df7d86f5c2248675a8c0b3d108e9ccc988022fdf78944eb694f726",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_docker/cli.py": {
+    "mode": 420,
+    "sha256": "03b83da5b91b9d50bcff9abde846bbb19e032066351d8e3fe2aba61d62f88989",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_docker/compose_parse.py": {
+    "mode": 420,
+    "sha256": "8c896b3f76732ba48218f0f6ab7959459645d231a81cf420767463cdf409b602",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_docker/depends_on.py": {
+    "mode": 420,
+    "sha256": "069a4cb9473cfb293322c477d5cfedfbb6a437704630582f8aeabba0b647a922",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_docker/docker_checker.py": {
+    "mode": 420,
+    "sha256": "6973de29f388515e26d6a48a083dfa635b2c749806c4ece0bffb8c1fefa22d0c",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_docker/healthcheck.py": {
+    "mode": 420,
+    "sha256": "7ead8d44b2f4507d8fa60dc4e1483facf8e9101f6800d5f9c41f2bd4fd2c548d",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_docker/hot_reload.py": {
+    "mode": 420,
+    "sha256": "37d418f9c8ca55f3018e7c9a36b63a5df356bbfca02217e614db4347f4172760",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_docker/remediation.py": {
+    "mode": 420,
+    "sha256": "bdfee806c2d3c44a6cadc3931aa1b2e29edce1f87b1b0455e6e65fa41f47a4bf",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_makefile": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_makefile/__init__.py": {
+    "mode": 420,
+    "sha256": "57c217e9211b8c552eaadffff4bb62dfda5ad3669d6a4e1b4504d31fcace29db",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_makefile/cli.py": {
+    "mode": 420,
+    "sha256": "756a031dae1167dbca0f80cf1b0cc2706e86d1a8acfecbf0f55495b211f8518d",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_makefile/makefile_checker.py": {
+    "mode": 420,
+    "sha256": "a04fe4bda11f3756368a3c209ad84c726775b6c3af45424a8efa22cb700d537d",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_makefile/remediation.py": {
+    "mode": 420,
+    "sha256": "17502e2c0c72c4c6d52dc418d9a24353b5128aff03dad713d11418f0c8d62614",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_makefile/stack_cache.py": {
+    "mode": 420,
+    "sha256": "6d79d1733f2ac85e6d0c77dfd45bfe647e46fb49e7d860f214c3b61bef840515",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_makefile/tooling_payload.py": {
+    "mode": 420,
+    "sha256": "5daf3fb519afee3a042a187e86b6ce74705f8464fb6e9f417e5f0d5697f34593",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_precommit": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_precommit/__init__.py": {
+    "mode": 420,
+    "sha256": "9a90b2a4fb71fb2b5e92c29dd0459cc75ee9091129aad0cc8d397f692c6a1976",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_precommit/cli.py": {
+    "mode": 420,
+    "sha256": "49add8ff8ad4327e0cf6781b25f57bba926d94bc0516e7402aba7d0f5d630b87",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_precommit/config_read.py": {
+    "mode": 420,
+    "sha256": "68187f2550ba4b3d3ad8aadc458b2ffd4d9768244ae3fcc25a164b1316d891e1",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_precommit/enable_everything.py": {
+    "mode": 420,
+    "sha256": "f8c2b0fbdd0255f075d2ce22dc1240579a39b96c76e56816a30a006a93ba5a85",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_precommit/pair_checks.py": {
+    "mode": 420,
+    "sha256": "a66f1fcbcd2bd6d8884b2ffead11989c331fdaa2b5ff9d3576f3f4646bfb2ecb",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_precommit/parity_checker.py": {
+    "mode": 420,
+    "sha256": "58a4684b45595faa6bd069e43694911a5aaa822ade53381abd51a766183a7fac",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_precommit/precommit_checker.py": {
+    "mode": 420,
+    "sha256": "30d719df7d33caedb98e54397f703a885c3cb44979faaa775264c8fef469447a",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_precommit/remediation.py": {
+    "mode": 420,
+    "sha256": "f03b32f048c0efb10f14838e6fdbcf73944b5e6804ea0d9c9b8b0362162fb9dd",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_precommit/ruff_checks.py": {
+    "mode": 420,
+    "sha256": "ae19453fe03ea3c230b17c64b3e1618e6ed34136bb87bad80e101754857ed7d0",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_precommit/stack_cache.py": {
+    "mode": 420,
+    "sha256": "1cf9dd9f4c6985df2ad6938a9705833a3aa3fc62a939503388a7abc07239eb3f",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_precommit/taxonomy_checker.py": {
+    "mode": 420,
+    "sha256": "27f639da6de59f46755a6f0b1539ac12e79d3c9ea0d46da82d65eaffcac6e43a",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_project_rules_precommit/tooling_payload.py": {
+    "mode": 420,
+    "sha256": "49bb91b288e091acc0b81c9df01b741abf3c596c615c2bf4780848c17effb3bf",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/__init__.py": {
+    "mode": 420,
+    "sha256": "3979c4089cb5a3b9cb43f26643e0f693439e09e38283559cbfadf7ecb8d32db9",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/atomic_json.py": {
+    "mode": 420,
+    "sha256": "9a040fe24fe7327427babfa39abb722fcda71ffcf3a59581a4727022d155de7b",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/classification.py": {
+    "mode": 420,
+    "sha256": "bdbf0bf274e45c01326555944e1af6561ac4819d73d18bb2e978d56da303f4d5",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/code_exploration.py": {
+    "mode": 420,
+    "sha256": "ad2eb1b997820aceff07e8dfe94be1856bbcaf4b76057ece52fd71eed84ef12c",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/command_text.py": {
+    "mode": 420,
+    "sha256": "22053af3354ae039f681110a0feb0c1d67b51fd2b5b9ab5c423fe37fd4417ca9",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/criticality.py": {
+    "mode": 420,
+    "sha256": "02466def9d431762a7bcdd3bb01f52be0d3489e8d0726c6a3b15d5cb6d39b8cb",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/gsd_identity.py": {
+    "mode": 420,
+    "sha256": "a5fdff4b28b41349fe88b6652bd249c01b76205651ca891092df3f4bf8bb185f",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/makefile_parse.py": {
+    "mode": 420,
+    "sha256": "682bb25cafc68685b1d073c9f7163cbc95c5b776f3a25efb4724bfc01d4fcfb0",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/precommit_parse.py": {
+    "mode": 420,
+    "sha256": "742baa0145651122a3ffc34c00796079b82db9cb515fd86afe4f0aa6a0e3e3f9",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/remediation.py": {
+    "mode": 420,
+    "sha256": "5b3d8c83dbc4a8dabd098e98c666739d217e1725bd599d0c33092c49d45caab7",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/stack_cache.py": {
+    "mode": 420,
+    "sha256": "b2ddad8cdd9c1410d09a8ac44c8e8f9443203ee423830e85f71ec9e9e16f158c",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/stack_detect.py": {
+    "mode": 420,
+    "sha256": "c3bd2f1e66446eb9fd13fa66e5e0cc5a83554b2100a7a3f551e80c29162195ab",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/tool_catalog.py": {
+    "mode": 420,
+    "sha256": "71f40a8364ea802c74210d01f7d2fa93589809a85d6e472699fbb4d22d92e670",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/tool_presence.py": {
+    "mode": 420,
+    "sha256": "850308e327f6f56ea167b567665a378ee27e9df791f5d4b075492b35faf01c85",
+    "type": "file"
+  },
+  "ai-kit-project-rules/ai_kit_rules_common/yaml_text.py": {
+    "mode": 420,
+    "sha256": "43b66e69da707da23dd7615d99429a5797b53f63ea423d098a59de32b4165be3",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/assets/area-ci": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/assets/area-ci/check-arch.py": {
+    "mode": 420,
+    "sha256": "85a9b90bc50941fbfb42984cf6b32d7f2d62da5112df0c61c982bdb547388f26",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/area-ci/check-ci.py": {
+    "mode": 420,
+    "sha256": "c4fe4963e40c7331f6b123a5f9977fb47a3163995faf3b720a36ab7df0e62c4d",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/area-ci/ci.md": {
+    "mode": 420,
+    "sha256": "4e944517ed7edc5568a41440fb7db7ce93fea3c1abcf904fa0f62844579bf1d1",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/area-ci/ci.mk": {
+    "mode": 420,
+    "sha256": "17b204a9fc14dd4e1301872b3d922852eb0f05da582d3c80b19772fe6b5581c4",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/area-container": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/assets/area-container/check-container.py": {
+    "mode": 420,
+    "sha256": "fbed5271f61816e674b7c04cf0b43b2e726bc314a462c22f87dabdd34cf2ed13",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/area-container/container.md": {
+    "mode": 420,
+    "sha256": "6c3bb49f0ef090d3d11ac1e21f9b7aab04b66beda8434fafdfc4bce6dacb6717",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/area-container/container.mk": {
+    "mode": 420,
+    "sha256": "c0bbca3c24c058a19be57f57919cef8b09e2ae8dd601821d299238b5c44ff00b",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/area-setup": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/assets/area-setup/setup.mk": {
+    "mode": 420,
+    "sha256": "ac131f66af39ed3c5ed74a728150357f18210b70e30912bdeb6682191ab45b4a",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/area-testing": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/assets/area-testing/README.md": {
+    "mode": 420,
+    "sha256": "6ef5b4e68f3ad8c283e5e6dbced017640c41404d31946e93db228928c887ce41",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/area-testing/selector.py": {
+    "mode": 420,
+    "sha256": "9ad9fd673b80a252bf9d31128f90efdd740715b06e45f248b753a73de5e05c86",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/assessment-base.md": {
+    "mode": 420,
+    "sha256": "c77688ef36a081281f9689a554984762d92fe4d9a890a972dd42f8088c941f4e",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/decisions.md": {
+    "mode": 420,
+    "sha256": "a4cb9c8641ac406f92c8366d7f230af4ba3665ed61a03ac1029a830adeaf0efc",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/generated-rules.md": {
+    "mode": 420,
+    "sha256": "201eef31fcfcde435eb0d6455da2537fdfe9cbcfaeb5f75026094f5a76dc7d14",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/assets/playbooks/audit.md": {
+    "mode": 420,
+    "sha256": "37f3239c116e02f911278c7b55b522e553f7786f3dd5bf8853e564d74dfa0c2a",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks/ci-wait.md": {
+    "mode": 420,
+    "sha256": "52a04de14ebd5c5985d4ee57d0b922b4be376102ecb9e1da3de4cb66ac97cd93",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks/delegation-brief.md": {
+    "mode": 420,
+    "sha256": "da25ac7b8e2c29bd74675143ec9d86d423cc089b01ef4cb35d4d0d5df49e0fb6",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks/delegation.md": {
+    "mode": 420,
+    "sha256": "ec86a11fcbd15a00abc25ffc42c8c2433b8881655efc6aaa104ceb766691fbd8",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks/end-of-unit.md": {
+    "mode": 420,
+    "sha256": "9f957da2d65774c8217b7d139e22d1f573e5622b72962a0971f3a46397961d60",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks/index.md": {
+    "mode": 420,
+    "sha256": "3d175041b206b57a1783699128612cfef725f60998ea006c73947e908f274f24",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks/milestone-close.md": {
+    "mode": 420,
+    "sha256": "a26d7105e6c283f8e546a3f6f153085d66cf486f283f54f3ac33b52bfb2431d4",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks/post-checkout": {
+    "mode": 420,
+    "sha256": "9785d885479ce37ab96e3dc001f908f6433d6dcbea85ddb43ca2a25cc853c50a",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks/pr-review.md": {
+    "mode": 420,
+    "sha256": "9cf5ff9d19e22ee863fe43e1dd3fcbac9da318fa4fdd4bc0796f3d70d76b38fb",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks/quota.md": {
+    "mode": 420,
+    "sha256": "f74eed7c2cce6f42fd94e3392195e0c60d0f83ca0d96d850768c44ec1563b227",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks/requirement-intake.md": {
+    "mode": 420,
+    "sha256": "ba7266d751f60c3872652f9e5dfea7cc06f2ab12a8d67c55470f632ea93658fa",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks/session-start.md": {
+    "mode": 420,
+    "sha256": "755cad82fa7fec59baad162ac06868e584fafaa4cb1d959d370960e1870d64c1",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks/worktree-closed.md": {
+    "mode": 420,
+    "sha256": "d1e7a594e78c59c64812aca8723dd760767d5ba92f036bb8e61e779adf054681",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/playbooks/worktree-created.md": {
+    "mode": 420,
+    "sha256": "5b8bda934f71c3c5dc8fe287344868adadfd2b8628d8aa3110f9b386d2c888fc",
+    "type": "file"
+  },
+  "ai-kit-project-rules/assets/vertical-slices.md": {
+    "mode": 420,
+    "sha256": "c5dda9e45579a1534df884682ee0ebf04fccff0896eb5705516a49697180c2ec",
+    "type": "file"
+  },
+  "ai-kit-project-rules/fold-README.md": {
+    "mode": 420,
+    "sha256": "666c6290ea2c13cc1c83fdd13b310a62cabf0eda323b106c046741a2c8c9cb47",
+    "type": "file"
+  },
+  "ai-kit-project-rules/fold-evals": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/fold-evals/evals.json": {
+    "mode": 420,
+    "sha256": "f2453219a0de67aa1531c3d349ff16b65106f98d9ca8adad40b7fdf02e969007",
+    "type": "file"
+  },
+  "ai-kit-project-rules/fold-evals/files": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/fold-evals/files/git-log-07-01.txt": {
+    "mode": 420,
+    "sha256": "848851a244cc45c37cb37c3a97b6f69a4c5338eb89d21a7fbddc85ee856661fc",
+    "type": "file"
+  },
+  "ai-kit-project-rules/fold-evals/files/gsd-plan": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/fold-evals/files/gsd-plan/07-01-PLAN.md": {
+    "mode": 420,
+    "sha256": "901736b4ba5b0a3306320ab34d99c7ff8f5696f306d58febb9140b648d7c971a",
+    "type": "file"
+  },
+  "ai-kit-project-rules/fold-evals/files/make-fold-repo.sh": {
+    "mode": 420,
+    "sha256": "29efee3f0f0b4de50c21d7ff788a55543d95485fee7e9725ed1cd3eeb6c7839d",
+    "type": "file"
+  },
+  "ai-kit-project-rules/fold-evals/files/report-refused.txt": {
+    "mode": 420,
+    "sha256": "a8f902534e16e8e0155353043045680c20bf3821cf95c2595b5e45e4b1713149",
+    "type": "file"
+  },
+  "ai-kit-project-rules/fold-evals/files/superpowers-plan.md": {
+    "mode": 420,
+    "sha256": "ba89c58f4d1c7748db21ee2893221a0676725776eac2d082b42215386f055f9a",
+    "type": "file"
+  },
+  "ai-kit-project-rules/fold-evals/trigger-queries.json": {
+    "mode": 420,
+    "sha256": "62329548461b3bd51f490949a56c33443a34ab66c245512f3e8107f5510fc76d",
+    "type": "file"
+  },
+  "ai-kit-project-rules/gsd": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/gsd/ai-kit-commit-fold": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/gsd/ai-kit-commit-fold/ai-kit-fold.cjs": {
+    "mode": 420,
+    "sha256": "f79ba1d31fb5f0510bd6826f2420456d84b6c1215064a3f82e8b315f9544b31f",
+    "type": "file"
+  },
+  "ai-kit-project-rules/gsd/ai-kit-commit-fold/capability.json": {
+    "mode": 420,
+    "sha256": "81be292dea2d6b16d23f0b24af8995e65b41fa2633de0de972c24820330b14c3",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/references/adapter-guide.md": {
+    "mode": 420,
+    "sha256": "8f6d8fd841e3ed0e92a87dd811daa7536c2da461d5dfc92b90b9016d5ad082e3",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/agents.md": {
+    "mode": 420,
+    "sha256": "a430ac869de3ea9d50ec1aa994539a12e2045cf42c31954f26a8f45a488c0092",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/all.md": {
+    "mode": 420,
+    "sha256": "186eec5f3731b1b8c157e042a5966736275d3e121432398051312cd765f16d18",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/arch.md": {
+    "mode": 420,
+    "sha256": "3bcd3e5691be16db75492531176f8736332a4d3c73ef472fe791667e8e593c96",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/area-workflow.md": {
+    "mode": 420,
+    "sha256": "7bd57dfaf3055507e68333f4f9db9f17545302a2d2e73105b28a17335afdd411",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/assessment.md": {
+    "mode": 420,
+    "sha256": "ed1a1fee60122fbcf81666e45342346d7350af0db083b283c4f58934ce2f8c93",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/bootstrap.md": {
+    "mode": 420,
+    "sha256": "adac0a0c7822294afe217502ee3801537457ac67376571f6e42307d168622951",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/cicd.md": {
+    "mode": 420,
+    "sha256": "99a327e40075a7af3e74a284f5796127d1b3facc8ca3806d31936f056505acf3",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/docker.md": {
+    "mode": 420,
+    "sha256": "9fbd7eaa35d58220c485c05e25824bc74809a446d9ad5d292414de1ad7b99f04",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/fold.md": {
+    "mode": 420,
+    "sha256": "1a5d00028130a110cabecc50d5502553e27ab26d83d86e530a1cf4cd7f0b3c11",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/folding-policy.md": {
+    "mode": 420,
+    "sha256": "de4704cf44372026df66a6ddff66fa1c526cb00dce28e4ab0ee5543ca6967e01",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/gsd-install.md": {
+    "mode": 420,
+    "sha256": "5e70f7717e2d9e1f57179c2640639c86585dec5ab3702b0bd89157621c7e39be",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/makefile.md": {
+    "mode": 420,
+    "sha256": "c97c103e8f46053aa59f8adc5faa4f05622954de7ad0c32c827611a1d313a426",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/precommit.md": {
+    "mode": 420,
+    "sha256": "5b8dc2e44b992f551dc26247df5d33eaa808a7efed229c5be30226cbfa1b4ac9",
+    "type": "file"
+  },
+  "ai-kit-project-rules/references/unit-contract.md": {
+    "mode": 420,
+    "sha256": "16c819d224f4a450f3c7dc3b2ca10f39ca06e405152f75f4e665c44808fd5ef9",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-project-rules/scripts/area_ci.py": {
+    "mode": 420,
+    "sha256": "a5fcdd83700d62c962b9029c4d2428109796d36bb88481123d8d2c02da194fd4",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/area_container.py": {
+    "mode": 420,
+    "sha256": "370fa3c91bc5e3c0f0daecae30f2d56b2b6d587461e56c0658b2835c2aacdd11",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/area_setup.py": {
+    "mode": 420,
+    "sha256": "f0911812ca824902d22754ab6a5cebe1326632a9eed5394a72be7481773567f8",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/area_testing.py": {
+    "mode": 420,
+    "sha256": "79f782109fa0033e835aab87d8ebb56319709deafc05963cc3772acf80deab7d",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/areas.py": {
+    "mode": 420,
+    "sha256": "1624b72cc19565822f63a7a9dec155f912e29ab384f99794fd1f4504b72e053d",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/atomic_json.py": {
+    "mode": 420,
+    "sha256": "9a040fe24fe7327427babfa39abb722fcda71ffcf3a59581a4727022d155de7b",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/bootstrap.py": {
+    "mode": 420,
+    "sha256": "fe07dd86c48abedf98cc422bf07c03922aad1c809df0abd8508c5d05c358e7e3",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/bootstrap_jsonc.py": {
+    "mode": 420,
+    "sha256": "6c362ea2332779e66d149330eff98e89ef8be0138a53d2934ed6ac2f07a6b9c6",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/flow_boundary.py": {
+    "mode": 420,
+    "sha256": "a861bf2854e4da3ba824089d404e29a095b9f2f6b022a34e0d20fb126cc0175a",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/flow_brief.py": {
+    "mode": 420,
+    "sha256": "5ff05f7059471b5a341d7effe080ff030b1c28689d6865740d6584e461dd33c5",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/flow_git.py": {
+    "mode": 420,
+    "sha256": "33ef339210dbed7ae36d360d35067989d8cb611de19b920ece514502a97284f7",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/flow_index.py": {
+    "mode": 420,
+    "sha256": "7262acefc3dc1ef0de818e6d1cd7dc3a41dac515d6ec7a706d2306a50856cf45",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/flow_merge.py": {
+    "mode": 420,
+    "sha256": "a5fdfe86dfdd360e19e941c31ac5cadc965ac1bfe4b178122d22fc9bd32447b1",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/flow_mvp.py": {
+    "mode": 420,
+    "sha256": "da52554acf19538337e08f5d226414ecd163e92b220cb601a39539bdb6b05537",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/flow_pr.py": {
+    "mode": 420,
+    "sha256": "8844549c31d303f0dfa90399b757bf7980dde7ce6aa217204574b46fa075a82e",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/flow_record.py": {
+    "mode": 420,
+    "sha256": "7537d55b6ae38f4e7069f79ad90994e1b39ee8a39efce82db991597999b2e505",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/flow_stack.py": {
+    "mode": 420,
+    "sha256": "1445fd5277b1b7ae30825cb0315bc9da440bf1f9eceb3661163a218ce63a3d1f",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/flow_unit.py": {
+    "mode": 420,
+    "sha256": "6bdca3b38e9c0a18b0c0513f52da7750907e861b7ceb207a5c5fb68a8dd85b51",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/fold.py": {
+    "mode": 420,
+    "sha256": "f5066d9447d660a5d471dd929cc71023b3ecb982a2ec84094dca8f24952b48b7",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/fold_adapters.py": {
+    "mode": 420,
+    "sha256": "1148727d7077dfbc892b729aa91e33dde967e76e56af92ace7df6b37c389baa0",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/fold_engine.py": {
+    "mode": 420,
+    "sha256": "cba43b9cb11b4902ff3ece7609eb8e929b2275541b0b8af9b168510c536ec1ee",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/fold_group.py": {
+    "mode": 420,
+    "sha256": "359d60eda9fde90959ecac92598acdf4341b118f6976516b00d968db2f492f6c",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/generate_cmd.py": {
+    "mode": 420,
+    "sha256": "3cf2ece8ec6671ff85a83c4743bb56b3c5c9aedab1146b0e309a628cc3ef9d99",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/generated_rules.py": {
+    "mode": 420,
+    "sha256": "614516b111ab6fa89f5094454407c92f61d0ba8d2e4fdcd2eaba908c15b64eb7",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/jsonc_scan.py": {
+    "mode": 420,
+    "sha256": "e46ccb11f0a4aa395f1f82493c77ba5151d8eb8caff32e67a38908907311988f",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/playbooks.py": {
+    "mode": 420,
+    "sha256": "c4cc579c5be1fadb7a1852ff35ea94d62beb9bfb7e0c57f45ed77f6d2bc151c4",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/playbooks_close.py": {
+    "mode": 420,
+    "sha256": "dc30e4654e3ef3a08add77996ce216651c17a3ac5b5120dc62f8c90101a86e11",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/playbooks_evidence.py": {
+    "mode": 420,
+    "sha256": "c1b79e5c7bed86e0199d92a964d886ae0a4031cf4ae447747158bae2ffb8ab90",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/playbooks_lifecycle.py": {
+    "mode": 420,
+    "sha256": "821836abf67e230b15c8d58ccb4bf78ffb3f34d25f6755df589981f6cc0831b6",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/rules_audit.py": {
+    "mode": 420,
+    "sha256": "43c2a48329190badc26108fbe168e9045ba3614b6294a5aa7e24d6f10780e03f",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/rules_policy.py": {
+    "mode": 420,
+    "sha256": "a42432da7c390d1ab899048f50a42e0e9c4a6863782136a1eb22b1bb66368996",
+    "type": "file"
+  },
+  "ai-kit-project-rules/scripts/secret_shapes.py": {
+    "mode": 420,
+    "sha256": "f1d58d29a3535f317acd0e78e47b5c7b98e49078f541ceaa7584944164ae5220",
+    "type": "file"
+  },
+  "ai-kit-session-wake": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-session-wake/SKILL.md": {
+    "mode": 420,
+    "sha256": "80adcedc4c428324f28f99304ead27942191ee20db327b3d1068e9c893d1f8a3",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai-kit-session-wake.py": {
+    "mode": 420,
+    "sha256": "6bc0d4db281532aeb3d9989c2982a61d249bdc2b522bb9240702014565f5ed75",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/__init__.py": {
+    "mode": 420,
+    "sha256": "4e934f98eddff2c4a062938fc5d501d7d04f384e417bb2f81aac3fa0e9b86a65",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/arm.py": {
+    "mode": 420,
+    "sha256": "949096a1300b217c651444e1c338a8b99b2e0a5629b13d5e9388ef3e28fd2b7a",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/cli.py": {
+    "mode": 420,
+    "sha256": "68c722879a248a6172fb4a50b643b2cc92ade896eb1b34ef46bc22401232d7e6",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/fire.py": {
+    "mode": 420,
+    "sha256": "cb37688e72b2df1353938faaab12a02c3a3b6621def991618d3754f8ce6ada0e",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/grid.py": {
+    "mode": 420,
+    "sha256": "84fcac7496976ff83acd48211063a0ba9d9d85bcd4d5f17ac60e8d6d9ee9374f",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/hosts.py": {
+    "mode": 420,
+    "sha256": "d74fbc3b6467ea657961cae073ab5eb63c72e4ac49397c69f6e13dc5838cc670",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/liveness.py": {
+    "mode": 420,
+    "sha256": "6ae751c5995c9f2eea75d21579edd3b85a6cfa70e8dc350cfab723c0fe58cf90",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/matrix.py": {
+    "mode": 420,
+    "sha256": "7a27002ef7435e10eac6d819d72dd2eedab4277b6177ae0f57cacbc15403be5d",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/network_recovery.py": {
+    "mode": 420,
+    "sha256": "1ba4edce5c64367f159645f6c1e4dfc9de49bf87d11abf09d869df98b8086c5e",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/platform_notice.py": {
+    "mode": 420,
+    "sha256": "782042f93e805df75453f13d87b8a5295fca1ff3ffe058687bdd26e43027a595",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/quota_policy.py": {
+    "mode": 420,
+    "sha256": "1e67dc623939440acf3592587c76fffbb735916abf3c9491aba8a636172fa4a5",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/quota_schedule.py": {
+    "mode": 420,
+    "sha256": "20bceb6846c076e673648903c5e392c13f5b04c6d50f2da69ec1dee7a62b6138",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/reset_parse.py": {
+    "mode": 420,
+    "sha256": "95cf4641e604a1b0dbc5df75e7ba6f7da5205c1c444fa5bcbd5235d5eae735f5",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/secret_shapes.py": {
+    "mode": 420,
+    "sha256": "f1d58d29a3535f317acd0e78e47b5c7b98e49078f541ceaa7584944164ae5220",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/state.py": {
+    "mode": 420,
+    "sha256": "a31479667eb28cac87bd7ceba4384ee616c1d7c04928604673e3472e0a9cc82e",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/units.py": {
+    "mode": 420,
+    "sha256": "b14d7dfcd55c9180e7977512bed427f88e48cf75c1dad017e98baa60c351a05a",
+    "type": "file"
+  },
+  "ai-kit-session-wake/ai_kit_session_wake/wake_shared.py": {
+    "mode": 420,
+    "sha256": "74ca804e805cd7df540f51d34c09c087777493d61b83b3b2891518b4d7714335",
+    "type": "file"
+  },
+  "ai-kit-session-wake/references": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-session-wake/references/arm-exit-codes.md": {
+    "mode": 420,
+    "sha256": "91ae0997484840d4d7870480a78ca27552d5ac1661ccf38ed1bf7c190e21ea1e",
+    "type": "file"
+  },
+  "ai-kit-session-wake/references/arm-options.md": {
+    "mode": 420,
+    "sha256": "4e1f3ebfae8d9853fd41ed72f8b7bb2b6928a9f61240edcd435610865fc908c9",
+    "type": "file"
+  },
+  "ai-kit-session-wake/references/companion.md": {
+    "mode": 420,
+    "sha256": "217bbc90260cc2d7d9d881e44f9e11ede2a24b957592212c3312c06eb80ae2f4",
+    "type": "file"
+  },
+  "ai-kit-session-wake/references/optional-recovery.md": {
+    "mode": 420,
+    "sha256": "df1e8452f780f9bf9f347199d2156ffaffdb31a9bbc38c9864628c93eef7add6",
+    "type": "file"
+  },
+  "ai-kit-session-wake/references/reset-time.md": {
+    "mode": 420,
+    "sha256": "348b27212fdb313230b400e4755673e303770aebebf9b662ce25dcbdf88e21dc",
+    "type": "file"
+  },
+  "ai-kit-session-wake/references/unverified.md": {
+    "mode": 420,
+    "sha256": "3925ead5c39681b55a7842cd1d8f5c19486d12e8a1da7e7f6bc117523e46a36f",
+    "type": "file"
+  },
+  "ai-kit-session-wake/references/wake-cap.md": {
+    "mode": 420,
+    "sha256": "7d9100864a094704375bc223b7efc643eff22492ba34511cd6115e3187a0e929",
+    "type": "file"
+  },
+  "ai-kit-spec-config": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-config/SKILL.md": {
+    "mode": 420,
+    "sha256": "0e889c55004fbb40e35a1bf14f4d1763e3dba9200e665fc4f70c497bcc1dede1",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-config/references/catalog.md": {
+    "mode": 420,
+    "sha256": "671154c2acf6aea9020b7d55e58ba89f60917074acad77b475be6b7a0b1b8bfd",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/check-only.md": {
+    "mode": 420,
+    "sha256": "f6a63c2b8004384a6e628e00d44f0b387dba2effd016429b7f1bb670ce7c8f58",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/cli-model-selection.md": {
+    "mode": 420,
+    "sha256": "722321107bc0bd0eb5e3c2b72f657233b6549945f325153146e5d96151224ccb",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/config-file.md": {
+    "mode": 420,
+    "sha256": "45a60fdbf950acda5c4e6dd876b8fc2f94a6e9691912b82c97d2c6f957302a17",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/free-lanes.md": {
+    "mode": 420,
+    "sha256": "ecb0bb4506c4c110ffc6d6adabca9dea31e436802a5d5bba68add5e964b214c3",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/headless.md": {
+    "mode": 420,
+    "sha256": "7db27baab8708aeec701886d62f411e2ba77dbec1d4f64c39ce1f7dbc15231cf",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/runtime-ids.md": {
+    "mode": 420,
+    "sha256": "d20145fe6e72a687de2d48638ac7085d0363695275dcd796d1f587e81040e441",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/session-default.md": {
+    "mode": 420,
+    "sha256": "383a033eaafca02319ea4d2bbbead170b7e0858ce90519d87bfdedb4fc0e6743",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/skill-role-sorting.md": {
+    "mode": 420,
+    "sha256": "c1948d327f6dff3b0976df6360afeb2e0ef8273673b61a7ef4aab9dab1c87cb1",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/test-call.md": {
+    "mode": 420,
+    "sha256": "c6d7383a421c6779670157a48e78775d788950a8adaf960397955b08cecff78e",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/trust-flow.md": {
+    "mode": 420,
+    "sha256": "80d346e53ef7a0feb4c8941904958e9c901dbaab3edb26a0643ea2bdec632a2c",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/wizard-flow.md": {
+    "mode": 420,
+    "sha256": "bfa4552632a69827a5e3040c31405dbd9c4dc9700aea1e9a5e91d07ab50b11f0",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/write-confirmation.md": {
+    "mode": 420,
+    "sha256": "b1f9e4726a8fbd90de75302d9ecb1ca827a70a249b45ce1f20e6ae543361b5aa",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/write-failures.md": {
+    "mode": 420,
+    "sha256": "5ea9c13205ae8e03b340cab75a07174978b5ef242c0febd0dc6152968cb1b958",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/write-roster.md": {
+    "mode": 420,
+    "sha256": "1af979c0f6f11a4cf7667c10bad422145730f0a574e4eced28842dad221105a1",
+    "type": "file"
+  },
+  "ai-kit-spec-config/references/write-target.md": {
+    "mode": 420,
+    "sha256": "00dc8661d1597be05a9cb3c443999956027ef331c01ed4286f9f6a891bec2e49",
+    "type": "file"
+  },
+  "ai-kit-spec-execute": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-execute-superpowers": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-execute-superpowers/SKILL.md": {
+    "mode": 420,
+    "sha256": "b1dd81373bbf78591f3987689561e0922487dc7c1b5f22779f876ac095edd775",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/ai-kit-spec-superpowers.py": {
+    "mode": 420,
+    "sha256": "172b1380ec7b13d88915374a79b952585b31b3de3d1bcd4942728ddd1c63dc0f",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/__init__.py": {
+    "mode": 420,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/cli.py": {
+    "mode": 420,
+    "sha256": "8aba2c78754f0fea3f262ed9425bbf961d6286074d8837289b7c28c808f6355b",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/dispatch_injection.py": {
+    "mode": 420,
+    "sha256": "3d74862d3d90b1317acfff2f9d60968495409f5ecc5bf1c051f03f70fc91fc1a",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/task_classification.py": {
+    "mode": 420,
+    "sha256": "8bd00bf8e1f2d318dc8c9926a8b6c43acf482bdbed60083e8b8239568e537fad",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/references": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-execute-superpowers/references/code-review.md": {
+    "mode": 420,
+    "sha256": "2fbe371c9196698431f264a0fbcaf277cddc7130d9f3130082f9cacf08366285",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/references/config-check.md": {
+    "mode": 420,
+    "sha256": "5c2b65ea15ae208bb8436871e8a32ad302e8e4db88a17a4a53eaf0d3a7822d38",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/references/design-notes.md": {
+    "mode": 420,
+    "sha256": "972de20ada379dce3637f4f473a38dd202ca5799366cca36e322a6d0209aedf8",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/references/dispatch-external-cli.md": {
+    "mode": 420,
+    "sha256": "e2567afce50c4e8db65a367007f816a891f6cb212a8fab97a8984b080c0098b9",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/references/escalation.md": {
+    "mode": 420,
+    "sha256": "3b9bfbfebf9fd07c2dda9c9f91a5beca2a735c60038002ffb47593a93ad9cdf4",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/references/fold-step.md": {
+    "mode": 420,
+    "sha256": "caa420aa0c7a18312c434783f7e50326f7a73e6fda917ed4f509eb8ba91f9ec7",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/references/lite-block.md": {
+    "mode": 420,
+    "sha256": "720f731ed48f9199f315a9f81a013092449f6cadffe2dedec3eadbf34967225a",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/references/quota-wake.md": {
+    "mode": 420,
+    "sha256": "4dc9402bdd07bc1691584316a26c4b333025f40f0f804382e71abbb7f4d6e897",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/references/resolution-stops.md": {
+    "mode": 420,
+    "sha256": "8ec2526ef2c00887686caf4b5143963e5872fcbdfc230624985787bb2e1c0b17",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/references/session-wake.md": {
+    "mode": 420,
+    "sha256": "3295e8bff7eb5b2ebca396647ea161c6713ce2657d681ab95d8015ea344b6b35",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/references/start-step.md": {
+    "mode": 420,
+    "sha256": "cd33bd811b923148d263e1f90f286bfc3f8cb7e9796cf517e2578fccb528916f",
+    "type": "file"
+  },
+  "ai-kit-spec-execute-superpowers/references/state-management.md": {
+    "mode": 420,
+    "sha256": "2f3a235a88711a2db4d01c3cf03bd1e9f8f398d27e1bcb5460b047bf37927d5d",
+    "type": "file"
+  },
+  "ai-kit-spec-execute/SKILL.md": {
+    "mode": 420,
+    "sha256": "92ac37d280c2154a7796e5b5eb39ec524edf97d7ad35b8bfb2c03307874e661b",
+    "type": "file"
+  },
+  "ai-kit-spec-execute/detect_framework.py": {
+    "mode": 420,
+    "sha256": "709b2bb415734051690b4250faa5c87972cc9f0d9dfcc0468c1ecb6b56837cee",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-goal-prompt/README.md": {
+    "mode": 420,
+    "sha256": "90b6df9ab82f37b7aba7004258245fbd15bea76fbf65fe35b9df4e2e58560dd2",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/SKILL.md": {
+    "mode": 420,
+    "sha256": "535b7828b76114f26ce9d7ca4afab12db0896d11ac6cb138fd7d575402f4627d",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/assets": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-goal-prompt/assets/prompt-template.md": {
+    "mode": 420,
+    "sha256": "f3d7e06b0ae3376546b6063200898936782b772bde425c103d0ba2ebc5e04c64",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/references": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-goal-prompt/references/e2e-and-evidence.md": {
+    "mode": 420,
+    "sha256": "fec0a8d0fe44113fb492d9bb22e0e5167e5f16d6cb41c8e61fc8342a0d8484fb",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/references/evidence.md": {
+    "mode": 420,
+    "sha256": "26de3ad5bfbc7bbb4bed30a31a3a01a6248297d9c4c02797404b48320736f83f",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/references/host-primitives.md": {
+    "mode": 420,
+    "sha256": "7df57f0e5542995d7af12f53787081006804d1c53c51a0d137402e85207f891e",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/references/owner-run-rules.md": {
+    "mode": 420,
+    "sha256": "b918d97be395dc613e1193b44cdb3e108d54d00eaf35aa1e9f8897dcd3a19be9",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/references/strategy-matrix.md": {
+    "mode": 420,
+    "sha256": "1bc6ddf2e01c5087155213e4c0e8839c6a0e9ef5ebdc72c9d0c348d92e2c5e8f",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/references/worked-example.md": {
+    "mode": 420,
+    "sha256": "9aee7e2b2811b658fe9fc1a141e11bcdfdc57af98486f7f5227db2a34bd92b4b",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/scripts": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-goal-prompt/scripts/goal_prompt.py": {
+    "mode": 420,
+    "sha256": "d9ac86f8374f4445c4b56a8106b4b8593b6e622ac9f07419a8c76febeb1c192c",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/scripts/gp_common.py": {
+    "mode": 420,
+    "sha256": "2866c5c72efc1f97e9cd0cefe43c86f23b4bebfc1e55f1bf74a734097be1a748",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/scripts/gp_e2e.py": {
+    "mode": 420,
+    "sha256": "04a0807bcf020b220c2341290717adf1c8855a1de7b8e6dc2d5036ad5e319a28",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/scripts/gp_host.py": {
+    "mode": 420,
+    "sha256": "2aef1b8a3a778b0188634b68d658de1286671d517d9d3c834e68c772cc8e60bd",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/scripts/gp_learned.py": {
+    "mode": 420,
+    "sha256": "d9692925122e050c656dcdc7a776efe1ffd23695b627e26e060c6a0b49d4ed58",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/scripts/gp_matrix.py": {
+    "mode": 420,
+    "sha256": "809cc080c757fb1e434a6bc43f445a1f7327b3bcb21fea088945704247f028c6",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/scripts/gp_render.py": {
+    "mode": 420,
+    "sha256": "07c31c98fe349ef98cab22f84f7d318ce0f86d09eabb1f90d0a9f42d3b6a4d0c",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/scripts/gp_scope.py": {
+    "mode": 420,
+    "sha256": "432e2b92d0e8b43a71f2eb6c8aef80ddba0df2ce5793e5c148a5fc63daf7ace1",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/scripts/gp_sections.py": {
+    "mode": 420,
+    "sha256": "381c4475a959332249d365032688b6ff18b1719cd3312e0efadd05cf94fabede",
+    "type": "file"
+  },
+  "ai-kit-spec-goal-prompt/scripts/secret_shapes.py": {
+    "mode": 420,
+    "sha256": "f1d58d29a3535f317acd0e78e47b5c7b98e49078f541ceaa7584944164ae5220",
+    "type": "file"
+  },
+  "ai-kit-spec-review": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-review-checklist": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-review-checklist/SKILL.md": {
+    "mode": 420,
+    "sha256": "a7298117abe830a9027d54acaee1e9205da35b691cbc7746a2afdb3c29188704",
+    "type": "file"
+  },
+  "ai-kit-spec-review-checklist/references": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-review-checklist/references/declared-paths.md": {
+    "mode": 420,
+    "sha256": "35e46d0cc1509a6ee8acc8860efa1d7338d2a340f548906b9fc6e713084c9141",
+    "type": "file"
+  },
+  "ai-kit-spec-review-checklist/references/doc-paths.md": {
+    "mode": 420,
+    "sha256": "6fc001014ae13ea929673a4ec5f3b0c4c242dd9ee700818a0e8c2ded321a8dc7",
+    "type": "file"
+  },
+  "ai-kit-spec-review-checklist/references/frameworks": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-review-checklist/references/frameworks/SCHEMA.md": {
+    "mode": 420,
+    "sha256": "1dd63d27f70eb40947e0f2c4c2a51ab9828ec37d03a5cfb9ae8bbb6a3227c883",
+    "type": "file"
+  },
+  "ai-kit-spec-review-checklist/references/frameworks/bmad.md": {
+    "mode": 420,
+    "sha256": "b74ac39d599482dfea5eb6cf22e0a9dba665939d20511491d7209fa6f8a02336",
+    "type": "file"
+  },
+  "ai-kit-spec-review-checklist/references/frameworks/gsd.md": {
+    "mode": 420,
+    "sha256": "8f426d12640332c78bfde70ed8318cca054d3bf0526808f51f0656ccb6cbaba9",
+    "type": "file"
+  },
+  "ai-kit-spec-review-checklist/references/frameworks/kiro.md": {
+    "mode": 420,
+    "sha256": "7d0ea9d92004d47948256f073b6028ffeb38890fe1dd74bce387b20d49d52f3c",
+    "type": "file"
+  },
+  "ai-kit-spec-review-checklist/references/frameworks/openspec.md": {
+    "mode": 420,
+    "sha256": "c9519e27ce7351e9e640e3bc524a4e390964b85911b044f8c30149b3ea5871cf",
+    "type": "file"
+  },
+  "ai-kit-spec-review-checklist/references/frameworks/spec-kit.md": {
+    "mode": 420,
+    "sha256": "26d4d3f79dcb5deee57882c45ad1c843d0b085173d50d417e6704a5a16eef18e",
+    "type": "file"
+  },
+  "ai-kit-spec-review-checklist/references/frameworks/superpowers.md": {
+    "mode": 420,
+    "sha256": "0853b58b97fa27ae6f52ff23a2a4a62b55491286c19a8f3fa4f24169686fe259",
+    "type": "file"
+  },
+  "ai-kit-spec-review-checklist/references/headless-dispatch.md": {
+    "mode": 420,
+    "sha256": "70e1881a75514fec7a580df265e7ae83a0792d905b44c575f7b827d14847290a",
+    "type": "file"
+  },
+  "ai-kit-spec-review-checklist/references/profile-fields.md": {
+    "mode": 420,
+    "sha256": "1923bbda70b6bd32edcdc33534b27e6704c9170b3413cd2f8e9f88cdf054edd1",
+    "type": "file"
+  },
+  "ai-kit-spec-review-fixer": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-review-fixer/SKILL.md": {
+    "mode": 420,
+    "sha256": "440a0f37d04befe751ff8d14ba2ce9c376c4989a4d2e57cbd5228c0a35496bc4",
+    "type": "file"
+  },
+  "ai-kit-spec-review-fixer/references": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-review-fixer/references/unusual-inputs.md": {
+    "mode": 420,
+    "sha256": "b5504d815b9bc32a01fb1188d9db9b81becd0896f381ec8771b976539aa48e64",
+    "type": "file"
+  },
+  "ai-kit-spec-review-fixer/references/worked-example.md": {
+    "mode": 420,
+    "sha256": "4ba4127dca37b4a941da918f4ee697afd6c5bc77cf3bd256fdb923f104f71911",
+    "type": "file"
+  },
+  "ai-kit-spec-review/SKILL.md": {
+    "mode": 420,
+    "sha256": "66c6eaff3435eed470431f03693b73a54f26d95f6cf617ee41c22cbd1ab5ab5c",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai-kit-spec.py": {
+    "mode": 493,
+    "sha256": "fbe27a87acbc4cbdc283c9b44f511944c87f06ecf2cc9c2515f22b7c683a1f03",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-review/ai_kit_spec/__init__.py": {
+    "mode": 420,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/arena_source.py": {
+    "mode": 420,
+    "sha256": "e496b3fa6bfacf87b9def5f3037d593854820cc060a4f4780f7fce89c1346ce8",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/cache.py": {
+    "mode": 420,
+    "sha256": "dbe1dd9fc8a8106caf41f86cd979c6e6b29cd050ab50285995e19ecf7671b506",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/capability_block.py": {
+    "mode": 420,
+    "sha256": "6dc625010d8f413f7350b669a703772dccd70370809a9981aee9fc6f924adff5",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/catalog_attribution.py": {
+    "mode": 420,
+    "sha256": "57079d458b0bf37bcd5ea8877deeea915fdc1bab1acc0732ba394b4b7d19c6a7",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/catalog_bands.py": {
+    "mode": 420,
+    "sha256": "fd2894cec35c30342bee6d23bdfcf3c96ea12d65b932b713c77e7607ba88bd02",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/catalog_build.py": {
+    "mode": 420,
+    "sha256": "034800d05bc0f1aad1fe39fecea3827b0d32f23b8d1a777d85869d2b499f6ed3",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/catalog_cmds.py": {
+    "mode": 420,
+    "sha256": "6162755d69475c3560193631c90dbde99da68fa26840adb62a47f86f6aea547d",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/catalog_context.py": {
+    "mode": 420,
+    "sha256": "919f76e37219425cb915ddc1e3533b3810a407014bca44f72131395e0fd4abc0",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/catalog_facts.py": {
+    "mode": 420,
+    "sha256": "75c5936bb7741b23976cad2ff6849a990b1c08f99e2e788eaad00f1cbac462dc",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/catalog_fetch.py": {
+    "mode": 420,
+    "sha256": "7e2808b819c5b13f6cf79cdbbf744283390a28d4efb62dac9360a73b4b5dd690",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/catalog_labels.py": {
+    "mode": 420,
+    "sha256": "015c79df76e9fcaa840ed97f4e497145a0a44df8231aaa2fae2ef24236e9ee48",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/catalog_report.py": {
+    "mode": 420,
+    "sha256": "a525e38682d36d0170ef8a8c1144348f1e0ff187cb8bd99a55f864dfb6b6ebeb",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/catalog_tiers.py": {
+    "mode": 420,
+    "sha256": "991b882cc73272107ef8c863375bdf86fb1314b7438851199a3f341faeae8969",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/cli.py": {
+    "mode": 420,
+    "sha256": "5fdcf71c23c43051f80b4e101a9bb473a7f933e3d8cb999d58417ba9e9bec047",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/code_review.py": {
+    "mode": 420,
+    "sha256": "3a819df6d242b7f062a10889b09f14fb7c61cf75d2564513d98bfca1092d1239",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/commands.py": {
+    "mode": 420,
+    "sha256": "ae8aafaea80bb0127419fa6964989997c06586024a98286fcd9798737d102e20",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/config_io.py": {
+    "mode": 420,
+    "sha256": "a3e5a85bc2e7efd494b5b7669886327e5ecba5c247c0fe01d9959f5dfb7ab207",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/config_migrate.py": {
+    "mode": 420,
+    "sha256": "7e2ae7121f2f49a96cb84c64b83418047a75569596104d218063d4ead9c828b0",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/config_status.py": {
+    "mode": 420,
+    "sha256": "3f1b867fc3ec2fe0aa5986c12f40ebcae0ba2ab7e691eaec45e48591cf057a4f",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/cross_ai_catalog.py": {
+    "mode": 420,
+    "sha256": "3400c40d593d79e7f7995f72f0cdde3252087f143c8fd21a1d5061dc39959374",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/detection.py": {
+    "mode": 420,
+    "sha256": "0fb6ffccf2521eec4dd6884730043256ed144d712b17d89d5b42227896cd4fdd",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/dispatch_guidance.py": {
+    "mode": 420,
+    "sha256": "315b330266a4b63eadec8eca27d043d879090f6143b10e76ec69160c28eba917",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/edit_pass.py": {
+    "mode": 420,
+    "sha256": "62ece09be4a2529221ec8cd956aad6c4f1e1c04267ea1938f78750f36a49a586",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/effort_probe.py": {
+    "mode": 420,
+    "sha256": "ee55191ac1225a8d8744e6094fcd6d6d6ad7b286d4df0ccacea9527783d086eb",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/error_classifier.py": {
+    "mode": 420,
+    "sha256": "29e5d565343009cc6c2f19608d694f8857e80c269a6154dd86b6e7345ef35c0a",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/execute_dispatch.py": {
+    "mode": 420,
+    "sha256": "8a03cf62ad983501fda9193cb05c0cc0aa5fa05c2f5dd4f33ad770293900ef50",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/execute_selection.py": {
+    "mode": 420,
+    "sha256": "dbfb57721509770c2873446f8dcac5aa25a914c4bfe840b962f0c74dc5d08583",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/executor_pick.py": {
+    "mode": 420,
+    "sha256": "63a9617b4ee53f719696f2cf9c3f6912c1c2917f497dedde2baebfb3bf5f2d70",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/fold_check.py": {
+    "mode": 420,
+    "sha256": "c8620e8147c7eb69dfce352d0cf28641345a7287de5115b46e731fdde6c1b077",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/gsd_tools.py": {
+    "mode": 420,
+    "sha256": "fa290d3c6e0775c19298754286f2351da75837e7f214958dca209698e2f21759",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/herdr_pane.py": {
+    "mode": 420,
+    "sha256": "3a1f7de14c261aa8ebca6700958510ab63ee1cd7537bb5f3b02b12aa604b8c5a",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/herdr_source.py": {
+    "mode": 420,
+    "sha256": "aae5697c185ca2897bad701198993073942a05962798c6a91f870d5250c6edf6",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/host_config.py": {
+    "mode": 420,
+    "sha256": "9fa6ff632c464054ce36a433effa44247b0e04e03487448e4c8614d5c9e39790",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/jev_names.py": {
+    "mode": 420,
+    "sha256": "7e32aae7f25615c6a686b13307f8a27b9cb98227d460f54c40eaf153ef074bcc",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/jev_review.py": {
+    "mode": 420,
+    "sha256": "4888b6f73902135575646076a59a874e85365ad1ff7c086bd3deaaf0eb1289aa",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/jsonc_read.py": {
+    "mode": 420,
+    "sha256": "d10d82744ea9b7789833edf41bfa9f1977c2e599ed669aadb314480b95722898",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/jsonc_scan.py": {
+    "mode": 420,
+    "sha256": "e46ccb11f0a4aa395f1f82493c77ba5151d8eb8caff32e67a38908907311988f",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/lane_data_use.py": {
+    "mode": 420,
+    "sha256": "1d61c454d561792658374c24753365cf3a8727ed42e4a5e58a9d5822c9976638",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/lane_effort.py": {
+    "mode": 420,
+    "sha256": "f10d2c593dd50ffb99f6a6f943b960df3e4d840820ac6a9c0d3a0de70c21216b",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/lane_order.py": {
+    "mode": 420,
+    "sha256": "6fc45abeca9056fbd6af5c850280a99dd9fb4416866f5dec2bb3c775cb5ef327",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/lane_ping.py": {
+    "mode": 420,
+    "sha256": "40644edaf8b2e135c134cc6de06f9aa36669d93efdb05da89d5fbb6a17b5359a",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/lane_pool.py": {
+    "mode": 420,
+    "sha256": "0b7d327483ae01a3ea2893c7ce6f0164a96482ba96ce1be4b4c9c4422071b100",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/lane_price.py": {
+    "mode": 420,
+    "sha256": "c617bd33d93735166b3894306126502eb65d741a94116a3a5bdda51c799f18c0",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/lane_settings.py": {
+    "mode": 420,
+    "sha256": "bc940a07a518205f7d8255c76f5d58f3a3a1162e3d2c43faa92930ced18f9192",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/lane_switch.py": {
+    "mode": 420,
+    "sha256": "6c35a5ea4fc8c2d8bc5bd7323f54812d8363da0115efd8a297dc1d7a795b7cd4",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/lane_transport.py": {
+    "mode": 420,
+    "sha256": "f784c9cd679587c91658d68beb4c9f78ce75ad3ccb7b036116b36f6651fd098d",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/lens_delivery.py": {
+    "mode": 420,
+    "sha256": "654ea293d89f5b70cd3698af8c1a94f280a796e31ec17af30ab70cab7524d896",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/local_secrets.py": {
+    "mode": 420,
+    "sha256": "638c8b5f044bbb9dbfa996a931878d2a3df3c3f930c96c6e8b07f6aaff3e789c",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/model_catalog.py": {
+    "mode": 420,
+    "sha256": "6fd9aff029d8e0bd562714d49b0b6cabbe6e5d4c9238bdefcf422c4bc55e22e9",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/model_heuristics.py": {
+    "mode": 420,
+    "sha256": "624e1145b729f741f6af08852a3ab1d6370a8a92267dc2fc3e0332c4c4708917",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/model_matcher.py": {
+    "mode": 420,
+    "sha256": "9efd1909655c0825569fe40f060f87641004ec9182c23f4efdcb829d199905db",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/model_names.py": {
+    "mode": 420,
+    "sha256": "a8776149fbcf6bfc5efe467b04902b1e5f383c4b2f45475395cdd3db35f2e55d",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/model_ranker.py": {
+    "mode": 420,
+    "sha256": "05914ebf795314a1d0922d79cfdaac4badc1caf2c4b82a670f3ab2029f943eb7",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/model_sources.py": {
+    "mode": 420,
+    "sha256": "f5351d93c94fef2a00fcc5d2136ab242a9cd49baeb37c6769a94324f2a92ea8a",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/models_config.py": {
+    "mode": 420,
+    "sha256": "cc07f49f765b3e53d2873979af8eb0d6a6fd31daa287389bf0c7f6bc94906a44",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/optional_sources.py": {
+    "mode": 420,
+    "sha256": "9a8142e5d09a56b528d63ac10b8a3141429029d1d1f676b9c6d06397f5b138cd",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/prompt_guard.py": {
+    "mode": 420,
+    "sha256": "083f9883b0b9daadf93befa607dd69c9913c6054c38bc9098fdaddcfa5156ed1",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/propose_cmds.py": {
+    "mode": 420,
+    "sha256": "ff42033ce66b0bc051319918f71cecccf5d3ef16e077508aa411eacfcb8b02ae",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/provider_check.py": {
+    "mode": 420,
+    "sha256": "836f33940e3fc9ae9ff4e710a451edf56d1e112ae52b84cb7ba8ef3baf94012a",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/quota.py": {
+    "mode": 420,
+    "sha256": "1c7c5238ca8926a3d55fa3bec967897090dee54b2d8860ba60a008996e155d38",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/review_log.py": {
+    "mode": 420,
+    "sha256": "557d2c35bbc6f549a333a2971f4c7f03146cfcbad44eb1d0c69daf67aaf3caa9",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/review_reports.py": {
+    "mode": 420,
+    "sha256": "15185af1f55078af93cce62437334908b67dcda7ac43a7c5bc48448bc46822fc",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/review_signals.py": {
+    "mode": 420,
+    "sha256": "288c4141031d09f599823dda16ba88cdbdd871f27d56be2e4debb0c3019fc8c6",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/reviewer_dispatch.py": {
+    "mode": 420,
+    "sha256": "a6df96be04a0c25c070ce5b1e1865ed51651cf1c97e3b2be3298b1bce56df4d5",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/role_orders.py": {
+    "mode": 420,
+    "sha256": "f3032c6d67742e1a992f3449987aa38cdc447dc17a61c549fcfd83bf1906a725",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/routing.py": {
+    "mode": 420,
+    "sha256": "d7eb783baeb76228bef64b79e3e8e29767737a384055d68efcef28812f83113c",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/runner_dispatch.py": {
+    "mode": 420,
+    "sha256": "28a7a7dd55d05970a01786fc6e5c621a7e853145a3b67a7db7eb8c0bb9d04e79",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/runner_facts.py": {
+    "mode": 420,
+    "sha256": "cab2b476647c029afccc4197d13bbb1c0e26315be0b71d2040b8183b6eadb13b",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/secret_shapes.py": {
+    "mode": 420,
+    "sha256": "f1d58d29a3535f317acd0e78e47b5c7b98e49078f541ceaa7584944164ae5220",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/skill_classify.py": {
+    "mode": 420,
+    "sha256": "0fe78ea263c0e7c207ad22b455302907e1f69aa1add3268826290d3a7765f9d2",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/skill_table.py": {
+    "mode": 420,
+    "sha256": "e8e99b12f298fb1fa2e36a9866b32a1c4338beca928353d090306c119a3b1470",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/toml_splice.py": {
+    "mode": 420,
+    "sha256": "3692a323994bab1b601029dd7fc1c3d3af27772f22c36bf866b267cea28399b5",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/tooling_guidance.py": {
+    "mode": 420,
+    "sha256": "ebbed46147b6a26e49913c2dbda2d179241653c0e2c0add2bc9b3a2367148de6",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/trust.py": {
+    "mode": 420,
+    "sha256": "25e9215362e62290ca6f22d2e92880647c98c9f50bd8b99a3057699e95f7ce15",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/usability.py": {
+    "mode": 420,
+    "sha256": "65432cab13849a95b14b028c17cf1225955845423c108fad516209de34ff4edd",
+    "type": "file"
+  },
+  "ai-kit-spec-review/ai_kit_spec/vendor.py": {
+    "mode": 420,
+    "sha256": "3185d8b4fce43bc83324dbe6217f492009b30fd397e98b9b01a223af9ed598d8",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-review/references/apply-findings.md": {
+    "mode": 420,
+    "sha256": "ab21b21fd47aa372e6eb32d0e65e2960dcaae2ab8bceb30229b2ee8a498112d5",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/cli-profiles": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-spec-review/references/cli-profiles/claude.md": {
+    "mode": 420,
+    "sha256": "4e6e2b639569f30f23ef610821ccbe525de40fc51b88d6004fbe2dfe4ee25e33",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/cli-profiles/codex.md": {
+    "mode": 420,
+    "sha256": "3a3b14706631f850eb9f95313b4ba25fdc304f2342dc6937017948b907840340",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/cli-profiles/cursor.md": {
+    "mode": 420,
+    "sha256": "afa1d120ebb498c34c1812712620a648c423a2c05fc9de1757f98bbb710d3a58",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/cli-profiles/opencode.md": {
+    "mode": 420,
+    "sha256": "ab54da8d6fd4b2d1a537f07eadeaaf7cfc8403e829a993fccd424754aa9a09b2",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/cross-ai-dispatch.md": {
+    "mode": 420,
+    "sha256": "fb2fca7e20a25a4e9381f08fab2c749041fe7abed07d58bd0a8acf9f55ab9f45",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/cross-ai-errors.json": {
+    "mode": 420,
+    "sha256": "c272134c77c1f32efd73687f9b7096ba09077ede8b0b26714b38204c0c256218",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/cross-ai-selftest.mjs": {
+    "mode": 420,
+    "sha256": "5a741727c441d3a11560a24aa858ceabbca0774ae643828c271ba1840f50a334",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/cross-ai.mjs": {
+    "mode": 493,
+    "sha256": "5d4a3de9d442f9b733ebd514ff575e720e2b8cf6eee102a84f5c323a703bdc2a",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/lane-capabilities.md": {
+    "mode": 420,
+    "sha256": "1b1e9b56f2e9f49a765e53d0da1b0584543c1bf7ea1b4baa8305cb357116de06",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/lane-failure.md": {
+    "mode": 420,
+    "sha256": "9716bb93fefce290f82e13206987d4a23d688f7f8c3974614f8e80b6a8e52a2a",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/loop-diagram.md": {
+    "mode": 420,
+    "sha256": "2df1b216bededb4643a8141a9f2615093c001a32e1d1050b7b3b721b4c029f55",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/ranking-weights.toml": {
+    "mode": 420,
+    "sha256": "c171aee28a4c7ed010af7c4c368d3cb950b20fe18b4ae332b7fcf4814bd3a2e5",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/reviewer-prompts.md": {
+    "mode": 420,
+    "sha256": "df95d0d5b277c99b589571aff8077f3396f79edb7c0b1b220d9c265d252c90d3",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/routing-table.md": {
+    "mode": 420,
+    "sha256": "545b26512fd7e130df4fd9a72e8aa93ebfa9a7b7b46c32c98d1df7f3de7ec47b",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/skill-roles.json": {
+    "mode": 420,
+    "sha256": "342c23f67d56e3ae61ba5eb208932626b742c0c34fffb1714a19aa0656bbf6d2",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/surface-messages.md": {
+    "mode": 420,
+    "sha256": "826b2e058fea1cfa97957a430fadc516b995c3047fdee2ee49feb6ea27f585de",
+    "type": "file"
+  },
+  "ai-kit-spec-review/references/tooling-guidance.md": {
+    "mode": 420,
+    "sha256": "dfd0224ae2033c366ffa90e09d8beea77402aa6db1ae6e98b1d9ad8d5e1b7753",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-usage-metrics/SKILL.md": {
+    "mode": 420,
+    "sha256": "e3eed6020faf1026d7a3f9dd39995bfd8026a1b3ca5238cf5e7f825e6b4a6eb1",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai-kit-usage-metrics.py": {
+    "mode": 420,
+    "sha256": "21369e3c839d5040fceec046004d4e7729b799987f7b0c7be5114f27ef89f65d",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/__init__.py": {
+    "mode": 420,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/capture_claude.py": {
+    "mode": 420,
+    "sha256": "aee0ac9df876d9cbac0eafa96ec2f608c58cefb609e44f59adb34dbced345fff",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/capture_codex.py": {
+    "mode": 420,
+    "sha256": "068b25381da6779442d75dd041137d80676a6a292bd66447c81b4121b85c1be8",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/capture_cursor.py": {
+    "mode": 420,
+    "sha256": "6286237de73c9b8809b70d746d4f5988e42126cd7c82712dfc8a0403513e16bf",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/capture_opencode.py": {
+    "mode": 420,
+    "sha256": "77aa2d60795fe66854316c8c4d4bb2cbcb0c62a420a4fe867db0aca2578f9032",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/capture_rtk.py": {
+    "mode": 420,
+    "sha256": "157b295f75e2d8ec6e61a5a192fe4d658f5da25e36c7c95c9b84ea19a863978e",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/classify_loop.py": {
+    "mode": 420,
+    "sha256": "28d3952e1963c1f9d5b6e09e3f4b25ed8f924e3e19003a877e139fd0da2448da",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/cli.py": {
+    "mode": 420,
+    "sha256": "6aa9a67304dead602b0d0c9eb311a3018791a73e9b5d194ce26a5f4029c35d74",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/cwd_state.py": {
+    "mode": 420,
+    "sha256": "8407cf9b82698a393ff71f31ae1ddb766b72f4fb1f550b7f5d77aa12d1a09cd7",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/dashboard.py": {
+    "mode": 420,
+    "sha256": "13a7d245dcee3a3f1eef3111490162c654f5e99b1b9a82d28561850f632e515f",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/decomposer.py": {
+    "mode": 420,
+    "sha256": "556fc75c32031b5718c7613c5b5aa7517797adbebba9c39ecffc4fb8af6a4226",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/family.py": {
+    "mode": 420,
+    "sha256": "eba7587647d3dd1d152f7733e6a4eb0df5bd098b6c5ab8aa01ba1039ae2c6168",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/paths.py": {
+    "mode": 420,
+    "sha256": "77d297ecababaff2bd68f90c38ac0f8b5ec59782e074c897ec5ec1f91eec7cbe",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/pricing.py": {
+    "mode": 420,
+    "sha256": "2bc0dc61eed9eca3b90bc12eaae725cab19cc8a750133cc7e047bd822c0a4a45",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/raw_store.py": {
+    "mode": 420,
+    "sha256": "708cc54df763f348c839ba7ca4c16e83e91764fd6f7f6fdc1490f2f564c74345",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/refined_store.py": {
+    "mode": 420,
+    "sha256": "cf4596f989031135f6a5040731420ceb0c35dff9b246b291b6778a5d20cb7e22",
+    "type": "file"
+  },
+  "ai-kit-usage-metrics/ai_kit_usage_metrics/refiner.py": {
+    "mode": 420,
+    "sha256": "53d4451d4a104201865306709c5a0a5296b5ddcb3634ac571f02d260f7895845",
+    "type": "file"
+  },
+  "cst-refactor": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "cst-refactor/SKILL.md": {
+    "mode": 420,
+    "sha256": "43ba74cb8997cc8d01b39b3ffc062faa6560123a8c571d444910013fe735566e",
+    "type": "file"
+  },
+  "cst-refactor/codemod_template.py.txt": {
+    "mode": 420,
+    "sha256": "fd5bc838809f290cecc4eaf02ccaaffac53291b4fdce6cdabd383ad2b3caf82e",
+    "type": "file"
+  },
+  "decisions-advisor": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "decisions-advisor/SKILL.md": {
+    "mode": 420,
+    "sha256": "1da8314a5c758a8d65b2485ca26b71148711f796a27bacba4d8fabe39a54047b",
+    "type": "file"
+  },
+  "decisions-advisor/reference.md": {
+    "mode": 420,
+    "sha256": "8d783352de976fa98ed02228723fa1de49190f7db51fe6c54f808ccf28190643",
+    "type": "file"
+  },
+  "decisions-classifier": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "decisions-classifier/SKILL.md": {
+    "mode": 420,
+    "sha256": "d4051fda939bf0f37ea41cd230535532dba8bdd5a8d545b814a3937d4f101393",
+    "type": "file"
+  },
+  "decisions-classifier/backends": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "decisions-classifier/backends/laya.md": {
+    "mode": 420,
+    "sha256": "6cac82457d99585b7751027ab19001cffd46e99d83f61ee2de9b3af89ca1585e",
+    "type": "file"
+  },
+  "decisions-classifier/backends/typesafe.md": {
+    "mode": 420,
+    "sha256": "abb10f3f65ff43d385d663066175316d5d60d3cb7d183a7b1a88955813d9f060",
+    "type": "file"
+  },
+  "decisions-classifier/reference.md": {
+    "mode": 420,
+    "sha256": "92fc972ce8124ec92a540a6bbe51a529efebe72adfe3ffbe401da0612887433c",
+    "type": "file"
+  },
+  "decisions-classifier/scripts": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "decisions-classifier/scripts/atomic_json.py": {
+    "mode": 420,
+    "sha256": "9a040fe24fe7327427babfa39abb722fcda71ffcf3a59581a4727022d155de7b",
+    "type": "file"
+  },
+  "decisions-classifier/scripts/eval_cases.py": {
+    "mode": 420,
+    "sha256": "b8d7efdbe400ffae1ee413199a22f515d74b0b39efff67c39132581b3b47e45f",
+    "type": "file"
+  },
+  "decisions-classifier/scripts/jev_config.py": {
+    "mode": 420,
+    "sha256": "5005039125965a8d01f95a2ce1ba9d6cb4068ebe29f09fc5eb83606b1b928766",
+    "type": "file"
+  },
+  "decisions-classifier/scripts/jev_ladder.py": {
+    "mode": 420,
+    "sha256": "bbb380152ed46cee5e5f485f6574ce90f1dcc36f06e4b98497c7ab18c2dcf4b8",
+    "type": "file"
+  },
+  "decisions-classifier/scripts/jev_learn.py": {
+    "mode": 420,
+    "sha256": "93880b348fdee8e6c90dede79e27c78a04e7ae4a78571c7cebff7cc904af12ed",
+    "type": "file"
+  },
+  "decisions-classifier/scripts/jev_review.py": {
+    "mode": 493,
+    "sha256": "4e18fe0154f7eab7510d2721aa8a53229722a9e84395b8ad5cf6ce2ab40b5bad",
+    "type": "file"
+  },
+  "decisions-classifier/scripts/secret_shapes.py": {
+    "mode": 420,
+    "sha256": "f1d58d29a3535f317acd0e78e47b5c7b98e49078f541ceaa7584944164ae5220",
+    "type": "file"
+  },
+  "markdown-to-pdf": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "markdown-to-pdf/SKILL.md": {
+    "mode": 420,
+    "sha256": "8b3e9cf4044517c13006a3ffcf31978a73d03b13d024243768689c4cd56f7824",
+    "type": "file"
+  },
+  "markdown-to-pdf/examples": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "markdown-to-pdf/examples/sample-with-mermaid.md": {
+    "mode": 420,
+    "sha256": "2c60cd43bcd957933023a92f76508db30adef4b4857fa332ff4b8d6d99ca9b83",
+    "type": "file"
+  },
+  "markdown-to-pdf/references": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "markdown-to-pdf/references/backends.md": {
+    "mode": 420,
+    "sha256": "d1b56a460f3c110dae37b55e259f8b30fbd0f48c676d7a8036435ceef2fa7f61",
+    "type": "file"
+  },
+  "markdown-to-pdf/scripts": {
+    "mode": 493,
+    "type": "directory"
+  },
+  "markdown-to-pdf/scripts/detect_backends.py": {
+    "mode": 420,
+    "sha256": "74ffc6c0e8493754b4817dfc6d105db45ea9bb210e29e6e5da1154fbf3764d29",
+    "type": "file"
+  },
+  "markdown-to-pdf/scripts/markdown_to_pdf.py": {
+    "mode": 420,
+    "sha256": "01cfe9c42b05ef173de80c0da336d8029b7f5bc615ef14e775d67e878a364547",
+    "type": "file"
+  },
+  "markdown-to-pdf/scripts/render_mermaid.py": {
+    "mode": 420,
+    "sha256": "2f6b58c57d26a5a3f77e742303bacdff02a429f9c1fb11179712231dca10e8ee",
+    "type": "file"
+  }
+}

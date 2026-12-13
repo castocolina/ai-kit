@@ -22,10 +22,10 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SKILLS = os.path.join(REPO, "skills")
 SCRIPTS = os.path.join(SKILLS, "ai-kit-spec-goal-prompt", "scripts")
 GOLDEN_DIR = os.path.join(REPO, "tests", "fixtures", "goal_prompt", "golden")
-EXEMPT_SKILL = "jev-fast-decision"
+EXEMPT_SKILL = "decisions-classifier"
 CALLERS = (
     "ai-kit-gsd-spec-discuss",
-    "ai-kit-commit-fold",
+    "ai-kit-project-rules",
     "ai-kit-spec-goal-prompt",
     "ai-kit-spec-execute-superpowers",
 )
@@ -67,7 +67,7 @@ _WRITE_METHODS = frozenset({"write_text", "write_bytes", "unlink", "rmtree", "mk
 # or a bare `consent` key, still counts.
 _PUSH_CONSENT = re.compile(
     r"skipped \(no consent\)|fold\.py consent (?:grant|revoke|status)\b|\bpush consent\b"
-    r"|push approval \(`consent`\)|`no_consent`",
+    r"|push approval \(`consent`\)|`no_consent`|--consent\b",
     re.IGNORECASE,
 )
 

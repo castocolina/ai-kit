@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(
     0,
-    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules-precommit"),
+    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules"),
 )
 
 from ai_kit_project_rules_precommit import (
@@ -27,7 +27,7 @@ _MAKEFILE_PATH = os.path.join(_REPO, "Makefile")
 _PRECOMMIT_PATH = os.path.join(_REPO, ".pre-commit-config.yaml")
 _PYPROJECT_PATH = os.path.join(_REPO, "pyproject.toml")
 _CLI_PY_CANDIDATE = (
-    "skills/ai-kit-project-rules-precommit/ai_kit_project_rules_precommit/cli.py"
+    "skills/ai-kit-project-rules/ai_kit_project_rules_precommit/cli.py"
 )
 
 
@@ -108,6 +108,43 @@ class TestDirectionAHookWithoutTarget(unittest.TestCase):
             self.assertEqual(hits, [])
 
 
+class TestEventBoundHooks(unittest.TestCase):
+    def test_only_standalone_hooks_require_targets_in_both_checkers(self):
+        from ai_kit_project_rules_makefile.makefile_checker import check_makefile_shape
+
+        with tempfile.TemporaryDirectory() as repo:
+            _write(os.path.join(repo, 'Makefile'), 'validate:\n\techo ok\n')
+            _write(os.path.join(repo, '.pre-commit-config.yaml'), _precommit_yaml(
+                _hook('checkout', 'tool', '        stages: [post-checkout]\n'),
+                _hook('selected', 'runner --staged', '        stages: [pre-commit]\n'),
+                _hook('deferred', 'runner --deferred-e2e', '        stages: [pre-push]\n'),
+                _hook('pushed', 'runner --pushed', '        stages: [pre-push]\n'),
+                _hook('ordinary', 'mypy .', '        stages: [pre-push]\n'),
+            ))
+            parity = parity_checker.check_parity(repo)
+            missing = {f['hook_id'] for f in parity if f.get('issue') == 'hook_without_target'}
+            self.assertEqual(missing, {'ordinary'})
+            missing_make = {f['target'] for f in check_makefile_shape(repo)
+                            if f.get('present') is False}
+            self.assertTrue({'checkout', 'selected', 'deferred', 'pushed'}.isdisjoint(missing_make))
+            self.assertIn('ordinary', missing_make)
+
+    def test_effective_default_and_block_stages(self):
+        with tempfile.TemporaryDirectory() as repo:
+            _write(os.path.join(repo, '.pre-commit-config.yaml'),
+                   'default_stages: [pre-commit, pre-push]\n' + _precommit_yaml(
+                       _hook('slow-default', 'pytest tests'),
+                       _hook('slow-block', 'pytest tests',
+                             '        stages:\n          - pre-push\n'),
+                       _hook('slow-selected', 'pytest --staged',
+                             '        stages: [pre-commit]\n'),
+                       _hook('slow-ordinary', 'pytest tests',
+                             '        stages: [pre-commit]\n')))
+            findings = precommit_checker.check_precommit_rules(repo)
+            split = [f for f in findings if f.get('issue') == 'slow_hooks_not_pushed']
+            self.assertEqual(split[0]['slow_hooks_missing_push_stage'], ['slow-ordinary'])
+
+
 class TestDirectionBTargetWithoutHook(unittest.TestCase):
     """Direction B (tool-shaped target -> hook), paired."""
 
@@ -141,6 +178,41 @@ class TestDirectionBTargetWithoutHook(unittest.TestCase):
             findings = parity_checker.check_parity(repo)
             hits = [f for f in findings if f.get("issue") == "target_without_hook"]
             self.assertEqual(hits, [])
+
+
+class TestNonGatingAnnotations(unittest.TestCase):
+    def test_only_clear_adjacent_comments_exempt_target(self):
+        cases = {
+            "# Informational/non-gating — not wired into validate.\n": False,
+            "# Deliberately non-gating.\n": False,
+            "# This target is non-gating.\n": False,
+            "# Formatter: deliberately NOT wired into the\n# validate/commit gate.\n": False,
+            "# non-gating\n\n": True,
+            "# This mentions the gate.\n": True,
+            "# Is this non-gating?\n": True,
+            "# not non-gating\n": True,
+            "# other-tool is non-gating\n": True,
+            "# deliberately NOT wired into the docs\n": True,
+        }
+        with tempfile.TemporaryDirectory() as repo:
+            _write(os.path.join(repo, ".pre-commit-config.yaml"), _precommit_yaml())
+            for comment, expected in cases.items():
+                with self.subTest(comment=comment):
+                    _write(os.path.join(repo, "Makefile"),
+                           comment + "security-scanner:\n\tbandit -r .\n")
+                    findings = parity_checker.check_parity(repo)
+                    flagged = any(f.get("target") == "security-scanner" for f in findings)
+                    self.assertEqual(flagged, expected)
+
+    def test_target_matching_is_anchored(self):
+        with tempfile.TemporaryDirectory() as repo:
+            _write(os.path.join(repo, "Makefile"),
+                   "# non-gating\nsecurity-scanner-extra:\n\tbandit .\n\n"
+                   "security-scanner:\n\tbandit .\n")
+            findings = parity_checker.check_parity(repo)
+            targets = {f.get("target") for f in findings}
+            self.assertIn("security-scanner", targets)
+            self.assertNotIn("security-scanner-extra", targets)
 
 
 class TestNormalization(unittest.TestCase):
@@ -649,10 +721,12 @@ class TestPredicateExtensionClauseIII(unittest.TestCase):
             hits = [f for f in findings if f.get("issue") == "target_without_hook"]
             self.assertEqual(hits, [])
 
-    def test_real_repo_security_scanner_newly_flagged_duplicate_code_not(self):
-        f = cli.check(".")["precommit"]
+    def test_real_repo_non_gating_annotations_exclude_check_format(self):
+        f = cli.check(_REPO)["precommit"]
         targets = {x["target"] for x in f if x.get("issue") == "target_without_hook"}
-        self.assertIn("security-scanner", targets)
+        self.assertNotIn("check-format", targets)
+        self.assertNotIn("format", targets)
+        self.assertNotIn("security-scanner", targets)
         self.assertNotIn("duplicate-code", targets)
 
 
@@ -699,6 +773,24 @@ class TestCategoryAbsenceThreeRealCases(unittest.TestCase):
 
 
 class TestCategoryAbsenceRecommendation(unittest.TestCase):
+    def test_absence_only_claims_hooks_and_recommends_wiring(self):
+        with tempfile.TemporaryDirectory() as repo:
+            _write(os.path.join(repo, "Makefile"),
+                   "duplicate-code:\n\tpylint --enable=duplicate-code .\n")
+            _write(os.path.join(repo, ".pre-commit-config.yaml"), _precommit_yaml())
+            classification = taxonomy_checker.classify_precommit_tools(
+                repo, detected_stacks={"python"}
+            )
+            findings = taxonomy_checker.build_category_absence_findings(
+                classification, repo, detected_stacks={"python"}
+            )
+            self.assertEqual({f["issue"] for f in findings},
+                             {"duplicate_code_absent", "dead_code_absent"})
+            for finding in findings:
+                self.assertIn(f"no {finding['target']} hook detected", finding["summary"])
+                self.assertIn("hook", finding["recommendation"])
+                self.assertNotIn("add", finding["recommendation"])
+
     def test_recommendation_names_concrete_tool_for_detected_stack(self):
         with tempfile.TemporaryDirectory() as repo:
             _write(os.path.join(repo, "pyproject.toml"), '[project]\nname="x"\n')
@@ -896,7 +988,7 @@ class TestGateRegistration(unittest.TestCase):
             data = tomllib.load(handle)
         include = data["tool"]["pyright"]["include"]
         self.assertTrue(
-            _tool_roots_cover("skills/ai-kit-project-rules-precommit", include),
+            _tool_roots_cover("skills/ai-kit-project-rules", include),
             include,
         )
 
@@ -904,7 +996,7 @@ class TestGateRegistration(unittest.TestCase):
         with open(_PYPROJECT_PATH, "rb") as handle:
             data = tomllib.load(handle)
         paths = data["tool"]["vulture"]["paths"]
-        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules-precommit", paths), paths)
+        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules", paths), paths)
 
 
 def _enable_everything(repo_root):

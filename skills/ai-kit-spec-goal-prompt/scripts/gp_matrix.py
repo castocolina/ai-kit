@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-__all__ = ["RULES", "MatrixInputs", "derive", "select", "wake_primitive"]
+__all__ = ["MAX_STRATEGIES", "RULES", "MatrixInputs", "autonomous_verified", "derive",
+           "fallback_plain", "goal_supported", "select", "wake_primitive"]
 
 OPENGSD = ("opengsd",)
 NON_OPENGSD = ("superpowers", "gsd-unproven", "none")
@@ -149,8 +150,7 @@ RULES: tuple[dict[str, Any], ...] = (
         "fallback": True,
         "strategy": "plain",
         "rank": 9,
-        "reason": "no strategy fits this host and work; the plain prompt relies on the "
-        "OS-timer wake (flagged, unverified)",
+        "reason": "no strategy fits this host and work",
     },
     {
         "id": "M11g",
@@ -210,18 +210,37 @@ def _label_for(prim: dict[str, Any] | None) -> str:
 
 def _reason(row: dict[str, Any], prim: dict[str, Any] | None) -> str:
     parts = [row["reason"]]
-    if prim is not None:
+    if row["strategy"] == "plain":
+        # The reason matches the plain block's own wake line (gp_sections.plain_block).
+        parts.append(
+            f"the plain prompt is resumed by hand unless the OS-timer wake {prim['primitive']} "
+            f"is armed (flagged, {prim['availability']})" if prim is not None
+            else "no OS-timer row on this host: the plain prompt is resumed by hand"
+        )
+    elif prim is not None:
         parts.append(f"primitive {prim['primitive']}")
         if row["strategy"] == "loop" and prim["rank"] == 0:
             parts.append("it dies with the session")
-    elif row["strategy"] == "plain":
-        parts.append("no OS-timer row on this host")
     return "; ".join(parts)
+
+
+def _loop_primitive(primitives: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The loop block's primitive: the `/loop` row first, then a schedule or wake tool, then an
+    OS timer. Ranking all loop kinds by survival alone would always pick the OS timer, so the
+    `/loop` command could never be typed."""
+    for kinds in (("loop",), ("schedule", "wake"), ("os-timer",)):
+        prim = _best(primitives, kinds)
+        if prim is not None:
+            return prim
+    return None
 
 
 def _strategy(row: dict[str, Any], inputs: MatrixInputs) -> dict[str, Any]:
     kinds = PRIMITIVE_KINDS.get(row["strategy"])
-    prim = _best(inputs.primitives, kinds) if kinds else None
+    if row["strategy"] == "loop":
+        prim = _loop_primitive(inputs.primitives)
+    else:
+        prim = _best(inputs.primitives, kinds) if kinds else None
     label = row["label"] if "label" in row else _label_for(prim)
     return {
         "id": row["strategy"],
@@ -269,6 +288,36 @@ def select(inputs: MatrixInputs) -> dict[str, Any]:
     strategies = _ranked(fired)
     strategies[0]["recommended"] = True
     return {"strategies": strategies, "dropped": _dropped(inputs)}
+
+
+def fallback_plain(primitives: list[dict[str, Any]]) -> dict[str, Any]:
+    """The M09 plain strategy for this primitive table: it names the same OS-timer row that the
+    shared QUOTA A wake line names (flagged with its label), or says to resume by hand."""
+    row = next(row for row in RULES if row.get("fallback"))
+    return _strategy(row, MatrixInputs("none", None, primitives, False, False))
+
+
+def autonomous_verified(
+    scope_kind: str, identity: str | None, primitives: list[dict[str, Any]]
+) -> bool:
+    """True only for verified OpenGSD identity plus one available `/gsd-autonomous` row.
+
+    The name must be that command exactly. Identity or a host match alone is not enough.
+    """
+    if scope_kind != "opengsd" or identity != "opengsd":
+        return False
+    return any(
+        prim.get("primitive") == "/gsd-autonomous" and prim.get("availability") == "available"
+        for prim in primitives
+    )
+
+
+def goal_supported(primitives: list[dict[str, Any]]) -> bool:
+    """True only for an available goal command. Unverified, not seen and absent are not support."""
+    return any(
+        prim.get("kind") == "goal" and prim.get("availability") == "available"
+        for prim in primitives
+    )
 
 
 def wake_primitive(primitives: list[dict[str, Any]]) -> dict[str, Any]:

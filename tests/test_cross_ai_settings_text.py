@@ -260,7 +260,7 @@ class SupervisionDocs(unittest.TestCase):
         # SKILL.md keeps the caller rules; the moved detail lives in the two references.
         for value in ("--idle-timeout", "CONFIG.idleTimeoutS", "900", "`locked`",
                       "cross-ai: finding reason=", "coverage=", "findings=", "--sweep",
-                      "cross-ai: sweep:", "jev-fast-decision",
+                      "cross-ai: sweep:", "decisions-advisor",
                       "(references/hosting-and-locks.md)", "(references/execute-checks.md)"):
             self.assertIn(value, self.text)
         self.assertIn("never in a loop", self.text.lower())

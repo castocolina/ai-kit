@@ -9,7 +9,7 @@ from unittest import mock
 
 sys.path.insert(
     0,
-    os.path.join(os.path.dirname(__file__), "..", "skills", "_shared"),
+    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules"),
 )
 
 from ai_kit_rules_common.classification import check_rules, evaluate_condition
@@ -681,7 +681,7 @@ class TestParsePrecommitHooks(unittest.TestCase):
 class TestPrecommitPrepushSplit(unittest.TestCase):
     # Re-homed from TestValidateOrderAndPrecommitPrepushSplit (9d672b9) --
     # ONLY the pre-commit-stage-splitter half. The splitter moved to
-    # skills/_shared/ai_kit_rules_common/precommit_parse.py (D-01) and has
+    # skills/ai-kit-project-rules/ai_kit_rules_common/precommit_parse.py (D-01) and has
     # no caller in this phase (Phase 11 owns the check). The class's other
     # two slices -- the ordering-stub half and the
     # test_categories_never_contain_removed_entries schema-shape case --
@@ -747,7 +747,7 @@ _AGENTS_RULES_PATH = os.path.join(
     os.path.dirname(__file__),
     "..",
     "skills",
-    "ai-kit-project-rules-agents",
+    "ai-kit-project-rules",
     "ai_kit_project_rules_agents",
     "rules.py",
 )
@@ -1269,7 +1269,7 @@ _MAKEFILE_SKILL_TOOLING_PAYLOAD_PATH = os.path.join(
     os.path.dirname(__file__),
     "..",
     "skills",
-    "ai-kit-project-rules-makefile",
+    "ai-kit-project-rules",
     "ai_kit_project_rules_makefile",
     "tooling_payload.py",
 )
@@ -1808,7 +1808,7 @@ class TestResolveHotReloadSelectionOrder(unittest.TestCase):
         with differing `PYTHONHASHSEED` values."""
         script = (
             "import sys\n"
-            "sys.path.insert(0, 'skills/_shared')\n"
+            "sys.path.insert(0, 'skills/ai-kit-project-rules')\n"
             "from ai_kit_rules_common.tool_catalog import resolve_hot_reload as R\n"
             "print(R('nodemon --watch src index.js', {'node', 'python'}))\n"
         )
@@ -2098,7 +2098,7 @@ _COMPOSE_PARSE_PATH = os.path.join(
     os.path.dirname(__file__),
     "..",
     "skills",
-    "ai-kit-project-rules-docker",
+    "ai-kit-project-rules",
     "ai_kit_project_rules_docker",
     "compose_parse.py",
 )
@@ -2107,7 +2107,7 @@ _PARITY_CHECKER_PATH = os.path.join(
     os.path.dirname(__file__),
     "..",
     "skills",
-    "ai-kit-project-rules-precommit",
+    "ai-kit-project-rules",
     "ai_kit_project_rules_precommit",
     "parity_checker.py",
 )

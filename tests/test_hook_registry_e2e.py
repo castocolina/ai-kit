@@ -24,7 +24,8 @@ class HookRegistryE2E(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
         self.home = os.path.join(self.root, "home")
         self.claude = os.path.join(self.root, "claude")
-        self.cursor = os.path.join(self.root, "cursor")
+        self.cursor = os.path.join(self.home, ".cursor")
+        self.cursor_override = os.path.join(self.root, "cursor")
         self.pi = os.path.join(self.root, "pi")
         self.opencode = os.path.join(self.root, "opencode")
         self.env = {
@@ -32,7 +33,7 @@ class HookRegistryE2E(unittest.TestCase):
             "HOME": self.home,
             "AI_KIT_DIR": REPO,
             "CLAUDE_CONFIG_DIR": self.claude,
-            "CURSOR_CONFIG_DIR": self.cursor,
+            "CURSOR_CONFIG_DIR": self.cursor_override,
             "PI_CODING_AGENT_DIR": self.pi,
             "OPENCODE_CONFIG_DIR": self.opencode,
             "XDG_CONFIG_HOME": os.path.join(self.root, ".config"),
@@ -50,6 +51,98 @@ class HookRegistryE2E(unittest.TestCase):
         with open(os.path.join(self.claude, "settings.json"),
                   encoding="utf-8") as handle:
             return json.load(handle)
+
+    def test_cursor_override_preserved_across_install_status_uninstall(self):
+        default = os.path.join(self.home, ".cursor")
+        os.makedirs(default)
+        os.makedirs(self.cursor_override)
+        override = os.path.join(self.cursor_override, "hooks.json")
+        payload = b'{ "hooks": {"sessionStart": []} }\n'
+        with open(override, "wb") as handle:
+            handle.write(payload)
+        # Legacy entry in the actual default location is refreshed, not duplicated.
+        script = os.path.join(REPO, "tools", "hooks", "cursor_session_start.py")
+        path = os.path.join(default, "hooks.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump({"hooks": {"sessionStart": [{"type": "command",
+                       "command": "python3 -S " + shlex.quote(script)}]}}, handle)
+        for args in (("install", "--headless", "--with-hooks=session-briefing:cursor"),
+                     ("hooks", "status"), ("uninstall", "--hooks=session-briefing:cursor")):
+            proc = self.run_setup(*args)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            if args[0] == "install":
+                with open(path, encoding="utf-8") as handle:
+                    self.assertEqual(len(json.load(handle)["hooks"]["sessionStart"]), 1)
+            if args[0] == "hooks":
+                self.assertIn("session-briefing [sessionStart]: on", proc.stdout)
+            with open(override, "rb") as handle:
+                self.assertEqual(handle.read(), payload)
+        with open(path, encoding="utf-8") as handle:
+            self.assertEqual(json.load(handle)["hooks"]["sessionStart"], [])
+
+    def test_hook_status_rows_and_invalid_cli(self):
+        from tools import setup as setup_module
+        proc = self.run_setup("hooks", "status")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("Configured ai-kit hooks", proc.stdout)
+        for row in setup_module.HOOK_REGISTRY:
+            self.assertIn(f"{row.id} [{row.event}]: off", proc.stdout)
+        for args in (("hooks",), ("hooks", "bad"), ("hooks", "status", "extra"),
+                     ("hooks", "status", "--dry-run"), ("install", "status")):
+            self.assertEqual(self.run_setup(*args).returncode, 2, args)
+
+    def test_hook_status_wiring_malformed_and_foreign(self):
+        for directory in (self.claude, os.path.join(self.home, ".cursor"),
+                          self.pi, self.opencode):
+            os.makedirs(directory)
+        proc = self.run_setup("install", "--headless", "--with-hooks")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        settings = os.path.join(self.claude, "settings.json")
+        with open(settings, "rb") as handle:
+            before = handle.read()
+        proc = self.run_setup("hooks", "status")
+        with open(settings, "rb") as handle:
+            self.assertEqual(handle.read(), before)
+        self.assertIn("tool-advisor [PreToolUse]: on", proc.stdout)
+        self.assertIn("tool-advisor [tool_result]: on", proc.stdout)
+        script = os.path.join(REPO, "tools", "hooks", "claude_tool_advisor.py")
+        with open(settings, "w", encoding="utf-8") as handle:
+            json.dump({"hooks": {"PreToolUse": [{"matcher": "wrong", "hooks": [
+                {"type": "command", "command": "python3 -S " + shlex.quote(script)}]}],
+                "PostToolUse": "bad"}}, handle)
+        proc = self.run_setup("hooks", "status")
+        self.assertIn("tool-advisor [PreToolUse]: off", proc.stdout)
+        self.assertIn("tool-reminder [PostToolUse]: unknown", proc.stdout)
+        with open(settings, "w", encoding="utf-8") as handle:
+            json.dump({"hooks": {"PreToolUse": [{"matcher": "Bash|Read|Grep|Glob",
+                "hooks": [{"type": "command", "command": "echo " + shlex.quote(script)}]}]}},
+                handle)
+        link = os.path.join(self.pi, "extensions", "ai-kit-tool-advisor.ts")
+        os.unlink(link)
+        os.symlink(os.path.join(self.root, "missing", "ai-kit-tool-advisor.ts"), link)
+        proc = self.run_setup("hooks", "status")
+        self.assertIn("tool-advisor [PreToolUse]: off", proc.stdout)
+        self.assertIn("tool-advisor [tool_result]: off", proc.stdout)
+        with open(settings, "w", encoding="utf-8") as handle:
+            handle.write("{bad")
+        self.assertIn("tool-advisor [PreToolUse]: unknown",
+                      self.run_setup("hooks", "status").stdout)
+
+    def test_status_exact_link_and_missing_script(self):
+        install = os.path.join(self.root, "install")
+        target = os.path.join(install, "tools", "hooks", "opencode", "ai-kit-precompact.ts")
+        os.makedirs(os.path.dirname(target))
+        with open(target, "w", encoding="utf-8") as handle:
+            handle.write("fixture")
+        link = os.path.join(self.opencode, "plugins", "ai-kit-precompact.ts")
+        os.makedirs(os.path.dirname(link))
+        os.symlink(target, link)
+        env = dict(self.env, AI_KIT_DIR=install)
+        self.assertIn("precompact [experimental.session.compacting]: wired, disabled",
+                      self.run_setup("hooks", "status", env=env).stdout)
+        os.unlink(target)
+        self.assertIn("precompact [experimental.session.compacting]: off",
+                      self.run_setup("hooks", "status", env=env).stdout)
 
     def test_tracer_with_hooks_tool_advisor(self):
         link = os.path.join(self.root, "ai kit")

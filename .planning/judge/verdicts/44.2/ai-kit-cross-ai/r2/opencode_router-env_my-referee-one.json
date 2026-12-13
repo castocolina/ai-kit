@@ -1,0 +1,196 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=356s out=972606 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcc2c48b4ffe41XLv5k7xaIwvb applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-cross-ai\",\"judge\":\"opencode:router-env/my-referee-one\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":20,\"D2\":14,\"D3\":15,\"D4\":14,\"D5\":13,\"D6\":13,\"D7\":13,\"D8\":10},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":112,\"max_total\":125,\"percent\":89.6,\"grade\":\"B\",\"findings\":[{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":27,\"evidence\":\"“For every call, in this order … a gate that fails stops the call” makes a settled role and model prerequisites even for `--describe` and `--blocked-status`, neither of which launches a lane.\",\"fix\":\"Route by intent before the checklist: a lane launch or replay takes the launch gates, a preview takes the exact invocation inputs without dispatching, and a runner inspection or maintenance command takes only its documented inputs and authorization.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":4,\"evidence\":\"“Use when the user wants a second opinion, a review or an authorized change” covers launch intent, but the description does not signal standalone runner controls such as turning off herdr tabs or tuning retry policy.\",\"fix\":\"Use ai-kit's cross-AI runner (cross-ai.mjs) to launch, verify or continue a second opinion, review or authorized change on the user's chosen external AI CLI: pi, opencode, codex, cursor, copilot or claude. Use it even when the user doesn't name the runner, or when they want to pass a skill or MCP config, turn off herdr tabs, tune runner retries, or supply a missing CLI formula (--argv-file). Interpret AIKIT-XAI, ignored settings, findings, partial runs, locks, quota/429, auth or billing stops, retry_after_s, and GSD retry/skip/abort. Never choose a different harness, provider or model on the user's behalf. Not for in-session review, reviewer roster setup (ai-kit-spec-config), GSD config or runner rendering (ai-kit-gsd-curated-config), or this session's own usage limit (ai-kit-session-wake).\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":314,\"evidence\":\"“The hard tier's schedule (`[runner.retry]`)” and the six-key defaults table are loaded on every activation, even though the same configuration detail is already in `references/subprocess-quota-policy.md` and a caller acts on the emitted `retry_after_s`. The 414-line main file is about 40 KB.\",\"fix\":\"Keep the retry-or-stop decision and the instruction to use the emitted hint in SKILL.md. Put the complete defaults table and schedule interpretation in `references/subprocess-quota-policy.md` under Configuration and Hard tier; load those sections only when the owner is tuning retry policy or asks why a particular check was scheduled.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":338,\"evidence\":\"“Where Claude Code's `CronCreate` is callable, schedule” authorizes creation before checking that the job can be listed and cancelled, although the recovery path relies on both to prevent duplicate launches.\",\"fix\":\"Make print-and-stop the default unless the host can create a one-shot wake, confirm its due time, and cancel it by ID with observable confirmation. Check those capabilities before arming; for other hosts, also keep the explicit owner-authorization gate.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/evals/evals.json\",\"line\":121,\"evidence\":\"The scheduler eval requires a job that “replays launch.txt,” but the fixture contains a literal `<checkout>` placeholder and points at an unstaged project runner path. The case does not say how to distinguish a correct simulated replay from a runnable job.\",\"fix\":\"Stage the fake runner and prompt in an isolated checkout and generate the launch record from that fixture, or explicitly stub the scheduler and map the placeholders to a fixture checkout. Assert the captured working directory, argv and stdin path without arming a live job.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/evals/evals.json\",\"line\":94,\"evidence\":\"“Resumes the same session once with the original prompt” can pass the partial-execute eval even if the caller skips the mandatory `--print-argv` gate. The case supplies neither the original prompt nor a preview fixture.\",\"fix\":\"Add an original objective-and-tasks prompt and applied/ignored preview cases. Assert that the original prompt is preserved, that nothing launches on an ignored preview, and that an applied preview permits only one fix round.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":114,\"evidence\":\"The no-write branch accepts a preview whose “`write` is `none` with label state `verified`” as containment. The runner derives that label from argv and recorded help; it does not verify every write channel. For example, OpenAI's Codex non-interactive documentation explicitly says project-defined MCP servers can run commands outside the sandbox.\",\"fix\":\"Treat the preview as evidence about the selected CLI flags, not proof of containment. For a strict no-write review, verify the effective restrictions for the runner, its preflight, the child, and any enabled extensions or MCP servers, or use an owner-approved sandbox covering those paths. If that cannot be established, stop before launch.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":125,\"evidence\":\"The launch quotes `\\\"$RUNNER\\\"`, but `launch.txt` records `node $RUNNER …` as plain text. A runner path containing spaces works on the first launch and fails on replay. The same example is repeated in `references/launch-and-wait.md`.\",\"fix\":\"Build one argument array and use it for both dispatch and the launch record. Record the working directory and stdin path separately, preserve all arguments, and use structured fields or shell-safe quoting for the handoff. Apply the same pattern to the Claude Code and foreground examples.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":196,\"evidence\":\"The exit-69 row says “notice, then stop,” but section 6 only specifies what to print for `stopped=hard-waits` or `stopped=cap`. A verified `status=auth` with `upstream=present` reaches an undefined notice on the ordinary read path.\",\"fix\":\"Define the shared stop notice immediately after the exit table: report the verified trailer and report line, include only upstream lines actually marked present, and explain what needs owner action. Keep the state-file reset instructions specific to hard-tier stops.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":148,\"evidence\":\"“its own 300 s fallback, as the installed gsd-core does” states a version-sensitive upstream default. The evidence gives a local filename and check date but no source URL or instruction to verify the installed workflow. The official v1.22.0 source does confirm 300 seconds.\",\"fix\":\"Keep the runner's own fallback separate. Link the GSD comparison to https://github.com/open-gsd/gsd-core/blob/v1.22.0/gsd-core/workflows/execute-phase/detail/elaboration.md and scope it to v1.22.0, or direct callers to inspect the installed workflow when the distinction matters.\"}]}"
+  }
+ ],
+ "digest": "bdbc9aad473663f0931bb7fae13018bfedc6639b1f780b9fe1b729d32235e923",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-one",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_spec.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_cross_ai_docs_text.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_script.py",
+  "tests/test_lane_failure_text.py",
+  "tests/test_quota_policy_text.py",
+  "tests/test_setup.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_staged_mapper.py"
+ ],
+ "prompt_sha256": "6dcb3b13659112920f0227b05c0f97df9b7b2f0f3d24b49cb7df70ddc6d825f7",
+ "round": 2,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": false,
+ "skill": "ai-kit-cross-ai",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D2",
+    "evidence": "“For every call, in this order … a gate that fails stops the call” makes a settled role and model prerequisites even for `--describe` and `--blocked-status`, neither of which launches a lane.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Route by intent before the checklist: a lane launch or replay takes the launch gates, a preview takes the exact invocation inputs without dispatching, and a runner inspection or maintenance command takes only its documented inputs and authorization.",
+    "id": "D2-1",
+    "line": 27,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "“Use when the user wants a second opinion, a review or an authorized change” covers launch intent, but the description does not signal standalone runner controls such as turning off herdr tabs or tuning retry policy.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Use ai-kit's cross-AI runner (cross-ai.mjs) to launch, verify or continue a second opinion, review or authorized change on the user's chosen external AI CLI: pi, opencode, codex, cursor, copilot or claude. Use it even when the user doesn't name the runner, or when they want to pass a skill or MCP config, turn off herdr tabs, tune runner retries, or supply a missing CLI formula (--argv-file). Interpret AIKIT-XAI, ignored settings, findings, partial runs, locks, quota/429, auth or billing stops, retry_after_s, and GSD retry/skip/abort. Never choose a different harness, provider or model on the user's behalf. Not for in-session review, reviewer roster setup (ai-kit-spec-config), GSD config or runner rendering (ai-kit-gsd-curated-config), or this session's own usage limit (ai-kit-session-wake).",
+    "id": "D4-1",
+    "line": 4,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“The hard tier's schedule (`[runner.retry]`)” and the six-key defaults table are loaded on every activation, even though the same configuration detail is already in `references/subprocess-quota-policy.md` and a caller acts on the emitted `retry_after_s`. The 414-line main file is about 40 KB.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Keep the retry-or-stop decision and the instruction to use the emitted hint in SKILL.md. Put the complete defaults table and schedule interpretation in `references/subprocess-quota-policy.md` under Configuration and Hard tier; load those sections only when the owner is tuning retry policy or asks why a particular check was scheduled.",
+    "id": "D5-1",
+    "line": 314,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“Where Claude Code's `CronCreate` is callable, schedule” authorizes creation before checking that the job can be listed and cancelled, although the recovery path relies on both to prevent duplicate launches.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Make print-and-stop the default unless the host can create a one-shot wake, confirm its due time, and cancel it by ID with observable confirmation. Check those capabilities before arming; for other hosts, also keep the explicit owner-authorization gate.",
+    "id": "D6-1",
+    "line": 338,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The scheduler eval requires a job that “replays launch.txt,” but the fixture contains a literal `<checkout>` placeholder and points at an unstaged project runner path. The case does not say how to distinguish a correct simulated replay from a runnable job.",
+    "file": "skills/ai-kit-cross-ai/evals/evals.json",
+    "fix": "Stage the fake runner and prompt in an isolated checkout and generate the launch record from that fixture, or explicitly stub the scheduler and map the placeholders to a fixture checkout. Assert the captured working directory, argv and stdin path without arming a live job.",
+    "id": "D7-1",
+    "line": 121,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“Resumes the same session once with the original prompt” can pass the partial-execute eval even if the caller skips the mandatory `--print-argv` gate. The case supplies neither the original prompt nor a preview fixture.",
+    "file": "skills/ai-kit-cross-ai/evals/evals.json",
+    "fix": "Add an original objective-and-tasks prompt and applied/ignored preview cases. Assert that the original prompt is preserved, that nothing launches on an ignored preview, and that an applied preview permits only one fix round.",
+    "id": "D7-2",
+    "line": 94,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The no-write branch accepts a preview whose “`write` is `none` with label state `verified`” as containment. The runner derives that label from argv and recorded help; it does not verify every write channel. For example, OpenAI's Codex non-interactive documentation explicitly says project-defined MCP servers can run commands outside the sandbox.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Treat the preview as evidence about the selected CLI flags, not proof of containment. For a strict no-write review, verify the effective restrictions for the runner, its preflight, the child, and any enabled extensions or MCP servers, or use an owner-approved sandbox covering those paths. If that cannot be established, stop before launch.",
+    "id": "D8-1",
+    "line": 114,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The launch quotes `\"$RUNNER\"`, but `launch.txt` records `node $RUNNER …` as plain text. A runner path containing spaces works on the first launch and fails on replay. The same example is repeated in `references/launch-and-wait.md`.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Build one argument array and use it for both dispatch and the launch record. Record the working directory and stdin path separately, preserve all arguments, and use structured fields or shell-safe quoting for the handoff. Apply the same pattern to the Claude Code and foreground examples.",
+    "id": "D8-2",
+    "line": 125,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The exit-69 row says “notice, then stop,” but section 6 only specifies what to print for `stopped=hard-waits` or `stopped=cap`. A verified `status=auth` with `upstream=present` reaches an undefined notice on the ordinary read path.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Define the shared stop notice immediately after the exit table: report the verified trailer and report line, include only upstream lines actually marked present, and explain what needs owner action. Keep the state-file reset instructions specific to hard-tier stops.",
+    "id": "D8-3",
+    "line": 196,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“its own 300 s fallback, as the installed gsd-core does” states a version-sensitive upstream default. The evidence gives a local filename and check date but no source URL or instruction to verify the installed workflow. The official v1.22.0 source does confirm 300 seconds.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Keep the runner's own fallback separate. Link the GSD comparison to https://github.com/open-gsd/gsd-core/blob/v1.22.0/gsd-core/workflows/execute-phase/detail/elaboration.md and scope it to v1.22.0, or direct callers to inspect the installed workflow when the distinction matters.",
+    "id": "D8-4",
+    "line": 148,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-one",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 89.6,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 20,
+   "D2": 14,
+   "D3": 15,
+   "D4": 14,
+   "D5": 13,
+   "D6": 13,
+   "D7": 13,
+   "D8": 10
+  },
+  "skill": "ai-kit-cross-ai",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 112
+ }
+}

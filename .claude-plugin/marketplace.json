@@ -1,0 +1,34 @@
+{
+  "name": "ai-kit",
+  "metadata": {
+    "description": "Personal agent skills and components by uz."
+  },
+  "owner": {
+    "name": "Uzer Zer0"
+  },
+  "plugins": [
+    {
+      "name": "ai-kit",
+      "source": "./",
+      "skills": [
+        "./dist/skills/ai-kit-cross-ai",
+        "./dist/skills/ai-kit-gsd-curated-config",
+        "./dist/skills/ai-kit-gsd-spec-discuss",
+        "./dist/skills/ai-kit-project-rules",
+        "./dist/skills/ai-kit-session-wake",
+        "./dist/skills/ai-kit-spec-config",
+        "./dist/skills/ai-kit-spec-execute",
+        "./dist/skills/ai-kit-spec-execute-superpowers",
+        "./dist/skills/ai-kit-spec-goal-prompt",
+        "./dist/skills/ai-kit-spec-review",
+        "./dist/skills/ai-kit-spec-review-checklist",
+        "./dist/skills/ai-kit-spec-review-fixer",
+        "./dist/skills/ai-kit-usage-metrics",
+        "./dist/skills/cst-refactor",
+        "./dist/skills/decisions-advisor",
+        "./dist/skills/decisions-classifier",
+        "./dist/skills/markdown-to-pdf"
+      ]
+    }
+  ]
+}

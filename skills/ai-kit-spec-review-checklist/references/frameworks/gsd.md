@@ -1,8 +1,8 @@
 ---
 id: gsd
 display_name: GSD — Get Sh*t Done (TÂCHES)
-source_url: https://github.com/gsd-build/get-shit-done
-last_updated: 2026-06-04
+source_url: https://github.com/open-gsd/gsd-core
+last_updated: 2026-12-01
 version_pinned: null
 detection_signals:
   - ".planning/PROJECT.md"
@@ -43,7 +43,10 @@ revise_protocol:
       notes: "The GSD planner owns each phase's plan structure and STATE.md; regenerate the phase
         plan by passing review findings to its own command rather than hand-editing. After
         regeneration, validate with the gsd-plan-checker agent before re-review. {phase_id} comes
-        from the plan's path (.planning/<phase>/) or ROADMAP.md."
+        from the plan's path (.planning/phases/<phase>/) or ROADMAP.md. The command name is the one a
+        project-local GSD Core install registers on the host (gsd-core 1.22.0 registers
+        gsd-plan-phase with a --reviews flag, checked 2026-12-01); confirm it in the host's own
+        command list before invoking or surfacing it, and surface the name found there."
 ---
 # GSD (Get Sh*t Done) — reviewer profile
 
@@ -65,8 +68,12 @@ Review notes:
 - **Worktrees.** A phase may be executed in a git worktree distinct from the main checkout —
   ground (and report) the review against the worktree that owns the phase dir, never the main
   branch (see the orchestrator's worktree resolution).
+- A phase `NN-CONTEXT.md` keeps a `## Deferred Ideas` section (installed gsd-core 1.22.0,
+  `templates/context.md`, checked 2026-12-01): an intent review flags its absence as the
+  Intent MEDIUM "no out-of-scope or deferred list".
 - Requirements carry IDs but use freeform prose (no EARS/RFC-2119) — review for testability
   and unambiguous scope rather than a fixed syntax.
-- **Moving target**: the canonical repo relocated (gsd-build → Open GSD / GSD Core). Verify
-  the active repo/layout before hard-relying on paths; "GSD" can also refer to an unrelated
+- **Moving target**: `gsd-build/get-shit-done` was archived on 2026-06-26 and says the project
+  continues as GSD Core at `open-gsd/gsd-core` (both pages checked 2026-12-01). Verify the
+  active repo/layout before hard-relying on paths; "GSD" can also refer to an unrelated
   methodology essay — this profile is the TÂCHES tooling framework.

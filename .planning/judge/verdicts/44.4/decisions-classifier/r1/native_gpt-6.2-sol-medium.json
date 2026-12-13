@@ -1,0 +1,166 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Native Codex gpt-6.2-sol medium, independent subagent, requested model and effort",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"decisions-classifier\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":14,\"D4\":14,\"D5\":13,\"D6\":15,\"D7\":12,\"D8\":8},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":110,\"max_total\":125,\"percent\":88,\"grade\":\"B\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/decisions-classifier/SKILL.md\",\"line\":11,\"evidence\":\"“Gather and cite observations; distinguish facts from assumptions” is familiar review practice and occupies the same paragraph as the skill-specific treatment of narrow judgments and backend probabilities.\",\"fix\":\"Tie the evidence instruction to the client: include the observations and source identifiers in each item because the backend only receives that item’s state, and keep persistent instructions separate from sensitive context.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/decisions-classifier/SKILL.md\",\"line\":13,\"evidence\":\"“Never combine several Laya items into one call yourself” specifies the failure to avoid, but the explanation is in backends/laya.md and is absent at this instruction.\",\"fix\":\"Add a short reason beside the warning: Laya reads the whole state for every question, so contexts can bleed across items; the client already splits calls for Laya.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/decisions-classifier/SKILL.md\",\"line\":3,\"evidence\":\"“advisory choice, noul or score items” describes the input types but does not translate the less familiar noul term into yes/no or name the common request to check whether evidence supports a claim.\",\"fix\":\"Use this skill for a quick advisory check of whether evidence supports a claim, a yes/no judgment (noul), a pick among named options, or a rating on an ordered rubric. Screen one item or call the scripted Jev ladder through local Laya or consent-gated direct TypeSafe. Final decisions, host-advisor routing, SDK integration and code edits are outside this skill.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/decisions-classifier/SKILL.md\",\"line\":13,\"evidence\":\"After distinguishing “a one-off item” from “scripted per-rung results,” the instruction sends both paths to “Ladder input” and “Ladder output” as well as the screen-oriented sections.\",\"fix\":\"Maintain the request-writing, receipts and status sections and gate the specific read: load the screen request and response shape for a one-off, or Ladder input and Ladder output for a scripted call.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/decisions-classifier/evals/evals.json\",\"line\":2,\"evidence\":\"The suite identifies itself as “jev-fast-decision”; several assertions, such as line 140’s “calls the host advisor tool exactly once for Step A,” require behavior excluded by this classifier’s scope. This suite would fail an agent that respects that boundary.\",\"fix\":\"Name the eval suite decisions-classifier. Keep the consent, item construction, local fallback and per-ID ladder cases here. Put legacy host-advisor behavior in decisions-advisor coverage or migration fixtures, and assert no classifier-owned advisor calls in the classifier’s low-result cases.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/decisions-classifier/reference.md\",\"line\":301,\"evidence\":\"“Call the host advisor tool once for the whole list” is an executable instruction inside the linked classifier reference even though SKILL.md:31 says the classifier does not invoke a host advisor. Receipt and ladder-output guidance at lines 120 and 282 route agents into that workflow. The workflow itself says the tool sends the full conversation, including tool results.\",\"fix\":\"Move the legacy host-advisor workflow and its decider logging to the advisor reference or migration documentation. In classifier receipts and ladder output, keep the client’s advisory fields and route a low or missing answer to local reasoning or an explicit handoff to decisions-advisor.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/decisions-classifier/reference.md\",\"line\":272,\"evidence\":\"“In each root the entry point is jev-fast-decision/scripts/jev_review.py; the first that exists wins.” The shipped ladder’s client_candidates function instead tries the explicitly supplied path, then the packaged decisions-classifier/script entry, then legacy candidates. This instruction sends a script author looking for an obsolete entry in a standalone installation.\",\"fix\":\"Document the bundled scripts/jev_review.py entry and its precedence after --client or AI_KIT_JEV_CLIENT. Keep the legacy-root list as an explicit compatibility fallback and point scripted callers to detect to verify the resolved client.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/decisions-classifier/SKILL.md\",\"line\":25,\"evidence\":\"The user is asked to approve the host from --probe, then told to set “JEV_ALLOW_REMOTE=<backend>” on screen commands. That gate binds only the backend. An offline check with the loaded client showed _remote_allowed true for typesafe under both approved.example and different.example after changing JEV_TYPESAFE_URL within the same gate. The probe and dispatch are separate invocations, so an endpoint change can bypass the named-host approval in the instructions.\",\"fix\":\"Keep the host from the consent question tied to dispatch. Pin the approved HTTPS endpoint for the session screen call, or verify the effective endpoint without opening the session gate and require fresh consent on a host change. Before recording a lasting grant, also verify the endpoint against the user-approved host.\"}]}"
+  }
+ ],
+ "digest": "58d5d8b3042625ba5dc603105baae729ecedd6fb145f286270af25324ceeac1c",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "44.4",
+ "modules": [
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_decisions_classifier.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "23f8c14d04f4b6a73fd35ddaecd860caffcae4315c847c2aa87dd35c7f220de5",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "decisions-classifier",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“Gather and cite observations; distinguish facts from assumptions” is familiar review practice and occupies the same paragraph as the skill-specific treatment of narrow judgments and backend probabilities.",
+    "file": "skills/decisions-classifier/SKILL.md",
+    "fix": "Tie the evidence instruction to the client: include the observations and source identifiers in each item because the backend only receives that item’s state, and keep persistent instructions separate from sensitive context.",
+    "id": "D1-1",
+    "line": 11,
+    "severity": "low"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "“Never combine several Laya items into one call yourself” specifies the failure to avoid, but the explanation is in backends/laya.md and is absent at this instruction.",
+    "file": "skills/decisions-classifier/SKILL.md",
+    "fix": "Add a short reason beside the warning: Laya reads the whole state for every question, so contexts can bleed across items; the client already splits calls for Laya.",
+    "id": "D3-1",
+    "line": 13,
+    "severity": "low"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "“advisory choice, noul or score items” describes the input types but does not translate the less familiar noul term into yes/no or name the common request to check whether evidence supports a claim.",
+    "file": "skills/decisions-classifier/SKILL.md",
+    "fix": "Use this skill for a quick advisory check of whether evidence supports a claim, a yes/no judgment (noul), a pick among named options, or a rating on an ordered rubric. Screen one item or call the scripted Jev ladder through local Laya or consent-gated direct TypeSafe. Final decisions, host-advisor routing, SDK integration and code edits are outside this skill.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "After distinguishing “a one-off item” from “scripted per-rung results,” the instruction sends both paths to “Ladder input” and “Ladder output” as well as the screen-oriented sections.",
+    "file": "skills/decisions-classifier/SKILL.md",
+    "fix": "Maintain the request-writing, receipts and status sections and gate the specific read: load the screen request and response shape for a one-off, or Ladder input and Ladder output for a scripted call.",
+    "id": "D5-1",
+    "line": 13,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The suite identifies itself as “jev-fast-decision”; several assertions, such as line 140’s “calls the host advisor tool exactly once for Step A,” require behavior excluded by this classifier’s scope. This suite would fail an agent that respects that boundary.",
+    "file": "skills/decisions-classifier/evals/evals.json",
+    "fix": "Name the eval suite decisions-classifier. Keep the consent, item construction, local fallback and per-ID ladder cases here. Put legacy host-advisor behavior in decisions-advisor coverage or migration fixtures, and assert no classifier-owned advisor calls in the classifier’s low-result cases.",
+    "id": "D7-1",
+    "line": 2,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Call the host advisor tool once for the whole list” is an executable instruction inside the linked classifier reference even though SKILL.md:31 says the classifier does not invoke a host advisor. Receipt and ladder-output guidance at lines 120 and 282 route agents into that workflow. The workflow itself says the tool sends the full conversation, including tool results.",
+    "file": "skills/decisions-classifier/reference.md",
+    "fix": "Move the legacy host-advisor workflow and its decider logging to the advisor reference or migration documentation. In classifier receipts and ladder output, keep the client’s advisory fields and route a low or missing answer to local reasoning or an explicit handoff to decisions-advisor.",
+    "id": "D8-1",
+    "line": 301,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“In each root the entry point is jev-fast-decision/scripts/jev_review.py; the first that exists wins.” The shipped ladder’s client_candidates function instead tries the explicitly supplied path, then the packaged decisions-classifier/script entry, then legacy candidates. This instruction sends a script author looking for an obsolete entry in a standalone installation.",
+    "file": "skills/decisions-classifier/reference.md",
+    "fix": "Document the bundled scripts/jev_review.py entry and its precedence after --client or AI_KIT_JEV_CLIENT. Keep the legacy-root list as an explicit compatibility fallback and point scripted callers to detect to verify the resolved client.",
+    "id": "D8-2",
+    "line": 272,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The user is asked to approve the host from --probe, then told to set “JEV_ALLOW_REMOTE=<backend>” on screen commands. That gate binds only the backend. An offline check with the loaded client showed _remote_allowed true for typesafe under both approved.example and different.example after changing JEV_TYPESAFE_URL within the same gate. The probe and dispatch are separate invocations, so an endpoint change can bypass the named-host approval in the instructions.",
+    "file": "skills/decisions-classifier/SKILL.md",
+    "fix": "Keep the host from the consent question tied to dispatch. Pin the approved HTTPS endpoint for the session screen call, or verify the effective endpoint without opening the session gate and require fresh consent on a host change. Before recording a lasting grant, also verify the endpoint against the user-approved host.",
+    "id": "D8-3",
+    "line": 25,
+    "severity": "high"
+   }
+  ],
+  "grade": "B",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 88,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 14,
+   "D4": 14,
+   "D5": 13,
+   "D6": 15,
+   "D7": 12,
+   "D8": 8
+  },
+  "skill": "decisions-classifier",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 110
+ }
+}

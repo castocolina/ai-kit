@@ -1,0 +1,210 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "native Opus high (owner D-01)",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"jev-fast-decision\",\"judge\":\"native:opus-high\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":13,\"D4\":14,\"D5\":14,\"D6\":15,\"D7\":14,\"D8\":12},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":116,\"max_total\":125,\"percent\":92.8,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":79,\"evidence\":\"reference.md:79 'Your reply to the user calls jev's answer advisory, never a verdict or gate.' restates SKILL.md:47 'NEVER treat an `ok` answer as a verdict or gate: your own verification decides; your reply calls it advisory.' and the description's 'Advisory, never a verdict or gate'\",\"fix\":\"Keep SKILL.md:47, which loads on every run, and delete the duplicate bullet at reference.md:79. Record the removal with the reason that it duplicates SKILL.md ## NEVER.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":57,\"evidence\":\"SKILL.md has no Gotchas section. The least obvious trap lives only in reference.md:57: 'the client sends `choice` options in sorted key order, so a re-ask with the options reordered in the map sends the same order and tests nothing'\",\"fix\":\"Add a short `## Gotchas` section to SKILL.md with one line each, plus its reason: re-asking a `choice` with reordered options tests nothing because options go out in sorted key order (rename the keys instead, reference.md ## Writing an item); and `ladder` drops `JEV_ALLOW_REMOTE`, so a session-only yes never opens it. Keep the full text in reference.md.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":3,\"evidence\":\"The description spends space on internal mechanics, 'eligible low items (needs_fallback or an error) go once per step to the host advisor tool when enabled', and never says what jev is (a typed-judgment model behind Laya and TypeSafe). The low-item rule already sits in SKILL.md ## Read the result, lines 34-36.\",\"fix\":\"Get a cheap, advisory typed judgment from jev, the local Laya server first and remote TypeSafe only with the user's consent, instead of reasoning it out in full: whether a failure is a regression or noise (noul), which of several named fixes or causes fits (choice), where an issue sits on a severity or risk rubric (score), or whether evidence supports a criterion. Use when the user wants a quick, rough or cheap yes/no, pick or rating, mentions jev, Laya or TypeSafe, or when a script or hook needs jev's ladder, even if jev is not named. The answer is advice, never a verdict or gate. Not for counts or arithmetic, binding go/no-go calls, building TypeSafe into app code (typesafe-ai), cross-AI plan review, or code edits.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":32,\"evidence\":\"## Read the result (SKILL.md:30-39) never routes to reference.md ## Response shape (line 65) or ## Interpreting answers (line 77). Those sections hold the field rules needed to read a result: '`noul` (0=no, 1=yes) — no `confidence` field' and 'On `noul` the signal is `p` itself or |2p−1|; near 0.5 means genuinely split'. Nothing in the skill names either section as a load trigger.\",\"fix\":\"In SKILL.md ## Read the result, add: 'Before reading a noul or score answer's fields, read reference.md `## Response shape` and `## Interpreting answers`.'\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/evals/files/step-items.md\",\"line\":4,\"evidence\":\"'- q-retry (choice, criteria three and five): 3 retries, or 5 retries'. Every choice item in the step fixtures has two options and no no-match option, against reference.md:58 'Give a `choice` a no-match option (for example `none of these`).' Prompts such as evals.json:134 dictate these items, so an agent following the skill sends a different payload than the recorded screen fixtures.\",\"fix\":\"Add a no-match option (for example `none`) to each choice item in step-items.md and regenerate the screen-*.json and ladder-laya-confident.json fixtures to match. Or state in step-items.md that the items come pre-written from a caller and must be sent as they are.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":265,\"evidence\":\"The second-opinion command 'A direct screen call does the same with `JEV_BACKEND=auto python3 -B <skill-dir>/scripts/jev_review.py --skip-local`' omits GSD_PATH_JEV_TIMEOUT_SECONDS. The screen path checks it first (scripts/jev_review.py:2286 `timeout, timeout_reason = _call_timeout()`), so as written the command returns status unavailable with reason invalid_timeout.\",\"fix\":\"Write the command as `GSD_PATH_JEV_TIMEOUT_SECONDS=20 JEV_BACKEND=auto python3 -B <skill-dir>/scripts/jev_review.py --skip-local`, with the screen payload on stdin, as the ## Screen example does.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/backends/typesafe.md\",\"line\":12,\"evidence\":\"'- URL: `POST https://api.typesafe.ai/v1/systemone`' and the probe's 'bearer `GET /v1/models`' are vendor API endpoints with no source URL and no date checked. No instruction reads them live.\",\"fix\":\"Add the official TypeSafe API reference page and the date it was checked next to the endpoint and the /v1/models probe path, for example '(docs.typesafe.ai/<api page>, checked <date>)'.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/backends/laya.md\",\"line\":32,\"evidence\":\"'`LAYA_JEV_STRICT=1` hides those fields, which is why the client keeps its own size guard.' This is a flag of the vendor's server and carries no source or date. The same claim at reference.md:196 is also unsourced.\",\"fix\":\"Cite where the flag is defined (the laya server source or README URL for the release read) and the date checked, as laya.md:39-41 does for MAX_STATE_CHARS.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":9,\"evidence\":\"'Read `backends/<selected>.md` (`typesafe.md` before remote use; none selected: `status` below).' No heading or field named `status` appears below, so the agent has to guess that this means the status bullets of ## Read the result (lines 38-39).\",\"fix\":\"Replace 'none selected: `status` below' with 'selected is null: handle the probe's `status` as ## Read the result says (consent, or reference.md `## Status and reason`)'.\"}]}"
+  }
+ ],
+ "digest": "869aeb69bccafcd3c13ba56c6ef11a6ad38d971c1fb17faf3be09a297c517b37",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:opus-high",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_host.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_goal_prompt_variants.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_catalog_jev_names.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_config_design_record.py",
+  "tests/test_config_dir_parity.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_flow_text.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_decision_probe.py",
+  "tests/test_executor_pick.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_config_parity.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_jev_fast_decision_guard.py",
+  "tests/test_jev_learn.py",
+  "tests/test_jev_review.py",
+  "tests/test_jev_skill_install_e2e.py",
+  "tests/test_jev_typesafe_models.py",
+  "tests/test_judge_loop.py",
+  "tests/test_lane_order.py",
+  "tests/test_precompact_core.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_skill_table.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_wizard_pty.py"
+ ],
+ "prompt_sha256": "5721cdcffa492c2a81f640ae23c6813c25d1ccaeac75e6b5bf3db49162810681",
+ "round": 3,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "jev-fast-decision",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "reference.md:79 'Your reply to the user calls jev's answer advisory, never a verdict or gate.' restates SKILL.md:47 'NEVER treat an `ok` answer as a verdict or gate: your own verification decides; your reply calls it advisory.' and the description's 'Advisory, never a verdict or gate'",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Keep SKILL.md:47, which loads on every run, and delete the duplicate bullet at reference.md:79. Record the removal with the reason that it duplicates SKILL.md ## NEVER.",
+    "id": "D1-1",
+    "line": 79,
+    "severity": "low"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "SKILL.md has no Gotchas section. The least obvious trap lives only in reference.md:57: 'the client sends `choice` options in sorted key order, so a re-ask with the options reordered in the map sends the same order and tests nothing'",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Add a short `## Gotchas` section to SKILL.md with one line each, plus its reason: re-asking a `choice` with reordered options tests nothing because options go out in sorted key order (rename the keys instead, reference.md ## Writing an item); and `ladder` drops `JEV_ALLOW_REMOTE`, so a session-only yes never opens it. Keep the full text in reference.md.",
+    "id": "D3-1",
+    "line": 57,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "The description spends space on internal mechanics, 'eligible low items (needs_fallback or an error) go once per step to the host advisor tool when enabled', and never says what jev is (a typed-judgment model behind Laya and TypeSafe). The low-item rule already sits in SKILL.md ## Read the result, lines 34-36.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Get a cheap, advisory typed judgment from jev, the local Laya server first and remote TypeSafe only with the user's consent, instead of reasoning it out in full: whether a failure is a regression or noise (noul), which of several named fixes or causes fits (choice), where an issue sits on a severity or risk rubric (score), or whether evidence supports a criterion. Use when the user wants a quick, rough or cheap yes/no, pick or rating, mentions jev, Laya or TypeSafe, or when a script or hook needs jev's ladder, even if jev is not named. The answer is advice, never a verdict or gate. Not for counts or arithmetic, binding go/no-go calls, building TypeSafe into app code (typesafe-ai), cross-AI plan review, or code edits.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "## Read the result (SKILL.md:30-39) never routes to reference.md ## Response shape (line 65) or ## Interpreting answers (line 77). Those sections hold the field rules needed to read a result: '`noul` (0=no, 1=yes) — no `confidence` field' and 'On `noul` the signal is `p` itself or |2p−1|; near 0.5 means genuinely split'. Nothing in the skill names either section as a load trigger.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "In SKILL.md ## Read the result, add: 'Before reading a noul or score answer's fields, read reference.md `## Response shape` and `## Interpreting answers`.'",
+    "id": "D5-1",
+    "line": 32,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "'- q-retry (choice, criteria three and five): 3 retries, or 5 retries'. Every choice item in the step fixtures has two options and no no-match option, against reference.md:58 'Give a `choice` a no-match option (for example `none of these`).' Prompts such as evals.json:134 dictate these items, so an agent following the skill sends a different payload than the recorded screen fixtures.",
+    "file": "skills/jev-fast-decision/evals/files/step-items.md",
+    "fix": "Add a no-match option (for example `none`) to each choice item in step-items.md and regenerate the screen-*.json and ladder-laya-confident.json fixtures to match. Or state in step-items.md that the items come pre-written from a caller and must be sent as they are.",
+    "id": "D7-1",
+    "line": 4,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The second-opinion command 'A direct screen call does the same with `JEV_BACKEND=auto python3 -B <skill-dir>/scripts/jev_review.py --skip-local`' omits GSD_PATH_JEV_TIMEOUT_SECONDS. The screen path checks it first (scripts/jev_review.py:2286 `timeout, timeout_reason = _call_timeout()`), so as written the command returns status unavailable with reason invalid_timeout.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Write the command as `GSD_PATH_JEV_TIMEOUT_SECONDS=20 JEV_BACKEND=auto python3 -B <skill-dir>/scripts/jev_review.py --skip-local`, with the screen payload on stdin, as the ## Screen example does.",
+    "id": "D8-1",
+    "line": 265,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "'- URL: `POST https://api.typesafe.ai/v1/systemone`' and the probe's 'bearer `GET /v1/models`' are vendor API endpoints with no source URL and no date checked. No instruction reads them live.",
+    "file": "skills/jev-fast-decision/backends/typesafe.md",
+    "fix": "Add the official TypeSafe API reference page and the date it was checked next to the endpoint and the /v1/models probe path, for example '(docs.typesafe.ai/<api page>, checked <date>)'.",
+    "id": "D8-2",
+    "line": 12,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "'`LAYA_JEV_STRICT=1` hides those fields, which is why the client keeps its own size guard.' This is a flag of the vendor's server and carries no source or date. The same claim at reference.md:196 is also unsourced.",
+    "file": "skills/jev-fast-decision/backends/laya.md",
+    "fix": "Cite where the flag is defined (the laya server source or README URL for the release read) and the date checked, as laya.md:39-41 does for MAX_STATE_CHARS.",
+    "id": "D8-3",
+    "line": 32,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "'Read `backends/<selected>.md` (`typesafe.md` before remote use; none selected: `status` below).' No heading or field named `status` appears below, so the agent has to guess that this means the status bullets of ## Read the result (lines 38-39).",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Replace 'none selected: `status` below' with 'selected is null: handle the probe's `status` as ## Read the result says (consent, or reference.md `## Status and reason`)'.",
+    "id": "D8-4",
+    "line": 9,
+    "severity": "low"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:opus-high",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 92.8,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 13,
+   "D4": 14,
+   "D5": 14,
+   "D6": 15,
+   "D7": 14,
+   "D8": 12
+  },
+  "skill": "jev-fast-decision",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 116
+ }
+}

@@ -1,0 +1,18 @@
+[
+  {"query": "We have two migration approaches, one reversible and one faster but risky. Advise which we should choose from these test results.", "should_trigger": true},
+  {"query": "Our plan locks Postgres but a review suggested Redis instead; weigh that advice against the verified durability requirement.", "should_trigger": true},
+  {"query": "Should I make the export asynchronous? Here are the latency measurements and operational costs; please assess the tradeoff.", "should_trigger": true},
+  {"query": "The classifier is down; use your own judgment about whether this failure warrants a release stop.", "should_trigger": true},
+  {"query": "Give me a second opinion on the severity of this rollout decision and say what remains uncertain.", "should_trigger": true},
+  {"query": "Which of these three deployment options fits our locked constraint and evidence, and what should we verify before deciding?", "should_trigger": true},
+  {"query": "Our host has no top-tier model available. Recommend how to handle this irreversible change without pretending it was consulted.", "should_trigger": true},
+  {"query": "Agent: decide whether the attempted-low advisory results need consultation, without sharing this private transcript.", "should_trigger": true},
+  {"query": "Calculate the exact total of 128, 314 and 57.", "should_trigger": false},
+  {"query": "Use the classifier to score these supplied items and return its typed JSON output unchanged.", "should_trigger": false},
+  {"query": "Implement the approved migration in src/database and run the tests.", "should_trigger": false},
+  {"query": "Configure my review lanes and select installed models for the roster.", "should_trigger": false},
+  {"query": "Run the approved cross-AI review lane and report its exit status.", "should_trigger": false},
+  {"query": "Find the caller of validate_config and show the call chain.", "should_trigger": false},
+  {"query": "Edit the settings file to enable the advisor fallback.", "should_trigger": false},
+  {"query": "Review this Python change for bugs and security vulnerabilities.", "should_trigger": false}
+]

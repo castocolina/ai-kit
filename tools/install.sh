@@ -201,10 +201,17 @@ switch_branch() {
   git -C "$INSTALL_DIR" ls-remote --exit-code --heads origin "$REPO_BRANCH" >/dev/null \
     || die "branch not found on origin: $REPO_BRANCH"
   # set-branches only when the refspec is not already listed (idempotent rerun,
-  # RUN-11); the match is exact-line (-Fxq), never a partial/refspec-prefix hit.
+  # RUN-11); the match is exact-line, never a partial/refspec-prefix hit.
+  # Read git's status before matching: under pipefail, grep -q can SIGPIPE git
+  # and hide a real config failure as "not listed" (SC2337).
   local refspec="+refs/heads/$REPO_BRANCH:refs/remotes/origin/$REPO_BRANCH" added=0
-  if ! git -C "$INSTALL_DIR" config --get-all remote.origin.fetch 2>/dev/null \
-    | grep -Fxq -- "$refspec"; then
+  local fetches=""
+  if fetches="$(git -C "$INSTALL_DIR" config --get-all remote.origin.fetch 2>/dev/null)"; then
+    :
+  elif [ "$?" -ne 1 ]; then
+    die "could not read fetch refspecs in $INSTALL_DIR"
+  fi
+  if [[ $'\n'"$fetches"$'\n' != *$'\n'"$refspec"$'\n'* ]]; then
     git -C "$INSTALL_DIR" remote set-branches --add origin "$REPO_BRANCH"
     added=1
   fi
@@ -273,13 +280,32 @@ main() {
   # Parse args FIRST: --branch must override REPO_BRANCH before fetch_repo runs
   # (the rest land in ARGS for setup.py).
   normalize_args "$@"
+  local help=0 arg
+  for arg in "${ARGS[@]}"; do
+    if [ "$arg" = --help ] || [ "$arg" = -h ]; then
+      help=1
+      printf '%s\n' 'Usage: install.sh [install|reconfigure|uninstall|doctor|check] [options]' \
+        'Options: --branch NAME, --dry-run, --headless, --skills all|name,...' \
+        'Skill hosts: --skill-hosts=claude,opencode,codex,cursor,pi or AI_KIT_SKILL_HOSTS.' \
+        'Status-line hosts are independent: --with-statusline[=claude,cursor].' \
+        'Bootstrap fetches the repository. Setup syncs selected skills from dist/skills.' \
+        'Fresh bare headless selects no skills. Later bare headless may replay recorded selections.' \
+        'Other component options without --skills do not replay selections. Dry-run does not invoke npx.'
+      break
+    fi
+  done
   detect_mode
+  if [ "$help" = 1 ] && [ "$MODE" = bootstrap ] && [ ! -f "$INSTALL_DIR/tools/setup.py" ]; then
+    return 0
+  fi
   if [ "$MODE" = bootstrap ]; then
     if [ "$DRY_RUN" = 1 ] && [ ! -f "$INSTALL_DIR/tools/setup.py" ]; then
       info "dry run: no checkout at $INSTALL_DIR yet; stopping before setup.py"
       exit 0
     fi
-    fetch_repo
+    if [ "$help" != 1 ]; then
+      fetch_repo
+    fi
   else
     info "local checkout — skipping fetch ($INSTALL_DIR)"
     if [ "$BRANCH_EXPLICIT" = 1 ]; then

@@ -90,8 +90,24 @@ class TestJevNames(unittest.TestCase):
         entry = jev_names.find_jev({"HOME": str(self.home)})
         self.assertIsNotNone(entry)
         assert entry is not None
-        self.assertTrue(entry.endswith("jev-fast-decision/scripts/jev_review.py"))
+        self.assertTrue(entry.endswith("decisions-classifier/scripts/jev_review.py") or
+                        entry.endswith("jev-fast-decision/scripts/jev_review.py"))
         self.assertTrue(os.path.isfile(entry))
+
+    def test_classifier_preferred_within_root_but_root_order_wins(self):
+        legacy = self.skills / "jev-fast-decision" / "scripts" / "jev_review.py"
+        classifier = self.skills / "decisions-classifier" / "scripts" / "jev_review.py"
+        later = (
+            self.home / ".claude" / "skills" / "decisions-classifier" / "scripts" / "jev_review.py"
+        )
+        for entry in (legacy, classifier, later):
+            entry.parent.mkdir(parents=True, exist_ok=True)
+            entry.touch()
+        self.assertEqual(jev_names.find_jev(self.env, str(self.skills)), str(classifier))
+        classifier.unlink()
+        self.assertEqual(jev_names.find_jev(self.env, str(self.skills)), str(legacy))
+        legacy.unlink()
+        self.assertEqual(jev_names.find_jev(self.env, str(self.skills)), str(later))
 
     def test_low_answer(self):
         self._fake({})

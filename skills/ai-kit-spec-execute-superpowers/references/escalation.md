@@ -17,10 +17,11 @@ its own model:
 A `native` round on Claude Code is unchanged: its round 4/5 bump is subagent-driven-development's
 own Model Selection judgment (the `Agent` tool's `model`), with no ladder. A custom entry (a
 `command` and no `runtime`) never executes (`purpose = "execute"` exits 2 at `resolve-injection`,
-otherwise it is skipped with route `no_formula`: a custom lane runs in review mode only), so it never reaches this rule. A task whose injection carries `"fallback": "session"` runs rounds 4 and 5 like session-model mode: no ladder escalation and no empty-anchor stop; the round dispatches natively on the same injection again (`SKILL.md` Step 3).
+otherwise the execute screen drops it with a `custom entries run only as reviewers` warning, so it is never a `no_formula` route), so it never reaches this rule. A task whose injection carries `"fallback": "session"` runs rounds 4 and 5 like session-model mode: no ladder escalation and no empty-anchor stop; the round dispatches natively on the same injection again (`SKILL.md` Step 3).
 
-subagent-driven-development requires rounds 4–5 to "dispatch a fresh implementer on a MORE CAPABLE
-model". Excluding the stuck key and re-walking the ladder does not guarantee that — the next
+subagent-driven-development requires rounds 4–5 to "dispatch a fresh implementer on a more capable
+model" (superpowers 7.0.2 `skills/subagent-driven-development/references/fix-loop.md`, read from the
+installed plugin on 2026-12-01; on another version, read the loaded skill's own file). Excluding the stuck key and re-walking the ladder does not guarantee that — the next
 survivor may be weaker. The config has no capability-tier field (`strength` is free text, read by
 no resolution logic), so the execute order (`ladder_keys`: the `[lanes.policy.execute]` ladder,
 most-preferred first, then any unlisted execute lane, the same order `resolve-injection` walks) is
@@ -52,7 +53,7 @@ python3 "$SHIM" escalation-gate --cwd "$CWD" --anchor-key "$ESCALATION_ANCHOR_KE
 echo "ESCALATION_EXCLUDE_JSON saved to $RUN_DIR/ESCALATION_EXCLUDE_JSON.json"
 ```
 
-`escalation-gate` reads `ladder_keys` from the saved injection file (every `resolve-injection` result carries it) and prints `escalate`, `allowed`, `exclude` and `reason`; only on success does it write `ESCALATION_EXCLUDE_JSON.json` and `ESCALATION_ALLOWED_JSON.json` into `$RUN_DIR`, and a failed write removes both, so no mixed or stale pair is left. `exclude` is every key of the live execute roster and of `ladder_keys` except the allowed ones, so a lane added since the ladder was saved is never picked. With both flags on, the allowed keys are every key ranked above the anchor: the capability floor. With one flag, only keys ranked strictly above the anchor whose kind matches stay allowed, nearest first: `escalate_runtime` keeps another runtime, `escalate_model` the anchor's runtime with another model. With both off, or no key above that matches, `escalate` is false, stderr says `ai-kit-spec: fix round stays on <anchor>: ...` and only the anchor is allowed, so the re-resolve below picks the anchor's own lane. An empty or unknown anchor (missing from `ladder_keys` or from the live execute roster) exits 3 with the STOP line and writes nothing; a non-boolean flag, or an unreadable injection file (not a JSON object with a `ladder_keys` list of strings), exits 2 and writes nothing.
+`escalation-gate` reads `ladder_keys` from the saved injection file (every `resolve-injection` result carries it) and prints `escalate`, `allowed`, `exclude` and `reason`; only on success does it write `ESCALATION_EXCLUDE_JSON.json` and `ESCALATION_ALLOWED_JSON.json` into `$RUN_DIR`, and a failed write removes both, so no mixed or stale pair is left. `exclude` is every key of the live execute roster and of `ladder_keys` except the allowed ones, so a lane added since the ladder was saved is never picked. With both flags on, the allowed keys are every key ranked above the anchor: the capability floor. With one flag, only keys ranked strictly above the anchor whose kind matches stay allowed, in ladder order (most preferred first): `escalate_runtime` keeps another runtime, `escalate_model` the anchor's runtime with another model. With both off, or no key above that matches, `escalate` is false, stderr says `ai-kit-spec: fix round stays on <anchor>: ...` and only the anchor is allowed, so the re-resolve below picks the anchor's own lane. An empty or unknown anchor (missing from `ladder_keys` or from the live execute roster) exits 3 with the STOP line and writes nothing; a non-boolean flag, or an unreadable injection file (not a JSON object with a `ladder_keys` list of strings), exits 2 and writes nothing (an owner stop: [resolution-stops.md#owner-stop](resolution-stops.md#owner-stop)).
 
 ## Re-running resolve-injection with the floor
 
@@ -104,4 +105,4 @@ candidate, ranked above round 4's stuck key, so round 5's floor is at least as s
 
 ## If the re-resolution reports quota_exhausted or no_candidate
 
-Read `any_quota_recoverable` and stop exactly as [`resolution-stops.md#owner-stop`](resolution-stops.md#owner-stop) says under "Rounds 4–5 re-resolution".
+Branch on the result's `mode` first. `no_candidate` carries only `detail` and `ladder_keys`: relay `detail` and take the `no_candidate` stop. Only `quota_exhausted` carries `any_quota_recoverable`: read it and stop exactly as [`resolution-stops.md#owner-stop`](resolution-stops.md#owner-stop) says under "Rounds 4–5 re-resolution".

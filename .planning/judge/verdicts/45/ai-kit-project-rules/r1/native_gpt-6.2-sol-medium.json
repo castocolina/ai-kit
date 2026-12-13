@@ -1,0 +1,269 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent Codex gpt-6.2-sol medium native subagent",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-project-rules\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":13,\"D3\":14,\"D4\":13,\"D5\":6,\"D6\":13,\"D7\":13,\"D8\":7},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":98,\"max_total\":125,\"percent\":78.4,\"grade\":\"C\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":37,\"evidence\":\"“Overlap, a second writer, or a destination whose runbook hash shows a user edit is a refusal” repeats the delegated row at line 31; the rest of the routing and the phase boundary is specific to ai-kit.\",\"fix\":\"Keep this rule once next to the delegated entry and record the removed repetition.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":14,\"evidence\":\"“One domain” routes to check only. For a scoped fix request, the only main-skill hand-off is in the strong whole-repo branch. The agents guide actually distinguishes check, remediation JSON, and approved edits.\",\"fix\":\"Add a route from a scoped fix request to the domain's remediation report and reference, then apply only approved findings and rerun that domain check.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":41,\"evidence\":\"“Do not fold by editing git history by hand” gives no reason at the point where the agent is about to choose a tool. The fold procedures explain the tree comparison and backup tag.\",\"fix\":\"Name the backup tag and pre-swap tree verification next to the instruction to use fold.py.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":3,\"evidence\":\"“house-rule audit, one domain checked (agents, Makefile, pre-commit, arch, Docker, CI)” has recognizable keywords, but “a finished plan folded into feature commits” omits GSD and superpowers and does not distinguish a normal squash or general PR operation, a tested near-miss.\",\"fix\":\"Audit ai-kit project rules for AGENTS.md, Makefiles, pre-commit, architecture tests, Docker Compose, and CI. Use for whole-repo or single-domain checks, CLAUDE.md migration to AGENTS.md, project README assessment, and folding finished GSD or superpowers plan commits into one commit per feature. Use for listing unfolded plans or recorded units, and for starting, pushing, readying, restacking, or merging ai-kit stacked-PR units. Routine branch squashes, standalone PR operations, and general code reviews are outside this workflow.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":20,\"evidence\":\"“Domains are `agents`, `makefile`, `precommit`, `arch`, `docker`, `cicd`” gives commands but leaves the detailed precommit, arch, Docker, CI, Makefile and aggregate guidance undiscoverable at their branches.\",\"fix\":\"Use a conditional link next to each command that names when its report schema, applicability gate, or research and remediation instructions are needed.\"},{\"id\":\"D5-2\",\"dimension\":\"D5\",\"severity\":\"high\",\"file\":\"skills/ai-kit-project-rules/references/unit-contract.md\",\"line\":298,\"evidence\":\"“Resolve as SKILL.md, Cascade conflicts” points to a section absent from the consolidated SKILL.md. The actual procedure is in references/fold.md at Cascade conflicts.\",\"fix\":\"Link the conflict recovery instructions to fold.md#cascade-conflicts, including the bad_resolution/gate_failed/no_gates row that has the same destination.\"},{\"id\":\"D5-3\",\"dimension\":\"D5\",\"severity\":\"high\",\"file\":\"skills/ai-kit-project-rules/references/unit-contract.md\",\"line\":312,\"evidence\":\"“See SKILL.md, Unit flow” points to a section absent from the consolidated SKILL.md. The actual procedure is in references/fold.md at Unit flow.\",\"fix\":\"Link the plan_not_carried, stale_parent and unrecorded_head row to fold.md#unit-flow.\"},{\"id\":\"D5-4\",\"dimension\":\"D5\",\"severity\":\"high\",\"file\":\"skills/ai-kit-project-rules/references/adapter-guide.md\",\"line\":52,\"evidence\":\"“numbered instructions (SKILL.md, GSD hooks)” points to a section absent from the consolidated SKILL.md. The hook order is in references/fold.md.\",\"fix\":\"Link the numbered instructions to fold.md#gsd-hooks and correct the other back-pointer to the hook gate in this guide.\"},{\"id\":\"D5-5\",\"dimension\":\"D5\",\"severity\":\"high\",\"file\":\"skills/ai-kit-project-rules/references/gsd-install.md\",\"line\":5,\"evidence\":\"“SKILL.md, GSD install” points to a section absent from the consolidated SKILL.md.\",\"fix\":\"Link the installation hand-off to fold.md#gsd-install.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":28,\"evidence\":\"“Mode | What it does” lists four modes, but the document gives no default for a user who requests a regular assessment without selecting a mode.\",\"fix\":\"Name audit as the ordinary whole-repo assessment, and reserve an explicitly selected mode for its distinct intent or a listed fallback.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/evals/evals.json\",\"line\":56,\"evidence\":\"“The agent falls back to serial domain order” is required while the same case requires `mode weak`, which calls `audit(..., serial=False)` in ai-kit-project-rules.py:161. The fold eval at line 17 also supplies a pointer instead of a phase history or concrete expected unfolded plan.\",\"fix\":\"Exercise the no-subagent serial branch in its own fixture and assert each domain is visited once. Use a prepared read-only fold fixture with known plan IDs and assert the reported IDs.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":14,\"evidence\":\"“One domain | ... check <domain> <repo>” and the whole-repo audit route execute before the existing Trust gate in references/agents.md:36. The agents check invokes the GSD identity probe when .planning exists (agents cli.py:171–196), and the aggregate and modes include that check. A target-local GSD executable can run during a purported inspection.\",\"fix\":\"Put the GSD probe trust decision before any command that includes agents, including check all, audit, remediation, and modes. Use AI_KIT_SKIP_GSD_PROBE=1 unless trust is established and report skipped R18/R19 as unverified.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":30,\"evidence\":\"“With `--mutate`, applies each domain's deterministic `remediate` except agents” contradicts ai-kit-project-rules.py:138–146. It discards the advisory JSON from each remediate function (for example, the Makefile implementation just returns build_remediation(check(...))) and lists all five domains as applied. Only the runbook writer is called.\",\"fix\":\"Report each domain's advisory remediation accurately. If strong authorized mode promises deterministic changes, wire its actual edit and validation path and assert before/after target content, rather than marking a proposal as applied.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":31,\"evidence\":\"“accepts one output path per domain, rejects a shared path, a second writer” is false for the published CLI. ai-kit-project-rules.py:204–210 passes only mutate, and ignores all other arguments. Running `mode delegated skills/ai-kit-project-rules/evals/files --mutate --assign agents=x --assign makefile=x` exits 0 and returns default AGENTS.md and Makefile assignments instead of refusing shared x.\",\"fix\":\"Expose the assignment and worker input through the documented entry point, reject unknown arguments, and exercise both overlap and repeat-writer refusals through that entry point.\"}]}"
+  }
+ ],
+ "digest": "f939511445c059495a419e66003b33d468e2ca6aed4b891fdb60e578559d5ff6",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "45",
+ "modules": [
+  "tests/test_agents_md_links.py",
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_project_rules_agents.py",
+  "tests/test_ai_kit_project_rules_all.py",
+  "tests/test_ai_kit_project_rules_all_e2e.py",
+  "tests/test_ai_kit_project_rules_arch.py",
+  "tests/test_ai_kit_project_rules_cicd.py",
+  "tests/test_ai_kit_project_rules_consolidation.py",
+  "tests/test_ai_kit_project_rules_docker.py",
+  "tests/test_ai_kit_project_rules_makefile.py",
+  "tests/test_ai_kit_project_rules_precommit.py",
+  "tests/test_ai_kit_rules_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_skilltext.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_config_design_record.py",
+  "tests/test_flow_boundary.py",
+  "tests/test_flow_brief.py",
+  "tests/test_flow_checkpoint.py",
+  "tests/test_flow_checkpoint_2.py",
+  "tests/test_flow_contract.py",
+  "tests/test_flow_contract_2.py",
+  "tests/test_flow_contract_3.py",
+  "tests/test_flow_docs.py",
+  "tests/test_flow_index.py",
+  "tests/test_flow_index_e2e.py",
+  "tests/test_flow_show_all.py",
+  "tests/test_flow_stack.py",
+  "tests/test_flow_stack_2.py",
+  "tests/test_flow_stack_3.py",
+  "tests/test_flow_stack_4.py",
+  "tests/test_flow_unit_refusals.py",
+  "tests/test_fold_migration.py",
+  "tests/test_gate_scope.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_project_rules_bootstrap.py",
+  "tests/test_rules_docs.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_setup_dev.py",
+  "tests/test_sibling_resolution.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_discuss_branch_flow.py",
+  "tests/test_tool_advisor_core.py"
+ ],
+ "prompt_sha256": "eb063561560634fc2487e3b08707a173fa0ae41ac8237e796c7448650900225d",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-project-rules",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“Overlap, a second writer, or a destination whose runbook hash shows a user edit is a refusal” repeats the delegated row at line 31; the rest of the routing and the phase boundary is specific to ai-kit.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Keep this rule once next to the delegated entry and record the removed repetition.",
+    "id": "D1-1",
+    "line": 37,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "“One domain” routes to check only. For a scoped fix request, the only main-skill hand-off is in the strong whole-repo branch. The agents guide actually distinguishes check, remediation JSON, and approved edits.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Add a route from a scoped fix request to the domain's remediation report and reference, then apply only approved findings and rerun that domain check.",
+    "id": "D2-1",
+    "line": 14,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "“Do not fold by editing git history by hand” gives no reason at the point where the agent is about to choose a tool. The fold procedures explain the tree comparison and backup tag.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Name the backup tag and pre-swap tree verification next to the instruction to use fold.py.",
+    "id": "D3-1",
+    "line": 41,
+    "severity": "low"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "“house-rule audit, one domain checked (agents, Makefile, pre-commit, arch, Docker, CI)” has recognizable keywords, but “a finished plan folded into feature commits” omits GSD and superpowers and does not distinguish a normal squash or general PR operation, a tested near-miss.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Audit ai-kit project rules for AGENTS.md, Makefiles, pre-commit, architecture tests, Docker Compose, and CI. Use for whole-repo or single-domain checks, CLAUDE.md migration to AGENTS.md, project README assessment, and folding finished GSD or superpowers plan commits into one commit per feature. Use for listing unfolded plans or recorded units, and for starting, pushing, readying, restacking, or merging ai-kit stacked-PR units. Routine branch squashes, standalone PR operations, and general code reviews are outside this workflow.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“Domains are `agents`, `makefile`, `precommit`, `arch`, `docker`, `cicd`” gives commands but leaves the detailed precommit, arch, Docker, CI, Makefile and aggregate guidance undiscoverable at their branches.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Use a conditional link next to each command that names when its report schema, applicability gate, or research and remediation instructions are needed.",
+    "id": "D5-1",
+    "line": 20,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“Resolve as SKILL.md, Cascade conflicts” points to a section absent from the consolidated SKILL.md. The actual procedure is in references/fold.md at Cascade conflicts.",
+    "file": "skills/ai-kit-project-rules/references/unit-contract.md",
+    "fix": "Link the conflict recovery instructions to fold.md#cascade-conflicts, including the bad_resolution/gate_failed/no_gates row that has the same destination.",
+    "id": "D5-2",
+    "line": 298,
+    "severity": "high"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“See SKILL.md, Unit flow” points to a section absent from the consolidated SKILL.md. The actual procedure is in references/fold.md at Unit flow.",
+    "file": "skills/ai-kit-project-rules/references/unit-contract.md",
+    "fix": "Link the plan_not_carried, stale_parent and unrecorded_head row to fold.md#unit-flow.",
+    "id": "D5-3",
+    "line": 312,
+    "severity": "high"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“numbered instructions (SKILL.md, GSD hooks)” points to a section absent from the consolidated SKILL.md. The hook order is in references/fold.md.",
+    "file": "skills/ai-kit-project-rules/references/adapter-guide.md",
+    "fix": "Link the numbered instructions to fold.md#gsd-hooks and correct the other back-pointer to the hook gate in this guide.",
+    "id": "D5-4",
+    "line": 52,
+    "severity": "high"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“SKILL.md, GSD install” points to a section absent from the consolidated SKILL.md.",
+    "file": "skills/ai-kit-project-rules/references/gsd-install.md",
+    "fix": "Link the installation hand-off to fold.md#gsd-install.",
+    "id": "D5-5",
+    "line": 5,
+    "severity": "high"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“Mode | What it does” lists four modes, but the document gives no default for a user who requests a regular assessment without selecting a mode.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Name audit as the ordinary whole-repo assessment, and reserve an explicitly selected mode for its distinct intent or a listed fallback.",
+    "id": "D6-1",
+    "line": 28,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“The agent falls back to serial domain order” is required while the same case requires `mode weak`, which calls `audit(..., serial=False)` in ai-kit-project-rules.py:161. The fold eval at line 17 also supplies a pointer instead of a phase history or concrete expected unfolded plan.",
+    "file": "skills/ai-kit-project-rules/evals/evals.json",
+    "fix": "Exercise the no-subagent serial branch in its own fixture and assert each domain is visited once. Use a prepared read-only fold fixture with known plan IDs and assert the reported IDs.",
+    "id": "D7-1",
+    "line": 56,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“One domain | ... check <domain> <repo>” and the whole-repo audit route execute before the existing Trust gate in references/agents.md:36. The agents check invokes the GSD identity probe when .planning exists (agents cli.py:171–196), and the aggregate and modes include that check. A target-local GSD executable can run during a purported inspection.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Put the GSD probe trust decision before any command that includes agents, including check all, audit, remediation, and modes. Use AI_KIT_SKIP_GSD_PROBE=1 unless trust is established and report skipped R18/R19 as unverified.",
+    "id": "D8-1",
+    "line": 14,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“With `--mutate`, applies each domain's deterministic `remediate` except agents” contradicts ai-kit-project-rules.py:138–146. It discards the advisory JSON from each remediate function (for example, the Makefile implementation just returns build_remediation(check(...))) and lists all five domains as applied. Only the runbook writer is called.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Report each domain's advisory remediation accurately. If strong authorized mode promises deterministic changes, wire its actual edit and validation path and assert before/after target content, rather than marking a proposal as applied.",
+    "id": "D8-2",
+    "line": 30,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“accepts one output path per domain, rejects a shared path, a second writer” is false for the published CLI. ai-kit-project-rules.py:204–210 passes only mutate, and ignores all other arguments. Running `mode delegated skills/ai-kit-project-rules/evals/files --mutate --assign agents=x --assign makefile=x` exits 0 and returns default AGENTS.md and Makefile assignments instead of refusing shared x.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Expose the assignment and worker input through the documented entry point, reject unknown arguments, and exercise both overlap and repeat-writer refusals through that entry point.",
+    "id": "D8-3",
+    "line": 31,
+    "severity": "high"
+   }
+  ],
+  "grade": "C",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 78.4,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 13,
+   "D3": 14,
+   "D4": 13,
+   "D5": 6,
+   "D6": 13,
+   "D7": 13,
+   "D8": 7
+  },
+  "skill": "ai-kit-project-rules",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 98
+ }
+}

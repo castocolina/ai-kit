@@ -8,9 +8,10 @@ The reviewer's report is already at `EFFECTIVE_REPORT_PATH` (Step 1.5) — no se
 
 **Resolve a revise route per flagged archetype.** A report may flag findings across more than one archetype (a fused superpowers design doc, or a doc set). For each archetype with at least one CRITICAL/HIGH/actionable finding, resolve its route from the profile's `revise_protocol`:
 
-1. `revise_protocol.routes` exists → pick the entry whose `archetype` equals the flagged archetype.
-2. Else a flat `revise_protocol` exists (shorthand `mode`/`invoke`/`command`/`applies_to`) and `applies_to` contains the archetype → treat it as one route `{archetype, invoke, command, validate: null}`.
-3. Else (no `revise_protocol`, `mode: direct_edit`, or the archetype isn't covered) → the route is **direct edit**.
+1. `revise_protocol.routes` has an entry whose `archetype` equals the flagged archetype → that entry (no match falls through to the next rules).
+2. Else a flat `revise_protocol` with `mode: native_command` exists (shorthand `invoke`/`command`/`applies_to`) and `applies_to` contains the archetype → treat it as one route `{archetype, invoke, command, validate: null}`.
+3. Else, on a fused document, an archetype with no route of its own takes the route of the fused document's archetype that has one (superpowers: the whole design doc goes to `brainstorming`).
+4. Else (no `revise_protocol`, `mode: direct_edit`, or the archetype isn't covered) → the route is **direct edit**.
 
 Dispatch per the route's `invoke`:
 
@@ -21,18 +22,18 @@ Dispatch per the route's `invoke`:
 | `slash_command` | **Step 3b-cmd** — invoke it if the command/backing skill is installed this session (e.g. global GSD), else surface |
 | `surface` | **Step 3b-surface** — always hand the user the pre-filled command, then stop |
 
-If findings span a native-owned archetype AND a direct-edit archetype, handle the direct-edit ones via 3a and the native one via the appropriate 3b variant (3b-skill / 3b-cmd / 3b-surface per the route's `invoke`) in the same iteration; note both in the eventual Surface message. Each handler gets only its own findings: bind every finding to its document by the document path its `Location` leads with (both reviewer templates require that path whenever more than one file is under review, references/reviewer-prompts.md) and to that document's archetype (its `<path>=<archetype(s)>` line when documents differ; on a fused document, the `[<archetype>]` the Location names after the path), copy the report's `### Status:` line and that handler's findings verbatim into `$RUN_TMP_DIR/iter<N>-<route>.md`, and pass that file as the handler's report (the fixer's `Review report`, a route's `{report_path}` or note) with `<DOC_PATHS>` narrowed to the documents its findings locate. A finding whose document or archetype cannot be told (no leading path in a multi-document run, or no archetype on a fused document whose archetypes resolve to different routes) goes to neither handler: surface it to the owner, never dispatch it. Dispatch these **sequentially, never in parallel**: run the Step 3a generic fixer to completion first (with its Step 4 parse), then the 3b native revise (with **Step 3c** when its route declares `validate: agent:<name>`). Two handlers editing the same document concurrently would corrupt it. If they target entirely separate files you may still keep them sequential for simplicity. **Each handler returns its result to Step 3 and never advances the iteration itself.** A result that ends the loop (Escalation Required, No Edits, Failure, Needs Input, a handoff, a blocked validator) ends the round there: the remaining handlers do not run, and the Surface message names the edits already made. When every authorized handler has returned without ending the loop, Step 3 increments iter exactly once and re-reviews (Step 1).
+If findings span a native-owned archetype AND a direct-edit archetype, handle the direct-edit ones via 3a and the native one via the appropriate 3b variant (3b-skill / 3b-cmd / 3b-surface per the route's `invoke`) in the same iteration; note both in the eventual Surface message. Each handler gets only its own findings: bind every finding to its document by the document path its `Location` leads with (both reviewer templates require that path whenever more than one file is under review, references/reviewer-prompts.md) and to that document's archetype (its `<path>=<archetype(s)>` line when documents differ; on a fused document, the `[<archetype>]` the Location names after the path), copy the report's `### Status:` line and that handler's findings verbatim into `$RUN_TMP_DIR/iter<N>-<route>.md`, and pass that file as the handler's report (substitute it for `<EFFECTIVE_REPORT_PATH>` in that handler's template: the fixer's `Review report`, a route's `{report_path}` or note) with `<DOC_PATHS>` narrowed to the documents its findings locate. A finding whose document or archetype cannot be told (no leading path in a multi-document run, or no archetype on a fused document whose archetypes resolve to different routes) goes to neither handler: surface it to the owner, never dispatch it. Dispatch these **sequentially, never in parallel**: run the Step 3a generic fixer to completion first (with its Step 4 parse), then the 3b native revise (with **Step 3c** when its route declares `validate: agent:<name>`). Two handlers editing the same document concurrently would corrupt it. If they target entirely separate files you may still keep them sequential for simplicity. **Each handler returns its result to Step 3 and never advances the iteration itself.** A result that ends the loop (Escalation Required, No Edits, Failure, Needs Input, a handoff, a blocked validator) ends the round there: the remaining handlers do not run, and the Surface message names the edits already made. When every authorized handler has returned without ending the loop, Step 3 increments iter exactly once and re-reviews (Step 1).
 
 #### Step 3a — Generic fixer (direct edit)
 
 Dispatch through SKILL.md Step 1's **fresh-context delegation** (a new agent, empty context):
 
-- On Claude Code: `subagent_type`: `general-purpose`, `model`: `sonnet`. On another host: its own
+- On Claude Code: `subagent_type`: `general-purpose`, `model`: `sonnet` (or the alias the user named, SKILL.md Constants). On another host: its own
   subagent tool, session default model (say so in the Surface message).
 - `description` (where the tool takes one): `ai-kit-spec-review iter N fixer`
 - `prompt`: template below
-- No delegation tool on this host: never fix inline in this conversation; go to Step 3b-surface
-  with the report path instead (the user edits, then re-runs).
+- No delegation tool on this host: never fix inline in this conversation; stop with the "No fixer on this host"
+  message (surface-messages.md) (the user edits, then re-runs).
 
 Fixer prompt template — use VERBATIM, substituting `<FIXER_SKILL_MD>` with the
 `ai-kit-spec-review-fixer/SKILL.md` beside `CHECKLIST_SKILL_MD`'s skill directory (same
@@ -63,7 +64,7 @@ Do not assume any context outside what you read. Do not edit the review report.
 
 Then parse the fixer's Status (Step 4).
 
-**Whenever the Fix Summary lists an escalated or skipped finding** (whatever its Status line), and at a cap stop, run `classify-disagreements` on `EFFECTIVE_REPORT_PATH` and the Fix Summary saved as `$RUN_TMP_DIR/iter<N>-fix.md`; SKILL.md Step 4 routes its items by the rules in [lane-failure.md](lane-failure.md#jev-classes-and-sizing) (command in [lane-failure.md](lane-failure.md#commands)). A re-pass is one more Step 3a dispatch with the same direct-edit report and documents as the pass it follows, its `Mechanical re-pass:` line naming the `fixer` titles; the fixer's own escalation conditions still take precedence over jev's class. jev receives summaries only: never code, diffs, file contents, config values or secrets.
+**Whenever the Fix Summary lists an escalated or skipped finding** (whatever its Status line), run `classify-disagreements` on `EFFECTIVE_REPORT_PATH` and the Fix Summary saved as `$RUN_TMP_DIR/iter<N>-fix.md` (at a cap stop, with `--cap-reached` and no `--fix-summary`); SKILL.md Step 4 routes its items by the rules in [lane-failure.md](lane-failure.md#jev-classes-and-sizing) (command in [lane-failure.md](lane-failure.md#commands)). A re-pass is one more Step 3a dispatch with the same direct-edit report and documents as the pass it follows, its `Mechanical re-pass:` line naming the `fixer` titles; the fixer's own escalation conditions still take precedence over jev's class. jev receives summaries only: never code, diffs, file contents, config values or secrets.
 
 #### Step 3b-skill — Hybrid native-skill revise (surface if it stalls)
 
@@ -71,7 +72,11 @@ The document was authored by a framework skill that owns its house style (superp
 
 Dispatch through fresh-context delegation, as in Step 3a (on Claude Code `general-purpose`,
 `model: sonnet`). It needs the host to load `<SKILL_NAME>` by name; a host without that skill or
-a skill tool goes to Step 3b-surface.
+a skill tool goes to Step 3b-surface. The authoring skill may do more than edit (the installed
+superpowers 7.0.2 `brainstorming` SKILL.md ends with the design doc "committed", read on
+2026-12-01; read the installed copy, which decides), so the prompt below holds it to the
+named documents with no commit. When the owner wants that wider scope, invoke only after their
+explicit yes to it, the same gate as Step 3b-cmd.
 
 - `description` (where the tool takes one): `ai-kit-spec-review iter N native-revise (<SKILL_NAME>)`
 - `prompt`: VERBATIM, substitute `<SKILL_NAME>` (the route's `invoke` minus the `skill:` prefix, e.g. `superpowers:writing-plans`), `<DOC_PATHS>`, `<EFFECTIVE_REPORT_PATH>`, `<CODEBASE_ROOT>`:
@@ -85,8 +90,11 @@ Step 2: This is a REVISE, not a fresh authoring pass. Your inputs:
 - Document(s) to revise (edit in place, SAME path): <DOC_PATHS>
 - Review report (the findings to resolve): <EFFECTIVE_REPORT_PATH>
 - Codebase root for grounding: <CODEBASE_ROOT>
+Write only the named path(s): no other file, no commit, no branch; when the skill's own flow
+asks for one of those, skip that step and name it after your status line.
 Treat the existing document plus the findings as your brief. Regenerate or edit the document so
-every CRITICAL and HIGH finding is resolved, preserving the skill's required structure and house
+every CRITICAL, HIGH and Cross-Document Consistency finding is resolved, and each MEDIUM
+finding unless you state why not, preserving the skill's required structure and house
 style. Write the result to the same path(s).
 
 Step 3: If you cannot proceed without interactive input a human must provide (the skill needs a
@@ -113,7 +121,10 @@ Parse the subagent's `### Status:` line:
 
 #### Step 3b-cmd — Native slash-command revise
 
-Following the route's `command` (substitute `{phase_id}`/ids from the doc path or roadmap):
+Following the route's `command` (substitute `{phase_id}`/ids from the doc path or roadmap; a GSD
+`{phase_id}` is the phase number that prefixes `.planning/phases/<NN>-<slug>/`, leading zeros dropped and
+a decimal part kept (`02-auth` gives `2`, `44.2-<slug>` gives `44.2`); confirm it in `ROADMAP.md`
+before invoking or printing the command):
 
 **A `slash_command` route is "available" when the command — or the skill/agent backing it — is
 installed and invocable this session.** This is decided by what is INSTALLED, not by whether the
@@ -138,8 +149,10 @@ deciding.
   Then if the route has `validate` run **Step 3c**, then return the result to Step 3, which advances
   the iteration once.
   **A `--reviews` command (the GSD route) reads its findings only from the phase's `REVIEWS.md`.**
-  GSD's planner exits with `No REVIEWS.md found` when the phase folder has none
-  (`plan-phase/steps/reviews-prerequisite.md`), and the trailing note never reaches it. Invoke it
+  GSD's planner exits with `No REVIEWS.md found` when the phase folder has no `*-REVIEWS.md` or
+  `REVIEWS.md` (gsd-core 1.22.0 `workflows/plan-phase/steps/reviews-prerequisite.md` and
+  `closed-phase-gate.md`, checked 2026-12-01 in a project-local install; read the installed copy,
+  which decides), and the trailing note never reaches it. Invoke it
   only when that file exists and already carries this report's findings (the owner wrote or
   approved it); never write or overwrite `REVIEWS.md` yourself. Otherwise go to **Step 3b-surface**,
   and say that the planner needs `REVIEWS.md` (`/gsd-review --phase <N>` writes it).
@@ -147,7 +160,7 @@ deciding.
 
 #### Step 3b-surface — Surface the native command
 
-Hand the user the pre-filled `command` + the report path and **stop the loop** (do not edit files yourself). Use the Surface "Native revise handed off" row.
+Hand the user the pre-filled `command` + the report path and **stop the loop** (do not edit files yourself). Use the "Native revise handed off" message (surface-messages.md).
 
 A `--reviews` route (GSD) reads findings only from the phase's `REVIEWS.md` (`<NN>-REVIEWS.md` or a plain `REVIEWS.md` in the phase folder), so when that file is missing or does not carry this report's findings, the command alone does nothing: name the file's path and ask the owner to put this report's findings there (or to approve the file once it carries them, or to run `/gsd-review --phase <N>`, which writes it) before rerunning the planner; never write it yourself. Example: `This plan is owned by the GSD planner, which reads findings only from .planning/phases/<phase dir>/<NN>-REVIEWS.md (missing, or without this report's findings). Put the findings of EFFECTIVE_REPORT_PATH there, or run /gsd-review --phase 2 to write it; then run /gsd-plan-phase 2 --reviews and re-run /ai-kit-spec-review.`
 
@@ -160,4 +173,4 @@ The native planner regenerated the doc; validate with the framework's own checke
 - `prompt`: `Validate the regenerated document(s) at: <DOC_PATHS>. Codebase root: <CODEBASE_ROOT>. Report whether the plan is sound and ready, or list the blocking problems.`
 
 - Validator reports **sound** (or the host skipped it) → return to the calling route, which returns the result to Step 3 (Step 3 advances the iteration once).
-- Validator reports **blocking problems** → **surface** to the user with the validator's reasons + the report path, and stop the loop (do not burn a review iteration on a plan its own checker rejects). Do **not** feed the validator's text into the reviewer prompt — the reviewer stays clean-context. (use the Step 5 "Validator blocked" row)
+- Validator reports **blocking problems** → **surface** to the user with the validator's reasons + the report path, and stop the loop (do not burn a review iteration on a plan its own checker rejects). Do **not** feed the validator's text into the reviewer prompt — the reviewer stays clean-context. (use the "Validator blocked" message, surface-messages.md)

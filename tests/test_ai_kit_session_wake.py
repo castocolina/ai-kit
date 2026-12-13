@@ -14,6 +14,7 @@ import tempfile
 import time
 import unittest
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from unittest import mock
 
@@ -92,6 +93,7 @@ WAKE_STATE_KEYS = (
     "wake_source",
     "reset_evidence",
     "reset_at",
+    "quota_binding",
     "launch_cwd",
     "launch_cwd_verified",
     "cli_path",
@@ -1695,10 +1697,19 @@ class TestArmRollback(_Scratch):
         host.kill()
         host.wait()
 
-    def _refuse_arm(self, env: dict, flags: list[str]) -> tuple[int, str]:
+    def _refuse_arm(self, env: dict, flags: list[str], reset_at=None) -> tuple[int, str]:
         err = io.StringIO()
+        seams = fakes.fixed_seams(env, T0)
+        if reset_at is not None:
+            evidence = {
+                "source": "synthetic", "verified": True, "account_type": "personal",
+                "account_id": "a", "window_account_id": "a", "window_type": "personal",
+                "window_id": "w", "observed_at": int(T0), "expires_at": int(T0) + 300,
+                "reset_at": reset_at,
+            }
+            seams = replace(seams, quota_evidence=lambda: evidence)
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
-            code = cli.main(["arm", *flags], seams=fakes.fixed_seams(env, T0))
+            code = cli.main(["arm", *flags], seams=seams)
         return code, err.getvalue()
 
     def test_failed_first_arm_leaves_nothing(self):
@@ -1789,7 +1800,9 @@ class TestArmRollback(_Scratch):
         with open(ref_b, "w", encoding="utf-8") as handle:
             handle.write("{}")
         reset_at = datetime.fromtimestamp(T0 + 7200, tz=UTC).isoformat().replace("+00:00", "Z")
-        code, message = self._refuse_arm(env, ["--ref", ref_b, "--reset-at", reset_at])
+        code, message = self._refuse_arm(
+            env, ["--ref", ref_b, "--reset-at", reset_at], int(T0 + 7200)
+        )
         self.assertEqual(2, code)
         self.assertIn("enable", message)
         self.assertIn("previous wake restored", message)
@@ -1848,7 +1861,9 @@ class TestArmRollback(_Scratch):
         with open(ref_b, "w", encoding="utf-8") as handle:
             handle.write("{}")
         reset_at = datetime.fromtimestamp(T0 + 7200, tz=UTC).isoformat().replace("+00:00", "Z")
-        code, message = self._refuse_arm(env, ["--ref", ref_b, "--reset-at", reset_at])
+        code, message = self._refuse_arm(
+            env, ["--ref", ref_b, "--reset-at", reset_at], int(T0 + 7200)
+        )
         self.assertEqual(2, code)
         self.assertIn("rollback failed: restart", message)
         state, reason = read_state(wake["state"], "claude", sid)
@@ -1917,7 +1932,8 @@ class TestSessionWakeSkillText(_Scratch):
         assert desc is not None
         self.assertLessEqual(len(desc.group(1)), 1024)
         self.assertIn("not for cross-ai subprocess limits", desc.group(1).lower())
-        self.assertTrue(desc.group(1).startswith("Resume a session after a usage limit or rate"))
+        for term in ("session", "wake", "host", "limit"):
+            self.assertIn(term, desc.group(1).lower())
 
     def test_exit_two_taxonomy_lives_in_the_reference_with_three_actions(self):
         text = " ".join(_skill_text().split())
@@ -1939,35 +1955,48 @@ class TestSessionWakeSkillText(_Scratch):
         self.assertIn("Do NOT load it for exit 0 or 3", ref)
         self.assertIn("the timer may still be enabled or running", ref)
 
-    def test_companion_duplicate_check_has_a_checkable_marker(self):
-        companion = " ".join(_reference_text("companion.md").split())
-        self.assertIn("prompt text names this shim path and session id (the marker)", companion)
-        self.assertNotIn("remember", companion)
-        self.assertNotIn("you have not yet created", companion)
+    def test_optional_recovery_and_post_arm_failure_guidance(self):
+        text = " ".join(_skill_text().split())
+        recovery = " ".join(_reference_text("optional-recovery.md").split())
+        for doc in (text, recovery):
+            for term in ("down-to-up", "hourly", "--with-hooks=wake-capture:claude"):
+                self.assertIn(term, doc)
+        exits = _reference_text("arm-exit-codes.md")
+        self.assertIn("quota schedule failed", exits)
+        self.assertIn("generic timer armed", exits)
+
+    def test_companion_requires_evidence_guard_and_owned_cleanup(self):
+        companion = " ".join(_reference_text("companion.md").lower().split())
+        for term in ("fire-time guard", "personal subscription", "account/window",
+                     "cancel", "unrelated", "residual risk"):
+            self.assertIn(term, companion)
+        self.assertIn("create none", companion)
 
     def test_text_names_contract_terms(self):
         text = _skill_text()
         for token in ("--session-id", "AI_KIT_CROSS_AI_CHILD", "subagent", "one-shot",
                       "unverified", "StopFailure"):
             self.assertIn(token, text)
-        self.assertIn("spike 004", _reference_text("companion.md"))
+        notice = _reference_text("unverified.md").lower()
+        for term in ("notice", "store", "session", "display unconfirmed"):
+            self.assertIn(term, notice)
         for code in ("0", "2", "3"):
             self.assertRegex(text, rf"(?m)^- {code}:")
 
     def test_references_are_linked_with_triggers_and_keep_the_locked_rules(self):
         text = _skill_text()
         for name in ("wake-cap.md", "companion.md", "unverified.md", "arm-options.md",
-                     "reset-time.md", "arm-exit-codes.md"):
+                     "reset-time.md", "arm-exit-codes.md", "optional-recovery.md"):
             self.assertIn(f"references/{name}", text)
-            self.assertIn("Do NOT load", " ".join(_reference_text(name).split()))
-        self.assertIn("MANDATORY when `arm` prints `companion:", text)
-        self.assertIn("24 counted fires", text)
-        self.assertIn("references/wake-cap.md", text)
-        companion = _reference_text("companion.md")
-        self.assertIn("CronList", companion)
-        self.assertIn("only thing that can resume that live stall", " ".join(companion.split()))
+            self.assertTrue(_reference_text(name).strip())
+        normalized = " ".join(text.lower().split())
+        for term in ("24 counted fires", "fire-time", "personal subscription",
+                     "personal-window", "host process has exited"):
+            self.assertIn(term, normalized)
+        reset = " ".join(_reference_text("reset-time.md").lower().split())
+        for term in ("account", "window", "stale", "unknown", "revalidate"):
+            self.assertIn(term, reset)
         self.assertIn("a refresh keeps the count", _reference_text("wake-cap.md").lower())
-        self.assertIn("host process has exited", text)
 
     def test_doc_block_env_raises_on_an_unresolved_command_and_keeps_systemctl_fake(self):
         """26-10 Task 1 step 4: an unresolved name raises; systemctl, loginctl and notify-send

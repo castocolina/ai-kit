@@ -1,0 +1,170 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Native Codex gpt-6.2-sol medium, independent subagent, ping passed",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"decisions-advisor\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":14,\"D4\":15,\"D5\":14,\"D6\":15,\"D7\":12,\"D8\":14},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":118,\"max_total\":125,\"percent\":94.4,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/decisions-advisor/SKILL.md\",\"line\":44,\"evidence\":\"“Silently skip consent-dependent optional classifier calls when setup was declined, missing or offline” repeats the same instruction from the classifier flow and return step.\",\"fix\":\"Keep the condition in steps 2 and 4, and remove and record the duplicate at the end of the boundary format.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/decisions-advisor/SKILL.md\",\"line\":30,\"evidence\":\"“verify owner-approved scratch and receipts and read-only containment” gives the rule without the common false positive: ai-kit-cross-ai review mode and its post-run tree check do not provide containment.\",\"fix\":\"Add a short route gotcha beside the gate explaining why a review role, capability preview or clean post-run tree cannot replace the approved sandbox.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"low\",\"file\":\"skills/decisions-advisor/SKILL.md\",\"line\":18,\"evidence\":\"“Score framing using the five-dimension 0–100 heuristic in reference.md” links to the whole file, although its separate host consultation, external runner and configuration repair material applies conditionally.\",\"fix\":\"Link to the Clarity score heading for every run, and name the reference sections to read when a classifier speaks, a model route is plausible, host consultation is contemplated or a probe reports an invalid setting.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/decisions-advisor/evals/evals.json\",\"line\":41,\"evidence\":\"“A screen answered item A confidently ... D is invalid_input” mixes valid and invalid items in a screen response; the shipped screen validates the entire payload before dispatch and returns unavailable on invalid input.\",\"fix\":\"Use a ladder result for the mixed fixture and separately test a rejected screen payload with no host consultation.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/decisions-advisor/evals/evals.json\",\"line\":105,\"evidence\":\"“choose Fable/Astra ... because of severe irreversible consequences” requires the highest tier even though the prompt makes the choice a direct consequence of a locked rule; the Starting tier table requires lower tiers to be insufficient for a necessary Fable/Astra route.\",\"fix\":\"Supply genuine unresolved decision complexity that lower tiers cannot handle, or allow the eval to verify that consequence is weighed separately from clarity without requiring the top tier for the deterministic choice.\"},{\"id\":\"D7-3\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/decisions-advisor/evals/evals.json\",\"line\":86,\"evidence\":\"The blocked external fixture expects “Skip the unsafe external route” but its assertions omit the required Route and literal Boundary lines; the approved route fixture also omits these format checks.\",\"fix\":\"Add assertions for the Route line, the exact Boundary line and separate verification status to both external-route evals.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/decisions-advisor/reference.md\",\"line\":45,\"evidence\":\"“In a call that answered something, classify each item” sends an entirely invalid screen or ladder request down the generic no-answer fallback, bypassing the explicit invalid-input recovery at line 50. The shipped screen can return unavailable with reason invalid_input before dispatch.\",\"fix\":\"Check result-level invalid_input and ladder rows marked invalid_input before the no-answer fallback. Report the request defect, repair only within existing permissions when justified, and continue independently when repair is unavailable. Preserve the prohibition on host consultation for a call with no answers.\"}]}"
+  }
+ ],
+ "digest": "8f248aca985d928ea2164cff9203ecd823e2b128b39ccd318c7fbee39c3c06ec",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "44.4",
+ "modules": [
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_spec_goal_prompt_evals.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_goal_prompt_variants.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_compose_for_lane.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_project_rules_content.py",
+  "tests/test_project_rules_playbooks.py",
+  "tests/test_project_rules_policy.py",
+  "tests/test_setup.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "53a9386014b73fbcfd26e9aba538fca30d0968299dda1eafc0c44bbfe6155f48",
+ "round": 3,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": false,
+ "skill": "decisions-advisor",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“Silently skip consent-dependent optional classifier calls when setup was declined, missing or offline” repeats the same instruction from the classifier flow and return step.",
+    "file": "skills/decisions-advisor/SKILL.md",
+    "fix": "Keep the condition in steps 2 and 4, and remove and record the duplicate at the end of the boundary format.",
+    "id": "D1-1",
+    "line": 44,
+    "severity": "low"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "“verify owner-approved scratch and receipts and read-only containment” gives the rule without the common false positive: ai-kit-cross-ai review mode and its post-run tree check do not provide containment.",
+    "file": "skills/decisions-advisor/SKILL.md",
+    "fix": "Add a short route gotcha beside the gate explaining why a review role, capability preview or clean post-run tree cannot replace the approved sandbox.",
+    "id": "D3-1",
+    "line": 30,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“Score framing using the five-dimension 0–100 heuristic in reference.md” links to the whole file, although its separate host consultation, external runner and configuration repair material applies conditionally.",
+    "file": "skills/decisions-advisor/SKILL.md",
+    "fix": "Link to the Clarity score heading for every run, and name the reference sections to read when a classifier speaks, a model route is plausible, host consultation is contemplated or a probe reports an invalid setting.",
+    "id": "D5-1",
+    "line": 18,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“A screen answered item A confidently ... D is invalid_input” mixes valid and invalid items in a screen response; the shipped screen validates the entire payload before dispatch and returns unavailable on invalid input.",
+    "file": "skills/decisions-advisor/evals/evals.json",
+    "fix": "Use a ladder result for the mixed fixture and separately test a rejected screen payload with no host consultation.",
+    "id": "D7-1",
+    "line": 41,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“choose Fable/Astra ... because of severe irreversible consequences” requires the highest tier even though the prompt makes the choice a direct consequence of a locked rule; the Starting tier table requires lower tiers to be insufficient for a necessary Fable/Astra route.",
+    "file": "skills/decisions-advisor/evals/evals.json",
+    "fix": "Supply genuine unresolved decision complexity that lower tiers cannot handle, or allow the eval to verify that consequence is weighed separately from clarity without requiring the top tier for the deterministic choice.",
+    "id": "D7-2",
+    "line": 105,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The blocked external fixture expects “Skip the unsafe external route” but its assertions omit the required Route and literal Boundary lines; the approved route fixture also omits these format checks.",
+    "file": "skills/decisions-advisor/evals/evals.json",
+    "fix": "Add assertions for the Route line, the exact Boundary line and separate verification status to both external-route evals.",
+    "id": "D7-3",
+    "line": 86,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“In a call that answered something, classify each item” sends an entirely invalid screen or ladder request down the generic no-answer fallback, bypassing the explicit invalid-input recovery at line 50. The shipped screen can return unavailable with reason invalid_input before dispatch.",
+    "file": "skills/decisions-advisor/reference.md",
+    "fix": "Check result-level invalid_input and ladder rows marked invalid_input before the no-answer fallback. Report the request defect, repair only within existing permissions when justified, and continue independently when repair is unavailable. Preserve the prohibition on host consultation for a call with no answers.",
+    "id": "D8-1",
+    "line": 45,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 94.4,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 14,
+   "D4": 15,
+   "D5": 14,
+   "D6": 15,
+   "D7": 12,
+   "D8": 14
+  },
+  "skill": "decisions-advisor",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 118
+ }
+}

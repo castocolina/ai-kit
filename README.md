@@ -2,8 +2,7 @@
 
 Personal agent skills and slash commands by uz, with a one-line installer that
 wires them into Claude Code. The skills follow the [Agent Skills](https://agentskills.io)
-open standard, so they also work on any conformant tool (OpenCode, Codex CLI,
-Gemini CLI, Cursor, Copilot CLI, Kiro, and others).
+open standard; discovery and behavior vary by host and are not all verified.
 
 ## Install
 
@@ -17,9 +16,66 @@ or with `wget`:
 wget -qO- https://raw.githubusercontent.com/castocolina/ai-kit/main/tools/install.sh | bash
 ```
 
-The installer clones the repo into `~/.local/share/ai-kit`, symlinks every skill,
-command, and agent into `~/.claude/`, and points your status line at the bundled
-`tools/claude-status-line.py`. It is **idempotent** — re-run it any time to update.
+The bootstrapper fetches the repository into `${XDG_DATA_HOME:-~/.local/share}/ai-kit`;
+this is not a dist-only checkout. Setup stages selected skills from its committed
+`dist/skills` and syncs owned copies. The wizard separately offers agents, commands,
+hooks and status lines. A local checkout skips the fetch. Skill apply requires
+Node >=22.20.0 and npm, in addition to Python 3.11+; the wizard also needs a TTY,
+`uv` and Textual. The installer can offer to install `uv` with consent.
+
+### Direct skills CLI route (template)
+
+The following is a template, not a verified public release: replace both
+placeholders only after a dist-bearing ref is published and verified, and choose a
+supported agent ID. Do not execute the angle-bracket placeholders as shell syntax.
+
+```text
+npx --yes skills@1.9.0 add https://github.com/castocolina/ai-kit/tree/<published-ref>/dist/skills --agent <id> --global --copy --yes
+```
+
+A full commit SHA pins the source immutably; a tag can move and `main` updates.
+The `skills@1.9.0` package and source ref are independent pins. npm options precede
+the package and skills options follow it. Bare `castocolina/ai-kit` is not
+equivalent: it can discover source skills instead of dist. This upstream route is
+ownership-blind and can overwrite a same-name target: use a clean target or verify
+ownership independently. It has no ai-kit ledger, migration, conflict check or
+reconciliation. It installs skills only, not agents, commands, hooks or status
+lines. ai-kit's own dry run invokes no npx; the upstream CLI's list is not a dry
+run. [Skills commands](https://github.com/vercel-labs/skills/blob/v1.9.0/docs/commands.md)
+[Skills agents](https://github.com/vercel-labs/skills/blob/v1.9.0/docs/agents.md)
+[npm exec](https://docs.npmjs.com/cli/v11/commands/npm-exec/)
+
+### Local Claude marketplace
+
+The [local marketplace](.claude-plugin/marketplace.json) selects the dist skills
+and retains default non-skill component discovery. Run this from a checkout with
+built `dist/skills` and an installed Claude CLI. The subshell isolates the home,
+configuration and cleanup trap.
+
+```bash
+(
+  scratch=$(mktemp -d) || exit 1
+  trap 'rm -rf "$scratch"' EXIT
+  env -i HOME="$scratch" PATH="$PATH" CLAUDE_CONFIG_DIR="$scratch/.claude" \
+    XDG_CONFIG_HOME="$scratch/.config" XDG_CACHE_HOME="$scratch/.cache" \
+    XDG_DATA_HOME="$scratch/.local/share" XDG_STATE_HOME="$scratch/.local/state" \
+    bash -c '
+      set -e
+      claude plugin marketplace add "$1"
+      claude plugin install ai-kit@ai-kit --scope user
+      claude plugin details ai-kit
+    ' _ "$PWD"
+)
+```
+
+Offline verification with Claude Code 2.1.334 used a scratch HOME and a local distribution build.
+Plugin details reported the exact 17 dist
+skills and `ai-kit-judge`. A separate synthetic duplicate fixture retained a
+sample command and tester agent and loaded no source-only skill. The public
+marketplace is not yet published. Standalone `--plugin-dir` discovery has not
+been established as dist-only. Plugin-manifest skill paths add to default
+discovery. [Marketplace guide](https://code.claude.com/docs/en/plugins/create-marketplace)
+[Plugin manifest](https://code.claude.com/docs/en/plugins/manifest-reference)
 
 ## Contents
 
@@ -30,24 +86,19 @@ command, and agent into `~/.claude/`, and points your status line at the bundled
 | [`cst-refactor`](skills/cst-refactor/SKILL.md) | skill | LibCST-based Python codemod helper — multi-file renames and signature changes that survive comments and formatting. |
 | [`markdown-to-pdf`](skills/markdown-to-pdf/SKILL.md) | skill | Convert a Markdown document with embedded mermaid diagrams into a **PDF** (or a **marp** slide deck) — every ` ```mermaid ` block is auto-rendered with `mmdc` and embedded; auto-selects the best installed backend (Pandoc+LaTeX > Typst > WeasyPrint > Chromium) and never auto-installs. |
 | [`ai-kit-cross-ai`](skills/ai-kit-cross-ai/SKILL.md) | skill | Canonical guide to calling, waiting for and chaining the cross-AI runner, with the caller-owned hard tier and never switching harness, provider or model. It also covers the per-call settings report (applied, ignored or unknown with a reason), session ids for a second round, the `--argv-file` lane, optional herdr hosting, the opt-in idle watchdog, the run lock (`locked`), the execute result checks (`partial` and findings) and the `--sweep` cleanup after a killed run. |
-| [`ai-kit-session-wake`](skills/ai-kit-session-wake/SKILL.md) | skill | Arms, checks and disarms a per-session systemd user-timer wake that resumes this exact session id after the orchestrating agent stalls on its own usage limit or its process dies. Not for cross-AI subprocess limits. |
+| [`ai-kit-session-wake`](skills/ai-kit-session-wake/SKILL.md) | skill | Manages a Linux systemd wake for an exact session after its host exits; a live host is logged, not resumed. The 24-fire safety ceiling is independent of quota. `watch-network --interface IFACE` is a foreground opt-in that uses the generic arm and revokes on Ctrl-C. Quota grid and pre-expiry wakes need a synthetic trusted adapter; production quota and real capture are unavailable. Darwin arm refuses; notices are fake-platform only. Not for cross-AI subprocess limits. |
 | [`ai-kit-spec-review`](skills/ai-kit-spec-review/SKILL.md) | skill | Review-and-fix loop over (runtime, model) pairs: native when the host can select the model, otherwise the supervised runner; a pair is skipped only for a named fact (for example, the runner has no exec formula for it). With no lanes it runs `config-status` and offers `ai-kit-spec-config` once; `--no-cross-ai` runs on the session model. Each subprocess lane's prompt carries a capability block from its own final argv and child PATH, lens skills from the shared role table ride the runner's skill flags, and a prompt over a lane's known window or a bad embedded value is refused before the spawn; an opt-in after-approval pass runs editing lenses with a diff the owner accepts. Loops until approved. |
 | [`ai-kit-spec-config`](skills/ai-kit-spec-config/SKILL.md) | skill | Wizard for the cross-AI lanes: picks (runtime, model) pairs and writes the `[lanes]` roster of ai-kit's `config.toml`; a runtime outside the runner table is a trust-gated custom command; first builds a labeled model catalog (listing source, usability, tier, class, cost band, context per runtime, attribution) through `catalog-report`, then proposes a review set and an execute set with `propose-lanes` (jev ranks when installed, the owner picks) and writes each role's order (`[lanes.policy.review]`, `[lanes.policy.execute]`), an effort per lane where the runner can pass it, opt-in escalation flags and, for a zero-price model, its pool, the owner's usage-limit answer and a data-use note the owner confirmed, an optional step that proposes a role for each unsorted skill (`classify-skills`, jev when installed, advisory) and writes only the owner's confirmed sort (`confirm-skill-role`, `[skills.roles]`); with no way to ask it prints its pending questions and writes nothing. |
 | [`ai-kit-spec-execute`](skills/ai-kit-spec-execute/SKILL.md) | skill | Router: detects which framework (GSD, superpowers, …) generated a plan/phase, then hands a GSD phase to GSD's own `/gsd-execute-phase` and a superpowers plan to `ai-kit-spec-execute-superpowers`. |
-| [`ai-kit-spec-execute-superpowers`](skills/ai-kit-spec-execute-superpowers/SKILL.md) | skill | Checks `config-status` first and offers `ai-kit-spec-config` once when no lanes exist, then resolves a live-quota-checked (runtime, model) pair for each task (jev may pick the execute lane on a task's first resolution) of a superpowers implementation plan and injects it at `superpowers:subagent-driven-development`'s implementer-dispatch point, leaving that harness's TDD enforcement, review and fix-loop intact and, after the final review, runs a code review of the whole plan's diff in at most three rounds (a CRITICAL or HIGH finding blocks), then folds the finished plan into one commit per logical feature through `ai-kit-commit-fold` (push and PR stay with ai-kit's unit flow). At fix rounds 4 and 5 it escalates only along the lane's escalation flags, runs a task on the session's own model when no execute lane is available and the owner turned that fallback on, passes the project's gates and commit guard into an implementer dispatch when the caller supplies them, has the runner apply the real-home guard to exec lanes it spawns inside an ai-kit checkout (native calls are not covered), reports host-config changes as observations, and tries the configured fallback of a lane the owner flagged usage_limited after a quota stop the runner reports. Not for `superpowers:executing-plans`. |
-| [`ai-kit-project-rules-agents`](skills/ai-kit-project-rules-agents/SKILL.md) | skill | Checks an AGENTS.md/CLAUDE.md file against ai-kit's own 19-rule house ruleset, then wraps `/agent-md-refactor` to remediate gaps. |
-| [`ai-kit-project-rules-makefile`](skills/ai-kit-project-rules-makefile/SKILL.md) | skill | Checks a target repo's Makefile target shape — validate-<category> alias chain, recipe length, Docker build-before-up, shellcheck threshold. Detects and reports only. |
-| [`ai-kit-project-rules-precommit`](skills/ai-kit-project-rules-precommit/SKILL.md) | skill | Checks Makefile↔pre-commit parity (both directions), classifies pre-commit tooling into the 6-category taxonomy, and flags enable-everything configs, missing Duplicate-code/Dead-code tooling, and ruff/golangci-lint anti-patterns. Detects and reports only. |
-| [`ai-kit-project-rules-arch`](skills/ai-kit-project-rules-arch/SKILL.md) | skill | Checks that a repo's `arch-test`-shaped Makefile target exists, is chained into `test`, and (where discoverable) is AST-only rather than importing/executing the module it architecturally checks; states the per-stack canonical-tool baseline. Detects and reports only. |
-| [`ai-kit-project-rules-docker`](skills/ai-kit-project-rules-docker/SKILL.md) | skill | Checks a target repo's local-dev Docker Compose conventions — the eight-member `docker-*` Makefile target family, the local-dev runbook, healthcheck timing bounds, `depends_on` discipline, and hot-reload bind-mount-plus-override wiring. Detects and reports only. |
-| [`ai-kit-project-rules-cicd`](skills/ai-kit-project-rules-cicd/SKILL.md) | skill | Checks that a target repo's CI config (`.github/workflows/*.yml`/`.gitlab-ci.yml`) reuses commands already defined in a Makefile target, pre-commit hook, `package.json` script, or Gradle build task rather than duplicating a tool invocation inline. Detects and reports only. |
-| [`ai-kit-project-rules-all`](skills/ai-kit-project-rules-all/SKILL.md) | skill | Runs all 6 `ai-kit-project-rules-*` checkers (agents, makefile, precommit, arch, docker, cicd) against a target repo and merges their findings into one cross-domain, criticality-ordered report, preserving the AGENTS.md-only `/agent-md-refactor` hand-off. Detects and reports only. |
-| [`ai-kit-commit-fold`](skills/ai-kit-commit-fold/SKILL.md) | skill | Folds a finished GSD or superpowers plan into one commit per logical feature by one written policy: a tree proof, a local backup tag, a compare-and-swap ref move and a five-line report. A GSD wave-end capability command and a read-only status backstop; the `jev-fast-decision` skill proposes the grouping when installed. The unit flow (`fold.py start`, `checkpoint`, `ready`, restack, hotfix, merge-chain) folds and pushes a unit's branch and opens its PR, only with push consent. `fold.py show --all` lists every recorded unit; `restack` (and every command that syncs first, `start` included) also rebases the units above a lower unit that got a plain commit onto its new tip, in a local pass that pushes nothing; `start` refuses a stale parent unit (`stale_parent`) or an unrecorded HEAD branch holding commits the trunk lacks (`unrecorded_head`) before anything moves. |
+| [`ai-kit-spec-execute-superpowers`](skills/ai-kit-spec-execute-superpowers/SKILL.md) | skill | Checks `config-status` first and offers `ai-kit-spec-config` once when no lanes exist, then resolves a live-quota-checked (runtime, model) pair for each task (jev may pick the execute lane on a task's first resolution) of a superpowers implementation plan and injects it at `superpowers:subagent-driven-development`'s implementer-dispatch point, leaving that harness's TDD enforcement, review and fix-loop intact and, after the final review, runs a code review of the whole plan's diff in at most three rounds (a CRITICAL or HIGH finding blocks), then folds the finished plan into one commit per logical feature through `ai-kit-project-rules` (push and PR stay with ai-kit's unit flow). At fix rounds 4 and 5 it escalates only along the lane's escalation flags, runs a task on the session's own model when no execute lane is available and the owner turned that fallback on, passes the project's gates and commit guard into an implementer dispatch when the caller supplies them, has the runner apply the real-home guard to exec lanes it spawns inside an ai-kit checkout (native calls are not covered), reports host-config changes as observations, and tries the configured fallback of a lane the owner flagged usage_limited after a quota stop the runner reports. Not for `superpowers:executing-plans`. |
+| [`ai-kit-project-rules`](skills/ai-kit-project-rules/SKILL.md) | skill | Audits project conventions across agent instructions (the agents domain checks AGENTS.md or CLAUDE.md against ai-kit's own 19-rule house ruleset), Makefile, pre-commit, architecture, Docker and CI, and provides the unit and fold flow. |
+| [`fold engine`](skills/ai-kit-project-rules/references/fold.md) | capability | Folds a finished GSD or superpowers plan into one commit per logical feature by one written policy: a tree proof, a local backup tag, a compare-and-swap ref move and a five-line report. A GSD wave-end capability command and a read-only status backstop; the `decisions-classifier` client proposes the grouping when installed. The unit flow (`fold.py start`, `checkpoint`, `ready`, restack, hotfix, merge-chain) folds and pushes a unit's branch and opens its PR, only with push consent. `fold.py show --all` lists every recorded unit; `restack` (and every command that syncs first, `start` included) also rebases the units above a lower unit that got a plain commit onto its new tip, in a local pass that pushes nothing; `start` refuses a stale parent unit (`stale_parent`) or an unrecorded HEAD branch holding commits the trunk lacks (`unrecorded_head`) before anything moves. |
 | [`ai-kit-gsd-curated-config`](skills/ai-kit-gsd-curated-config/SKILL.md) | skill | v2-primary GSD config pipeline: a docs and update check at the installed gsd-core tag (cached under `.aikit/gsd-docs/`, the pinned update printed, never run), inventory, a one-message question cascade, recommend, plan-set/unset with `plan:` header edits, apply (dry-run + backup), the template-14 cross-ai.mjs runner (`ensure-runner`, one CLI per call with a configurable soft ladder, no automatic fallback, a `cross-ai: setting` report per call, session ids, optional herdr hosting with `--host auto`, off with `AIKIT_HOST=none`, a run lock per checkout, execute result checks, a periodic hard tier up to a 4-hour cap and a blocked-until record per limited pool), skill wiring, grouped follow-ups (a two-directory effort sync in a linked worktree, with a stale-agent report), and the agreed defaults, graphify flags, role-assigned skills and lens proposals as plan entries; kept v1 one-question `model_profile` path that writes the runner command; pi not live-validated; cursor validated headless (interactive confirmation pending); config keys written only through gsd-tools (a failed apply restores the backup bytes directly). |
-| [`ai-kit-gsd-spec-discuss`](skills/ai-kit-gsd-spec-discuss/SKILL.md) | skill | Chains GSD `/gsd-spec-phase` then `/gsd-discuss-phase` over a phase range in one of two run modes, auto (spec `--auto`, assumptions-mode discuss) or interactive (discuss with `--analyze --all --batch`, the user answering), settling gray areas through an optional local → consented-remote decision ladder, asked of the shared `jev-fast-decision` skill (advisory; it owns the backends, the consent ask and the rule for who decides a low answer), with decision logs, a deferred ledger, engine-checked Edge Coverage and a best-over-easy (or `mvp_mode`) design rule. In auto mode it shows a pre-run summary and waits for the owner's go-ahead, then ends by handing the discussed range to `ai-kit-spec-goal-prompt`; on the interactive path a phase may run in its own subagent, its questions relayed in batches. Works with no decision backend. In a repository that uses the unit flow it checks GSD's phase branch name and an unrecorded HEAD branch before the first unit start, shows which branch holds each phase's documents, commits each file on the unit that owns it with one local restack per step, and ends with a branch report. |
-| [`ai-kit-spec-goal-prompt`](skills/ai-kit-spec-goal-prompt/SKILL.md) | skill | Builds a ready-to-paste `/goal`, `/loop` or `/gsd-autonomous` prompt file (one-shot goal, autonomous run) for GSD phases or superpowers plans, with rails, quota directives and e2e-based done. Detects host primitives (labelled verified or unverified), picks one to three strategies, writes a committable file. Optional answers fields carry an owner's run rules (push after fold, turn cap, model split, review lens, per-phase end steps, report language), a calling skill's answers replace the questions, and long lists and commands wrap instead of being refused for length. Never runs the prompt. |
+| [`ai-kit-gsd-spec-discuss`](skills/ai-kit-gsd-spec-discuss/SKILL.md) | skill | Chains GSD `/gsd-spec-phase` then `/gsd-discuss-phase` over one phase, a range or a list in one of two run modes, auto (spec `--auto`, assumptions-mode discuss) or interactive (discuss with `--analyze --all --batch`, the user answering), settling gray areas through an optional local → consented-remote decision ladder, asked of `decisions-advisor` (advisory; the optional `decisions-classifier` handles typed screening and consent), with decision logs, a deferred ledger, engine-checked Edge Coverage and a best-over-easy (or `mvp_mode`) design rule. In auto mode it shows a pre-run summary and waits for the owner's go-ahead, then ends by handing the discussed range to `ai-kit-spec-goal-prompt`; on the interactive path a phase may run in its own subagent, its questions relayed in batches. Works with no decision backend. In a repository that uses the unit flow it checks GSD's phase branch name and an unrecorded HEAD branch before the first unit start, shows which branch holds each phase's documents, commits each file on the unit that owns it with one local restack per step, and ends with a branch report. |
+| [`ai-kit-spec-goal-prompt`](skills/ai-kit-spec-goal-prompt/SKILL.md) | skill | Writes a ready-to-paste `/goal`, `/loop` or `/gsd-autonomous` prompt file (one-shot goal, unattended or autonomous run), or a plain fallback resumed by hand, that a separate session runs to finish GSD or OpenGSD phases, superpowers plans or a named repository task, with rails, quota directives and e2e-based done. Checks which goal, loop and schedule commands the target host offers (labelled available, not seen, absent or unverified), picks one to three strategies and writes one file. Optional answers fields carry an owner's run rules (push after fold, leave main alone, turn cap, model split, review lens, per-phase end steps, report language), a calling skill's answers replace the questions, and long lists and commands wrap instead of being refused for length. Never runs the prompt. |
 | [`ai-kit-usage-metrics`](skills/ai-kit-usage-metrics/SKILL.md) | skill | Runs the local capture-refine-dashboard pipeline over Claude Code, opencode, Codex and Cursor session logs, plus previously stored CLI command history, then opens a static, filterable HTML usage-metrics dashboard. Does not export or import data. |
-| [`jev-fast-decision`](skills/jev-fast-decision/SKILL.md) | skill | Shared System One client: one backend table (local Laya, TypeSafe), `--probe`, one escalation ladder with a per-item trail, a consent record, an answer log, a `[jev]` settings table with a first-run `config set`, version-keyed Laya and TypeSafe learning records with `--check-updates`, a dated capability matrix, one entry point for every caller (`ladder`, `detect`, `consent`) and the installed-skill lookup callers copy — advisory only; its `reference.md` states who decides a low answer and the `[jev] advisor_fallback` switch. Linked for claude/opencode and pi; codex is a documented gap (`~/.agents/skills` is shared by other hosts) and cursor is reached through its `~/.claude/skills` compatibility read (cited in `reference.md`, not live-verified). |
+| [`decisions-advisor`](skills/decisions-advisor/SKILL.md) | skill | Agent-facing decision help; independently reasons when the optional classifier is unavailable. |
+| [`decisions-classifier`](skills/decisions-classifier/SKILL.md) | skill | Typed advisory Jev classification through local Laya or consent-gated TypeSafe; the legacy callable path remains compatible during migration. |
 | [`ai-kit-judge`](agents/ai-kit-judge.md) | agent | Read-only native judge lane for Claude Code (Opus at xhigh effort, set in its frontmatter; Read, Grep and Glob only): follows the given prompt and replies only with what it asks, such as verdict JSON lines. Linked to `~/.claude/agents/ai-kit-judge.md`. |
 
 ## ai-kit configuration
@@ -56,7 +107,7 @@ ai-kit keeps its settings in one `config.toml` per layer: the project file `.aik
 
 - `[lanes]` holds the cross-AI lanes: `[[lanes.review]]` and `[[lanes.execute]]` entries, each routed by its `purpose` (`review`, `execute` or `both`); `strategy` and `[lanes.policy]` sit beside them. `[lanes.policy]` holds `mode` and `timeout_tiers`, and `[lanes.policy.review]` and `[lanes.policy.execute]` hold each role's `ladder` (its priority order). `config-status --cwd <project root>` reports `active`, `pending` or `none` and writes nothing.
 - `[runner.retry]` holds the cross-AI runner's retry tuning; `[runner.retry.scopes."<scope>"]` overrides it for one GSD scope.
-- `[models]` holds the model catalog's sources, cache days and stated context windows (written by `models-config`); `[hooks]` is reserved for a later feature and is not read yet; `[jev]` holds jev-fast-decision's `laya_url`, `laya_version`, `enabled` and `advisor_fallback` (the skill's `reference.md`, `## Settings`).
+- `[models]` holds the model catalog's sources, cache days and stated context windows (written by `models-config`); `[hooks]` is reserved for a later feature and is not read yet; `[jev]` holds the classifier's `laya_url`, `laya_version`, `enabled` and `advisor_fallback` (the skill's `reference.md`, `## Settings`).
 
 Every write keeps your comments, unknown tables and key order, and publishes through a temporary file, so a reader never sees a half-written file. ai-kit never writes a key that is outside another tool's own schema, and it runs in a repository without `.planning/`.
 
@@ -68,17 +119,50 @@ The full inventory and decision record is [docs/config/design.md](docs/config/de
 
 ## How the installer works
 
-The repo is the source of truth. `tools/install.sh`:
+`tools/install.sh` fetches the repository in bootstrap mode, then delegates to
+setup; a local checkout is used as-is. Setup verifies the dist inventory and stages
+selected skills with pinned `skills@1.9.0` in isolated temporary homes, then
+checks the staged copies before syncing them to selected roots. Its ownership
+ledger detects edited owned copies and foreign same-name targets and blocks rather
+than overwriting them. Exact recognized legacy links may migrate. Re-run setup
+after updating the checkout: copies do not update themselves.
 
-1. **fetch** — clones (or `git pull`s) the repo into `~/.local/share/ai-kit`; falls back to a tarball download when `git` is absent.
-2. **verify** — enumerates `skills/`, `commands/`, and `agents/` and validates each entry's shape (skills need a `SKILL.md`; commands/agents need Markdown with frontmatter). Malformed entries are skipped with a warning.
-3. **link** — symlinks each valid entry into `~/.claude/<category>/`. Existing real files and symlinks that point outside ai-kit are never touched. The `jev-fast-decision`, `ai-kit-cross-ai`, `ai-kit-session-wake` and `ai-kit-commit-fold` skills are additionally linked into `${PI_CODING_AGENT_DIR:-~/.pi/agent}/skills` for pi, derived from the same selection (opencode reads `~/.claude/skills`; nothing is ever linked under `~/.agents/skills`; codex and cursor have no link — see the skill's reference for their status). A missing pi agent dir is skipped with a message, never created.
-4. **prune** — removes broken symlinks under `~/.claude/` that point into the install dir, so deleting a skill from the repo and re-running cleans up after itself.
-5. **statusline** — sets `statusLine` in `~/.claude/settings.json` to the bundled `tools/claude-status-line.py` (a backup is written to `settings.json.bak`).
+Select skill hosts with `--skill-hosts=claude,opencode,codex,cursor,pi` or
+`AI_KIT_SKILL_HOSTS` (the flag wins). Without either, Claude is selected, plus Pi
+when its agent directory exists. This is independent of `--with-statusline` host
+selection. Claude uses `${CLAUDE_CONFIG_DIR:-~/.claude}/skills`; OpenCode, Codex
+and Cursor share `~/.agents/skills`; Pi uses
+`${PI_CODING_AGENT_DIR:-~/.pi/agent}/skills`. Shared roots do not prove what each
+host discovers; Codex discovery and release-host separation remain unverified.
+[Skills agents](https://github.com/vercel-labs/skills/blob/v1.9.0/docs/agents.md)
 
-Adding or removing skills/commands/agents needs no change to the script — entries are discovered dynamically. The interactive wizard asks before it touches real content at a link path: if a skill path holds a real directory or a foreign symlink, a confirmation gate (default No) offers to back it up into the same XDG-state backups dir and link the repo copy — the same move the headless `--replace-existing` flag makes, and the backup destination is printed after the wizard exits.
+Pi's selectable roots, when present in dist, are `ai-kit-cross-ai`,
+`ai-kit-session-wake`, `ai-kit-project-rules`, `decisions-advisor`,
+`decisions-classifier` and legacy `jev-fast-decision`. Their required distribution
+providers are also eligible. For
+selected Pi, setup plans exact negative paths to shared ai-kit skills in Pi's
+`settings.json`, not a blanket exclusion; it preserves unrelated settings and
+preexisting exclusions and reconciles only entries it recorded as its own. The
+sync prints additions and removals; `--dry-run` previews them without applying.
+The wizard has an overall confirmation; explicit headless selection is opt-in. A synthetic Pi 1.9.0 fixture demonstrated selective
+exclusions, not a live rollout or verification for other versions. [Pi settings](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/settings.md)
+[Pi skills](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md)
 
-`cursor-agents/` holds ai-kit's own Cursor executor subagents, `composer-worker` and `grok-worker`, each pinned to an explicit non-fast model id. They stay out of `agents/` because that directory links into `~/.claude/agents`, where Claude would load an unrunnable pin. The Cursor CLI reads subagents only from a project's `.cursor/agents`, so automated per-file linking is backlog 999.7. Until then, from a project root link one file by hand: `ln -s <ai-kit checkout>/cursor-agents/composer-worker.md .cursor/agents/` (never link the directory; owner decision 2026-10-18).
+`cursor-agents/` holds `composer-worker` and `grok-worker`, with explicit model IDs.
+From the project root, run
+`python3 <ai-kit-checkout>/tools/setup.py install --headless --cursor-agents all`
+(or `--cursor-agents composer-worker,grok-worker`). This creates individual links at
+`.cursor/agents/<name>.md`, each containing the absolute source path from this checkout.
+`reconfigure` accepts the same flags; `uninstall --cursor-agents composer-worker`
+removes only selected links whose recorded target exactly matches that source path.
+Relative links, aliases, existing files and foreign links are preserved. Add `--dry-run`
+to preview; non-directory or symlinked `.cursor` and `agents` paths are refused. This
+dedicated operation cannot be combined with other action flags; unknown names exit 1.
+
+The 2026-10-18 Cursor CLI spike found project-level discovery; global discovery from
+`~/.cursor/agents` was not observed. Current versions may differ. A pinned ID does not establish the effective
+model or billing. Cursor's [3.3 release notes](https://prod.cursor.com/changelog/05-07-26)
+describe Explore model settings.
 
 ### The install wizard
 
@@ -113,7 +197,7 @@ There is no plain-menu fallback, and the wizard itself never falls back to
 headless defaults — this is deliberate. A separate, explicit
 `setup.py install --headless` exists for CI and containers (see [Headless
 install](#headless-install-ci--containers--no-tty) below); it is opt-in per
-piece, and a bare run only removes dead ai-kit links, so it is not a "headless defaults" mode.
+piece; a fresh bare run selects no skills, while a later bare run can replay a recorded selection.
 A clean `Ctrl-C`, `q`, or `esc` abort leaves the original config intact.
 
 The picks screen includes a **HOOKS** group with one row per hook knob:
@@ -136,11 +220,11 @@ where N is the number of cards, plus one for Arrange when a status-line host is
 detected (all host panes share it), plus one for Review. With skills, agents
 and hooks and a host, that is `Step 1 of 5` to `Step 5 of 5`.
 
-The cards list what is in this checkout: every folder under `skills/` with a
-`SKILL.md`, and every `.md` file with frontmatter under `agents/` and `commands/`.
-Each row shows the frontmatter `name:` (the folder or file name when there is
-none) and its `description:`; when the name is not the folder or file name, that
-name follows, dimmed, because it is what gets linked.
+For modern dist installs, the skill card reads the verified `dist/skills`
+inventory. The chosen skill hosts share that selection, with Pi limited to its
+eligible subset and required providers. Agent and command cards list valid
+frontmatter-bearing Markdown files from `agents/` and `commands/`. Rows show the
+frontmatter name and description, with the entry name shown when it differs.
 
 | Key | Action |
 |---|---|
@@ -601,21 +685,20 @@ git clone -b feat/x https://github.com/castocolina/ai-kit && cd ai-kit && make i
 
 ### Headless install (CI / containers / no TTY)
 
-`python3 tools/setup.py install --headless` skips the interactive wizard
-entirely — no TTY, no Textual. Bare `--headless` links and wires nothing; it only removes dead ai-kit links
-(links into the kit whose target was removed upstream) in the claude and pi skills roots, one `warn:`
-line each. Combine with the flags below to opt into specific pieces — nothing else is touched unless
-explicitly requested:
+`python3 tools/setup.py install --headless` skips the wizard, TTY and Textual.
+A fresh bare run selects no skills. A bare run with a recorded selection can
+replay that prior opt-in; passing other component flags without `--skills` does
+not replay it. Headless agents and commands are not installed; that separate
+limitation is backlog 999.22. The wizard can select them.
 
-- `--skills all` — link every skill (or `--skills name1,name2` for a subset).
-  Additive only: never unlinks a skill already present from a prior run. A
-  `jev-fast-decision`, `ai-kit-cross-ai`, `ai-kit-session-wake` and `ai-kit-commit-fold` links are mirrored into the
-  pi agent skills dir (`${PI_CODING_AGENT_DIR:-~/.pi/agent}/skills`) when their claude link is made.
-- `--replace-existing` — (requires `--headless --skills`) move a real directory
-  or foreign symlink standing at one of the named skills' link paths into
-  `${XDG_STATE_HOME:-~/.local/state}/ai-kit/backups/<claude|pi>/<name>.bak-<timestamp>/`
-  (outside every scanned skills dir) and link the repo copy in its place.
-  Without this flag such content is left alone with a warning and the run exits 1.
+- `--skills all` selects the dist inventory; `--skills name1,name2` selects a
+  subset and required providers. Explicit headless selections are additive;
+  wizard selections reconcile proven-owned skills. Foreign targets and edited
+  owned copies block sync. `--replace-existing` is not supported for modern
+  dist skills; it does not authorize overwriting them.
+- `--skill-hosts=claude,opencode,codex,cursor,pi` chooses skill hosts, independent
+  of status-line hosts; `AI_KIT_SKILL_HOSTS` supplies the default override.
+  `--dry-run` previews the sync without invoking npx or writing files.
 - `--with-statusline` — wire the ai-kit status line on **every detected host**,
   Claude first and then Cursor (`--with-statusline=claude,cursor` selects hosts
   explicitly). A host is "detected" by its config directory: `~/.claude` (or
@@ -643,12 +726,26 @@ explicitly requested:
   | `tool-reminder` | Output-size reminder with a better installed tool | Claude Code, pi; Cursor gap; opencode gap pending S-OC | on |
   | `decision-probe` | Reports usable decision backends | Claude Code | off |
   | `precompact` | Decision-system pre-summary before compaction | Claude Code, pi, experimental opencode | Per recorded host verdict |
-  | `session-wake` | Passes a usage-limit reset to an armed session wake (experimental) | Claude Code | off |
+  | `session-wake` | Fail-closed StopFailure hook: does not process an unverified rate-limit event or refresh a wake (experimental) | Claude Code | off |
+  | `wake-capture` | Separate off-by-default capture. Owner runs `tools/hooks/claude_wake_capture.py` `enable`, `revoke` or `location`. Writes structural `capture.json` only; raw values absent; default adapter captures nothing (experimental) | Claude Code | off |
 
   `python3 tools/setup.py uninstall --hooks=<ids>` removes only those hook
   ids (comma-separated, with optional `:host` selectors). Claude Code settings
   are wired per event; pi extensions and opencode plugins use symlinks. Absent
   hosts are skipped. The pre-summary fails open without blocking compaction.
+
+  Run `python3 tools/setup.py hooks status` to inspect configured ai-kit rows for
+  each registered host. This reads global installer-managed configuration only;
+  it does not establish project configuration, host trust or actual firing.
+  Installed legacy Cursor CLI bundle evidence points to `$HOME/.cursor/hooks.json`
+  for user hooks and `.cursor/hooks.json` for project hooks. Desktop locations
+  are documented only, and desktop runtime behavior is untested. CLI config may
+  use `CURSOR_CONFIG_DIR` or `XDG_CONFIG_HOME`. If you relied on an old override
+  hook file, create `$HOME/.cursor` if needed and run
+  `python3 tools/setup.py install --headless --with-hooks=session-briefing:cursor`.
+  The old override file and project configuration are left untouched. See the
+  [Phase 48 spike record](.planning/phases/48-host-hooks-spikes-and-status/48-SPIKE.md)
+  for evidence and pending checks.
 - `--with-global-rules` — replaces a leftover codegraph block (`<!-- CODEGRAPH_START -->`, from before codebase-memory-mcp replaced codegraph)
   with ai-kit's codebase-memory-mcp block in the four global instruction files (Claude `CLAUDE.md`,
   Codex `AGENTS.md`, Gemini `GEMINI.md`, opencode `AGENTS.md`). A file that already holds a
@@ -668,20 +765,17 @@ Example: `python3 tools/setup.py install --headless --skills all --with-statusli
 Exit codes: `0` success (including "nothing requested" and "that host isn't
 installed here"), `1` something you asked for did not happen — a config file
 ai-kit refuses to overwrite because it cannot parse it, a foreign `statusLine`
-it will not replace without a human saying yes, a skill whose link path is
-occupied by a real file or a non-ai-kit symlink, or a failed example-segment
+it will not replace without a human saying yes, a foreign or modified owned
+skill target, or a failed example-segment
 copy. `2` is a usage error (bad flag combination, or the interactive path
 finding no TTY). A `1` leaves every other requested step still attempted.
 
-**This does not fetch or update the repo.** `--headless` is a flag to
-`tools/setup.py`, which never syncs anything itself — syncing is
-`tools/install.sh`'s job, and only in piped/bootstrap mode (`curl ... | bash`).
-Running `install.sh` (or `make install`) from an existing local clone, or
-invoking `tools/setup.py` directly as above, explicitly skips the fetch. For
-a CI/container job that needs the latest kit, fetch or `git pull` the repo
-yourself first, then run `tools/setup.py install --headless ...` against it —
-or pipe the bootstrapper fresh each time if you want the fetch included:
-`curl -fsSL .../install.sh | bash -s -- install --headless --skills all`.
+**Repository updates and skill sync are separate.** `tools/setup.py` syncs
+selected skill copies but never fetches or updates the repository. Bootstrap-mode
+`install.sh` fetches the repository. Running `install.sh` or `make install` from
+a local checkout skips that fetch. For a CI or container job, fetch or `git pull`
+the repository first, then run `tools/setup.py install --headless ...`. A piped
+bootstrapper can fetch it before setup runs.
 
 **Wizard modes.** The interactive wizard requires a real terminal and a
 sufficiently large window (see [The install wizard](#the-install-wizard) above).
@@ -689,19 +783,16 @@ If either is missing, `install.sh`/`make install` exits non-zero with a clear
 message — there is no plain-menu fallback inside the wizard itself. For a
 fully non-interactive run instead, use `python3 tools/setup.py install
 --headless` (see "Headless install (CI / containers / no TTY)" above) — its
-flags are the one non-interactive contract: `--examples=all|none|<ids>`
-controls which example segments are copied (identically whether or not
-`--headless` is also passed — it is a pre-existing top-level flag), and
-`--skills`/`--with-statusline`/`--with-hooks` (headless-only) control
-everything else the wizard would otherwise ask about interactively.
+flags control opted-in skills, status lines, hooks and examples; agents and
+commands remain wizard-only (backlog 999.22).
 
 Environment overrides: `AI_KIT_DIR`, `AI_KIT_REPO`, `AI_KIT_BRANCH`, `CLAUDE_CONFIG_DIR`,
 `CURSOR_CONFIG_DIR`.
 
 ## Updating
 
-Re-run the install command (or `git -C ~/.local/share/ai-kit pull`). New entries
-are linked, removed ones are pruned, and skills re-read on next invocation.
+Fetch the update, then re-run setup to sync owned copies; `git pull` alone does
+not update installed skill copies. Review drift or foreign conflicts before retrying.
 
 #### Upgrading from the single status-line script
 
@@ -714,14 +805,9 @@ changed; merge them by hand.
 
 ## Other tools
 
-Skill discovery follows the [Agent Skills](https://agentskills.io/specification)
-spec — every conformant tool reads the `name`/`description` frontmatter from each
-`SKILL.md`. For non-Claude tools, clone this repo into the tool's skills directory:
-
-```bash
-git clone https://github.com/castocolina/ai-kit ~/.opencode/skills/ai-kit   # OpenCode
-git clone https://github.com/castocolina/ai-kit ~/.gemini/skills/ai-kit     # Gemini CLI
-```
+Skills follow the [Agent Skills](https://agentskills.io/specification) format.
+Host discovery varies and has not been verified for every conformant tool; use
+the explicit dist route above rather than cloning the source tree into a skill root.
 
 `ai-kit-spec-review` is a skill (not a slash command), so it is portable: on any
 Agent-Skills-conformant tool its orchestrator logic in
@@ -743,8 +829,8 @@ bulk-apply. The same doctor opens from the wizard's Done screen with `d`.
 Every runtime-config apply (Claude `settings.json`, `opencode.jsonc`, Codex
 `config.toml`) refuses a file it cannot parse, and backs the file up first to
 `~/.local/state/ai-kit/backups/<runtime>/<file name>.<UTC timestamp>.bak` (the
-newest 10 per file are kept). This is a different name from the skill backups'
-`<name>.bak-<timestamp>/` described above. A missing target and a dry run take no backup.
+newest 10 per file are kept). This is separate from skill sync, which refuses foreign and modified owned targets.
+A missing target and a dry run take no backup.
 The global-rules applier (`cbm-global-block`) keeps its own backups
 under `~/.local/state/ai-kit/backups/global-rules/`.
 
@@ -775,8 +861,14 @@ user's own `python3` with no dependencies. The lint/type toolchain below is
 **dev-only** and never required at runtime.
 
 ```bash
+make help       # show common targets; bare make also prints help without installing
 make dev        # uv sync + install pre-commit hooks (sets up the dev env)
-make setup-dev  # uv sync, the missing flow tools (pre-commit, gh, gh-stack, graphify; codebase-memory-mcp is checked and its install command printed) and the hooks, each guarded; never upgrades, always exits 0 (dev and setup-env stay strict)
+make setup-dev  # uv sync, missing flow tools and hooks, each guarded; never upgrades, always exits 0
+make setup-env  # compatibility alias for setup-dev
+uv sync         # provision only the dev environment, without installing hooks or flow tools
+make setup-docker  # builds the shared image using Docker if installed, otherwise Podman; see docs/run-book/container-setup.md
+make check-lint    # runs the existing shellcheck and py-compile checks
+make check-format  # advisory formatting check for tools/, skills/ and tests/; outside validate
 make test       # full suite in parallel, one subprocess per module, through tools/run_unittest_parallel.py (system python3 for the unit group)
 make lint       # shellcheck + py-compile hooks (pre-commit, all files)
 make validate   # the full quality gate (see below)
@@ -819,7 +911,7 @@ Tests never call a real host CLI or read `.planning/`.
 
 ## Compatibility notes
 
-- All `SKILL.md` files use the base [Agent Skills](https://agentskills.io/specification) frontmatter (`name`, `description`). No Claude-only fields, so the skills run unmodified on every conformant tool. A plain (unquoted) `description:` never holds `: ` or ` #`, which a strict YAML parser rejects (the host then shows no description); such a value is quoted or written as a `>-` block, and a test pins it.
+- `SKILL.md` files use the base [Agent Skills](https://agentskills.io/specification) frontmatter (`name`, `description`); host discovery and execution remain host-dependent. A plain (unquoted) `description:` never holds `: ` or ` #`, which a strict YAML parser rejects; such a value is quoted or written as a `>-` block.
 - The `cst-refactor` skill ships its template as `codemod_template.py.txt`; `SKILL.md`
   copies it into the project as `tools/codemod_template.py` from the skill's own directory
   on any host (Claude Code: `${CLAUDE_PLUGIN_ROOT}/skills/cst-refactor`).

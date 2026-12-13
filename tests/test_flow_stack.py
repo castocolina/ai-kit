@@ -21,7 +21,7 @@ import unittest
 from unittest import mock
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_REPO / "skills" / "ai-kit-commit-fold" / "scripts"))
+sys.path.insert(0, str(_REPO / "skills" / "ai-kit-project-rules" / "scripts"))
 sys.path.insert(0, str(_REPO))
 
 import flow_record
@@ -31,7 +31,7 @@ from tests import forge_fakes, host_fakes
 
 FAKE_TOKEN = "ghp_" + "A" * 36  # token-shaped, never real
 
-FOLD = _REPO / "skills" / "ai-kit-commit-fold" / "scripts" / "fold.py"
+FOLD = _REPO / "skills" / "ai-kit-project-rules" / "scripts" / "fold.py"
 BR_A = "demo/unit-a"
 BR_B = "demo/unit-b"
 BR_C = "demo/unit-c"

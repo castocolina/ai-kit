@@ -14,7 +14,7 @@ import tempfile
 import unittest
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_REPO / "skills" / "ai-kit-commit-fold" / "scripts"))
+sys.path.insert(0, str(_REPO / "skills" / "ai-kit-project-rules" / "scripts"))
 
 
 class TestFlowScriptsImport(unittest.TestCase):
@@ -31,7 +31,7 @@ class TestFlowScriptsImport(unittest.TestCase):
         self.assertEqual(args.unit_file, "-")
 
 
-_REFS = _REPO / "skills" / "ai-kit-commit-fold" / "references"
+_REFS = _REPO / "skills" / "ai-kit-project-rules" / "references"
 _SYSTEM_WORDS = ("gsd", "superpowers", "grill-me", "spec-kit")
 
 
@@ -100,7 +100,7 @@ class TestUnitContractDoc(unittest.TestCase):
         self.assertIn("plan_not_carried", text)
 
 
-_SKILL = _REPO / "skills" / "ai-kit-commit-fold" / "SKILL.md"
+_SKILL = _REPO / "skills" / "ai-kit-project-rules" / "references" / "fold.md"
 _RETIRED_LINES = (
     "Never push, force-push or open a PR",
     "pushing or opening PRs",
@@ -111,6 +111,64 @@ _RETIRED_LINES = (
 
 def _present(text, phrases):
     return [phrase for phrase in phrases if phrase in text]
+
+
+class TestJudgeFixPins(unittest.TestCase):
+    def test_start_and_boundary_guidance(self):
+        skill = " ".join(_read(_SKILL).split())
+        contract = " ".join(_read(_REFS / "unit-contract.md").split())
+        adapter = " ".join(_read(_REFS / "adapter-guide.md").split())
+        readme = " ".join(_read(_SKILL.parent.parent / "fold-README.md").split())
+        self.assertIn("does not sync, fetch or push other units", skill)
+        self.assertNotIn("its sync may have moved other units", skill)
+        for text in (adapter, readme):
+            self.assertIn("without rebuilding indexes", text)
+            self.assertIn("fold.py index", text)
+        self.assertIn("unit, branch, base branch, HEAD, previous unit", contract)
+        self.assertIn("index refresh alone does not invalidate the brief", contract)
+        self.assertIn("query the recovered index or read source directly", contract)
+
+    def test_ready_handoffs_check_pr_and_mvp(self):
+        skill = " ".join(_read(_SKILL).split())
+        adapter = " ".join(_read(_REFS / "adapter-guide.md").split())
+        gsd = skill.split("## GSD hooks", 1)[1].split("## Missed folds", 1)[0]
+        for part in (gsd, *(adapter.split(section, 1)[1].split("## ", 1)[0] for section in (
+            "## GSD adapter", "## Superpowers adapter", "## Adding a third system"
+        ))):
+            self.assertIn("Unit flow PR check", part)
+            self.assertIn("MVP target push", part)
+            self.assertIn("`pr: none`", part)
+            self.assertIn("recovery path", part)
+        self.assertIn("remote target holds the unit tip", skill)
+        self.assertIn("`pr: none` on a github.com remote", skill)
+        self.assertIn("Never open the PR by hand", skill)
+
+    def test_adapter_and_contract_link_to_fold_sections(self):
+        adapter = _read(_REFS / "adapter-guide.md")
+        contract = _read(_REFS / "unit-contract.md")
+        fold = _read(_REFS / "fold.md")
+        self.assertIn("## Unit flow\n", fold)
+        self.assertIn("## Read the report\n", fold)
+        self.assertEqual(adapter.count("[Unit flow PR check](fold.md#unit-flow)"), 3)
+        self.assertIn("[Unit flow PR check](fold.md#unit-flow)", contract)
+        self.assertGreaterEqual(contract.count("(fold.md#read-the-report)"), 2)
+        self.assertGreaterEqual(contract.count("(fold.md#unit-flow)"), 3)
+        self.assertNotIn("in `SKILL.md`", adapter)
+        self.assertNotIn("SKILL.md's tables", contract)
+
+    def test_restack_eval_and_task_routing(self):
+        import json
+
+        skill = " ".join(_read(_SKILL).split())
+        self.assertIn("setup requests", skill)
+        self.assertIn("explicit unit-operation requests", skill)
+        data = json.loads(_read(_SKILL.parent.parent / "fold-evals" / "evals.json"))
+        case = next(item for item in data["evals"]
+                    if item["id"] == "precise-restack-after-lower-commit")
+        assertions = " ".join(case["assertions"])
+        self.assertIn("checkpoint or ready", assertions)
+        self.assertIn("start leaves pending pushes untouched", assertions)
+        self.assertNotIn("checkpoint or start pushes", assertions)
 
 
 class TestCommitFoldSkillText(unittest.TestCase):
@@ -289,7 +347,7 @@ _EXPECTED_ACTIONS = {
         "command entry) and stop."
     ),
     "`stale_lease`": (
-        "A push inside `start`'s catch-up failed or was not allowed. Show the report to the "
+        "A syncing command's push failed or was not allowed. Show the report to the "
         "owner and stop; never force or push by hand."
     ),
     "inserted phase": (
@@ -487,7 +545,7 @@ class TestAdapterSkillText(unittest.TestCase):
         lines = dict(line.split("=", 1) for line in proc.stdout.splitlines())
         self.assertEqual(lines["S"], str(_SPEC_DISCUSS.parent / "scripts"), proc.stderr)
         self.assertEqual(lines["FOLD_PY"],
-                         str(_REPO / "skills" / "ai-kit-commit-fold" / "scripts" / "fold.py"))
+                         str(_REPO / "skills" / "ai-kit-project-rules" / "scripts" / "fold.py"))
         self.assertEqual(lines["GOAL_MD"],
                          str(_REPO / "skills" / "ai-kit-spec-goal-prompt" / "SKILL.md"))
         self.assertEqual(os.path.realpath(lines["REPO"]), want_repo)

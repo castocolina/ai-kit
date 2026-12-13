@@ -4,8 +4,10 @@
 The template lives in ../assets/prompt-template.md, split into named sections by `=== NAME ===`
 lines. `PromptTemplate` uses the rare delimiter `§§` so `$?`, `${PIPESTATUS[0]}` and JSON braces
 stay literal, and `fill` substitutes strictly: a missing key is a GuardError, never a blank.
-A file holds one block per ranked strategy, the recommended first. An autonomous block carries
-the rails inline; every other block shares one `## Rails` section after the COPY TO HERE marker.
+`render` writes two segments: a pointer block first, then the saved rails under `## Full goal`.
+When several strategies can run, the pointer is the recommended one and the other runnable
+blocks stay as alternatives. `build_blocks` still builds one block per ranked strategy for
+direct callers.
 stdlib only.
 """
 
@@ -21,11 +23,22 @@ import textwrap
 from collections.abc import Mapping, Sequence
 from typing import Any, NamedTuple
 
-from gp_common import GuardError, is_machine_path, phase_key, scan_text, slugify, unique_path
+from gp_common import (
+    GuardError,
+    is_machine_path,
+    phase_key,
+    plan_name,
+    scan_text,
+    slugify,
+    unique_path,
+)
+from gp_learned import SOURCE_RANK, LearnedFit, apply_learned, load_records
+from gp_matrix import autonomous_verified, fallback_plain, goal_supported
 from gp_scope import Plan
 from gp_sections import (
     GSD_FAMILIES,
     LINE_CAP,
+    OBJECTIVE_TAIL,
     RAIL_BACK,
     TURN_FLOOR,
     Work,
@@ -34,10 +47,8 @@ from gp_sections import (
     goal_block,
     loop_block,
     objective_cut,
-    objective_text,
     plain_block,
     rail_sections,
-    resolve_turn_cap,
     strategy_heading,
 )
 
@@ -56,6 +67,7 @@ __all__ = [
     "check_text",
     "choose_path",
     "fill",
+    "fit_learned",
     "load_template",
     "render",
     "write_atomic",
@@ -108,6 +120,25 @@ POINTER_WARNING = (
     "goal form pointer: the /goal line points at section Full goal of the file; that the host "
     "follows /goal read document ... at section ... is unverified"
 )
+DELEGATION_REL = "docs/run-book/playbooks/delegation-brief.md"
+DELEGATION_RULE = f"Delegation brief: `{DELEGATION_REL}`."
+DELEGATION_HEADER = (
+    "```text\n"
+    "Never kill a process you did not start or a PID from untrusted records.\n"
+    "No live CLI probes or real credentials; use job-owned fake binaries.\n"
+    "Scratch only in the job temp directory or ./tmp/.\n"
+    "Put more than a short command in a script, not an inline chain.\n"
+    "Pass these rails to further subagents.\n"
+    "For advice use decisions-advisor first; use decisions-classifier if available. "
+    "Never ask jev directly. Ask about setup once; if unavailable, decide without blocking.\n"
+    "After fixes rerun failing targets; run the full suite once at the end. "
+    "Stop and report steps over twice their estimate.\n"
+    "Use available codebase-memory, then verify source; do not block on index sync or "
+    "add startup checks beyond worktree initialization.\n"
+    "Export the real-home refusal guard. Never test real configs; compare their mtimes "
+    "at close only with owner permission. Rails are advisory.\n"
+    "```"
+)
 FLAG_RE = re.compile(r"--[A-Za-z]")
 JEV_RE = re.compile(r"\bjev", re.IGNORECASE)
 SKIP_RE = re.compile(r"skip.*test tier", re.IGNORECASE)
@@ -123,11 +154,23 @@ WRAPPER_UNPROVEN = (
     "This project has GSD but no verified OpenGSD identity, so /gsd-autonomous is unverified "
     "here. Paste one block between the markers into a fresh session in this repository."
 )
+WRAPPER_TARGET = (
+    "This project is OpenGSD, but /gsd-autonomous on the target host is unverified. Paste one "
+    "block between the markers into a fresh session in this repository."
+)
 WRAPPER_BY_ID = {
     "goal": "The recommended block is one /goal condition that stops when DONE WHEN holds.",
     "loop": "The recommended block is a loop that keeps the work going until DONE WHEN holds.",
-    "plain": "The recommended block is a plain paragraph that relies on the QUOTA A wake.",
 }
+# The plain wrapper follows the block's own wake line (`plain_block`): a timer row or manual resume.
+WRAPPER_PLAIN_TIMER = (
+    "The recommended block is a plain paragraph, resumed by hand unless the OS-timer wake of "
+    "QUOTA A ({primitive}{label}) is armed."
+)
+WRAPPER_PLAIN_MANUAL = (
+    "The recommended block is a plain paragraph; no wake primitive was seen, so resume the "
+    "session by hand."
+)
 PASTE_ONE = "Paste one block between the markers into a fresh session in this repository."
 
 
@@ -295,10 +338,74 @@ def _shared_rails(text: str) -> list[str]:
 
 
 def _rails_problems(text: str) -> list[str]:
-    lines = _shared_rails(text)
+    """Validate nested canonical rails or the legacy shared rails, never a goal essay."""
+    goal = _full_goal_lines(text)
+    lines = []
+    if goal is not None:
+        body = "\n".join(goal)
+        _, heading, rails = body.partition("\n### Rails\n")
+        if heading:
+            lines = re.split(r"\n#{1,3} ", rails, maxsplit=1)[0].split("\n")
+    if not lines:
+        lines = _shared_rails(text)
     if not lines:
         return []
-    return _rule_problems(lines) + _section_problems(_sections(lines))
+    found = _sections(lines)
+    return _rule_problems(lines) + _section_problems(found)
+
+
+def _joined_size(sections: Sequence[tuple[str, Sequence[str]]]) -> int:
+    return len(assemble_rails(sections))
+
+
+def _learned_indexes(sections: Sequence[tuple[str, Sequence[str]]]) -> list[int]:
+    rules = next(body for heading, body in sections if heading == "RULES FOR EVERY PLAN")
+    return [index for index, line in enumerate(rules) if line.startswith("learned (")]
+
+
+def _drop_learned(
+    sections: list[tuple[str, list[str]]], index: int
+) -> list[tuple[str, list[str]]]:
+    rules = next(body for heading, body in sections if heading == "RULES FOR EVERY PLAN")
+    trimmed = rules[:index] + rules[index + 1 :]
+    return [
+        (heading, trimmed if heading == "RULES FOR EVERY PLAN" else list(body))
+        for heading, body in sections
+    ]
+
+
+def fit_learned(
+    sections: list[tuple[str, list[str]]],
+    records: Sequence[Mapping[str, str]],
+    fit: LearnedFit,
+    first_line: str = "",
+) -> tuple[list[tuple[str, list[str]]], list[str]]:
+    """Add learned rails, then drop the lowest-ranked ones until both caps hold.
+
+    Fixed rails are never removed. The rule cap counts whole prompt rule lines; the
+    character cap counts the assembled rails. When the fixed rails alone exceed a cap
+    the learned set is empty and the existing guard still refuses the file.
+    """
+    fitted, notes = apply_learned(sections, records, fit)
+    over = _joined_size(fitted) + (len(first_line) + 2 if first_line else 0) > INLINE_CAP
+    over = over or len(_rule_lines(assemble_rails(fitted).split("\n"))) > RULE_CAP
+    while over:
+        learned = _learned_indexes(fitted)
+        if not learned:
+            break
+        rules = next(body for heading, body in fitted if heading == "RULES FOR EVERY PLAN")
+        drop = min(learned, key=lambda index: _learned_keep_key(rules[index], index))
+        fitted = _drop_learned(fitted, drop)
+        notes.append("learned rail skipped (record): dropped to stay inside the inline cap")
+        over = _joined_size(fitted) + (len(first_line) + 2 if first_line else 0) > INLINE_CAP
+        over = over or len(_rule_lines(assemble_rails(fitted).split("\n"))) > RULE_CAP
+    return fitted, notes
+
+
+def _learned_keep_key(line: str, index: int) -> tuple[int, int]:
+    """Lowest source rank is dropped first when the inline cap still overflows."""
+    source = next((name for name in SOURCE_RANK if f"({name}," in line), "")
+    return (SOURCE_RANK.get(source, 99), -index)
 
 
 def _wrapper_problems(text: str) -> list[str]:
@@ -323,7 +430,10 @@ def _scan_lines(text: str) -> list[str]:
     parts = FULL_SECTION_RE.split(text)
     lines = parts[0].split("\n")
     for heading, body in zip(parts[1::2], parts[2::2], strict=True):
-        lines += [heading, " ".join(body.split())]
+        if heading == FULL_GOAL_HEADING and "\n### Rails\n" in body:
+            lines += [heading, *body.split("\n")]
+        else:
+            lines += [heading, " ".join(body.split())]
     return lines
 
 
@@ -350,7 +460,7 @@ def check_text(
         problems.append("template delimiter left in the output")
     if text.count(OPEN_MARKER) != 1 or text.count(CLOSE_MARKER) != 1:
         problems.append("copy markers not exactly once each")
-    for line in _scan_lines(text):
+    for line in _scan_lines(text.replace(DELEGATION_HEADER, "")):
         if SKIP_RE.search(line):
             problems.append("skipped test tier")
         if JEV_RE.search(line) and "advisory" not in line.lower():
@@ -368,13 +478,20 @@ def check_text(
 
 
 class RenderContext(NamedTuple):
-    """Where and how a render writes: repo root, date, home to refuse, secrets, output override."""
+    """Where and how a render writes: repo root, date, home to refuse, secrets, output override.
+
+    `learned_path` is an explicit sanitized artifact. It is not opened when empty.
+    `corrections` is the separate consent for source `correction` in that same artifact.
+    """
 
     repo: str
     today: str
     home: str
     secrets: tuple[str, ...]
     out_dir: str | None
+    learned_path: str | None = None
+    corrections: bool = False
+    corrections_path: str | None = None
 
 
 class BlockView(NamedTuple):
@@ -388,6 +505,22 @@ class BlockView(NamedTuple):
     rails: str
     turn_cap: int | None = TURN_FLOOR
     goal_style: str = "auto"
+
+
+class _FileParts(NamedTuple):
+    """Everything `_render_text` assembles, so the renderer stays inside the arg and local caps."""
+
+    work: Work
+    strategies: tuple[Mapping[str, Any], ...]
+    relpath: str
+    sections: tuple[tuple[str, tuple[str, ...]], ...]
+    detect: Mapping[str, Any]
+    answers: Mapping[str, Any]
+    rails: str = ""
+    blocks: str = ""
+    full: str = ""
+    objective: str = ""
+    example: str = ""
 
 
 class Block(NamedTuple):
@@ -440,7 +573,9 @@ def _one_block(strategy: Mapping[str, Any], heading: str, view: BlockView) -> Bl
     full_goal = ""
     if kind == "goal" and _use_pointer(view.goal_style, condition):
         full_goal = condition
-        lines = [POINTER_LINE.format(path=view.path) + _unverified_note(strategy)]
+        # POINTER_LINE has no closing period; a label note starts its own sentence after one.
+        note = _unverified_note(strategy)
+        lines = [POINTER_LINE.format(path=view.path) + ("." + note if note else "")]
         condition = lines[0][len(GOAL_PREFIX) :]
     text = fill("BLOCK_PLAIN", {"BODY": "\n".join(lines)})
     return Block(heading, text, condition, False, full_goal)
@@ -480,11 +615,13 @@ def choose_path(repo: str, kind: str, today: str, slug: str, out_dir: str | None
     elif kind == "superpowers":
         directory = "docs/superpowers/goals"
     elif kind == "none":
-        if not _ignored(repo, "tmp/x"):
-            raise GuardError("tmp/ is not git-ignored: add it to .gitignore or pass output_dir")
         directory = "tmp"
     else:
         raise GuardError(f"unknown goal kind: {kind}")
+    # tmp/ is scratch whether it is the free-text default or an explicit output_dir.
+    top = os.path.normpath(directory.replace("\\", "/")).replace(os.sep, "/").split("/")[0]
+    if top == "tmp" and not _ignored(repo, "tmp/x"):
+        raise GuardError("tmp/ is not git-ignored: add it to .gitignore or pass output_dir")
     _require_inside(repo, os.path.join(repo, directory))
     path = unique_path(os.path.join(repo, directory), f"{today}-{slug}.md")
     return os.path.relpath(path, repo).replace(os.sep, "/")
@@ -561,7 +698,7 @@ def _phase_work(scope: Mapping[str, Any], work_set: Mapping[str, Any]) -> Work:
 def _plan_work(scope: Mapping[str, Any], work_set: Mapping[str, Any]) -> Work:
     if scope["kind"] not in ("superpowers", "both"):
         raise GuardError("plans work set needs superpowers plans in the detect result")
-    names = {os.path.basename(str(path)) for path in work_set.get("files") or []}
+    names = {plan_name(str(path)) for path in work_set.get("files") or []}
     if not names:
         raise GuardError("plans work set names no plan files")
     known = {entry["file"]: entry for entry in scope["plans"]}
@@ -604,10 +741,19 @@ def _autonomous_line(work: Work) -> str:
     return f"/gsd-autonomous {flags} --converge"
 
 
-def _wrapper(family: str, first_id: str) -> str:
+def _wrapper(family: str, first: Mapping[str, Any]) -> str:
     """The prose before the markers: at most three sentences, naming the recommended block."""
+    first_id = first["id"]
     if first_id == "autonomous":
-        return WRAPPER_OPENGSD if family == "opengsd" else WRAPPER_UNPROVEN
+        if family != "opengsd":
+            return WRAPPER_UNPROVEN
+        return WRAPPER_TARGET if first.get("label") == "unverified" else WRAPPER_OPENGSD
+    if first_id == "plain":
+        primitive = first.get("primitive")
+        label = ", unverified" if first.get("label") == "unverified" else ""
+        head = (WRAPPER_PLAIN_TIMER.format(primitive=primitive, label=label)
+                if primitive else WRAPPER_PLAIN_MANUAL)
+        return f"{head} {PASTE_ONE}"
     return f"{WRAPPER_BY_ID[first_id]} {PASTE_ONE}"
 
 
@@ -621,27 +767,6 @@ def _wrapped_section(heading: str, text: str) -> str:
     return f"\n\n{heading}\n\n{body}"
 
 
-def _full_sections(blocks: Sequence[Block], full_objective: str) -> str:
-    """`## Full objective` then `## Full goal` at the bottom of the file; "" when neither is
-    needed."""
-    full_goal = next((block.full_goal for block in blocks if block.full_goal), "")
-    return _wrapped_section(FULL_OBJECTIVE_HEADING, full_objective) + _wrapped_section(
-        FULL_GOAL_HEADING, full_goal
-    )
-
-
-def _compose(
-    title: str, wrapper: str, blocks: Sequence[Block], rails: str, full_objective: str = ""
-) -> str:
-    body = "\n\n".join(f"{block.heading}\n\n{block.text}" for block in blocks)
-    shared = f"{SHARED_HEADING}\n\n{rails}" if any(not b.inline for b in blocks) else ""
-    text = fill(
-        "FILE",
-        {"TITLE": title, "WRAPPER": wrapper, "BLOCKS": body, "SHARED_RAILS": shared},
-    )
-    return text.rstrip("\n") + _full_sections(blocks, full_objective) + "\n"
-
-
 def _check_strategies(strategies: Sequence[Mapping[str, Any]], family: str) -> None:
     if not strategies:
         raise GuardError("the detect result holds no strategy")
@@ -649,42 +774,243 @@ def _check_strategies(strategies: Sequence[Mapping[str, Any]], family: str) -> N
         raise GuardError("autonomous needs a GSD phases work set")
 
 
+def _learned_fit(ctx: RenderContext) -> tuple[list[Any], list[str], LearnedFit]:
+    """Consented rows and the fit. The corrections file stays closed unless corrections is set."""
+    records, notes, supplied = load_records(
+        ctx.learned_path, home=ctx.home, secrets=ctx.secrets, corrections=False
+    )
+    if ctx.corrections:
+        extra, extra_notes, extra_sources = load_records(
+            ctx.corrections_path, home=ctx.home, secrets=ctx.secrets, corrections=True
+        )
+        records, notes, supplied = (
+            [*records, *extra], [*notes, *extra_notes], [*supplied, *extra_sources]
+        )
+    fit = LearnedFit(ctx.repo, ctx.home, tuple(supplied), ctx.corrections, LINE_CAP, RULE_CAP)
+    return records, notes, fit
+
+
+def _learned_sections(
+    parts: _FileParts, ctx: RenderContext, first_line: str
+) -> tuple[list[tuple[str, list[str]]], list[str]]:
+    """Fixed rails plus any consented learned lines."""
+    records, loader_notes, fit = _learned_fit(ctx)
+    fixed = _delegation_rule(
+        ctx.repo, rail_sections(parts.detect, parts.answers, parts.work, parts.relpath)
+    )
+    sections, notes = fit_learned(fixed, records, fit, first_line)
+    return sections, [*loader_notes, *notes]
+
+
+def _host_rows(detect: Mapping[str, Any]) -> list[dict[str, Any]] | None:
+    """Primitive rows from detect; None when the detect result has no host object at all."""
+    host = detect.get("host")
+    if isinstance(host, Mapping) and isinstance(host.get("primitives"), list):
+        return list(host["primitives"])
+    if isinstance(detect.get("primitives"), list):
+        return list(detect["primitives"])
+    return None
+
+
+def _goal_runnable(
+    strategies: Sequence[Mapping[str, Any]], rows: list[dict[str, Any]] | None
+) -> bool:
+    """A goal strategy runs only with an available goal primitive.
+
+    An injected detect result with no host object may keep an unlabeled goal strategy as
+    support. A CLI host object with no goal row never counts.
+    """
+    if rows is not None:
+        return goal_supported(rows)
+    return any(item["id"] == "goal" and item.get("label") != "unverified" for item in strategies)
+
+
+def _with_goal(
+    strategies: Sequence[Mapping[str, Any]], rows: list[dict[str, Any]] | None
+) -> list[dict[str, Any]]:
+    """The ranked strategies plus a goal entry when the matrix omitted one and one can run."""
+    present = [dict(item) for item in strategies]
+    if any(item["id"] == "goal" for item in present) or not _goal_runnable(present, rows):
+        return present
+    present.append({
+        "id": "goal",
+        "recommended": False,
+        "reason": "goal primitive available on the target",
+        "label": "",
+        "primitive": "/goal",
+    })
+    return present
+
+
+def _autonomous_text(work: Work, detect: Mapping[str, Any], rails: str) -> str:
+    """The optional autonomous block, only when the current target has a verified command."""
+    rows = _host_rows(detect)
+    identity = detect.get("scope", {}).get("identity")
+    if rows is None or not autonomous_verified(work.family, identity, rows):
+        return ""
+    first = _autonomous_line(work)
+    if not first:
+        return ""
+    return fill("BLOCK_INLINE", {"FIRST_LINE": first, "RAILS": rails})
+
+
+def _delegation_rule(
+    repo: str, sections: list[tuple[str, list[str]]]
+) -> list[tuple[str, list[str]]]:
+    """One fixed pointer to the delegation brief, only when that playbook exists in the repo."""
+    if not os.path.isfile(os.path.join(repo, DELEGATION_REL)):
+        return sections
+    rules = next(body for heading, body in sections if heading == "RULES FOR EVERY PLAN")
+    if any(DELEGATION_REL in line for line in rules):
+        return sections
+    # A fixed rule, so it is never the learned row a cap drops.
+    extra = DELEGATION_RULE
+    if len(extra) > LINE_CAP or any(extra.casefold() in line.casefold() for line in rules):
+        return sections
+    return [
+        (heading, [*body, extra] if heading == "RULES FOR EVERY PLAN" else list(body))
+        for heading, body in sections
+    ]
+
+
+def _scope_cut(scope_desc: str) -> bool:
+    """True when the first OBJECTIVE rule cannot hold the whole scope."""
+    rule = fit_line("Finish ", scope_desc, OBJECTIVE_TAIL)
+    return scope_desc not in rule
+
+
+def _full_goal_preamble(path: str, answers: Mapping[str, Any], scope_desc: str) -> str:
+    """Stopping line, uncut scope when the first rule drops it, and the Full objective link."""
+    parts = [f"Stop when every DONE WHEN item in {path} section Rails holds."]
+    if _scope_cut(scope_desc):
+        parts.append(f"Full goal: Finish {scope_desc}{OBJECTIVE_TAIL}")
+    if objective_cut(answers):
+        parts.append(f"The complete objective is in {path} section Full objective.")
+    return "\n\n".join(parts)
+
+
+def _strategy_block(parts: _FileParts, strategy: Mapping[str, Any], index: int) -> str:
+    """One ranked strategy's fenced block; "" when that strategy has nothing to paste."""
+    kind = strategy["id"]
+    if kind == "goal":
+        body = fill("BLOCK_POINTER", {"POINTER": POINTER_LINE.format(path=parts.relpath)})
+    elif kind == "autonomous":
+        body = _autonomous_text(parts.work, parts.detect, parts.rails)
+    elif kind == "loop":
+        body = fill("BLOCK_PLAIN", {"BODY": "\n".join(loop_block(
+            parts.relpath, strategy.get("primitive")
+        ))})
+    else:
+        body = fill("BLOCK_PLAIN", {"BODY": "\n".join(plain_block(
+            parts.relpath, strategy.get("primitive")
+        ))})
+    return f"{strategy_heading(strategy, index)}\n\n{body}" if body else ""
+
+
+def _file_text(parts: _FileParts) -> str:
+    """The file: the pointer block, then the full objective when cut, then `## Full goal`."""
+    body = fill(
+        "FILE",
+        {
+            "TITLE": fit_line("Goal prompt: ", parts.work.scope_desc, prefix="# "),
+            "WRAPPER": _wrapper(parts.work.family, parts.strategies[0]),
+            "BLOCKS": parts.blocks,
+            "SHARED_RAILS": "",
+        },
+    )
+    tail = _wrapped_section(FULL_OBJECTIVE_HEADING, parts.objective)
+    return body.rstrip("\n") + parts.example + tail + f"\n\n{parts.full}\n"
+
+
+def _render_text(parts: _FileParts) -> tuple[str, str, str]:
+    """The file, the pointer line and the rails. `goal_style` never changes this shape."""
+    _goal_style(parts.answers)  # unknown values still refuse; every known value forces the pointer
+    rails = assemble_rails([(heading, list(body)) for heading, body in parts.sections])
+    pointer = POINTER_LINE.format(path=parts.relpath)
+    blocks = [
+        text for index, strategy in enumerate(parts.strategies, 1)
+        if (text := _strategy_block(parts._replace(rails=rails), strategy, index))
+    ]
+    example = ""
+    if not _goal_runnable(parts.strategies, _host_rows(parts.detect)):
+        fence = fill("BLOCK_POINTER", {"POINTER": pointer})
+        example = f"\n\n## Unavailable /goal example (do not paste)\n\n{fence}"
+    whole = " ".join(str(parts.answers.get("objective") or "").split())
+    filled = parts._replace(
+        rails=rails,
+        blocks="\n\n".join(blocks),
+        full=fill("FULL_GOAL", {
+            "PREAMBLE": _full_goal_preamble(
+                parts.relpath, parts.answers, parts.work.scope_desc
+            ), "RAILS": rails,
+        }),
+        objective=whole if objective_cut(parts.answers) else "",
+        example=example,
+    )
+    return _file_text(filled), pointer, rails
+
+
+def _ranked_strategies(
+    detect: Mapping[str, Any], answers: Mapping[str, Any], work: Work
+) -> list[dict[str, Any]]:
+    """Runnable strategies, recommended first: the requested id, else goal, else the first."""
+    rows = _host_rows(detect)
+    present = _with_goal(
+        sorted(detect["strategies"], key=lambda s: not s.get("recommended")), rows
+    )
+    _check_strategies(present, work.family)
+    runnable = _goal_runnable(present, rows)
+    verified_auto = rows is not None and autonomous_verified(
+        work.family, detect.get("scope", {}).get("identity"), rows
+    ) and bool(_autonomous_line(work))
+    kept = [s for s in present if (
+        (s["id"] != "goal" or runnable)
+        and (s["id"] != "autonomous" or verified_auto)
+        and (s["id"] != "loop" or (s.get("primitive") and s.get("label") != "unverified"))
+    )] or [fallback_plain(rows or [])]
+    preferred = next((s for s in kept if s["id"] == answers.get("strategy")), None)
+    if preferred is None and runnable:
+        preferred = next(s for s in kept if s["id"] == "goal")
+    preferred = kept[0] if preferred is None else preferred
+    ranked = [{**s, "recommended": s is preferred} for s in kept]
+    ranked.sort(key=lambda s: not s["recommended"])
+    return ranked
+
+
+def _checked_path(ctx: RenderContext, work: Work, answers: Mapping[str, Any]) -> str:
+    """A plain relative output path. Anything else refuses before a file is written."""
+    relpath = choose_path(
+        ctx.repo, work.family, ctx.today, slugify(work.scope_desc),
+        answers.get("output_dir") or ctx.out_dir,
+    )
+    plain = relpath and relpath.isprintable() and "`" not in relpath and "\\" not in relpath
+    if not plain or is_machine_path(relpath, ctx.home):
+        raise GuardError("output path in the pointer is not a plain relative path")
+    return relpath
+
+
 def render(
     detect: Mapping[str, Any], answers: Mapping[str, Any], ctx: RenderContext
 ) -> dict[str, Any]:
-    """Write one goal file (a block per ranked strategy) and return the stdout contract.
+    """Write one goal file: a `/goal` pointer, then the rails under `## Full goal`.
 
-    Guard failures write nothing.
+    Guard failures write nothing. `build_blocks` stays available for a direct caller that
+    still wants one block per strategy.
     """
     check_fields(answers, ctx.home)
     work = _work(detect, answers)
-    strategies = sorted(detect["strategies"], key=lambda s: not s.get("recommended"))
-    _check_strategies(strategies, work.family)
-    relpath = choose_path(
-        ctx.repo,
-        work.family,
-        ctx.today,
-        slugify(work.scope_desc),
-        answers.get("output_dir") or ctx.out_dir,
+    strategies = _ranked_strategies(detect, answers, work)
+    relpath = _checked_path(ctx, work, answers)
+    first_line = _autonomous_line(work) if any(s["id"] == "autonomous" for s in strategies) else ""
+    sections, learned_notes = _learned_sections(
+        _FileParts(work, tuple(strategies), relpath, (), detect, answers), ctx, first_line
     )
-    sections = rail_sections(detect, answers, work, relpath)
-    rails = assemble_rails(sections)
-    view = BlockView(
-        path=relpath,
-        objective=objective_text(answers, work.scope_desc),
-        first_line=_autonomous_line(work),
-        rails=rails,
-        turn_cap=resolve_turn_cap(answers, work),
-        goal_style=_goal_style(answers),
-    )
-    blocks = build_blocks(strategies, view)
-    text = _compose(
-        fit_line("Goal prompt: ", work.scope_desc, prefix="# "),
-        _wrapper(work.family, strategies[0]["id"]),
-        blocks,
-        rails,
-        " ".join(str(answers.get("objective") or "").split()) if objective_cut(answers) else "",
-    )
+    text, pointer, rails = _render_text(_FileParts(
+        work, tuple(strategies), relpath,
+        tuple((heading, tuple(body)) for heading, body in sections), detect, answers,
+    ))
+    if os.path.isfile(os.path.join(ctx.repo, DELEGATION_REL)):
+        text += f"\n### Delegation brief header\n\n{DELEGATION_HEADER}\n"
     problems = check_text(
         text,
         opengsd_block=work.family in GSD_FAMILIES,
@@ -694,10 +1020,11 @@ def render(
     if problems:
         raise GuardError("; ".join(problems))
     write_atomic(ctx.repo, relpath, text)
-    pointer = [block for block in blocks if block.full_goal]
-    goal_blocks = [block for block in blocks if block.condition]
+    condition = pointer.split("\n")[-1][len(GOAL_PREFIX) :]
     return {
         "path": relpath,
+        # an ignored path (tmp/ scratch) is not offered for commit
+        "committable": not _ignored(ctx.repo, relpath),
         "strategies": [
             {
                 "id": s["id"],
@@ -708,19 +1035,10 @@ def render(
             for s in strategies
         ],
         "full_objective": objective_cut(answers),
-        "goal_form": (
-            None if not goal_blocks else "pointer" if pointer else "inline"
-        ),
-        "conditions": [
-            {
-                "strategy": "goal",
-                "chars": len(block.condition),
-                **({"full_chars": len(block.full_goal)} if block.full_goal else {}),
-            }
-            for block in goal_blocks
-        ],
+        "goal_form": "pointer",
+        "conditions": [{"strategy": "goal", "chars": len(condition), "full_chars": len(rails)}],
         "sections": [heading for heading, _ in sections],
-        "paste_chars": sum(len(block.text) for block in blocks),
+        "paste_chars": len(pointer),
         "rails_lines": len(_rule_lines(rails.split("\n"))),
         "warnings": [
             *(
@@ -728,6 +1046,7 @@ def render(
                 if work.family in GSD_FAMILIES and not answers.get("native_execution")
                 else []
             ),
-            *([POINTER_WARNING] if pointer else []),
+            POINTER_WARNING,
+            *learned_notes,
         ],
     }

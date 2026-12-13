@@ -108,6 +108,10 @@ class ShimHarnessMixin(unittest.TestCase):
         for path in paths.values():
             os.makedirs(path, exist_ok=True)
         os.chmod(paths["XDG_RUNTIME_DIR"], 0o700)
+        config = Path(paths["XDG_CONFIG_HOME"]) / "ai-kit" / "config.toml"
+        config.parent.mkdir(exist_ok=True)
+        if not config.exists():
+            config.write_text("[hooks.enabled]\nprecompact = true\n", encoding="utf-8")
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), **paths,
                "AI_KIT_PYTHON": sys.executable,
                "AI_KIT_PRECOMPACT_CLIENT": str(STUB_CLIENT)}
@@ -117,12 +121,15 @@ class ShimHarnessMixin(unittest.TestCase):
     def _run_harness(self, host, shim, fixture, base, mode=None, extra=None, timeout=60):
         """One harness run; returns (proc, env). The fixture may be a path or a
         dict (written into the base dir as a temp JSON file)."""
-        if isinstance(fixture, dict):
-            fixture_path = os.path.join(base, "fixture.json")
-            with open(fixture_path, "w", encoding="utf-8") as handle:
-                json.dump(fixture, handle)
-        else:
-            fixture_path = str(fixture)
+        if not isinstance(fixture, dict):
+            fixture = json.loads(Path(fixture).read_text(encoding="utf-8"))
+        if host == "pi" and not os.path.isabs(fixture["ctx"]["cwd"]):
+            fixture["ctx"]["cwd"] = base
+        if host == "opencode" and not os.path.isabs(fixture["directory"]):
+            fixture["directory"] = base
+        fixture_path = os.path.join(base, "fixture.json")
+        with open(fixture_path, "w", encoding="utf-8") as handle:
+            json.dump(fixture, handle)
         env = self._harness_env(base, extra)
         cmd = [NODE or "node", str(HARNESS), host, str(shim), fixture_path]
         if mode:
@@ -202,20 +209,31 @@ class TestShimsE2E(ShimHarnessMixin, unittest.TestCase):
                         self.assertFalse(result["promptSet"])
 
     def test_shims_hanging_interpreter_killed(self):
-        for host, shim, fixture in self.HOSTS:
-            with self.subTest(host=host):
+        cases = [(host, shim, fixture, False) for host, shim, fixture in self.HOSTS]
+        cases.append(("pi", PI_SHIM, PI_FIXTURE, True))
+        for host, shim, fixture, hang_gate in cases:
+            with self.subTest(host=host, hang_gate=hang_gate):
                 base = self._make_base()
                 pidfile = os.path.join(base, "sleeper.pid")
                 script = self._write_interpreter_script(
                     base, "sleeper.py",
                     "import os, subprocess, sys, time\n"
+                    f"if not {hang_gate!r} and sys.argv[2].endswith('dispatcher.py'):\n"
+                    f"    os.execv({sys.executable!r}, [{sys.executable!r}, *sys.argv[1:]])\n"
                     f"with open({pidfile!r}, 'w', encoding='utf-8') as handle:\n"
                     "    child = subprocess.Popen([sys.executable, '-c',\n"
                     "        'import time; time.sleep(30)'])\n"
                     "    handle.write(f'{os.getpid()} {child.pid}')\n"
                     "time.sleep(30)\n")
                 env = self._harness_env(base, {"AI_KIT_PYTHON": script, **SCALE_ENV})
-                cmd = [NODE or "node", str(HARNESS), host, str(shim), str(fixture)]
+                data = json.loads(fixture.read_text(encoding="utf-8"))
+                if host == "pi":
+                    data["ctx"]["cwd"] = base
+                else:
+                    data["directory"] = base
+                fixture_path = Path(base) / "fixture.json"
+                fixture_path.write_text(json.dumps(data), encoding="utf-8")
+                cmd = [NODE or "node", str(HARNESS), host, str(shim), str(fixture_path)]
                 started = time.monotonic()
                 proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                         text=True, cwd=base, env=env)
@@ -228,8 +246,9 @@ class TestShimsE2E(ShimHarnessMixin, unittest.TestCase):
                 elapsed = time.monotonic() - started
                 try:
                     self.assertFalse(timed_out)
-                    self.assertGreaterEqual(elapsed, PRECOMPACT_DEADLINE_S * TIME_SCALE * 0.95)
-                    self.assertLessEqual(elapsed, PRECOMPACT_DEADLINE_S * TIME_SCALE + 1.0)
+                    deadline = PRECOMPACT_DEADLINE_S
+                    self.assertGreaterEqual(elapsed, deadline * TIME_SCALE * 0.95)
+                    self.assertLessEqual(elapsed, deadline * TIME_SCALE + 1.0)
                     if host == "pi":
                         self.assertEqual(stdout.strip(), "null")
                     else:
@@ -355,6 +374,8 @@ class TestShimsE2E(ShimHarnessMixin, unittest.TestCase):
         interpreter = self._write_interpreter_script(
             base, "sink.py",
             "import os, sys\n"
+            "if sys.argv[2].endswith('dispatcher.py'):\n"
+            f"    os.execv({sys.executable!r}, [{sys.executable!r}, *sys.argv[1:]])\n"
             "with open(os.environ['SINK_PATH'], 'wb') as handle:\n"
             "    handle.write(sys.stdin.buffer.read())\n"
             "raise SystemExit(1)\n")

@@ -8,7 +8,7 @@ fail-closed / interactive-terminal behaviour being exercised.
 Scenarios:
   TestPhase1E2E.test_no_tty_exits_nonzero_with_reason         — fail-closed: no tty
   TestPhase1E2E.test_interactive_under_pty_runs_to_completion — Choose screen renders + abort
-  TestPhase2E2E.test_pick_skill_and_confirm_creates_symlink   — full flow: symlinks created
+  TestPhase2E2E.test_pick_skill_and_confirm_copies_dist_skill — full flow: dist copied
   TestPhase3E2E.test_arrange_confirm_skips_statusline_when_not_adopted — adopt=n path
   TestPhase3E2E.test_reconfigure_preloads_saved_arrangement   — reconfigure pre-loads state
   TestCurlBashE2E.test_piped_stdin_wizard_still_driven_via_dev_tty — curl|bash /dev/tty path
@@ -55,8 +55,59 @@ _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 # Prefer the uv on PATH; fall back to the standard astral install location.
 _UV_WHICH = shutil.which("uv") or os.path.expanduser("~/.local/bin/uv")
 
-# A known skill that must be symlinked on a fresh all-ON install.
+# A known skill copied from dist on a fresh all-ON install.
 _KNOWN_SKILL = "ai-kit-spec-review-fixer"
+
+
+def _fake_npx_path(base):
+    """Put an offline dist copier first on PATH."""
+    bindir = os.path.join(base, "bin")
+    os.makedirs(bindir, exist_ok=True)
+    npx = os.path.join(bindir, "npx")
+    with open(npx, "w", encoding="utf-8") as f:
+        f.write('''#!/bin/sh
+set -eu
+src=$4
+while [ "$1" != "--skill" ]; do shift; done
+shift
+mkdir -p "$HOME/.claude/skills"
+for name do cp -R "$src/$name" "$HOME/.claude/skills/$name"; done
+''')
+    os.chmod(npx, 0o755)
+    return bindir + os.pathsep + os.environ["PATH"]
+
+
+def _modern_env(base):
+    """Isolate the wizard and replace skills-cli with an offline dist copier."""
+    home = os.path.join(base, "home")
+    config = os.path.join(base, "claude")
+    temp = os.path.join(base, "tmp")
+    os.makedirs(home)
+    os.makedirs(config)
+    os.makedirs(temp)
+    return dict(os.environ, HOME=home, TMPDIR=temp, CLAUDE_CONFIG_DIR=config,
+                AI_KIT_DIR=_REPO_ROOT, AI_KIT_UV_REEXEC="1", UV_OFFLINE="1",
+                AI_KIT_SKILL_HOSTS="claude", PATH=_fake_npx_path(base),
+                **_scratch_roots(config))
+
+
+def _assert_dist_copy(test, config):
+    installed = os.path.join(config, "skills", _KNOWN_SKILL)
+    source = os.path.join(_REPO_ROOT, "dist", "skills", _KNOWN_SKILL)
+    test.assertTrue(os.path.isdir(installed))
+    test.assertFalse(os.path.islink(installed))
+    for root, dirs, files in os.walk(source):
+        relative = os.path.relpath(root, source)
+        target = os.path.join(installed, relative)
+        test.assertEqual(set(os.listdir(target)), set(dirs + files))
+        for name in dirs + files:
+            test.assertFalse(os.path.islink(os.path.join(target, name)))
+        for name in files:
+            test.assertTrue(os.path.isfile(os.path.join(target, name)))
+            with open(os.path.join(root, name), "rb") as original, open(
+                os.path.join(target, name), "rb"
+            ) as copy:
+                test.assertEqual(copy.read(), original.read())
 
 
 def _uv_cmd():
@@ -484,25 +535,11 @@ class TestPhase1E2E(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Phase-2 E2E: confirm → assert symlinks created (C.2 #1 partial)
+# Phase-2 E2E: confirm → assert dist copies and legacy replacement
 # ---------------------------------------------------------------------------
 
 class TestPhase2E2E(unittest.TestCase):
-    """Drive the Textual wizard to a full confirm and assert symlinks are created.
-
-    Scenario:
-      1. Spawn ``setup.py install`` under a PTY with a fresh temp CLAUDE_CONFIG_DIR
-         that points at the REPO ROOT as AI_KIT_DIR (so enumerate_entries finds
-         the real skills/).
-      2. On a fresh install all entries default to ON.
-      3. Drive: wait for picks screen → send Enter (→ summary) → wait for
-         summary screen → send Enter (→ confirm + apply_selection).
-      4. Assert: the known skill ``review-spec-fixer`` was symlinked under
-         ``<cfg>/skills/``.
-
-    Timing strategy: ``drive_until`` polls the PTY master fd with ``select``
-    and returns as soon as the render marker appears — no blind sleeps.
-    """
+    """Drive full confirms for modern dist copies and legacy replacement."""
 
     def setUp(self):
         self._tmpdirs: list[str] = []
@@ -544,11 +581,23 @@ class TestPhase2E2E(unittest.TestCase):
         with open(marker, "w") as f:
             f.write("user content")
 
+        legacy = os.path.join(base, "legacy")
+        os.makedirs(os.path.join(legacy, "tools"))
+        for name in os.listdir(os.path.join(_REPO_ROOT, "tools")):
+            if name != "dist_manifest.json":
+                os.symlink(os.path.join(_REPO_ROOT, "tools", name),
+                           os.path.join(legacy, "tools", name))
+        for name in ("agents", "commands", "skills", "examples"):
+            os.symlink(os.path.join(_REPO_ROOT, name), os.path.join(legacy, name))
+        home = os.path.join(base, "home")
+        os.makedirs(home)
         env = dict(
             os.environ,
+            HOME=home,
             CLAUDE_CONFIG_DIR=config_dir,
-            AI_KIT_DIR=_REPO_ROOT,
+            AI_KIT_DIR=legacy,
             AI_KIT_UV_REEXEC="1",
+            UV_OFFLINE="1",
             **_scratch_roots(config_dir),
         )
         # Assigned as an item, not a duplicate kwarg: _scratch_roots already
@@ -636,7 +685,7 @@ class TestPhase2E2E(unittest.TestCase):
         self.assertTrue(os.path.islink(real_skill),
                         msg=f"{real_skill} must be a repo symlink after `y`")
         self.assertEqual(os.readlink(real_skill),
-                         os.path.join(_REPO_ROOT, "skills", "markdown-to-pdf"))
+                         os.path.join(legacy, "skills", "markdown-to-pdf"))
         # The backup holds the original content, under XDG state.
         import glob
         baks = glob.glob(os.path.join(
@@ -653,44 +702,19 @@ class TestPhase2E2E(unittest.TestCase):
             os.path.join(config_dir, "cursor-absent")),
             msg="the scratch CURSOR_CONFIG_DIR must never be created")
 
-    def test_pick_skill_and_confirm_creates_symlink(self):
-        """Fresh install: accept all-ON defaults → confirm → symlink created.
+    def test_pick_skill_and_confirm_copies_dist_skill(self):
+        """Fresh install: accept all-ON defaults → confirm → dist skill copied.
 
         The picks default to all-ON on a first run.  The confirm path in the
         re-ported single-WizardApp flow is:
         Enter per Choose kind card (the last → Arrange, band shown) → o (band on, board shows)
         → Enter (Arrange → Review) → Enter (Review → commit → Done) → Enter
         (Done → exit; setup applies the selection).  We then assert that at least
-        one known skill symlink exists under the temp CLAUDE_CONFIG_DIR/skills.
+        one known skill matches dist under the temp CLAUDE_CONFIG_DIR/skills.
         """
         uv = _uv_cmd()
-        config_dir = self._mk_config_dir()
-        xdg_config_home = self._mk_config_dir()
-
-        # Point AI_KIT_DIR at the repo root so enumerate_entries finds the real
-        # skills/ directory.  CLAUDE_CONFIG_DIR is the temp dir — symlinks land
-        # there, never touching the real ~/.claude. XDG_CONFIG_HOME is ALSO a
-        # fresh temp dir (mirrors TestPhase3E2E._base_env's established pattern)
-        # — resolve_paths() derives config_dir/segments_dir from XDG_CONFIG_HOME
-        # (falling back to $HOME/.config), not from CLAUDE_CONFIG_DIR; without
-        # this override the status-line self-validation below would silently
-        # read/write uz's REAL ~/.config/ai-kit/segments/, violating AGENTS.md's
-        # Testing section ("never use uz's real config files as a test fixture")
-        # and masking a genuine bug (a bundled example segment toggled ON for
-        # the first time — e.g. system_memory — must exist on disk before this
-        # commit's self-validating doctor call, see tools/setup.py's
-        # _make_wizard_commit) behind whatever real segments already happen to
-        # be installed on the machine running the test.
-        env = dict(
-            os.environ,
-            CLAUDE_CONFIG_DIR=config_dir,
-            AI_KIT_DIR=_REPO_ROOT,
-            AI_KIT_UV_REEXEC="1",
-            **_scratch_roots(config_dir),
-        )
-        # Assigned as an item, not a duplicate kwarg: _scratch_roots already
-        # sets XDG_CONFIG_HOME, and a literal keyword collision is a TypeError.
-        env["XDG_CONFIG_HOME"] = xdg_config_home
+        env = _modern_env(self._mk_config_dir())
+        config_dir = env["CLAUDE_CONFIG_DIR"]
 
         _BOOT_DEADLINE = 45.0   # generous: uv + textual init from warm cache
         _SUMMARY_DEADLINE = 120.0  # widened from 30.0 (RESEARCH.md Pitfall 2: this
@@ -810,7 +834,7 @@ class TestPhase2E2E(unittest.TestCase):
         self.assertIn("hooks ", all_output,
                       msg="Choose: expected the 'hooks N/M' tab")
         hook_ids = ("session-briefing", "tool-advisor", "tool-reminder",
-                    "decision-probe", "precompact", "session-wake")
+                    "decision-probe", "precompact", "session-wake", "wake-capture")
         # Match only the HOOKS rows (a bullet, then the id): a bare substring also matches the
         # skill row `ai-kit-session-wake` that the skills list renders earlier (26-10).
         plain = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", all_output)
@@ -825,7 +849,10 @@ class TestPhase2E2E(unittest.TestCase):
                          msg=f"Choose: hook rows are out of registry order: {positions!r}")
         for description in ("SessionStart briefing names", "PreToolUse advisor:",
                             "After grep/cat/sed/find", "Reports whether jev-fast-decision",
-                            "PreCompact pre-summary", "StopFailure rate_limit"):
+                            "PreCompact pre-summary",
+                            "StopFailure wake refresh is unavailable "
+                            "without trusted quota evidence",
+                            "Optional one-shot structural rate-limit capture; off by default."):
             self.assertIn(description, all_output,
                           msg=f"Choose: missing hook description {description!r}")
         # Arrange board border titles
@@ -858,25 +885,7 @@ class TestPhase2E2E(unittest.TestCase):
             ),
         )
 
-        skills_created = os.listdir(skills_dir)
-        self.assertTrue(
-            skills_created,
-            msg=(
-                f"Expected at least one symlink under <cfg>/skills/ after confirm, "
-                f"but the directory is empty.\n"
-                f"Captured output:\n{all_output}"
-            ),
-        )
-
-        known_link = os.path.join(skills_dir, _KNOWN_SKILL)
-        self.assertTrue(
-            os.path.islink(known_link),
-            msg=(
-                f"Expected symlink for known skill {_KNOWN_SKILL!r} at {known_link!r}, "
-                f"but it is missing.  Skills present: {skills_created}\n"
-                f"Captured output:\n{all_output}"
-            ),
-        )
+        _assert_dist_copy(self, config_dir)
 
 
 # ---------------------------------------------------------------------------
@@ -890,7 +899,7 @@ class TestPhase3E2E(unittest.TestCase):
 
     Scenario 1 — not-adopted + confirm (Choose→Arrange via gate→Review→Done):
       1. Spawn ``setup.py install`` under a PTY with temp dirs for both
-         CLAUDE_CONFIG_DIR (symlinks land there) and XDG_CONFIG_HOME (config_toml
+         CLAUDE_CONFIG_DIR (skill copies land there) and XDG_CONFIG_HOME (config_toml
          lands at ``$XDG_CONFIG_HOME/ai-kit/claude-statusline.toml``).
       2. Drive: Choose screen (◉ marker) → Enter per kind card (advance to Arrange) → gate
          "●off" band appears (state=unset) → Enter leaves it off (adopt=False)
@@ -898,7 +907,7 @@ class TestPhase3E2E(unittest.TestCase):
          ("Review & confirm") → Enter (Review→Done) → "ai-kit is installed" →
          Enter (Done exits).
       3. Assert NO claude-statusline.toml written (adopt=False skips status-line persist)
-         and settings.json has NO statusLine key; component symlinks ARE created.
+         and settings.json has NO statusLine key; skill copies ARE created.
 
     Scenario 2 — reconfigure pre-loads saved arrangement:
       Pre-seed config_toml with a known non-default layout (path=false / OFF).
@@ -980,12 +989,12 @@ class TestPhase3E2E(unittest.TestCase):
         (``n``) sets adopt False, skips the segment board entirely, and confirms
         WITHOUT adopting: NO claude-statusline.toml is written and settings.json's
         statusLine is left untouched — proving the non-adopting path's wiring
-        through a real PTY (component symlinks are still created independently)."""
+        through a real PTY (skill copies are still created independently)."""
         uv = _uv_cmd()
-        claude_dir = self._mk_temp_dir()
-        xdg_home = self._mk_temp_dir()
+        env = _modern_env(self._mk_temp_dir())
+        claude_dir = env["CLAUDE_CONFIG_DIR"]
+        xdg_home = env["XDG_CONFIG_HOME"]
         config_toml = self._config_toml_path(xdg_home)
-        env = self._base_env(claude_dir, xdg_home)
 
         pid, master_fd = spawn_pty(
             [uv, "run", "--script", SETUP, "install"],
@@ -1083,22 +1092,48 @@ class TestPhase3E2E(unittest.TestCase):
                 ),
             )
 
-        # ── Assert 3: component symlinks WERE created (independent of adopt) ──
-        # The install ran to completion: at least one skill symlink under
-        # CLAUDE_CONFIG_DIR/skills proves apply_selection ran unconditionally.
-        skills_dir = os.path.join(claude_dir, "skills")
-        links = []
-        if os.path.isdir(skills_dir):
-            links = [n for n in os.listdir(skills_dir)
-                     if os.path.islink(os.path.join(skills_dir, n))]
-        self.assertTrue(
-            links,
-            msg=(
-                "Expected at least one skill symlink (apply_selection runs "
-                "independently of the status-line adoption decision), but found "
-                f"none under {skills_dir}.\nCaptured output:\n{all_output}"
-            ),
-        )
+        # Skills are copied independently of the status-line adoption decision.
+        _assert_dist_copy(self, claude_dir)
+
+    def test_fresh_confirm_refuses_foreign_skill(self):
+        """A selected foreign skill blocks modern sync without being overwritten."""
+        env = _modern_env(self._mk_temp_dir())
+        config = env["CLAUDE_CONFIG_DIR"]
+        foreign = os.path.join(config, "skills", "markdown-to-pdf")
+        os.makedirs(foreign)
+        marker = os.path.join(foreign, "marker.txt")
+        with open(marker, "w", encoding="utf-8") as f:
+            f.write("user content")
+
+        pid, master_fd = spawn_pty([_uv_cmd(), "run", "--script", SETUP, "install"], env)
+        captured: list[bytes] = []
+        try:
+            drive_until(master_fd, "◉".encode(), time.time() + self._BOOT_DEADLINE,
+                        captured=captured)
+            _to_last_choose_card(master_fd, captured, time.time() + self._BOARD_DEADLINE)
+            os.write(master_fd, b"\r")
+            drive_until(master_fd, "●off".encode(), time.time() + self._BOARD_DEADLINE,
+                        captured=captured)
+            _settle(master_fd, time.time() + 1.0)
+            os.write(master_fd, b"\r")
+            drive_until(master_fd, b"Review & confirm", time.time() + self._SUMMARY_DEADLINE,
+                        captured=captured)
+            os.write(master_fd, b"\r")
+            drive_until(master_fd, b"install incomplete", time.time() + self._SUMMARY_DEADLINE,
+                        captured=captured)
+            os.write(master_fd, b"\r")
+            captured.append(_drain(master_fd, time.time() + self._DRAIN_DEADLINE))
+        finally:
+            with contextlib.suppress(OSError):
+                os.close(master_fd)
+            with contextlib.suppress(ChildProcessError, OSError):
+                os.waitpid(pid, 0)
+
+        with open(marker, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "user content")
+        self.assertFalse(os.path.islink(foreign))
+        self.assertFalse(os.path.exists(os.path.join(config, "skills", _KNOWN_SKILL)))
+        self.assertIn("foreign skill blocks sync", b"".join(captured).decode("utf-8", "replace"))
 
     # ------------------------------------------------------------------
     # Scenario 2
@@ -1170,7 +1205,7 @@ class TestPhase3E2E(unittest.TestCase):
 
             # ── Step 3: wait for the board render (a default-ON segment chip) ─
             # path is OFF (pre-seeded), so git_branch is the first Line-1 chip.
-            # The whole frame (lanes + tray + preview) flushes together.
+            # The preview is rendered asynchronously after the board.
             drive_until(
                 master_fd,
                 b"git_branch",
@@ -1178,10 +1213,18 @@ class TestPhase3E2E(unittest.TestCase):
                 captured=captured,
             )
 
-            # Give the TUI one more short poll to finish flushing the render frame.
-            tail_board = _settle(master_fd, time.time() + 3.0)
-            if tail_board:
-                captured.append(tail_board)
+            if seed_toml is None:
+                if self._PATH_SAMPLE.encode() not in b"".join(captured):
+                    drive_until(
+                        master_fd,
+                        self._PATH_SAMPLE.encode(),
+                        time.time() + self._BOARD_DEADLINE,
+                        captured=captured,
+                    )
+            else:
+                tail_board = _settle(master_fd, time.time() + 3.0)
+                if tail_board:
+                    captured.append(tail_board)
 
             # ── Step 4: abort cleanly ─────────────────────────────────────────
             with contextlib.suppress(OSError):
@@ -1367,6 +1410,8 @@ def _two_host_env(base):
         OPENCODE_CONFIG_DIR=os.path.join(base, "opencode-absent"),
         AI_KIT_DIR=_REPO_ROOT,
         AI_KIT_UV_REEXEC="1",
+        PATH=_fake_npx_path(base),
+        AI_KIT_SKILL_HOSTS="claude",
     )
 
 

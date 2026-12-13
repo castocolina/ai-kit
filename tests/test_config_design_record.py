@@ -20,7 +20,7 @@ SPEC_DIR = REPO / "skills" / "ai-kit-spec-review"
 TOOLS_DIR = REPO / "tools"
 SKILLS_DIR = REPO / "skills"
 JEV_SCRIPT = REPO / "skills" / "jev-fast-decision" / "scripts" / "jev_review.py"
-FLOW_RECORD = REPO / "skills" / "ai-kit-commit-fold" / "scripts" / "flow_record.py"
+FLOW_RECORD = REPO / "skills" / "ai-kit-project-rules" / "scripts" / "flow_record.py"
 RUNNER_TEMPLATE = REPO / "skills" / "ai-kit-spec-review" / "references" / "cross-ai.mjs"
 
 sys.path.insert(0, str(SPEC_DIR))

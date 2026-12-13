@@ -8,12 +8,14 @@ case, so a green run means the rules were applied.
 import copy
 import json
 import re
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SKILLS = REPO / "skills"
-MACHINE_PATH_RE = re.compile(r"/var/home|/home/[A-Za-z]|/Users/|~/")
+MACHINE_PATH_RE = re.compile(r"/var/home|/home/[A-Za-z]|/Users/|~/|\$HOME/")
 ID_RE = re.compile(r"^(casual|precise|edge)-[a-z0-9-]+$")
 PREFIXES = ("casual", "precise", "edge")
 EVAL_KEYS = {"id", "prompt", "expected_output", "files", "assertions"}
@@ -133,6 +135,27 @@ class TestEvalsShape(unittest.TestCase):
     def test_some_skill_ships_evals(self):
         self.assertTrue(skill_dirs())
 
+    def test_project_rules_edited_block_fixture_reports_conflict(self):
+        skill = SKILLS / "ai-kit-project-rules"
+        data = _load(skill / "evals" / "evals.json")
+        case = next(item for item in data["evals"] if item["id"] == "edge-edited-block")
+        project = (skill / case["files"][0]).parent
+        result = subprocess.run(
+            [sys.executable, str(skill / "ai-kit-project-rules.py"), "audit-generated",
+             "--project", str(project)], capture_output=True, text=True, check=True,
+        )
+        report = json.loads(result.stdout)
+        self.assertEqual(report["block"], "conflict")
+        self.assertTrue(report["lines"][0].startswith("Generated block was edited"))
+
+    def test_project_rules_fold_eval_fixtures_exist(self):
+        skill = SKILLS / "ai-kit-project-rules"
+        data = _load(skill / "fold-evals" / "evals.json")
+        for case in data["evals"]:
+            for path in case["files"]:
+                with self.subTest(case=case["id"], path=path):
+                    self.assertTrue((skill / path).is_file(), f"missing fixture: {path}")
+
     def test_every_skill_passes_every_rule(self):
         for skill in skill_dirs():
             evals_path = skill / "evals" / "evals.json"
@@ -166,8 +189,9 @@ def _synthetic():
 
 
 class TestEvalsShapeNonVacuity(unittest.TestCase):
-    """The check fails where it claims to: a duplicate id, a missing edge case, and a bad
-    trigger count. Each broken dict must produce a problem; the clean one must not."""
+    """The check fails where it claims to: a duplicate id, a missing edge case, a `$HOME/`
+    path and a bad trigger count. Each broken dict must produce a problem; the clean one must
+    not."""
 
     SKILL = Path("synthetic-skill")
 
@@ -185,6 +209,11 @@ class TestEvalsShapeNonVacuity(unittest.TestCase):
         data["evals"][4]["id"] = "precise-three"
         problems = evals_problems(data, self.SKILL)
         self.assertIn("missing edge case", problems)
+
+    def test_home_variable_path_fails(self):
+        data = _synthetic()
+        data["evals"][0]["prompt"] = "Read $HOME/.claude/skills/demo/SKILL.md first."
+        self.assertIn("machine path in evals.json", evals_problems(data, self.SKILL))
 
     def test_trigger_count_out_of_range_fails(self):
         queries = [{"query": f"A realistic user request number {n} about a judgment.",

@@ -4,7 +4,6 @@ Every index tool is a recorder: `which` finds nothing, so no codebase-memory-mcp
 process runs.
 """
 
-import argparse
 import fcntl
 import json
 import os
@@ -17,20 +16,19 @@ import unittest
 from unittest import mock
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_REPO / "skills" / "ai-kit-commit-fold" / "scripts"))
+sys.path.insert(0, str(_REPO / "skills" / "ai-kit-project-rules" / "scripts"))
 
 import flow_boundary
 import flow_brief
 import flow_index
 import flow_record
-import flow_unit
 import fold_adapters
 from flow_record import FlowError, Unit
 
 from tests import fold_fixtures as f
 from tests import index_fakes
 
-FOLD = _REPO / "skills" / "ai-kit-commit-fold" / "scripts" / "fold.py"
+FOLD = _REPO / "skills" / "ai-kit-project-rules" / "scripts" / "fold.py"
 
 _IDENT = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid"]
 _NOW = "2026-11-05T00:00:00Z"
@@ -111,6 +109,79 @@ class _StackedFixture(unittest.TestCase):
 
 
 class TestBoundaryBrief(_StackedFixture):
+    def test_points_do_not_refresh_and_reuse_unchanged_brief(self):
+        recorder = _Recorder()
+        seams = _seams(recorder)
+        with mock.patch.object(flow_index, "refresh", side_effect=AssertionError("refresh")):
+            for point in ("start", "plan", "wave"):
+                flow_boundary.boundary(self.repo, _unit("B", "feat/b"), point, seams=seams)
+                path = self.brief_path()
+                if point == "start":
+                    original = path.read_text(encoding="utf-8")
+                    mtime = path.stat().st_mtime_ns
+                else:
+                    self.assertEqual(path.read_text(encoding="utf-8"), original)
+                    self.assertEqual(path.stat().st_mtime_ns, mtime)
+
+    def test_unchanged_boundary_skips_fact_generation(self):
+        seams = _seams(_Recorder())
+        unit = _unit("B", "feat/b")
+        self.brief_path().unlink(missing_ok=True)
+        flow_boundary.boundary(self.repo, unit, "start", seams=seams)
+        with mock.patch.object(flow_boundary, "_facts", side_effect=AssertionError("recomputed")):
+            flow_boundary.boundary(self.repo, unit, "plan", seams=seams)
+
+    def test_cache_miss_computes_identity_once(self):
+        seams = _seams(_Recorder())
+        self.brief_path().unlink(missing_ok=True)
+        with mock.patch.object(flow_boundary, "previous_unit",
+                               wraps=flow_boundary.previous_unit) as previous, \
+                mock.patch.object(flow_boundary, "unit_range",
+                                  wraps=flow_boundary.unit_range) as span, \
+                mock.patch.object(flow_boundary.flow_git, "head_branch",
+                                  wraps=flow_boundary.flow_git.head_branch) as branch, \
+                mock.patch.object(flow_boundary.flow_git, "rev",
+                                  wraps=flow_boundary.flow_git.rev) as rev:
+            flow_boundary.boundary(self.repo, _unit("B", "feat/b"), "start", seams=seams)
+        self.assertEqual(previous.call_count, 1)
+        self.assertEqual(span.call_count, 1)
+        self.assertEqual(branch.call_count, 1)
+        self.assertEqual(sum(call.args[1] == "HEAD" for call in rev.call_args_list), 1)
+        self.assertIn("Previous unit A (`feat/a`)", self.brief_path().read_text(encoding="utf-8"))
+
+    def test_changed_head_and_previous_range_rebuild(self):
+        seams = _seams(_Recorder())
+        unit = _unit("B", "feat/b")
+        flow_boundary.boundary(self.repo, unit, "start", seams=seams)
+        original_head = _git(self.repo, "rev-parse", "HEAD")
+        self.addCleanup(_git, self.repo, "update-ref", "refs/heads/feat/a", self.a_tip)
+        self.addCleanup(_git, self.repo, "update-ref", "refs/heads/feat/b", original_head)
+        _git(self.repo, "commit", "-q", "--allow-empty", "-m", "new head")
+        flow_boundary.boundary(self.repo, unit, "plan", seams=seams)
+        self.assertIn(f"head: {_git(self.repo, 'rev-parse', 'HEAD')[:12]}\n",
+                      self.brief_path().read_text(encoding="utf-8"))
+        _git(self.repo, "update-ref", "refs/heads/feat/a", original_head)
+        flow_boundary.boundary(self.repo, unit, "wave", seams=seams)
+        self.assertIn("- added `pkg/beta.py`", self.brief_path().read_text(encoding="utf-8"))
+
+    def test_missing_malformed_and_truncated_brief_rebuild(self):
+        seams = _seams(_Recorder())
+        unit = _unit("B", "feat/b")
+        flow_boundary.boundary(self.repo, unit, "start", seams=seams)
+        original = self.brief_path().read_text(encoding="utf-8")
+        for broken in (None, "not a brief\n", original[:-30], original.replace("added", "broken")):
+            with self.subTest(broken=broken):
+                if broken is None:
+                    self.brief_path().unlink(missing_ok=True)
+                else:
+                    self.brief_path().write_text(broken, encoding="utf-8")
+                lines, outcome = flow_boundary.boundary(self.repo, unit, "plan", seams=seams)
+                self.assertEqual(outcome, "done")
+                self.assertIn("brief: .aikit/brief/SKILL.md (previous unit A, 1 changed file)",
+                              lines)
+                self.assertIn("- added `pkg/alpha.py`",
+                              self.brief_path().read_text(encoding="utf-8"))
+
     def test_brief_names_previous_unit_range_and_changed_file(self):
         recorder = _Recorder()
         lines, outcome = flow_boundary.boundary(self.repo, _unit("B", "feat/b"), "plan",
@@ -196,8 +267,7 @@ class TestIndexLock(_StackedFixture):
             lines, _ = flow_boundary.boundary(self.repo, _unit("B", "feat/b"), "plan",
                                               seams=_seams(recorder, deadline=0))
             fcntl.flock(held, fcntl.LOCK_UN)
-        self.assertIn("index: lock held past 0 s; indexes not refreshed, retried at the next "
-                      "point", lines)
+        self.assertFalse(any("lock held" in line for line in lines))
         self.assertTrue(self.brief_path().is_file())
 
 
@@ -293,8 +363,7 @@ class TestBriefNamesFunctionThroughFakes(_StackedFixture):
         lines, outcome = flow_boundary.boundary(self.repo, _unit("B", "feat/b"), "plan",
                                                 seams=self.seams)
         self.assertEqual(outcome, "done")
-        self.assertTrue(any(line.startswith("codebase-memory-mcp: ran index_repository")
-                            for line in lines))
+        self.assertFalse(any("ran index_repository" in line for line in lines))
         text = self.brief_path().read_text(encoding="utf-8")
         names_line = next(line for line in text.splitlines() if line.startswith("Names searched"))
         self.assertIn("alpha_one", names_line)
@@ -309,7 +378,7 @@ class TestBriefNamesFunctionThroughFakes(_StackedFixture):
                    if call["name"] == "codebase-memory-mcp"
                    and call["argv"][:2] == ["cli", "index_repository"]
                    and os.path.realpath(call["cwd"]) == os.path.realpath(worktree)]
-        self.assertTrue(indexed)
+        self.assertFalse(indexed)
         self.assertTrue((worktree / flow_brief.BRIEF_REL).is_file())
 
 
@@ -345,13 +414,11 @@ class TestGsdBoundaryThroughFakes(_StackedFixture):
             lines, outcome = flow_boundary.boundary(self.repo, _unit("B", "feat/b"), point,
                                                     phase="7", seams=self.seams)
             self.assertEqual(outcome, "done", point)
-            self.assertTrue(any(line.startswith("graphify: ran") for line in lines), point)
+            self.assertFalse(any(line.startswith("graphify: ran") for line in lines), point)
             text = self.brief_path().read_text(encoding="utf-8")
             names_line = next(line for line in text.splitlines() if line.startswith("Names"))
             self.assertIn("alpha_one", names_line, point)
-            head = _git(self.repo, "rev-parse", "HEAD")
-            recorded = json.loads(status.read_text(encoding="utf-8"))["head_at_build"]
-            self.assertEqual(recorded, head, point)
+            self.assertFalse(status.exists(), point)
         self.assertEqual(_git(self.repo, "rev-parse", "main"), self.base)
 
 
@@ -376,60 +443,10 @@ class TestExcludeOfIndexDirectory(unittest.TestCase):
             self.assertEqual(_git(repo, "status", "--porcelain"), "")
 
 
-class TestStartBoundary(unittest.TestCase):
-    """`start` runs the boundary last; its failures are one report line, never a refusal."""
-
-    def setUp(self):
-        self.args = argparse.Namespace(repo="/unused", phase=None)
-
-    def test_success_appends_one_boundary_line(self):
-        with mock.patch.object(flow_unit, "_start",
-                               return_value=(["started unit B on main"], "done")), \
-                mock.patch.object(flow_boundary, "boundary",
-                                  return_value=(["codebase-memory-mcp: ran", "brief: x"],
-                                                "done")) as run:
-            lines, outcome = flow_unit._start_and_boundary(self.args, _unit("B", "feat/b"))
-        self.assertEqual(outcome, "done")
-        self.assertEqual(lines, ["started unit B on main",
-                                 "boundary: codebase-memory-mcp: ran | brief: x"])
-        self.assertEqual(run.call_args.args[1].id, "B")
-        self.assertEqual(run.call_args.args[2], "start")
-
-    def test_flow_error_becomes_a_skipped_line(self):
-        with mock.patch.object(flow_unit, "_start", return_value=(["started"], "done")), \
-                mock.patch.object(flow_boundary, "boundary",
-                                  side_effect=FlowError("ref_mismatch", "boom")):
-            lines, outcome = flow_unit._start_and_boundary(self.args, _unit("B", "feat/b"))
-        self.assertEqual(outcome, "done")
-        self.assertEqual(lines[-1], "boundary: skipped: ref_mismatch: boom")
-
-    def test_os_error_becomes_a_skipped_line(self):
-        with mock.patch.object(flow_unit, "_start", return_value=(["started"], "done")), \
-                mock.patch.object(flow_boundary, "boundary", side_effect=OSError("disk gone")):
-            lines, _ = flow_unit._start_and_boundary(self.args, _unit("B", "feat/b"))
-        self.assertEqual(lines[-1], "boundary: skipped: os_error: disk gone")
-
-    def test_value_error_becomes_a_skipped_line(self):
-        error = UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
-        with mock.patch.object(flow_unit, "_start", return_value=(["started"], "done")), \
-                mock.patch.object(flow_boundary, "boundary", side_effect=error):
-            lines, _ = flow_unit._start_and_boundary(self.args, _unit("B", "feat/b"))
-        self.assertTrue(lines[-1].startswith("boundary: skipped: value_error: "), lines)
-
+class TestPreviousUnitRange(unittest.TestCase):
     def test_pruned_previous_unit_range_is_unknown_not_refused(self):
         entry = {"parent_tip": "0" * 40, "branch": "gone/branch", "pushed": "1" * 40}
-        # read-only lookups in this checkout: neither object id exists
         self.assertIsNone(flow_boundary.unit_range(str(_REPO), entry))
-
-    def test_joined_hotfix_unit_is_the_one_briefed(self):
-        record = {"schema": 1, "units": [_entry("HF", "fix/hf", "0" * 40, kind="hotfix")]}
-        with mock.patch.object(flow_unit, "_start",
-                               return_value=(["joins hotfix unit HF"], "done")), \
-                mock.patch.object(flow_unit, "read_record", return_value=record), \
-                mock.patch.object(flow_boundary, "boundary",
-                                  return_value=(["brief: y"], "done")) as run:
-            flow_unit._start_and_boundary(self.args, _unit("B", "feat/b"))
-        self.assertEqual(run.call_args.args[1].id, "HF")
 
 
 def _names_line(text):
@@ -498,7 +515,7 @@ class TestCliFlows(unittest.TestCase):
         self.assertIn("alpha_one", _names_line(self.brief()))
         code, text = self.fold("start", "--plan", f.SP_PLAN)
         self.assertEqual(code, 0, text)
-        self.assertNotIn("boundary: skipped", text)
+        self.assertNotIn("boundary:", text)
         self.switch("plan/demo-plan")
         code, text = self.fold("boundary", "--plan", f.SP_PLAN, "--point", "wave")
         self.assertEqual(code, 0, text)
@@ -538,19 +555,35 @@ class TestCliFlows(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("required", stderr)
 
-    def test_start_on_a_checked_out_hotfix_unit_briefs_the_hotfix_unit(self):
+    def test_start_on_a_checked_out_hotfix_unit_does_not_brief(self):
         head = f.run_git(self.repo, self.env, "rev-parse", "main").strip()
         flow_record.write_record(self.repo, {"schema": 1, "units": [
             _entry("hot-1", "hotfix/fix-1", head, kind="hotfix")]})
         f.run_git(self.repo, self.env, "branch", "hotfix/fix-1", "main")
         self.switch("hotfix/fix-1")
-        code, text = self.fold("start", "--unit", self.unit_file("B", "demo/unit-b"))
+        requested = self.unit_file("B", "demo/unit-b")
+        code, text = self.fold("start", "--unit", requested)
         self.assertEqual(code, 0, text)
         self.assertIn("joins hotfix unit hot-1", text)
-        self.assertNotIn("boundary: skipped", text)
-        self.assertIn("boundary: ", text)
-        self.assertIn("unit: hot-1\n", self.brief())
-        self.assertNotIn("unit: B\n", self.brief())
+        self.assertNotIn("boundary:", text)
+        self.assertFalse((self.repo / flow_brief.BRIEF_REL).exists())
+        for point in ("start", "plan", "wave"):
+            with self.subTest(point=point):
+                (self.repo / flow_brief.BRIEF_REL).unlink(missing_ok=True)
+                code, text = self.fold("boundary", "--unit", requested, "--point", point)
+                self.assertEqual(code, 0, text)
+                self.assertIn("unit: hot-1\n", self.brief())
+                self.assertIn("branch: hotfix/fix-1\n", self.brief())
+        code, text = self.fold("boundary", "--next", "--point", "plan")
+        self.assertEqual(code, 0, text)
+        self.assertIn("unit: next (for whoever writes the next unit's plan)\n", self.brief())
+        other = self.unit_file("A", "demo/unit-a")
+        flow_record.write_record(self.repo, {"schema": 1, "units": [
+            _entry("hot-1", "hotfix/fix-1", head, kind="hotfix"),
+            _entry("A", "demo/unit-a", head)]})
+        code, text = self.fold("boundary", "--unit", other, "--point", "plan")
+        self.assertNotEqual(code, 0, text)
+        self.assertIn("ref_mismatch", text)
 
 
 if __name__ == "__main__":

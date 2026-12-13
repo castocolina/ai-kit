@@ -1,0 +1,190 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent Codex gpt-6.2-sol medium native subagent",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-commit-fold\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":14,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":14,\"D8\":8},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":115,\"max_total\":125,\"percent\":92.0,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":8,\"evidence\":\"“Folds the commits of one finished plan into one commit per logical feature, and runs the unit flow that pushes a unit's checkpoints and opens its PR” repeats the frontmatter without adding a decision. The other sections provide project-specific procedures and cautions.\",\"fix\":\"Start the body with the fold.py invocation convention on lines 9–13. Preserve the description's statement of scope and record the removal of the duplicate sentence if it is cut.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":30,\"evidence\":\"“Only when none of these holds, run the standalone fold below” makes the opening decision tree look exhaustive. A fresh GSD installation request has no recorded units, so it lands on the standalone history-rewrite route rather than the GSD install workflow.\",\"fix\":\"Qualify the standalone selection as a branch for fold requests. Route setup requests to GSD install and explicit unit-operation requests to Unit flow near the top.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/evals/evals.json\",\"line\":144,\"evidence\":\"“the next checkpoint or start pushes the new tips under push consent” would give credit to a stale answer. TestFlowUnitRefusals.test_start_does_not_sync_or_catch_up_even_with_consent exercises the opposite start behavior. The script has substantive smoke and integration coverage and the trigger set has ten examples per polarity.\",\"fix\":\"Have the restack eval require checkpoint or ready for catch-up, and check that an intervening start leaves pending pushes untouched.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":129,\"evidence\":\"“its sync may have moved other units first” contradicts line 214 and flow_unit.py:272–313. Both a fresh start and a recorded-unit start use local refs without synchronization. The stale warning gives agents a false explanation of a re-discuss result.\",\"fix\":\"Document that a re-discuss can reuse or recover its own branch but does not synchronize other units. Keep show as the inspection command and direct catch-up to checkpoint or ready.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-commit-fold/references/adapter-guide.md\",\"line\":39,\"evidence\":\"“(index refresh and brief) before the first execution wave” contradicts SKILL.md:163–166 and flow_boundary.py:91–128. A wave boundary prepares the brief and may query an existing index but never rebuilds it. README.md:22 repeats the same stale claim.\",\"fix\":\"Update the adapter and README so boundary-wave prepares or reuses a brief. Point stale or missing index recovery to explicit fold.py index or the queued worktree job.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":305,\"evidence\":\"“After the verifier reports passed: gsd-tools ai-kit-fold ready --phase N” lacks the MVP and missing-PR exceptions on lines 147–155. For a verified GSD MVP unit with a checkpoint that directly pushed the target, ready still runs synchronization and catch-up before checking the unit state (flow_unit.py:449–462) and can refuse when the unit is now merged. The adapter repeats the unconditional handoff on lines 62, 86 and 94.\",\"fix\":\"In the numbered GSD route and adapter handoffs, route ready through the Unit flow PR check. After a successful MVP target push, verify the remote target and report done. If a GitHub draft is expected but pr is none, follow the documented PR recovery path.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/references/unit-contract.md\",\"line\":87,\"evidence\":\"“It reuses the brief when substantive facts are unchanged” implies regenerated facts are compared. flow_boundary.py:114–121 checks the stored identity first and skips _facts on a hit. An index that becomes available after a file-name-only brief does not invalidate that brief at the same HEAD and previous-unit range.\",\"fix\":\"State the reuse keys and tell agents to query a recovered index or read source directly when the cached brief lists file names only. Avoid implying that an index refresh by itself refreshes the brief.\"}]}"
+  }
+ ],
+ "digest": "09893780571253a9935958fdf15be7effecc688a944bf8ef94151bb4d94c4a81",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "44.3",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_config_design_record.py",
+  "tests/test_flow_boundary.py",
+  "tests/test_flow_brief.py",
+  "tests/test_flow_checkpoint.py",
+  "tests/test_flow_checkpoint_2.py",
+  "tests/test_flow_contract.py",
+  "tests/test_flow_contract_2.py",
+  "tests/test_flow_contract_3.py",
+  "tests/test_flow_docs.py",
+  "tests/test_flow_index.py",
+  "tests/test_flow_index_e2e.py",
+  "tests/test_flow_show_all.py",
+  "tests/test_flow_stack.py",
+  "tests/test_flow_stack_2.py",
+  "tests/test_flow_stack_3.py",
+  "tests/test_flow_stack_4.py",
+  "tests/test_flow_unit_refusals.py",
+  "tests/test_fold_check.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_lane_failure_text.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_setup_dev.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_discuss_branch_flow.py"
+ ],
+ "prompt_sha256": "c11e9170bb1618f9fc56d84f7ad35cc06a3a926b2027dda12cd3d1b5d86e9925",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-commit-fold",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“Folds the commits of one finished plan into one commit per logical feature, and runs the unit flow that pushes a unit's checkpoints and opens its PR” repeats the frontmatter without adding a decision. The other sections provide project-specific procedures and cautions.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Start the body with the fold.py invocation convention on lines 9–13. Preserve the description's statement of scope and record the removal of the duplicate sentence if it is cut.",
+    "id": "D1-1",
+    "line": 8,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "“Only when none of these holds, run the standalone fold below” makes the opening decision tree look exhaustive. A fresh GSD installation request has no recorded units, so it lands on the standalone history-rewrite route rather than the GSD install workflow.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Qualify the standalone selection as a branch for fold requests. Route setup requests to GSD install and explicit unit-operation requests to Unit flow near the top.",
+    "id": "D2-1",
+    "line": 30,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“the next checkpoint or start pushes the new tips under push consent” would give credit to a stale answer. TestFlowUnitRefusals.test_start_does_not_sync_or_catch_up_even_with_consent exercises the opposite start behavior. The script has substantive smoke and integration coverage and the trigger set has ten examples per polarity.",
+    "file": "skills/ai-kit-commit-fold/evals/evals.json",
+    "fix": "Have the restack eval require checkpoint or ready for catch-up, and check that an intervening start leaves pending pushes untouched.",
+    "id": "D7-1",
+    "line": 144,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“its sync may have moved other units first” contradicts line 214 and flow_unit.py:272–313. Both a fresh start and a recorded-unit start use local refs without synchronization. The stale warning gives agents a false explanation of a re-discuss result.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Document that a re-discuss can reuse or recover its own branch but does not synchronize other units. Keep show as the inspection command and direct catch-up to checkpoint or ready.",
+    "id": "D8-1",
+    "line": 129,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“(index refresh and brief) before the first execution wave” contradicts SKILL.md:163–166 and flow_boundary.py:91–128. A wave boundary prepares the brief and may query an existing index but never rebuilds it. README.md:22 repeats the same stale claim.",
+    "file": "skills/ai-kit-commit-fold/references/adapter-guide.md",
+    "fix": "Update the adapter and README so boundary-wave prepares or reuses a brief. Point stale or missing index recovery to explicit fold.py index or the queued worktree job.",
+    "id": "D8-2",
+    "line": 39,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“After the verifier reports passed: gsd-tools ai-kit-fold ready --phase N” lacks the MVP and missing-PR exceptions on lines 147–155. For a verified GSD MVP unit with a checkpoint that directly pushed the target, ready still runs synchronization and catch-up before checking the unit state (flow_unit.py:449–462) and can refuse when the unit is now merged. The adapter repeats the unconditional handoff on lines 62, 86 and 94.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "In the numbered GSD route and adapter handoffs, route ready through the Unit flow PR check. After a successful MVP target push, verify the remote target and report done. If a GitHub draft is expected but pr is none, follow the documented PR recovery path.",
+    "id": "D8-3",
+    "line": 305,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“It reuses the brief when substantive facts are unchanged” implies regenerated facts are compared. flow_boundary.py:114–121 checks the stored identity first and skips _facts on a hit. An index that becomes available after a file-name-only brief does not invalidate that brief at the same HEAD and previous-unit range.",
+    "file": "skills/ai-kit-commit-fold/references/unit-contract.md",
+    "fix": "State the reuse keys and tell agents to query a recovered index or read source directly when the cached brief lists file names only. Avoid implying that an index refresh by itself refreshes the brief.",
+    "id": "D8-4",
+    "line": 87,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 92.0,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 14,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 14,
+   "D8": 8
+  },
+  "skill": "ai-kit-commit-fold",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 115
+ }
+}

@@ -25,6 +25,7 @@ import argparse
 import contextlib
 import copy
 import functools
+import hashlib
 import importlib.util
 import io
 import json
@@ -39,6 +40,7 @@ import tempfile
 import time
 import tomllib
 from collections import namedtuple
+from pathlib import Path, PurePosixPath
 from typing import cast
 
 CATEGORIES = ("agents", "commands", "skills")
@@ -46,8 +48,9 @@ CATEGORIES = ("agents", "commands", "skills")
 # D-14: skills also linked into <pi_dir>/skills, derived from the claude
 # selection. pi is a primary host and gets the cross-AI guide too, and the session
 # wake (26-10: an AGENTS.md rule names it, so pi must be able to discover it).
-PI_SKILLS = frozenset({"ai-kit-cross-ai", "jev-fast-decision", "ai-kit-session-wake",
-                       "ai-kit-commit-fold"})
+PI_SKILLS = frozenset({"ai-kit-cross-ai", "jev-fast-decision", "decisions-advisor",
+                       "decisions-classifier", "ai-kit-session-wake",
+                       "ai-kit-project-rules"})
 _LEGACY_ENTRY = "status-line.py"
 _CLAUDE_ENTRY = "claude-status-line.py"
 _CURSOR_ENTRY = "cursor-status-line.py"
@@ -111,9 +114,8 @@ def resolve_paths(env):
     CLI's own layout — non-blank CURSOR_CONFIG_DIR, then non-blank
     $XDG_CONFIG_HOME/cursor, then ~/.cursor — resolved ONLY through
     `config_doctor_checks.resolve_runtime_config_paths()`, never duplicated here.
-    `cursor_dir` stays the hooks' separate, older two-step rule (backlog 999.2),
-    so the two can legitimately disagree when XDG_CONFIG_HOME is set without
-    CURSOR_CONFIG_DIR."""
+    `cursor_dir` retains its existing two-step rule; Cursor hooks separately use
+    the home directory, irrespective of either CLI config override."""
     home = env.get("HOME", "")
     install_dir = (env.get("AI_KIT_DIR")
                    or os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
@@ -142,7 +144,7 @@ def resolve_paths(env):
         statusline_doctor=os.path.join(install_dir, "tools", "statusline-doctor.py"),
         segments_dir=os.path.join(config_dir, "segments"),
         cursor_dir=cursor_dir,
-        cursor_hooks=os.path.join(cursor_dir, "hooks.json"),
+        cursor_hooks=os.path.join(home, ".cursor", "hooks.json"),
         opencode_dir=opencode_dir,
         cursor_config_dir=cursor_config_dir,
         cursor_cli_config=cursor_cli_config,
@@ -967,6 +969,166 @@ def validate_entry(cat, path):
     return False
 
 
+SKILLS_CLI_HOSTS = {"claude": "claude-code", "opencode": "opencode", "codex": "codex",
+                     "cursor": "cursor", "pi": "pi"}
+SKILLS_CLI_PACKAGE = "skills@1.9.0"
+_SKILL_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+_DIST_RECORD = ".dist-manifest.json"
+
+
+def dist_snapshot(root):
+    """Phase 52 snapshot shape; a symlink or special entry is a hard rejection."""
+    root = Path(root)
+    info = root.lstat()
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+        raise ValueError(f"invalid dist root: {root}")
+    result = {}
+    for path in sorted(root.rglob("*")):
+        rel = path.relative_to(root).as_posix()
+        st = path.lstat()
+        mode = stat.S_IMODE(st.st_mode)
+        linked = stat.S_ISLNK(st.st_mode)
+        regular = stat.S_ISREG(st.st_mode) or stat.S_ISDIR(st.st_mode)
+        if linked or not regular:
+            raise ValueError(f"refusing symlink or special entry: {rel}")
+        if stat.S_ISDIR(st.st_mode):
+            result[rel] = {"type": "directory", "mode": mode}
+        else:
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            result[rel] = {"type": "file", "mode": mode, "sha256": digest}
+    return result
+
+
+def _safe_skill_id(name):
+    return isinstance(name, str) and bool(_SKILL_ID_RE.fullmatch(name)) and name != _DIST_RECORD
+
+
+def dist_inventory(install_dir):
+    """Verified skill id -> subtree of the dist snapshot, plus the resolved dist root.
+
+    The record must be a regular file whose dict is the snapshot of every other entry.
+    Each top-level path is a strict skill id with a regular SKILL.md whose own name matches."""
+    root = Path(install_dir).resolve(strict=True) / "dist"
+    skills = root / "skills"
+    for directory in (root, skills):
+        if not stat.S_ISDIR(directory.lstat().st_mode):
+            raise ValueError(f"invalid dist directory: {directory}")
+    record = skills / _DIST_RECORD
+    rec_stat = record.lstat()
+    if stat.S_ISLNK(rec_stat.st_mode) or not stat.S_ISREG(rec_stat.st_mode):
+        raise ValueError("dist record is not a regular file")
+    payload = json.loads(record.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("dist record is not a dict")
+    actual = dist_snapshot(skills)
+    actual.pop(_DIST_RECORD, None)
+    if payload != actual:
+        raise ValueError("dist record does not match the tree")
+    inventory = {}
+    for name in payload:
+        top = PurePosixPath(name).parts[0]
+        if not _safe_skill_id(top):
+            raise ValueError(f"unsafe skill id: {top}")
+        rel = name[len(top) + 1:]
+        subtree = inventory.setdefault(top, {})
+        if rel:
+            subtree[rel] = payload[name]
+    for top in inventory:
+        if payload.get(top, {}).get("type") != "directory":
+            raise ValueError(f"invalid skill directory: {top}")
+        skill_md = skills / top / "SKILL.md"
+        if not stat.S_ISREG(skill_md.lstat().st_mode):
+            raise ValueError(f"missing regular SKILL.md: {top}")
+        if _read_frontmatter(str(skills / top)).get("name") != top:
+            raise ValueError(f"skill name mismatch: {top}")
+    return inventory, skills
+
+
+def _stage_child_env(home, staging, offline):
+    child = {
+        "HOME": str(home), "PATH": os.environ.get("PATH", os.defpath),
+        "TMPDIR": str(staging / "tmp"), "LC_ALL": "C",
+        "XDG_CONFIG_HOME": str(home / ".config"), "XDG_CACHE_HOME": str(home / ".cache"),
+        "XDG_DATA_HOME": str(home / ".local/share"),
+        "XDG_STATE_HOME": str(home / ".local/state"),
+        "npm_config_cache": str(home / ".npm"),
+        "npm_config_userconfig": str(home / "npm-userconfig"),
+        "npm_config_globalconfig": str(home / "npm-globalconfig"),
+        "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null",
+        "GIT_CONFIG_NOSYSTEM": "1", "DO_NOT_TRACK": "1",
+    }
+    if offline:
+        child["NPM_CONFIG_OFFLINE"] = "true"
+    return child
+
+
+def _stage_run(argv, staging, child, capture):
+    kwargs = {"cwd": staging, "env": child, "umask": 0o022}
+    if not capture:
+        subprocess.run(argv, check=True, **kwargs)
+        return
+    try:
+        done = subprocess.run(
+            argv, check=True, capture_output=True, text=True, errors="replace", **kwargs)
+    except subprocess.CalledProcessError as exc:
+        print(exc.stdout or "", end="", file=sys.stdout)
+        print(exc.stderr or "", end="", file=sys.stderr)
+        raise
+    print(done.stdout or "", end="", file=sys.stdout)
+    print(done.stderr or "", end="", file=sys.stderr)
+
+
+def _verified_stage_destination(home, host, names, inventory):
+    dest_name = ".claude/skills" if host == "claude" else ".agents/skills"
+    dest = home / dest_name
+    for ancestor in (dest, *dest.parents):
+        if ancestor.is_symlink():
+            raise ValueError(f"symlinked stage root: {ancestor}")
+        if ancestor == home:
+            break
+    if not stat.S_ISDIR(dest.lstat().st_mode):
+        raise ValueError(f"invalid stage root: {dest}")
+    found = {path.name for path in dest.iterdir()}
+    if found != set(names):
+        raise ValueError(f"staged skills mismatch for {host}: {sorted(found)}")
+    for name in names:
+        if dist_snapshot(dest / name) != inventory[name]:
+            raise ValueError(f"staged skill differs from dist: {name}")
+    return dest
+
+
+@contextlib.contextmanager
+def stage_dist_install(install_dir, selected, capture=False, offline=False):
+    """Stage one pinned skills-cli add per selected host under a disposable HOME.
+
+    ``selected`` maps a SKILLS_CLI_HOSTS key to skill ids. Yields host -> verified
+    destination. The child sees only an allowlisted env; nothing is applied."""
+    unknown = set(selected) - SKILLS_CLI_HOSTS.keys()
+    if unknown:
+        raise ValueError(f"unknown host: {sorted(unknown)}")
+    inventory, dist_skills = dist_inventory(install_dir)
+    base = os.environ.get("TMPDIR") or tempfile.gettempdir()
+    with tempfile.TemporaryDirectory(dir=base) as staging:
+        staging = Path(staging)
+        produced = {}
+        for host, names in selected.items():
+            names = sorted(set(names))
+            if not names:
+                continue
+            missing = [name for name in names if name not in inventory]
+            if missing:
+                raise ValueError(f"skills not in dist: {missing}")
+            home = staging / host
+            home.mkdir(mode=0o755)
+            (staging / "tmp").mkdir(mode=0o755, exist_ok=True)
+            argv = ["npx", "--yes", SKILLS_CLI_PACKAGE, "add", str(dist_skills),
+                    "--agent", SKILLS_CLI_HOSTS[host], "--global", "--copy", "--yes", "--skill",
+                    *names]
+            _stage_run(argv, staging, _stage_child_env(home, staging, offline), capture)
+            produced[host] = _verified_stage_destination(home, host, names, inventory)
+        yield produced
+
+
 def enumerate_entries(install_dir):
     """For each category, the sorted list of (name, abspath) entries in the
     freshly-synced checkout that pass validate_entry. Malformed entries are
@@ -1568,10 +1730,11 @@ def _headless_prune_roots(paths, entries, dry, counts):
     root, then the pi root when it exists (its skills/ items only, as the wizard
     filters). Never creates the pi dir. Returns False when a link could not be removed."""
     present = {cat: {n for n, _ in entries[cat]} for cat in CATEGORIES}
-    ok = _prune_headless(paths.claude_dir,
-                         stale_link_candidates(paths.claude_dir, paths.install_dir, present),
-                         dry, counts)
-    if os.path.isdir(paths.pi_dir):
+    stale = stale_link_candidates(paths.claude_dir, paths.install_dir, present)
+    if _modern_skills(paths):
+        stale = [item for item in stale if not item.startswith("skills/")]
+    ok = _prune_headless(paths.claude_dir, stale, dry, counts)
+    if os.path.isdir(paths.pi_dir) and not _modern_skills(paths):
         pi_stale = [i for i in stale_link_candidates(paths.pi_dir, paths.install_dir, present)
                     if i.startswith("skills/")]
         ok = _prune_headless(paths.pi_dir, pi_stale, dry, counts) and ok
@@ -1941,9 +2104,9 @@ HOOK_SUMMARIES = {
     "decision-probe": "Reports whether jev-fast-decision backends are usable; off by default.",
     "precompact": "PreCompact pre-summary (local Laya).",
     "session-wake": (
-        "StopFailure rate_limit: passes the host's reset text to an armed session wake; "
-        "off by default, payload unverified."
+        "StopFailure wake refresh is unavailable without trusted quota evidence; off by default."
     ),
+    "wake-capture": "Optional one-shot structural rate-limit capture; off by default.",
 }
 
 HOOK_REGISTRY = (
@@ -1998,6 +2161,10 @@ HOOK_REGISTRY = (
     HookRow(
         id="session-wake", host="claude", event="StopFailure", matcher="rate_limit",
         script="tools/hooks/claude_session_wake.py", default=False,
+        experimental=True, verdict=None, timeout=10),
+    HookRow(
+        id="wake-capture", host="claude", event="StopFailure", matcher="rate_limit",
+        script="tools/hooks/claude_wake_capture.py", default=False,
         experimental=True, verdict=None, timeout=10),
 )
 
@@ -2054,47 +2221,12 @@ def _read_json_checked(path):
 
 
 def _atomic_write_json(path, data):
-    """Atomically write JSON with indent=2 + trailing newline.
-
-    Temp file plus os.replace, kept here rather than imported (a tools/ module
-    importing a skills/ package would be a layering violation). Fresh files get
-    mode 0o600 — the mode both hosts' own
-    config files were measured to carry — rather than a umask-derived mode
-    (os.umask is process-global and not thread-safe; this runs on a Textual
-    worker thread). An existing target's real mode is copied, never overwritten.
-    Unlink-then-re-raise on OSError is the durability contract the
-    failure-injection test executes against.
-    """
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    target = os.path.realpath(path)
-    dirname = os.path.dirname(target) or "."
-    existed = os.path.isfile(target)
-    mode = stat.S_IMODE(os.stat(target).st_mode) if existed else 0o600
-    fd, tmp = tempfile.mkstemp(dir=dirname, suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, indent=2)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.chmod(tmp, mode)
-        os.replace(tmp, target)
-    except OSError:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
-        raise
-    # Best-effort directory fsync: the rename above already succeeded, so a
-    # failure here (seen on some network filesystems) must never be reported
-    # to the caller as a write failure — the correctness-relevant guarantee
-    # (the new content is durably in place under `target`) already holds.
-    try:
-        dir_fd = os.open(dirname, os.O_RDONLY)
-        try:
-            os.fsync(dir_fd)
-        finally:
-            os.close(dir_fd)
-    except OSError:
-        pass
+    """Atomically write JSON, following symlinks and preserving target mode."""
+    shared = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                          "skills", "_shared")
+    if shared not in sys.path:
+        sys.path.insert(0, shared)
+    importlib.import_module("atomic_json").write_json(path, data)
 
 
 def _hook_entries_shape_ok(entries, nested):
@@ -3042,6 +3174,92 @@ def hook_installed_hosts(paths, hook_id):
     return installed
 
 
+def hook_row_status(paths, row):
+    """Report installer wiring, not whether a host will execute it.
+
+    `on` means the installer entry is present. A settings toggle that turned the
+    hook off reports `wired, disabled` instead of claiming the hook is active.
+    """
+    target = os.path.join(paths.install_dir, *row.script.split("/"))
+    if row.host in ("pi", "opencode"):
+        link = hook_link_path(paths, row)
+        wired = bool(link and os.path.islink(link) and os.path.isfile(link)
+                     and os.path.realpath(link) == os.path.realpath(target))
+        return "off" if not wired else _hook_enabled_label(paths, row)
+    path = paths.settings if row.host == "claude" else paths.cursor_hooks
+    state, data = _read_json_checked(path)
+    if state == JSON_STATE_ABSENT:
+        return "unknown" if os.path.lexists(path) else "off"
+    nested = row.host == "claude"
+    if (state == JSON_STATE_UNREADABLE or data is None
+            or _hook_container_reason(data, row.event, nested)):
+        return "unknown"
+    if not os.path.isfile(target):
+        return "off"
+    expected = "python3 -S " + shlex.quote(target)
+    entries = data.get("hooks", {}).get(row.event, [])
+    for entry in entries:
+        if nested:
+            if entry.get("matcher") != row.matcher:
+                continue
+            members = entry.get("hooks", [])
+        else:
+            members = [entry]
+        if any(member.get("type") == "command" and member.get("command") == expected
+               for member in members):
+            return _hook_enabled_label(paths, row)
+    return "off"
+
+
+def _hook_enabled_label(_paths, row):
+    """`on` when the setting is enabled, else the entry is wired but not active.
+
+    The project layer is the process cwd, the same directory the dispatcher reads.
+    """
+    if _hook_setting_enabled(row.id, row.default, paths=_paths):
+        return "on"
+    return "wired, disabled"
+
+
+def _hook_setting_enabled(hook_id, default, cwd=None, paths=None):
+    """The layered `[hooks].enabled` boolean, or the registry default when unreadable.
+
+    Status is read-only. A project file stays data: nothing it names is executed.
+    The project layer is `cwd` when given, else the process cwd.
+    """
+    try:
+        env = None if paths is None else (
+            {"XDG_CONFIG_HOME": os.path.dirname(paths.config_dir)} if paths.config_dir else {})
+        settings = _sibling("hooks.hook_settings")
+        if (hook_id in ("precompact", "decision-probe")
+                and not settings.personal_enabled(hook_id, os.environ if env is None else env)):
+            return False
+        return settings.enabled(hook_id, default=default,
+                                cwd=os.getcwd() if cwd is None else cwd, env=env)
+    except (OSError, ValueError):
+        return default
+
+
+def cmd_hooks_status(env):
+    """Show every registered global installer-managed hook row.
+
+    `on` is wired and enabled. `wired, disabled` is the installer entry with the
+    setting off. Neither claims the host fired the hook.
+    """
+    paths = resolve_paths(env)
+    print("Configured ai-kit hooks (global installer-managed configuration)")
+    print("wired is the installer entry; enabled is the ai-kit setting. "
+          "Does not inspect host trust or whether hooks actually fire.")
+    for host in dict.fromkeys(row.host for row in HOOK_REGISTRY):
+        print(f"{host}:")
+        for row in HOOK_REGISTRY:
+            if row.host == host:
+                print(f"  {row.id} [{row.event}]: {hook_row_status(paths, row)}")
+    print("guard capability: Claude and Cursor decision encodings documented-only; "
+          "live enforcement unverified. pi and opencode fallback to advice.")
+    return 0
+
+
 def hook_description(hook_id):
     """Compact, registry-driven one-line description capped at 200 chars."""
     rows = [row for row in HOOK_REGISTRY if row.id == hook_id]
@@ -3310,36 +3528,6 @@ def layout_toggle(state, seg):
 # any other row falls back to "line N".
 _ROW_LABELS = {0: "identity line", 20: "model line", 30: "diagnostics line"}
 
-_ANSI_RE = re.compile(r"\033\[[0-9;]*m")
-
-
-def _visible_len(s):
-    """Length of `s` in terminal columns, ignoring SGR color escapes."""
-    return len(_ANSI_RE.sub("", s))
-
-
-def _trunc_visible(s, width):
-    """Truncate `s` to `width` visible columns, keeping SGR escapes (counted as
-    zero-width) and appending a reset if the text was cut, so color never bleeds."""
-    if width <= 0:
-        return ""
-    out, vis, i, n = [], 0, 0, len(s)
-    saw_sgr = False
-    while i < n and vis < width:
-        m = _ANSI_RE.match(s, i)
-        if m:
-            out.append(m.group())
-            i = m.end()
-            saw_sgr = True
-            continue
-        out.append(s[i])
-        vis += 1
-        i += 1
-    if i < n and saw_sgr:        # truncated AND color in play → close it cleanly
-        out.append(_RESET)       # (no spurious reset on plain text)
-    return "".join(out)
-
-
 def _wizard_groups(state):
     """The menu's segments grouped for display: one group per layout row (its
     segments in row order), then a trailing 'not in layout' group of any leftover
@@ -3365,32 +3553,11 @@ def _wizard_order(state):
     return [k for _label, keys in _wizard_groups(state) for k in keys]
 
 
-def _env_truthy(val):
-    """Standard env truthiness: 1/true/t/yes/y/on (case-insensitive)."""
-    return str(val).strip().lower() in ("1", "true", "t", "yes", "y", "on")
-
-
 def _stream_isatty(stream):
     try:
         return bool(stream.isatty())
     except (AttributeError, OSError, ValueError):
         return False
-
-
-def _term_dimensions(env):
-    """(cols, rows): COLUMNS/LINES from `env` when set, else the live terminal."""
-    def _int(key):
-        try:
-            return int(env.get(key, "") or 0)
-        except ValueError:
-            return 0
-    cols, rows = _int("COLUMNS"), _int("LINES")
-    if cols and rows:
-        return cols, rows
-    sz = shutil.get_terminal_size((80, 24))
-    return (cols or sz.columns), (rows or sz.lines)
-
-
 
 
 def _provider_dir(paths, host):
@@ -3641,17 +3808,22 @@ def _engine_ns(paths, host, sample_json):
 
 
 def _hook_selection_items(paths):
-    """Return the hooks category rows and installed-state baseline."""
+    """Return the hooks category rows and the enabled-state baseline.
+
+    The checkbox is the layered setting, not the installer entry. A wired hook
+    that the setting turned off reopens unchecked. With no settings file yet,
+    a default-on hook is pre-checked only for a host directory that exists.
+    """
     items = []
     initial = {}
     for hook_id in HOOK_IDS:
-        installed = bool(hook_installed_hosts(paths, hook_id))
-        on = installed or any(
-            row.default and hook_host_present(paths, row.host)
-            for row in hook_rows([(hook_id, None)])
-        )
+        rows = hook_rows([(hook_id, None)])
+        present = any(hook_host_present(paths, row.host) for row in rows)
+        # No host directory means nothing to pre-check, even for a default-on id.
+        on = False if not present else _hook_setting_enabled(
+            hook_id, any(row.default for row in rows), paths=paths)
         items.append(("hooks", hook_id, on))
-        initial[("hooks", hook_id)] = installed
+        initial[("hooks", hook_id)] = on
     return items, initial
 
 
@@ -3857,36 +4029,81 @@ def _build_wizard_context(  # pylint: disable=too-many-locals,too-many-arguments
     )
 
 
+def _hook_settings_target(paths, settings):
+    """The config.toml a toggle writes: the project file when one exists, else the user file.
+
+    A project path whose real file leaves `.aikit/` is not a target (D-02). The user
+    file is `paths.config_dir`, which resolve_paths already chose from XDG or HOME.
+    """
+    project = settings.project_config_path(os.getcwd())
+    if os.path.isfile(project) and settings.project_config_trusted(project):
+        return project
+    if not paths.config_dir:
+        return ""
+    return os.path.join(paths.config_dir, "config.toml")
+
+
+def _toggle_hook_setting(paths, hook_id, on, dry):
+    """Write `[hooks].enabled.<id>` only. Host configs are not touched (D-04)."""
+    settings = _sibling("hooks.hook_settings")
+    target = _hook_settings_target(paths, settings)
+    if not target:
+        print("hooks: no config.toml to toggle (no absolute home)", file=sys.stderr)
+        return False
+    state = "true" if on else "false"
+    if dry:
+        print(f"hooks: would set {hook_id} = {state} in {target}")
+        if on and hook_id in ("precompact", "decision-probe") and paths.config_dir:
+            print(f"hooks: would record personal opt-in in {paths.config_dir}/config.toml")
+        return True
+    if on and hook_id in ("precompact", "decision-probe"):
+        personal = os.path.join(paths.config_dir, "config.toml") if paths.config_dir else ""
+        if not personal or (personal != target
+                            and not settings.write_enabled(personal, hook_id, True)):
+            print(f"warn: hooks: could not record personal opt-in for {hook_id}", file=sys.stderr)
+            return False
+    if not settings.write_enabled(target, hook_id, on):
+        print(f"warn: hooks: could not update {target}", file=sys.stderr)
+        return False
+    print(f"hooks: set {hook_id} = {state} in {target}")
+    return True
+
+
+def _hook_entry_absent(paths, row):
+    """True when this row has no installer entry and no foreign file in its place."""
+    if row.host in ("claude", "cursor"):
+        return row.host not in hook_installed_hosts(paths, row.id)
+    link = hook_link_path(paths, row)
+    return link is not None and not os.path.lexists(link)
+
+
+def _hook_hosts_to_wire(paths, hook_id):
+    """Present hosts whose row is absent. An existing file is a later toggle, not a rewrite."""
+    return {
+        row.host for row in hook_rows([(hook_id, None)])
+        if hook_host_present(paths, row.host) and _hook_entry_absent(paths, row)
+    }
+
+
 def apply_hook_selection(paths, checked, dry, counts):
-    """Apply the wizard's checked hook ids per D-12: installed hosts plus
-    present default-on hosts; an empty set means all present hosts. Unchecked
-    ids remove the hook from every host where it is currently installed."""
+    """Record checked hook ids and wire a host only on the first install (D-04).
+
+    A later toggle writes `[hooks].enabled.<id>` and leaves the host entry in
+    place. The first time a checked id has no entry, present host directories
+    get the dispatcher once. Unchecking never calls the host writers.
+    """
     ok = True
     checked_ids = set(checked)
     for hook_id in HOOK_IDS:
-        if hook_id in checked_ids:
-            installed = hook_installed_hosts(paths, hook_id)
-            selected_hosts = installed | {
-                row.host for row in hook_rows([(hook_id, None)])
-                if row.default and hook_host_present(paths, row.host)
-            }
-            if not selected_hosts:
-                selected_hosts = {
-                    row.host for row in hook_rows([(hook_id, None)])
-                    if hook_host_present(paths, row.host)
-                }
-            rows = [row for row in hook_rows([(hook_id, None)])
-                    if row.host in selected_hosts]
-            result = wire_hook_rows(paths, rows, dry, counts)
-            host_list = ", ".join(sorted(selected_hosts)) or "no present hosts"
-            print(f"hooks: wired {hook_id} on {host_list}")
-        else:
-            hosts = hook_installed_hosts(paths, hook_id)
-            rows = [row for row in hook_rows([(hook_id, None)]) if row.host in hosts]
-            result = unwire_hook_rows(paths, rows, dry, counts)
-            host_list = ", ".join(sorted(hosts)) or "no installed hosts"
-            print(f"hooks: removed {hook_id} from {host_list}")
-        if not result:
+        on = hook_id in checked_ids
+        if on:
+            hosts = _hook_hosts_to_wire(paths, hook_id)
+            if hosts:
+                rows = [row for row in hook_rows([(hook_id, None)]) if row.host in hosts]
+                if not wire_hook_rows(paths, rows, dry, counts):
+                    ok = False
+                print(f"hooks: wired {hook_id} on {', '.join(sorted(hosts))}")
+        if not _toggle_hook_setting(paths, hook_id, on, dry):
             ok = False
     return ok
 
@@ -3938,7 +4155,8 @@ def _commit_known_ext_ids(paths, host, state, examples_flag, dry):
     return known | newly_installed_desired_off, segments
 
 
-def _commit_components(paths, entries, selection, dry, counts):
+def _commit_components(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+        paths, entries, selection, dry, counts, env=None):
     """The component half of the wizard commit: the selected symlinks, the pi
     mirror and the hook rows. Runs once for the whole install (never per host).
 
@@ -3949,13 +4167,22 @@ def _commit_components(paths, entries, selection, dry, counts):
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
         sel_sets = sel.category_sets(CATEGORIES)
         all_sets = sel.category_sets((*CATEGORIES, "hooks"))
-        apply_selection(sel_sets, entries, paths.claude_dir, dry, counts)
-        # The pi root mirrors the same selection (D-14): a deselected
-        # PI_SKILLS entry is unlinked there too, through sync_pi_links'
-        # mirror branch.
-        sync_pi_links(paths, entries, dry, counts,
-                      names=sel_sets["skills"], mirror=True)
+        skills_ok = True
+        if _modern_skills(paths):
+            component_entries = {**entries, "skills": []}
+            apply_selection(sel_sets, component_entries, paths.claude_dir, dry, counts)
+            try:
+                selected = _dist_selection(sel_sets["skills"], _skill_hosts(env or os.environ))
+                _dist_sync(paths, env or os.environ, selected, dry, reconcile=True, capture=True)
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                print(f"warn: skills sync failed: {exc}")
+                skills_ok = False
+        else:
+            apply_selection(sel_sets, entries, paths.claude_dir, dry, counts)
+            sync_pi_links(paths, entries, dry, counts,
+                          names=sel_sets["skills"], mirror=True)
         hooks_ok = apply_hook_selection(paths, all_sets.get("hooks", set()), dry, counts)
+        hooks_ok = hooks_ok and skills_ok
     return buf.getvalue(), hooks_ok
 
 
@@ -4189,7 +4416,7 @@ def _make_wizard_commit(  # pylint: disable=too-many-arguments
             hosts_out[host] = _commit_host_statusline(
                 paths, host, host_state, dry, examples_flag)
         component_log, hooks_ok = _commit_components(
-            paths, entries, selection, dry, counts)
+            paths, entries, selection, dry, counts, env=rules_env)
         adopt_any = any(o["adopt"] for o in hosts_out.values())
         rules_ok, rules_log = _commit_global_rules(rules_env, rules_review, selection, dry)
         ok = bool(hooks_ok) and all(o["ok"] for o in hosts_out.values()) and rules_ok
@@ -4253,6 +4480,8 @@ def _make_apply_housekeeping(  # pylint: disable=too-many-arguments,too-many-pos
                     # (D-16). Its `moved` lines reach the returned log.
                     backup_and_link(replace_cands, paths, dry, counts)
                 installed = installed_links(paths.claude_dir, paths.install_dir)
+                if _modern_skills(paths):
+                    installed["skills"].update(_recorded_wizard_skills(paths))
                 default = _default_selection(entries, installed)
                 default = {cat: set(names) for cat, names in default.items()}
                 # A pi link created here must survive the commit's mirror:
@@ -4348,11 +4577,15 @@ def launch_wizard(  # pylint: disable=too-many-arguments,too-many-positional-arg
     replace_cands = [cand for cand in replace_candidates(
         paths, entries, [name for name, _ in entries["skills"]])
         if cand[1] not in pred_paths]
+    if _modern_skills(paths):
+        stale = [item for item in stale if not item.startswith("skills/")]
+        predecessor_cands = [item for item in predecessor_cands if item[0] != "skills"]
+        pi_stale, pi_predecessor_cands, replace_cands = [], (), []
     # One host view per detected status-line host, built inside the context
     # assembly — never a copied Claude-only dict (D-22). A status-line host with
     # no state here is not offered at all: an empty hosts tuple means the flow
     # simply never reaches Arrange, not a new UI state.
-    rules_env = os.environ
+    rules_env = os.environ if env is None else env
     rules_review = _global_rules_review(rules_env)
     ctx = _build_wizard_context(paths, entries, installed, wizard_app,
                                 stale=stale, predecessor_cands=predecessor_cands,
@@ -4406,14 +4639,17 @@ def launch_wizard(  # pylint: disable=too-many-arguments,too-many-positional-arg
     # settings write (status line or hook) that was refused or failed.
     # The per-host logs ride on each host's serialized state; concatenate in
     # host order so a two-host run prints both outcomes (never one merged blob).
-    log = "\n".join(
+    aggregate_log = getattr(result, "log", None) if _modern_skills(paths) else None
+    log = aggregate_log.strip() if aggregate_log is not None else "\n".join(
         (st or {}).get("_commit_log", "").strip()
         for st in result.state.values() if isinstance(st, dict)
     ).strip()
     if log:
         print(log, file=sys.stderr)
-    if any((st or {}).get("_commit_ok") is False
-           for st in result.state.values() if isinstance(st, dict)):
+    if _modern_skills(paths) and getattr(result, "ok", None) is False:
+        print("warning: installation did not complete — see the log above.", file=sys.stderr)
+    elif any((st or {}).get("_commit_ok") is False
+             for st in result.state.values() if isinstance(st, dict)):
         print(
             "warning: some settings could not be written — see the log above "
             "(component selections were still applied).",
@@ -4422,7 +4658,7 @@ def launch_wizard(  # pylint: disable=too-many-arguments,too-many-positional-arg
     return result   # propagate wizard result to cmd_install (I-1)
 
 
-def cmd_install(env, tty, dry, examples_flag=None):
+def cmd_install(env, tty, dry, examples_flag=None):  # pylint: disable=too-many-locals
     """Reconcile skills/agents/commands and wire the status line. Interactive-only
     and fail-closed: ``require_tty`` exits before this function is ever called with
     tty=None, so tty is always a real terminal here. The ``reconfigure`` subcommand
@@ -4433,6 +4669,14 @@ def cmd_install(env, tty, dry, examples_flag=None):
     entries = enumerate_entries(paths.install_dir)
     counts = new_counts()
     installed = installed_links(paths.claude_dir, paths.install_dir)
+    if _modern_skills(paths):
+        try:
+            inventory, root = dist_inventory(paths.install_dir)
+            entries["skills"] = [(name, str(root / name)) for name in sorted(inventory)]
+        except (OSError, ValueError) as exc:
+            print(f"warn: skills inventory unavailable: {exc}", file=sys.stderr)
+            entries["skills"] = []
+        installed["skills"].update(_recorded_wizard_skills(paths))
 
     # A: choose what to install + segment layout via Textual wizard (Task 2.1+).
     # Stale-link pruning and predecessor-link repointing (previously raw
@@ -4474,11 +4718,14 @@ def cmd_install(env, tty, dry, examples_flag=None):
     print(f"summary: {counts['linked']} linked, {counts['relinked']} relinked, "
           f"{counts['unlinked']} unlinked, {counts['pruned']} pruned, "
           f"{counts['skip_foreign']} foreign-skipped, {counts['skip_real']} real-skipped")
-    print(f"ai-kit installed at {paths.install_dir}")
-    print(f"doctor: {_doctor_cmd(paths)}")
+    failed = (_modern_skills(paths) and result is not None
+              and getattr(result, "ok", None) is False)
+    if not failed:
+        print(f"ai-kit installed at {paths.install_dir}")
+        print(f"doctor: {_doctor_cmd(paths)}")
     if dry:
         print("(dry-run — no changes were made)")
-    return 0
+    return 1 if failed else 0
 
 
 def _headless_paths_and_entries(env):
@@ -4689,7 +4936,7 @@ def _statusline_request(with_statusline):
 
 def hook_host_present(paths, host):
     """Whether the host's config directory already exists (never create it)."""
-    host_dirs = {"claude": paths.claude_dir, "cursor": paths.cursor_dir,
+    host_dirs = {"claude": paths.claude_dir, "cursor": os.path.dirname(paths.cursor_hooks),
                  "pi": paths.pi_dir, "opencode": paths.opencode_dir}
     return os.path.isdir(host_dirs[host])
 
@@ -4797,6 +5044,112 @@ def _headless_install_examples(paths, examples_flag, dry):
     return True
 
 
+def _modern_skills(paths):
+    return (os.path.lexists(os.path.join(paths.install_dir, "dist", "skills"))
+            or os.path.lexists(os.path.join(paths.install_dir, "tools", "dist_manifest.json")))
+
+
+def _dist_groups(install_dir, inventory):
+    manifest = Path(install_dir) / "tools" / "dist_manifest.json"
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    if not isinstance(data, dict) or not isinstance(data.get("groups", {}), dict):
+        raise ValueError("invalid dist dependency groups")
+    groups = data.get("groups", {})
+    for consumer, providers in groups.items():
+        if (not _safe_skill_id(consumer) or consumer not in inventory
+                or not isinstance(providers, list)
+                or any(not _safe_skill_id(name) or name not in inventory for name in providers)):
+            raise ValueError(f"invalid dist dependency group: {consumer!r}")
+    return groups
+
+
+def _dist_closure(names, groups, host=None):
+    result = set(names)
+    pending = sorted(result)
+    while pending:
+        consumer = pending.pop(0)
+        for provider in sorted(groups.get(consumer, [])):
+            if provider not in result:
+                result.add(provider)
+                pending.append(provider)
+                if host is not None:
+                    print(f"skills-sync: {host} add provider {provider} required by {consumer}")
+    return result
+
+
+def _dist_sync_context(paths, env, capture=False):
+    engine = _sibling("dist_skill_sync")
+    inventory, _ = dist_inventory(paths.install_dir)
+    groups = _dist_groups(paths.install_dir, inventory)
+
+    def eligible(host):
+        return (_dist_closure(set(inventory) & PI_SKILLS, groups)
+                if host == "pi" else set(inventory))
+
+    def stage(host, names, destination):
+        with stage_dist_install(paths.install_dir, {host: names}, capture=capture) as staged:
+            for name in names:
+                shutil.copytree(Path(staged[host]) / name, destination / name, symlinks=True)
+
+    return engine.SyncContext(paths, Path(env["HOME"]), eligible, stage, _atomic_write_json)
+
+
+def _dist_sync(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+        paths, env, selected, dry, reconcile=False, capture=False):
+    context = _dist_sync_context(paths, env, capture=capture)
+    inventory, _ = dist_inventory(paths.install_dir)
+    groups = _dist_groups(paths.install_dir, inventory)
+    expanded = {host: sorted(_dist_closure(names, groups, host))
+                for host, names in selected.items()}
+    return _sibling("dist_skill_sync").sync(
+        context, expanded, dry=dry, reconcile=reconcile, capture=capture)
+
+
+def _skill_hosts(env):
+    if "AI_KIT_SKILL_HOSTS" in env:
+        return env["AI_KIT_SKILL_HOSTS"].split(",")
+    pi_dir = env.get("PI_CODING_AGENT_DIR") or os.path.join(env.get("HOME", ""), ".pi", "agent")
+    return ["claude", "pi"] if os.path.isdir(pi_dir) else ["claude"]
+
+
+def _dist_selection(names, hosts):
+    return {host: sorted(set(names) & PI_SKILLS if host == "pi" else set(names))
+            for host in hosts}
+
+
+def _recorded_wizard_skills(paths):
+    try:
+        return set(_sibling("dist_skill_sync").recorded_selection(paths).get("claude", []))
+    except (OSError, ValueError) as exc:
+        print(f"warn: cannot read skill selections: {exc}", file=sys.stderr)
+        return set()
+
+
+def _headless_dist_skills(paths, env, flag, dry, replay):
+    try:
+        engine = _sibling("dist_skill_sync")
+        if flag is None:
+            selected = engine.recorded_selection(paths) if replay else {}
+            if not selected or not any(selected.values()):
+                return True, None
+        else:
+            inventory, _ = dist_inventory(paths.install_dir)
+            chosen, unknown = resolve_skills_flag(flag, {"skills": [(n, "") for n in inventory]})
+            for name in unknown:
+                print(f"warn: unknown skill: {name}", file=sys.stderr)
+            selected = _dist_selection(chosen, _skill_hosts(env))
+            if not chosen:
+                return True, chosen
+        _dist_sync(paths, env, selected, dry)
+        return True, set().union(*map(set, selected.values()))
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        print(f"warn: skills sync failed: {exc}", file=sys.stderr)
+        return False, set()
+
+
 def _headless_summary(requested, skills_matched_nothing, counts):
     """The single stdout summary line for a headless run. Pure -- no I/O -- so
     the three cases are unit-testable without a temp dir. `requested` is False
@@ -4848,7 +5201,7 @@ def _headless_apply_global_rules(env, dry):
     return ok
 
 
-def cmd_install_headless(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+def cmd_install_headless(  # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-branches
         env, dry, skills_flag, with_statusline, with_hooks, examples_flag=None,
         replace_existing=False, with_global_rules=False):
     """The --headless counterpart to cmd_install: no Textual, no tty, no
@@ -4895,10 +5248,13 @@ def cmd_install_headless(  # pylint: disable=too-many-arguments,too-many-positio
     paths, entries = _headless_paths_and_entries(env)
     if paths is None:
         return 1
+    modern = _modern_skills(paths)
+    if modern and replace_existing:
+        print("error: --replace-existing is not supported for modern skills", file=sys.stderr)
+        return 1
     counts = new_counts()
-    # Headless installs prune dead ai-kit links (claude root, then pi root) before
-    # linking; the wizard asks first.
-    pruned_ok = _headless_prune_roots(paths, entries, dry, counts)
+    # Modern installs must validate and stage before any legacy pruning.
+    pruned_ok = True if modern else _headless_prune_roots(paths, entries, dry, counts)
 
     # Re-normalized in place (not a new local): main() already resolved
     # `--with-statusline=<hosts>` at command entry, so this is the host list to
@@ -4906,21 +5262,23 @@ def cmd_install_headless(  # pylint: disable=too-many-arguments,too-many-positio
     # form), None when the flag was absent.
     with_statusline = _statusline_request(with_statusline)
     requested = (skills_flag is not None or with_statusline is not None
-                 or with_hooks or examples_flag is not None)
+                 or (with_hooks is not False and with_hooks is not None)
+                 or examples_flag is not None or with_global_rules)
     if requested:
         migrate_statusline(paths, dry)
-    replaced = (_headless_replace(paths, entries, skills_flag, dry, counts)
-                if replace_existing else set())
-    ok, chosen = _headless_link_skills(skills_flag, entries, paths.claude_dir,
-                                       dry, counts, replaced=frozenset(replaced or ()))
-    ok = ok and pruned_ok and replaced is not None
-    # Only a run that named --skills links into the pi root; bare --headless and
-    # hooks/statusline-only runs only prune its dead ai-kit links (above) and leave
-    # every other pi link as it was.
-    if chosen is not None and not _headless_sync_pi(paths, entries, dry,
-                                                    counts, chosen,
-                                                    replaced=frozenset(replaced or ())):
-        ok = False
+    if _modern_skills(paths):
+        ok, chosen = _headless_dist_skills(paths, env, skills_flag, dry, not requested)
+        ok = ok and pruned_ok
+    else:
+        replaced = (_headless_replace(paths, entries, skills_flag, dry, counts)
+                    if replace_existing else set())
+        ok, chosen = _headless_link_skills(skills_flag, entries, paths.claude_dir,
+                                           dry, counts, replaced=frozenset(replaced or ()))
+        ok = ok and pruned_ok and replaced is not None
+        if chosen is not None and not _headless_sync_pi(paths, entries, dry,
+                                                        counts, chosen,
+                                                        replaced=frozenset(replaced or ())):
+            ok = False
     if with_statusline is not None and not _headless_wire_statusline(
             paths, with_statusline, dry):
         ok = False
@@ -4937,8 +5295,11 @@ def cmd_install_headless(  # pylint: disable=too-many-arguments,too-many-positio
 
     only_invalid_skills = (skills_flag is not None and not chosen
                            and with_statusline is None and not with_hooks
-                           and examples_flag is None)
-    print(_headless_summary(requested, only_invalid_skills, counts))
+                           and examples_flag is None and not with_global_rules)
+    if modern and not requested and chosen:
+        print("headless: recorded skills synchronized")
+    else:
+        print(_headless_summary(requested, only_invalid_skills, counts))
     if dry:
         print("(dry-run — no changes were made)")
     if not ok:
@@ -4960,13 +5321,23 @@ def cmd_uninstall(env, dry, hooks=None):
     paths = resolve_paths(env)
     counts = new_counts()
     if hooks is None:
+        skills_ok = True
+        if _modern_skills(paths):
+            try:
+                selected = {host: [] for host in _sibling("dist_skill_sync").HOSTS}
+                _dist_sync(paths, env, selected, dry, reconcile=True)
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                print(f"warn: skills uninstall failed: {exc}", file=sys.stderr)
+                skills_ok = False
         installed = installed_links(paths.claude_dir, paths.install_dir)
         for cat in CATEGORIES:
+            if cat == "skills" and _modern_skills(paths):
+                continue
             for name in sorted(installed[cat]):
                 unlink_one(os.path.join(paths.claude_dir, cat, name), dry, counts)
         # The pi root holds skills only (D-14/D-17); foreign links and real dirs
         # are never touched (installed_links only reports ai-kit symlinks).
-        if os.path.isdir(paths.pi_dir):
+        if os.path.isdir(paths.pi_dir) and not _modern_skills(paths):
             pi_installed = installed_links(paths.pi_dir, paths.install_dir)
             for name in sorted(pi_installed["skills"]):
                 unlink_one(os.path.join(paths.pi_dir, "skills", name), dry, counts)
@@ -4979,7 +5350,7 @@ def cmd_uninstall(env, dry, hooks=None):
         unwired = [unwire_statusline(paths.settings, paths.install_dir, dry),
                    unwire_statusline_cursor(paths.cursor_cli_config,
                                             paths.cursor_status_line, dry),
-                   hook_ok]
+                   hook_ok, skills_ok]
     else:
         hook_ok = unwire_hook_rows(paths, hook_rows(hooks), dry, counts)
         print(f"removed hook entries for: {', '.join(dict.fromkeys(i for i, _h in hooks))}")
@@ -5201,7 +5572,22 @@ def _refuses_real_home(env):
 def main(argv=None):  # pylint: disable=too-many-return-statements,too-many-branches,too-many-statements
     """Parse the subcommand and dispatch. Default subcommand is install."""
     argv = list(sys.argv[1:] if argv is None else argv)
-    parser = argparse.ArgumentParser(prog="setup.py", add_help=True)
+    if argv and argv[0] == "hooks":
+        hooks_parser = argparse.ArgumentParser(prog="setup.py hooks")
+        hooks_parser.add_argument("action", choices=["status"])
+        hooks_parser.parse_args(argv[1:])
+        env = os.environ
+        if not env.get("HOME"):
+            print("error: HOME is unset or empty; set HOME to your home directory", file=sys.stderr)
+            return 2
+        if _refuses_real_home(env):
+            print("error: AI_KIT_REFUSE_REAL_HOME is set; refusing to read real home",
+                  file=sys.stderr)
+            return 2
+        return cmd_hooks_status(env)
+    parser = argparse.ArgumentParser(
+        prog="setup.py", add_help=True,
+        epilog="Read configured ai-kit hooks: python3 tools/setup.py hooks status")
     parser.add_argument(
         "subcommand",
         nargs="?",
@@ -5209,6 +5595,9 @@ def main(argv=None):  # pylint: disable=too-many-return-statements,too-many-bran
         choices=["install", "reconfigure", "uninstall", "doctor", "check"],
     )
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--cursor-agents", default=None, metavar="all|name1,name2",
+                        help="project-local Cursor agents only; install/reconfigure "
+                             "require --headless")
     parser.add_argument(
         "--examples", default=None, metavar="all|none|<ids>",
         help="example external segments to install (non-interactive); "
@@ -5219,14 +5608,16 @@ def main(argv=None):  # pylint: disable=too-many-return-statements,too-many-bran
         help="launch the config diagnostics TUI (per-item apply, explicit confirm)",
     )
     parser.add_argument("--headless", action="store_true",
-                         help="non-interactive install/reconfigure: no wizard, "
-                              "no tty required. "
-                              "Bare form only prunes dead ai-kit links and links/wires nothing; "
-                              "combine with --skills/--with-statusline/--with-hooks/"
-                              "--examples.")
+                         help="non-interactive install/reconfigure; no tty required. "
+                              "A bare run re-syncs previously selected hosts from dist/skills. "
+                              "A fresh run without selections installs no skills.")
     parser.add_argument("--skills", default=None, metavar="all|name1,name2",
-                         help="(--headless only) skills to link additively — "
-                              "never unlinks anything not named.")
+                         help="(--headless only) stage and copy skills from the checkout's "
+                              "dist/skills using the pinned skills CLI; additive, and may "
+                              "install required group providers.")
+    parser.add_argument("--skill-hosts", default=None, metavar="claude,opencode,codex,cursor,pi",
+                        help="skill hosts, independent of status-line hosts; "
+                             "defaults to Claude and existing Pi")
     parser.add_argument("--with-statusline", nargs="?", const=True, default=False,
                         metavar="<claude,cursor>",
                         help="(--headless only) bare wires every detected host, "
@@ -5235,7 +5626,8 @@ def main(argv=None):  # pylint: disable=too-many-return-statements,too-many-bran
                              "installed: error before any write).")
     parser.add_argument("--with-hooks", nargs="?", const=True, default=False,
                         metavar="<id[:host],...>",
-                        help="(--headless only) bare wires rows marked on below; "
+                        help="(--headless only) wiring only; does not enable settings. "
+                             "bare wires rows marked on below; "
                              "=<id[:host],...> wires exactly those rows additively: "
                              + "; ".join(hook_description(i) for i in HOOK_IDS))
     parser.add_argument(
@@ -5250,11 +5642,18 @@ def main(argv=None):  # pylint: disable=too-many-return-statements,too-many-bran
                         help="(uninstall only) remove only these hooks")
     parser.add_argument(
         "--replace-existing", action="store_true",
-        help="(--headless --skills only) move a real dir or foreign symlink "
-             "standing at a named skill's link path into "
-             "${XDG_STATE_HOME:-~/.local/state}/ai-kit/backups/<root>/ before "
-             "linking the repo copy.")
+        help="(--headless --skills only) replace collisions in pre-dist legacy link installs; "
+             "modern copy sync refuses this flag and preserves collisions.")
     args = parser.parse_args(argv)
+    if args.cursor_agents is not None and (
+        args.subcommand not in ("install", "reconfigure", "uninstall")
+        or (args.subcommand != "uninstall" and not args.headless)
+        or any((args.skills is not None, args.with_statusline is not False,
+                args.with_hooks is not False, args.with_global_rules, args.hooks is not None,
+                args.examples is not None, args.replace_existing, args.config_doctor))
+    ):
+        parser.error("--cursor-agents is a dedicated operation; install/reconfigure require "
+                     "--headless and other action flags cannot be combined")
     if (args.skills is not None or args.with_statusline
             or args.with_hooks is not False or args.with_global_rules) and not args.headless:
         parser.error("--skills/--with-statusline/--with-hooks/--with-global-rules "
@@ -5290,7 +5689,13 @@ def main(argv=None):  # pylint: disable=too-many-return-statements,too-many-bran
         parser.error("--headless is only valid with the install/reconfigure subcommands")
     if args.headless and args.config_doctor:
         parser.error("--headless and --config-doctor cannot be combined")
-    env = os.environ
+    env = dict(os.environ)
+    if args.skill_hosts is not None:
+        hosts = [host.strip() for host in args.skill_hosts.split(",") if host.strip()]
+        unknown = set(hosts) - {"claude", "opencode", "codex", "cursor", "pi"}
+        if unknown or not hosts:
+            parser.error(f"--skill-hosts: invalid hosts: {', '.join(sorted(unknown)) or '(empty)'}")
+        env["AI_KIT_SKILL_HOSTS"] = ",".join(dict.fromkeys(hosts))
     if not env.get("HOME", ""):
         print("error: HOME is unset or empty; set HOME to your home directory", file=sys.stderr)
         return 2
@@ -5312,6 +5717,9 @@ def main(argv=None):  # pylint: disable=too-many-return-statements,too-many-bran
         print("error: AI_KIT_REFUSE_REAL_HOME is set and HOME is the real user home; refusing "
               "to write (use a scratch HOME, or --dry-run)", file=sys.stderr)
         return 2
+    if args.cursor_agents is not None:
+        return _sibling("cursor_agents").run(
+            args.cursor_agents, args.subcommand == "uninstall", dry, env["HOME"])
     if args.config_doctor:
         ensure_rich_runtime(env)
         tty = cast("_StdTty", require_tty(open_tty()))

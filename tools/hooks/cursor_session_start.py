@@ -43,9 +43,18 @@ def emit(message):
 def main():
     """Detect, compose, emit. Failures reach the shared ``_fail_open``."""
     detect = importlib.import_module("detect")
-    _drain_stdin()
+    dispatcher = importlib.import_module("dispatcher")
+    try:
+        payload = json.loads(_session_start.read_stdin())
+    except (ValueError, UnicodeDecodeError):
+        payload = {}
+    if not dispatcher.enabled("session-briefing", cwd=dispatcher.payload_cwd(payload),
+                              env=os.environ):
+        emit(None)
+        return 0
     _user_line, context = detect.compose_message(detect.detect_substitutions())
-    emit(context)
+    advice = dispatcher.dispatch(payload, os.environ, "session")
+    emit("\n".join(filter(None, [context, *advice["lines"]])))
     return 0
 
 

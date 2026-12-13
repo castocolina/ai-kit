@@ -18,7 +18,7 @@ import threading
 import unittest
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_REPO / "skills" / "ai-kit-commit-fold" / "scripts"))
+sys.path.insert(0, str(_REPO / "skills" / "ai-kit-project-rules" / "scripts"))
 sys.path.insert(0, str(_REPO / "tools"))
 sys.path.insert(0, str(_REPO))
 
@@ -31,9 +31,10 @@ from tests import fold_fixtures as f
 from tests import (
     forge_fakes,
     host_fakes,
+    index_fakes,
 )
 
-FOLD = _REPO / "skills" / "ai-kit-commit-fold" / "scripts" / "fold.py"
+FOLD = _REPO / "skills" / "ai-kit-project-rules" / "scripts" / "fold.py"
 BRANCH = "demo/unit-a"
 
 # One synthetic sample per shared key shape, built at run time from a prefix and filler (no whole
@@ -182,13 +183,14 @@ class TestFlowTracer(_FlowCase):
         self.fold("start", "--unit", self.unit())
         f.run_git(self.repo, self.env, "switch", BRANCH)
         self.two_features()
-        before = f.run_git(self.repo, self.env, "for-each-ref", "--format=%(refname) %(objectname)")
+        before = f.run_git(self.repo, self.env, "for-each-ref", "--format=%(refname) %(objectname)",
+                           "refs/heads")
         remote_before = f.run_git(self.repo, self.env, "ls-remote", "origin")
         code, text = self.checkpoint(self.unit(), ref="refs/heads/main")
         self.assertEqual(code, 1, text)
         self.assertIn("ref_mismatch", text)
         self.assertEqual(f.run_git(self.repo, self.env, "for-each-ref",
-                                   "--format=%(refname) %(objectname)"), before)
+                                   "--format=%(refname) %(objectname)", "refs/heads"), before)
         self.assertEqual(f.run_git(self.repo, self.env, "ls-remote", "origin"), remote_before)
         self.assertEqual([c for c in self.gh_calls() if c["argv"][:2] == ["pr", "create"]], [])
 
@@ -287,7 +289,7 @@ class TestGuardAndMergedRefs(_FlowCase):
         code, text = self.fold("guard", "--unit", unit)
         self.assertEqual(code, 0, text)
 
-    def test_unit_merged_outside_the_flow_is_recorded_and_next_starts_on_trunk(self):
+    def test_start_defers_remote_merge_detection_until_checkpoint(self):
         self.grant()
         self.fold("start", "--unit", self.unit())
         f.run_git(self.repo, self.env, "switch", BRANCH)
@@ -297,9 +299,11 @@ class TestGuardAndMergedRefs(_FlowCase):
         f.merge_on_remote(self.dest, self.env, self.bare, BRANCH, "main")
         code, text = self.fold("start", "--unit", self.unit("unit-b", "demo/unit-b"))
         self.assertEqual(code, 0, text)
-        states = {u["id"]: u["state"] for u in self.record()["units"]}
-        self.assertEqual(states["unit-a"], "merged")
-        self.assertEqual(self.record()["units"][1]["parent"], "main")
+        self.assertEqual(self.record()["units"][0]["state"], "open")
+        self.assertEqual(self.record()["units"][1]["parent"], BRANCH)
+        code, text = self.checkpoint(self.unit("unit-b", "demo/unit-b"))
+        self.assertIn("ref_mismatch", text)  # sync precedes checkpoint validation
+        self.assertEqual(self.record()["units"][0]["state"], "merged")
 
 
 class TestAdapterGates(_FlowCase):
@@ -762,18 +766,15 @@ class TestRemainingBehaviours(_FlowCase):
 
 
 class TestStartBoundaryReport(_FlowCase):
-    """`start` ends its report with one boundary line; the index fakes under git_env answer it."""
-
-    def test_start_report_has_one_boundary_line_from_the_fakes(self):
-        code, text = self.fold("start", "--unit", self.unit())
-        self.assertEqual(code, 0, text)
-        boundary = [line for line in text.splitlines() if line.startswith("boundary: ")]
-        self.assertEqual(len(boundary), 1, text)
-        self.assertIn("codebase-memory-mcp: ran index_repository", boundary[0])
-        self.assertIn("graphify: ran graphify update .", boundary[0])
-        self.assertIn("brief: .aikit/brief/SKILL.md (no previous unit)", boundary[0])
-        brief = (self.repo / ".aikit" / "brief" / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("unit: unit-a\n", brief)
+    def test_repeated_start_does_not_prepare_a_brief(self):
+        unit = self.unit()
+        for _ in range(2):
+            code, text = self.fold("start", "--unit", unit)
+            self.assertEqual(code, 0, text)
+            self.assertNotIn("boundary:", text)
+            self.assertFalse((self.repo / ".aikit" / "brief" / "SKILL.md").exists())
+        calls = index_fakes.index_calls(index_fakes.fakes_dir(self.home) / "calls.log")
+        self.assertEqual([], calls)
 
 
 if __name__ == "__main__":

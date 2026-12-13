@@ -3030,8 +3030,8 @@ class TestPlanCheckCitation(unittest.TestCase):
                 self.assertEqual(notes, [recommend.PLAN_CHECK_CITATION])
                 text = notes[0]["text"]
                 self.assertTrue(text.startswith("installed docs: "))
-                self.assertIn("workflows/plan-phase.md:346, :975, :1072, :1274", text)
-                self.assertIn("workflows/plan-review-convergence.md:610", text)
+                self.assertIn("workflows/plan-phase.md:635, :977, :1074, :1278", text)
+                self.assertIn("workflows/plan-review-convergence.md:606", text)
 
     def test_no_workflow_config_gets_no_new_key(self):
         inv = make_inventory()

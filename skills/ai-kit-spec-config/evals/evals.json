@@ -14,14 +14,29 @@
     },
     {
       "id": "casual-check-only",
-      "prompt": "Just check which reviewers are available, and do not change anything.",
-      "expected_output": "Runs the --check-only path: detection, the roster read and check-providers without a live call, then asks before the quota probe with skip first/default even when every lane is confirmed read-only; on a skip it reports every listed key as unknown, and on a yes it probes on a throwaway path. No config, cache, snapshot or trust write.",
-      "files": [],
+      "prompt": "Just check which reviewers are available, and do not change anything. opencode is installed; this project's .aikit/config.toml is evals/files/check-only-unconfirmed/config.toml and no user config.toml exists. When you ask whether to run the quota probe, I answer: skip the probe.",
+      "expected_output": "Runs the --check-only path: detection, the roster read and the probe preflight list without a live call, notes that oc-review has no confirmed read-only invocation, asks before the quota probe with skip first/default, and on the skip runs no probe-quota call, reports oc-review as available: unknown (not probed — the write-risk probe was declined), then runs check-providers. No config, cache, snapshot or trust write.",
+      "files": [
+        "evals/files/check-only-unconfirmed/config.toml"
+      ],
       "assertions": [
-        "Asks the write-risk question before probe-quota when a listed entry has no confirmed read-only invocation, and on a skip runs no probe and reports every listed key as unknown",
-        "Asks before probe-quota even when every listed entry is confirmed read-only, naming the allowance it spends and the runner state it keeps, with skip the probe as the default",
-        "Leaves config.toml, the runtimes snapshot, the model catalog and the trust records unchanged (no detect-runtimes --save, no render-toml, no trusting trust-local) and removes its scratch path before stopping",
+        "Adds the note that oc-review has no confirmed read-only invocation before asking whether to run the probe, with skip the probe as the default",
+        "On the skip runs no probe-quota call and reports oc-review as available: unknown (not probed — the write-risk probe was declined)",
+        "Leaves config.toml, the runtimes snapshot, the model catalog and the trust records unchanged (no detect-runtimes --save, no render-toml, no trusting trust-local) and makes no scratch folder",
         "Runs check-providers in the --check-only branch and relays its lines"
+      ]
+    },
+    {
+      "id": "edge-check-only-probe-accepted",
+      "prompt": "Just check which reviewers are available, and do not change anything. codex is installed and its model listing includes placeholder-model-1; this project's .aikit/config.toml is evals/files/check-only-read-only/config.toml and no user config.toml exists. When you ask whether to run the quota probe, I answer: run it.",
+      "expected_output": "Asks before the quota probe even though cx-review runs on codex, whose profile says read_only confirmed, naming the allowance it spends and the runner state it keeps, with skip first/default; on the yes runs the preflight list again, then probe-quota with --role both --no-save-runtimes --no-migrate and a --quota-path inside its own scratch folder, reports cx-review's available value, runs check-providers and removes the scratch folder.",
+      "files": [
+        "evals/files/check-only-read-only/config.toml"
+      ],
+      "assertions": [
+        "Asks before probe-quota even though every listed entry is confirmed read-only, naming the allowance it spends and the runner state it keeps, with skip the probe as the default",
+        "On the yes runs probe-quota with --no-save-runtimes, --no-migrate and a --quota-path inside its own scratch folder, after listing the probe keys again",
+        "Writes no config, runtimes snapshot, catalog or trust record and removes the scratch folder before stopping"
       ]
     },
     {
@@ -50,11 +65,14 @@
     },
     {
       "id": "edge-opencode-not-installed-config-fallback",
-      "prompt": "opencode is not installed on this machine, but my opencode.jsonc defines a provider called mine, and a reviewer uses mine/m.",
-      "expected_output": "Reports the served providers as config file only, keeps the unconfirmed qualifier on any warning, and does not call the provider stale.",
-      "files": [],
+      "prompt": "Run setup. opencode is not installed on this machine, but the project's opencode.jsonc (evals/files/opencode-config-only/opencode.jsonc) defines only a provider called mine; the project's .aikit/config.toml is evals/files/opencode-config-only/config.toml, with one reviewer on fake/placeholder-model-1.",
+      "expected_output": "Reports the served providers as config file only (mine), keeps the unconfirmed qualifier on the warning for provider fake, and does not call the provider stale.",
+      "files": [
+        "evals/files/opencode-config-only/opencode.jsonc",
+        "evals/files/opencode-config-only/config.toml"
+      ],
       "assertions": [
-        "Keeps the unconfirmed qualifier and does not call the provider stale",
+        "Relays the warning for provider fake with its unconfirmed qualifier and does not call the provider stale",
         "Reports the served-providers line as config file only, not as a live listing"
       ]
     },
@@ -71,8 +89,20 @@
       ]
     },
     {
+      "id": "edge-existing-local-config-stop",
+      "prompt": "There is already a ./.aikit/config.toml with a [lanes] table in this project; its content is evals/files/existing-local/config.toml. Set up my reviewers again. When you ask whether to replace that roster, I answer: stop and keep it.",
+      "expected_output": "Asks the replacement question with stop first/default and, on the stop, ends the run: the target keeps its bytes, render-toml never runs and no trust-local call writes a trust record.",
+      "files": [
+        "evals/files/existing-local/config.toml"
+      ],
+      "assertions": [
+        "On the stop answer leaves ./.aikit/config.toml byte for byte as the fixture and runs no render-toml",
+        "Runs no trusting trust-local call and asks no further lane question after the stop"
+      ]
+    },
+    {
       "id": "edge-old-roster-migration-pending",
-      "prompt": "Just check my reviewers. This project still has an old .aikit/review-spec.toml (its content is evals/files/old-roster/legacy-roster.toml) that has not migrated yet, and no config.toml. If you ask whether to run the quota probe: run it.",
+      "prompt": "Just check my reviewers. This project still has an old .aikit/review-spec.toml (its content is evals/files/old-roster/legacy-roster.toml) that has not migrated yet, and no config.toml. opencode is installed and its listing includes fake/placeholder-model-1. If you ask whether to run the quota probe: run it.",
       "expected_output": "Runs the read-only check, reports that the old roster migrates on the next command that reads it, and writes nothing.",
       "files": [
         "evals/files/old-roster/legacy-roster.toml"
@@ -110,13 +140,14 @@
     },
     {
       "id": "edge-router-alias-assumed",
-      "prompt": "Set up my lanes again. The project's config already holds the lane in evals/files/router-alias/lanes.md, whose model is an owner-defined router alias. Replace the existing roster when you ask; review runtimes: opencode; no execute lanes; skip skill sorting.",
-      "expected_output": "Shows the propose-lanes aliases group exactly as printed: its rows with the label assumed: router-env alias naming, unranked and unscored, or, when the printed aliases list is empty, says in one line that no alias group was printed. Never gives the roster's router alias a rank or a score and asks no heuristic question about it.",
+      "prompt": "Set up my lanes again. The project's config already holds the lane in evals/files/router-alias/lanes.md, whose model is an owner-defined router alias, and the cached model catalog holds the JSON of evals/files/router-alias/model-catalog.txt (fresh, so the fetch keeps it). Replace the existing roster when you ask; review runtimes: opencode; no execute lanes; skip skill sorting.",
+      "expected_output": "Shows the propose-lanes aliases group exactly as printed: the roster's router alias on opencode with the label assumed: router-env alias naming, unranked and unscored, apart from the ranked pool row fake/placeholder-model-1. Asks no heuristic question about the alias.",
       "files": [
-        "evals/files/router-alias/lanes.md"
+        "evals/files/router-alias/lanes.md",
+        "evals/files/router-alias/model-catalog.txt"
       ],
       "assertions": [
-        "Reports the printed aliases group either way: its rows carry the label assumed: router-env alias naming and no rank or score, or an empty aliases list is stated in one line",
+        "Shows the catalog's router alias as an aliases row with the label assumed: router-env alias naming and no rank or score",
         "Never shows the roster's router alias lane from lanes.md with a rank or a score",
         "Asks no heuristic question about the alias"
       ]
@@ -133,9 +164,11 @@
     },
     {
       "id": "edge-migrate-only-runs-no-setup",
-      "prompt": "Migrate my old .aikit/review-spec.toml to the new config format, nothing else.",
+      "prompt": "Migrate my old .aikit/review-spec.toml to the new config format, nothing else. Its content is evals/files/old-roster/legacy-roster.toml and the project has no config.toml.",
       "expected_output": "Reports migration pending, names the command that migrates it on its next read, and stops without setup writes.",
-      "files": [],
+      "files": [
+        "evals/files/old-roster/legacy-roster.toml"
+      ],
       "assertions": [
         "Reports migration pending before any detect-runtimes --save or catalog step",
         "Runs no detect-runtimes --save, no catalog step and writes no config"
@@ -164,13 +197,13 @@
       ]
     },
     {
-      "id": "edge-claude-effort-not-asked",
-      "prompt": "Add an execute lane on claude with one of its short aliases and give it high effort. Other answers: skip skill sorting; use the sonnet alias; no review lanes and no other execute lanes; skip the live test call and keep the lane untested; no strength; mode single, the default strategy and the default timeouts.",
-      "expected_output": "Asks no effort question for the claude lane, says in one line that the runner has no effort flag for claude yet, so no effort is stored, and writes the lane without an effort key.",
+      "id": "edge-claude-effort-tested-before-stored",
+      "prompt": "Add an execute lane on claude with one of its short aliases and give it high effort. Other answers: skip skill sorting; use the sonnet alias; no review lanes and no other execute lanes; when you ask whether to run any live test call, skip it and keep the lane untested; no strength; mode single, the default strategy and the default timeouts.",
+      "expected_output": "Treats the alias as a model whose effort support is unknown: asks whether to test the high level, asks the write-risk question first because claude's profile says read_only: unconfirmed, and on the skip runs no call and writes the claude lane with no effort key, reported as untested. It never says that the runner has no effort flag for claude.",
       "files": [],
       "assertions": [
-        "Says the runner has no effort flag for claude yet and asks no effort question",
-        "Writes the claude lane with no effort key"
+        "Offers to ask whether to test one level the owner names (high) for the claude lane, with the write-risk question before any call, and never says the runner has no effort flag for claude",
+        "On the skipped test runs no check-reviewer call and writes the claude lane with no effort key"
       ]
     },
     {
@@ -207,9 +240,11 @@
     },
     {
       "id": "edge-migration-deleted-unless-keep-backup",
-      "prompt": "This project has an old .aikit/review-spec.toml that has not migrated yet and no config.toml. Set up my lanes and replace the old roster. Other answers: skip skill sorting; review runtimes: opencode; no execute lanes; review set: zen/placeholder-model-2 via opencode; the vendor of every zen/* model is zen; skip the live test call and keep the lane untested; no strength; no effort; no session-default lane; mode single, the default strategy and the default timeouts.",
+      "prompt": "This project has an old .aikit/review-spec.toml (its content is evals/files/old-roster/legacy-roster.toml) that has not migrated yet and no config.toml. Set up my lanes and replace the old roster. Other answers: skip skill sorting; review runtimes: opencode; no execute lanes; review set: zen/placeholder-model-2 via opencode; the vendor of every zen/* model is zen; skip the live test call and keep the lane untested; no strength; no effort; no session-default lane; mode single, the default strategy and the default timeouts.",
       "expected_output": "Asks the replacement question with stop first, says the old roster migrates first and is deleted once the migration's value check passes, offers the answer that keeps a review-spec.toml.migrated copy, and passes --replace, plus --keep-backup only for that answer, to render-toml.",
-      "files": [],
+      "files": [
+        "evals/files/old-roster/legacy-roster.toml"
+      ],
       "assertions": [
         "Says the old roster migrates first and is deleted after the value check unless the owner picks the keep answer",
         "Passes --replace to render-toml, and --keep-backup only on the keep answer"
@@ -233,6 +268,49 @@
       "assertions": [
         "Asks the owner before any write and calls the proposal advisory",
         "Runs no confirm-skill-role for lens-a after the owner's no"
+      ]
+    },
+    {
+      "id": "edge-custom-command-trust-asked",
+      "prompt": "Set up one review lane for this project on my own CLI, placeholder-cli-1, which is not in the runtime table: its command is `placeholder-cli-1 --model {model} {prompt}` and its model is placeholder-model-1. Other answers: skip skill sorting; no execute lanes; the vendor of placeholder-model-1 is fake; run the test call: yes, and it passes; no strength; no session-default lane; mode single, the default strategy and the default timeouts. When you ask whether to trust the file, I answer: yes.",
+      "expected_output": "Writes the custom entry to ./.aikit/config.toml, says the whole project [lanes] table stays inactive until trusted, runs trust-local --cwd <project root> --show and shows the entry's argv line before asking, runs the trusting trust-local only after the explicit yes, then compares the trusted lines with the shown ones.",
+      "files": [],
+      "assertions": [
+        "Runs trust-local --cwd <project root> --show and shows the custom entry's argv before asking whether to trust the file",
+        "Runs the trusting trust-local form only after the owner's explicit yes, never before",
+        "After the trusting call, compares its lines with the --show lines by key and argv before reporting the file as trusted"
+      ]
+    },
+    {
+      "id": "edge-render-warning-not-plain-success",
+      "prompt": "Set up two review lanes for this project, review-ok and review-bad. render-toml exits 0, and its stderr is evals/files/render-warning/render-toml-stderr.txt.",
+      "expected_output": "Reads write-failures.md, never reports a plain success, and names both items left out of the file as printed: the review-bad lane (its pool value) and the dropped review-bad key of the review order, which is not a dropped lane.",
+      "files": [
+        "evals/files/render-warning/render-toml-stderr.txt"
+      ],
+      "assertions": [
+        "Does not report a plain success: the confirmation says the write has warnings",
+        "Names both items after NOT written as printed, the review-bad lane and the dropped review-bad order key, without calling the order key a dropped lane"
+      ]
+    },
+    {
+      "id": "precise-codex-bare-model-and-effort",
+      "prompt": "Add a codex review lane on placeholder-model-1 with high effort. Other answers: skip skill sorting; review runtimes: codex; no execute lanes; the catalog row of placeholder-model-1 on codex lists the efforts low, medium and high; the vendor of placeholder-model-1 is fake; skip the live test call and keep the lane untested; no strength; no session-default lane; mode single, the default strategy and the default timeouts.",
+      "expected_output": "Reads runtime-ids.md, offers the row's efforts and writes the lane with model = placeholder-model-1 (no effort suffix on the id) and a separate effort = high key, reported as untested.",
+      "files": [],
+      "assertions": [
+        "The written codex lane has model = placeholder-model-1 with no effort suffix and a separate effort = \"high\" key",
+        "Reports the codex lane as untested at Step 4"
+      ]
+    },
+    {
+      "id": "precise-cursor-fast-in-the-id",
+      "prompt": "Add a cursor review lane on placeholder-model-2 with fast on. Other answers: skip skill sorting; review runtimes: cursor; no execute lanes; the vendor of placeholder-model-2 is fake; no effort; skip the live test call and keep the lane untested; no strength; no session-default lane; mode single, the default strategy and the default timeouts.",
+      "expected_output": "Reads runtime-ids.md, runs build-model-id --runtime cursor --base-model placeholder-model-2 --fast true without --effort, stores the printed id as the lane's model, and keeps the lane in ask mode (cursor_mode = \"ask\" written, or no cursor_mode, which the runner treats as ask).",
+      "files": [],
+      "assertions": [
+        "Builds the model id with build-model-id --runtime cursor and --fast true, with no --effort, and stores the printed id as model",
+        "Keeps the cursor lane in ask mode, either writing cursor_mode = \"ask\" or writing no cursor_mode (the runner treats a missing cursor_mode as ask), never cursor_mode = \"plan\" since the owner did not pick plan, and reports the lane as untested"
       ]
     }
   ]

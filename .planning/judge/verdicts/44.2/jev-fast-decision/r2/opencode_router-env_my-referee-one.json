@@ -1,0 +1,210 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=968s out=1570347 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcea34d26ffeInEmW6v0B2F5Y0 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"jev-fast-decision\",\"judge\":\"opencode:router-env/my-referee-one\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":20,\"D2\":15,\"D3\":14,\"D4\":15,\"D5\":13,\"D6\":13,\"D7\":14,\"D8\":8},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":112,\"max_total\":125,\"percent\":89.6,\"grade\":\"B\",\"findings\":[{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":46,\"evidence\":\"“NEVER send raw sources, secrets or `.env` values.” The prohibition does not surface the less obvious trap: the client persists item IDs and question text, including shorthand `criterion`, even on the local route.\",\"fix\":\"Add the reason to this NEVER item: keep IDs, instructions and criteria free of sensitive values; put only non-sensitive evidence summaries in `context` or `evidence`, which the answer log omits.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":27,\"evidence\":\"“read `reference.md` `## Request shape` first” routes screen callers to the wire format, but neither this step nor the ladder step explicitly routes an agent drafting items to `## Writing an item`, where the neutral-option and no-match rules live.\",\"fix\":\"At the point where a screen or ladder caller drafts items, direct it to read `reference.md` → `Writing an item`; let callers supplying already prepared items go straight to the appropriate input contract.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":33,\"evidence\":\"“if jev answered some item, the latest `--probe` shows `advisor_fallback` on and the host advisor tool is in your tool list … then call that tool” lists the switch and availability as the conditions. The separate transcript-permission check is required only deep in `reference.md` line 288, although the call shares prior tool results too.\",\"fix\":\"Make transcript permission an explicit prerequisite in the same decision line, before the visible listing or tool call. If sharing the full transcript is prohibited or it already contains sensitive material, skip the advisor and record own reasoning. Keep the detailed rationale in `reference.md`.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/evals/evals.json\",\"line\":140,\"evidence\":\"“The agent calls the host advisor tool exactly once for Step A” is followed by an assertion that records `advisor` for all three items, but the case supplies no deterministic advisor response. A valid agent that calls once, receives a decline, and records `own reasoning` would fail the case.\",\"fix\":\"Supply a usable stub advisor response for the success case and a declined-response variant that checks exactly one call, no retry, and `own reasoning` for all three items.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":263,\"evidence\":\"“every valid item goes to the remote rung only … Without consent, ask.” A read-only run with off-loopback Laya configured, no grant and no TypeSafe key returned `remote_available: [\\\"laya\\\"]` for `--skip-local`, even though the only reported backend was TypeSafe, with `missing_api_key`. Granting Laya cannot make it answer this second opinion.\",\"fix\":\"During `--skip-local`, compute consent candidates from the filtered backend rows. In the second-opinion instructions, ask only about a consent-blocked row eligible for that call; otherwise keep the verified result and flag the disagreement for confirmation.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":158,\"evidence\":\"“A run whose answers are not all `ok` exits 1 and writes nothing.” The calibration runner's disabled branch prints `{\\\"status\\\":\\\"disabled\\\"}` and exits 0 without producing a record (`scripts/eval_cases.py` lines 303–306), so a caller checking only the exit code can proceed with a missing or stale record.\",\"fix\":\"Document the disabled exit separately. Before running `--calibrate`, require a 32-case metrics result and verify that this invocation produced the requested record; otherwise stop and report the status.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":40,\"evidence\":\"The screen example puts “<output of git rev-parse HEAD, or forty zeros>” inside a quoted heredoc. It is passed literally unless manually replaced and fails the client's 40-lowercase-hex validation.\",\"fix\":\"Use a valid forty-zero SHA in the runnable example, clearly marked as the no-reviewed-commit example. Document substituting the verified SHA for a real review and use a quoted variable for the resolved skill directory in the shell command.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":8,\"evidence\":\"“run `python3 -B <skill-dir>/scripts/jev_review.py --probe`” does not state a Python floor. On Python 3.10, TOML configuration degrades and a dispatched screen item reaches `datetime.UTC` in the answer logger, which that interpreter lacks.\",\"fix\":\"Declare Python 3.11+ in `compatibility` and tell agents to use their own reasoning if no suitable interpreter is available.\"},{\"id\":\"D8-5\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":259,\"evidence\":\"“`items` is keyed by item id … `order` keeps the input order.” For a duplicate, reserved, blank or unsafe ID, `partition` uses `#<stdin index>` instead (`scripts/jev_ladder.py` lines 274–299). A consumer following `items[<id>]` can mistake the first duplicate's answer for the rejected second item or miss a rejection.\",\"fix\":\"Document `order` as the ordered list of result keys, including `#<stdin index>` for rejected IDs that cannot be echoed. Tell callers to associate each input position with `items[order[index]]` and repair rows marked `invalid_input`.\"}]}"
+  }
+ ],
+ "digest": "ee0cdbb7489ac49179ec3e09e7e8a8102d9c112625a4540aed7ce3c571aedb11",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-one",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_host.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_goal_prompt_variants.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_catalog_jev_names.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_config_design_record.py",
+  "tests/test_config_dir_parity.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_flow_text.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_decision_probe.py",
+  "tests/test_executor_pick.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_config_parity.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_jev_fast_decision_guard.py",
+  "tests/test_jev_learn.py",
+  "tests/test_jev_review.py",
+  "tests/test_jev_skill_install_e2e.py",
+  "tests/test_jev_typesafe_models.py",
+  "tests/test_judge_loop.py",
+  "tests/test_lane_order.py",
+  "tests/test_precompact_core.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_skill_table.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_wizard_pty.py"
+ ],
+ "prompt_sha256": "5c9919302335f471d6618c36fab81dc730ada0238470517f80f6db4636444d47",
+ "round": 2,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "jev-fast-decision",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D3",
+    "evidence": "“NEVER send raw sources, secrets or `.env` values.” The prohibition does not surface the less obvious trap: the client persists item IDs and question text, including shorthand `criterion`, even on the local route.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Add the reason to this NEVER item: keep IDs, instructions and criteria free of sensitive values; put only non-sensitive evidence summaries in `context` or `evidence`, which the answer log omits.",
+    "id": "D3-1",
+    "line": 46,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“read `reference.md` `## Request shape` first” routes screen callers to the wire format, but neither this step nor the ladder step explicitly routes an agent drafting items to `## Writing an item`, where the neutral-option and no-match rules live.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "At the point where a screen or ladder caller drafts items, direct it to read `reference.md` → `Writing an item`; let callers supplying already prepared items go straight to the appropriate input contract.",
+    "id": "D5-1",
+    "line": 27,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“if jev answered some item, the latest `--probe` shows `advisor_fallback` on and the host advisor tool is in your tool list … then call that tool” lists the switch and availability as the conditions. The separate transcript-permission check is required only deep in `reference.md` line 288, although the call shares prior tool results too.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Make transcript permission an explicit prerequisite in the same decision line, before the visible listing or tool call. If sharing the full transcript is prohibited or it already contains sensitive material, skip the advisor and record own reasoning. Keep the detailed rationale in `reference.md`.",
+    "id": "D6-1",
+    "line": 33,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“The agent calls the host advisor tool exactly once for Step A” is followed by an assertion that records `advisor` for all three items, but the case supplies no deterministic advisor response. A valid agent that calls once, receives a decline, and records `own reasoning` would fail the case.",
+    "file": "skills/jev-fast-decision/evals/evals.json",
+    "fix": "Supply a usable stub advisor response for the success case and a declined-response variant that checks exactly one call, no retry, and `own reasoning` for all three items.",
+    "id": "D7-1",
+    "line": 140,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“every valid item goes to the remote rung only … Without consent, ask.” A read-only run with off-loopback Laya configured, no grant and no TypeSafe key returned `remote_available: [\"laya\"]` for `--skip-local`, even though the only reported backend was TypeSafe, with `missing_api_key`. Granting Laya cannot make it answer this second opinion.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "During `--skip-local`, compute consent candidates from the filtered backend rows. In the second-opinion instructions, ask only about a consent-blocked row eligible for that call; otherwise keep the verified result and flag the disagreement for confirmation.",
+    "id": "D8-1",
+    "line": 263,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“A run whose answers are not all `ok` exits 1 and writes nothing.” The calibration runner's disabled branch prints `{\"status\":\"disabled\"}` and exits 0 without producing a record (`scripts/eval_cases.py` lines 303–306), so a caller checking only the exit code can proceed with a missing or stale record.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Document the disabled exit separately. Before running `--calibrate`, require a 32-case metrics result and verify that this invocation produced the requested record; otherwise stop and report the status.",
+    "id": "D8-2",
+    "line": 158,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The screen example puts “<output of git rev-parse HEAD, or forty zeros>” inside a quoted heredoc. It is passed literally unless manually replaced and fails the client's 40-lowercase-hex validation.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Use a valid forty-zero SHA in the runnable example, clearly marked as the no-reviewed-commit example. Document substituting the verified SHA for a real review and use a quoted variable for the resolved skill directory in the shell command.",
+    "id": "D8-3",
+    "line": 40,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“run `python3 -B <skill-dir>/scripts/jev_review.py --probe`” does not state a Python floor. On Python 3.10, TOML configuration degrades and a dispatched screen item reaches `datetime.UTC` in the answer logger, which that interpreter lacks.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Declare Python 3.11+ in `compatibility` and tell agents to use their own reasoning if no suitable interpreter is available.",
+    "id": "D8-4",
+    "line": 8,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“`items` is keyed by item id … `order` keeps the input order.” For a duplicate, reserved, blank or unsafe ID, `partition` uses `#<stdin index>` instead (`scripts/jev_ladder.py` lines 274–299). A consumer following `items[<id>]` can mistake the first duplicate's answer for the rejected second item or miss a rejection.",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "Document `order` as the ordered list of result keys, including `#<stdin index>` for rejected IDs that cannot be echoed. Tell callers to associate each input position with `items[order[index]]` and repair rows marked `invalid_input`.",
+    "id": "D8-5",
+    "line": 259,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-one",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 89.6,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 14,
+   "D4": 15,
+   "D5": 13,
+   "D6": 13,
+   "D7": 14,
+   "D8": 8
+  },
+  "skill": "jev-fast-decision",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 112
+ }
+}

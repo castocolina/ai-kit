@@ -53,8 +53,9 @@ def pointer(path=PATH):
 
 
 def objective_rule(text):
-    """The line after `OBJECTIVE`'s scope line, as a rule line with its bullet."""
-    lines = text.split("\n")
+    """The objective rule under nested `### Rails` (the line after the scope bullet)."""
+    _, found, rails = text.partition("\n### Rails\n")
+    lines = (rails if found else text).split("\n")
     start = lines.index("OBJECTIVE")
     return lines[start + 2]
 
@@ -95,9 +96,18 @@ class TestObjectiveLines(unittest.TestCase):
         self.assertLessEqual(len(gp_sections.RULE_BULLET + line), gp_sections.LINE_CAP)
 
 
+def verified_host():
+    """OpenGSD plus an available `/gsd-autonomous` row, so the optional block is included."""
+    return {"primitives": [
+        {"kind": "goal", "primitive": "/goal", "availability": "available"},
+        {"kind": "autonomous", "primitive": "/gsd-autonomous", "availability": "available"},
+    ]}
+
+
 class TestRenderFullObjective(_RepoCase):
     def _autonomous(self, objective, extra=()):
         detect = make_detect(gsd_scope(), [strategy("autonomous", recommended=True), *extra])
+        detect["host"] = verified_host()
         result = gp_render.render(detect, phase_answers(objective=objective), self.ctx())
         return result, self.read(result)
 
@@ -118,7 +128,8 @@ class TestRenderFullObjective(_RepoCase):
 
     def test_the_section_wraps_at_100_columns_with_no_line_cap(self):
         _, text = self._autonomous(LONG.strip() * 3)
-        body = text.partition(f"\n{FULL_OBJ}\n")[2].strip("\n").split("\n")
+        body = text.partition(f"\n{FULL_OBJ}\n")[2].partition(f"\n{FULL_GOAL}\n")[0]
+        body = body.strip("\n").split("\n")
         self.assertGreater(len(body), 5)
         self.assertTrue(all(len(line) <= 100 for line in body))
         self.assertGreater(len(" ".join(body)), gp_sections.LINE_CAP)
@@ -136,8 +147,8 @@ class TestRenderFullObjective(_RepoCase):
         result = gp_render.render(detect, plan_answers(["a.md"], objective=LONG.strip() * 2),
                                   self.ctx())
         text = self.read(result)
-        headings = [line for line in text.split("\n") if line.startswith("## ")]
-        self.assertEqual(headings[-3:], ["## Rails", FULL_OBJ, FULL_GOAL])
+        headings = [line for line in text.split("\n") if line.startswith("#")]
+        self.assertEqual(headings[-3:], [FULL_OBJ, FULL_GOAL, "### Rails"])
         self.assertEqual(result["goal_form"], "pointer")
         self.assertEqual(self.problems(text), [])
         self.assertIn(" ".join((LONG.strip() * 2).split()), full_objective_body(text))
@@ -168,7 +179,12 @@ class TestCheckText(unittest.TestCase):
         return (
             "# Goal\n\nSummary.\n\n▼▼▼ COPY FROM HERE ▼▼▼\n\n## Strategy 1: plain\n\n````\n"
             "Continue the work described in g.md section Rails\n````\n\n▲▲▲ COPY TO HERE ▲▲▲\n\n"
-            f"## Rails\n\nOBJECTIVE\n{rule}\n{rail_line}\n\n{FULL_OBJ}\n\n{full_body}\n"
+            f"{FULL_GOAL}\n\nStop when it holds.\n\n### Rails\n\nOBJECTIVE\n{rule}\n"
+            f"{rail_line}\nROLE\n- one role\nRULES FOR EVERY PLAN\n- one rule\n"
+            "ORDER\n- one order\nQUOTA\n- one quota\nDECISIONS\n- one decision\n"
+            "SAFETY\n- one safety\nDONE WHEN\n- Unit tests alone never count as done.\n"
+            f"CLEANUP\n- one cleanup\nSTOP IF\n- one stop\nREPORT\n- one report\n\n"
+            f"{FULL_OBJ}\n\n{full_body}\n"
         )
 
     def _problems(self, text):

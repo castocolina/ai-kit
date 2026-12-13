@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills",
 from tests import fold_fixtures, index_fakes, session_wake_fakes
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills",
-                                 "ai-kit-commit-fold", "scripts"))
+                                 "ai-kit-project-rules", "scripts"))
 import fold_adapters
 
 
@@ -1188,6 +1188,17 @@ class TestCliSubcommandHandlers(unittest.TestCase):
         subparsers = next(a for a in parser._actions if a.dest == "command")
         assert subparsers.choices is not None
         self.assertEqual(set(superpowers_cli._COMMANDS), set(subparsers.choices))
+
+    def test_every_subcommand_has_help_without_review_history(self):
+        parser = superpowers_cli._build_parser()
+        help_text = parser.format_help()
+        for name in superpowers_cli._COMMANDS:  # argparse lists a subcommand only with its help
+            self.assertRegex(help_text, rf"\n\s+{re.escape(name)}\s+\S", name)
+        source = pathlib.Path(superpowers_cli.__file__).read_text(encoding="utf-8")
+        start = source.index("def _build_parser")
+        source = source[start:source.index("\ndef ", start + 1)]  # the help strings only
+        for marker in ("CRITICAL finding", "HIGH finding", "Task 4's SKILL.md"):
+            self.assertNotIn(marker, source)
 
 
 def _session_routes(entries, _ctx):
@@ -2783,7 +2794,7 @@ class TestSessionWakeStep(unittest.TestCase):
             filled = self._fill_task_paths(block, self.super_skill, "shim", tools, task_n)
             proc = self._run(filled)
             self.assertEqual(0, proc.returncode, proc.stderr)
-        loader = _super_block("while IFS== read").replace(
+        loader = _super_block("while IFS= read -r l").replace(
             "<the path the task-paths block printed>", self._value(proc.stdout, "SCALARS"))
         later = self._run(loader + '\nprintf "%s\\n" "$RESUME_STATE_PATH" "$RUN_DIR"')
         key = hashlib.sha256(f"{self.cwd}\n{self.plan}".encode()).hexdigest()[:12]
@@ -2914,7 +2925,7 @@ class TestSessionWakeStep(unittest.TestCase):
             self.assertEqual("WAKE_OWNED=0", handle.read().splitlines()[-1])
 
     def _loader(self) -> str:
-        return _super_block("while IFS== read").replace(
+        return _super_block("while IFS= read -r l").replace(
             "<the path the task-paths block printed>", self.scalars)
 
     def test_arm_block_runs_once_per_plan_when_run_twice(self):
@@ -3170,14 +3181,14 @@ class TestFoldStep(unittest.TestCase):
         self.assertEqual(before, self._git("rev-parse", "HEAD"))
 
     def test_block_stops_with_an_error_when_no_fold_script_is_installed(self):
-        shutil.rmtree(self.root / "skills" / "ai-kit-commit-fold")
+        shutil.rmtree(self.root / "skills" / "ai-kit-project-rules")
         isolated = dict(self.env)
         for key in ("CLAUDE_CONFIG_DIR", "CURSOR_CONFIG_DIR", "PI_CODING_AGENT_DIR",
                     "XDG_CONFIG_HOME"):
             isolated[key] = str(self.root / "no-host" / key.lower())
         proc = self._run(env=isolated)
         self.assertEqual(1, proc.returncode, proc.stdout)
-        self.assertIn("ai-kit-commit-fold (scripts/fold.py) is not installed", proc.stdout)
+        self.assertIn("ai-kit-project-rules (scripts/fold.py) is not installed", proc.stdout)
 
     def test_fold_step_never_resets_hard_and_keeps_the_unit_out_of_the_finishing_step(self):
         text = " ".join((_SUPER_SKILL.parent / "references" / "fold-step.md")
@@ -3264,22 +3275,32 @@ class TestStartStep(unittest.TestCase):
         guide = (_SUPER_SKILL.parent / "references" / "start-step.md").read_text(encoding="utf-8")
         self.assertIn("`refused no_remote`", guide)
 
-    def test_start_block_writes_the_wave_point_brief(self):
-        # 30-07: the block as written runs the wave boundary; a non-GSD fixture gets no .planning/
+    def test_start_block_writes_a_wave_brief_and_rewrites_a_changed_one(self):
+        # The explicit wave boundary writes the brief without rebuilding indexes.
         fold_fixtures.make_remote(self.root, self.env, self.repo, github=False)
         main_before = fold_fixtures.run_git(self.repo, self.env, "rev-parse", "main").strip()
         proc = self._run()
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         brief = self.repo / ".aikit" / "brief" / "SKILL.md"
-        self.assertIn("point: wave", brief.read_text(encoding="utf-8"))
+        kept = brief.read_text(encoding="utf-8")
+        self.assertIn("point: wave\n", kept)
         self.assertFalse((self.repo / ".planning").exists())
         calls = index_fakes.index_calls(index_fakes.fakes_dir(self.root / "home") / "calls.log")
-        in_repo = {call["name"] for call in calls
-                   if pathlib.Path(call["cwd"]).resolve() == self.repo.resolve()}
-        self.assertTrue({"codebase-memory-mcp", "graphify"} <= in_repo, calls)
+        in_repo = [call for call in calls
+                   if pathlib.Path(call["cwd"]).resolve() == self.repo.resolve()]
+        self.assertEqual([], in_repo, calls)
         # _run() commits the plan on main first; the boundary adds nothing after that commit
         self.assertEqual(main_before, fold_fixtures.run_git(
             self.repo, self.env, "rev-parse", "main^").strip())
+        fold_fixtures.commit(self.repo, self.env, {"pkg/changed.py": b"x = 1\n"}, "feat: change")
+        again = subprocess.run([self.bash_bin, "-c", self.block], cwd=self.root, env=self.env,
+                               capture_output=True, text=True, timeout=300, check=False)
+        self.assertEqual(0, again.returncode, again.stdout + again.stderr)
+        rewritten = brief.read_text(encoding="utf-8")
+        kept_head = next(line for line in kept.splitlines() if line.startswith("head: "))
+        new_head = next(line for line in rewritten.splitlines() if line.startswith("head: "))
+        self.assertNotEqual(kept_head, new_head)
+        self.assertIn("point: wave\n", rewritten)
 
 
 _SUPER_REFS = _SUPER_SKILL.parent / "references"
@@ -3299,9 +3320,10 @@ class TestUnitBriefDelivery(unittest.TestCase):
     NO_PLAN_WRITER = "this skill never briefs a plan writer"
     OBJECTIVE_LINE = "the unit-brief line from `SKILL.md` Step 3"
     NATIVE_LINE = "The native brief carries the same unit-brief line"
-    START_PROSE = "`start` already runs the boundary for the unit's start"
-    WAVE_PROSE = "this second run is the one before the first task"
-    NEVER_STOPS = "a boundary problem never stops the plan"
+    START_PROSE = "`start` does not run a boundary"
+    WAVE_PROSE = "The wave boundary prepares the brief before the first task"
+    REUSE = "it reuses an unchanged brief"
+    NEVER_STOPS = "A boundary problem does not stop the plan"
 
     def _pins(self):
         start_step = (_SUPER_REFS / "start-step.md").read_text(encoding="utf-8")
@@ -3311,6 +3333,7 @@ class TestUnitBriefDelivery(unittest.TestCase):
             ("start-step.md", start_step, self.BOUNDARY_LINE),
             ("start-step.md", start_step, self.START_PROSE),
             ("start-step.md", start_step, self.WAVE_PROSE),
+            ("start-step.md", start_step, self.REUSE),
             ("start-step.md", start_step, self.NEVER_STOPS),
             ("dispatch-external-cli.md", dispatch, self.OBJECTIVE_LINE),
             ("SKILL.md", skill, self.BRIEF_LINE),
@@ -3393,7 +3416,8 @@ class TestFixRoundAndWakeScope(unittest.TestCase):
         self.assertIn("SKILL_DIR", placeholders)
         self.assertEqual(14, len(placeholders))
         self.assertIn("Substitute all fourteen placeholders", text)
-        self.assertIn("filling its six placeholder lines from the step 1 and step 2 values",
+        self.assertIn("the six placeholders on its first two lines (SKILL_DIR, SHIM, TOOLS_PY, "
+                      "CWD, PLAN_FILE, TASK_N) from the step 1 and step 2 values",
                       " ".join(prompt.split()))
         self.assertIn("its fourteen placeholders",
                       self._flat(_SUPER_REFS / "dispatch-external-cli.md"))
@@ -3402,6 +3426,21 @@ class TestFixRoundAndWakeScope(unittest.TestCase):
         self.assertIn("redo the ai-kit-spec-execute-superpowers Step 0 and take BRIEF_FILE "
                       "from the restored ledger", flat_prompt)
         self.assertNotIn("point 3", flat_prompt)
+
+    def test_wake_of_a_fix_round_rejoins_its_scoped_re_review(self):
+        # loop 44.2 r3 referee-one D8-3: a fix round's wake never falls to plain report handling
+        text = (_SUPER_REFS / "quota-wake.md").read_text(encoding="utf-8")
+        match = re.search(r"```text\n(.*?)```", text, re.DOTALL)
+        assert match is not None
+        prompt = " ".join(match.group(1).split())
+        self.assertIn("branch on the FIX_ROUND that step 2's Restore printed. At 0, continue at "
+                      "\"2. Handle the report\"", prompt)
+        self.assertIn("At 1 to 5 the stopped dispatch was that fix round's fix", prompt)
+        self.assertIn("TASK_BASE as FIX_BASE", prompt)
+        self.assertIn("never incrementing FIX_ROUND", prompt)
+        # loop 44.2 r3 referee-one D8-1: a host that cannot message the agent gets a fresh one
+        self.assertIn("or a fresh one on the same pair when the host cannot message it",
+                      self._flat(_SUPER_SKILL))
 
     def test_no_json_stop_writes_pinned_state_and_design_notes_name_the_rule(self):
         skill = self._flat(_SUPER_REFS / "dispatch-external-cli.md")
@@ -3799,6 +3838,32 @@ class TestJsonFilesAndOwnerNamedPair(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.root, "pwned")))
         self.assertNotEqual(0, self._bash(block, **{**env, "TASK_N": "3"}).returncode)
 
+    def test_restore_drops_the_pinned_key_from_the_exclusions(self):
+        # a real_error stop saves the failed key as permanent; its pinned re-dispatch frees it
+        state = {"framework": "superpowers", "plan_path": "p.md", "task_index": "1",
+                 "fix_round": 3, "excluded_keys": ["a/one", "z/old"],
+                 "reasons": {"a/one": "real_error", "z/old": "auth"},
+                 "last_dispatched_key": "a/one", "escalation_anchor_key": "a/one",
+                 "injection_json": {"mode": "external_cli", "key": "a/one",
+                                    "ladder_keys": ["b/two", "a/one"]}}
+        path = os.path.join(self.root, "state.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(state, handle)
+        block = _ref_block("state-management.md", "state file does not match")
+        proc = self._bash(block, RESUME_STATE_PATH=path, PLAN_FILE="p.md", TASK_N="1",
+                          SCALARS=os.path.join(self.root, "scalars.env"))
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        self.assertEqual(["z/old"], self._get("PRIOR_EXCLUDED_KEYS_JSON"))
+        self.assertEqual(["z/old"], self._get("EXCLUDED_KEYS_JSON"))
+        self.assertEqual({"z/old": "auth"}, self._get("PRIOR_REASONS_JSON"))
+        del state["injection_json"]
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(state, handle)
+        proc = self._bash(block, RESUME_STATE_PATH=path, PLAN_FILE="p.md", TASK_N="1",
+                          SCALARS=os.path.join(self.root, "scalars.env"))
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        self.assertEqual(["a/one", "z/old"], self._get("EXCLUDED_KEYS_JSON"))
+
     def _seed_pair(self):
         self._put("INJECTION_JSON", {"mode": "external_cli", "key": "a/one",
                                      "ladder_keys": ["a/one", "b/two", "c/three"]})
@@ -3911,7 +3976,7 @@ class TestScalarFile(unittest.TestCase):
             env={**os.environ, "SCALARS": self.scalars, **env}, timeout=60, check=False)
 
     def _loader(self):
-        block = _super_block("IFS== read")
+        block = _super_block("while IFS= read -r l")
         return block.replace("<the path the task-paths block printed>", self.scalars)
 
     def test_a_persisted_hostile_value_round_trips_and_stays_inert(self):
@@ -3925,6 +3990,14 @@ class TestScalarFile(unittest.TestCase):
         self.assertEqual(0, read.returncode, read.stderr)
         self.assertEqual(self.HOSTILE + "|4", read.stdout)
         self.assertFalse(os.path.exists(os.path.join(self.root, "pwned")))
+
+    def test_a_value_with_equals_signs_round_trips(self):
+        # IFS='=' read drops a trailing '=' of the last field; the loader splits on the first only
+        with open(self.scalars, "w", encoding="utf-8") as handle:
+            handle.write("CWD=/home/repo=\nNOTE=a=b==\n")
+        read = self._bash(self._loader() + '\nprintf "%s|%s" "$CWD" "$NOTE"')
+        self.assertEqual(0, read.returncode, read.stderr)
+        self.assertEqual("/home/repo=|a=b==", read.stdout)
 
     def test_the_last_line_wins_and_odd_names_are_skipped(self):
         with open(self.scalars, "w", encoding="utf-8") as handle:

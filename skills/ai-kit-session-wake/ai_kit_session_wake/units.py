@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 from collections.abc import Mapping
+from datetime import UTC, datetime
 from typing import NamedTuple
 
 from .state import Seams
@@ -55,9 +56,7 @@ def _escape(word: str) -> str:
     """Escape one word for a quoted systemd value: backslash and double quote
     for the quoting, a newline as `\\n`, `%` (specifiers) doubled. `Environment=`
     values take no variable expansion, so a `$` stays literal there."""
-    return (
-        word.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("%", "%%")
-    )
+    return word.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("%", "%%")
 
 
 def _quote(word: str) -> str:
@@ -122,6 +121,30 @@ def render_service(python: str, shim: str, host: str, sid: str, env: Mapping[str
         "",
     ]
     return "\n".join(lines)
+
+
+def render_quota_units(
+    slot_id: str, when: int, python: str, shim: str, env: Mapping[str, str]
+) -> tuple[str, str]:
+    """Render a persistent one-shot quota slot without a shell."""
+    service = f"{UNIT_PREFIX}-quota-{slot_id}.service"
+    calendar = datetime.fromtimestamp(when, UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
+    timer = (
+        f"[Timer]\nOnCalendar={calendar}\nPersistent=true\nUnit={service}\n"
+        "[Install]\nWantedBy=timers.target\n"
+    )
+    env_lines = [f'Environment="{_escape(k)}={_escape(v)}"' for k, v in service_environment(env)]
+    argv = [python, shim, "quota-fire", "--slot-id", slot_id]
+    text = "\n".join(
+        [
+            "[Service]",
+            "Type=oneshot",
+            *env_lines,
+            f"ExecStart={' '.join(_quote(word) for word in argv)}",
+            "",
+        ]
+    )
+    return timer, text
 
 
 def systemctl(seams: Seams, *args: str) -> subprocess.CompletedProcess:

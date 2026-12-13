@@ -1,6 +1,6 @@
 # Fold the finished plan (Step 5)
 
-MANDATORY: read this file in full before running its block; do NOT load it at any other point.
+MANDATORY: read this file in full before running its block; do NOT load it at any other point. Before the first fold command, run `playbooks_close.py` counts and untracked checks from `end-of-unit.md`; `references/folding-policy.md` governs the fold.
 
 Closes the plan's unit: `fold.py checkpoint --plan "$PLAN_FILE" --base "$FOLD_BASE" --final` folds
 the plan's commits (`FOLD_BASE..HEAD`) into one commit per logical feature and marks the unit
@@ -14,9 +14,12 @@ the unit flow is its `references/adapter-guide.md`.
 One `Bash` call. `<SCALARS path printed by the task-paths block>` is the literal path the
 task-paths block printed.
 
+## The block
+
 ```bash
 SCALARS="<SCALARS path printed by the task-paths block>"
-while IFS== read -r k v; do [[ $k =~ ^[A-Z][A-Z0-9_]*$ ]] || continue; printf -v "$k" '%s' "$v"; done < "$SCALARS"
+while IFS= read -r l; do k=${l%%=*}; [[ $k =~ ^[A-Z][A-Z0-9_]*$ ]] || continue; printf -v "$k" '%s' "${l#*=}"; done < "$SCALARS"
+# end-of-unit.md and playbooks_close.py report verdicts and untracked files before folding.
 for n in SKILL_DIR PLAN_FILE FOLD_BASE CWD SHIM QUOTA_PATH PROJECT_KEY; do case "${!n}" in ""|"<"*)
   printf 'ERROR: %s is empty or a placeholder -- fill it from the scalar file\n' "$n"; exit 1 ;; esac; done
 CR_STATE="$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review/state.json"
@@ -27,16 +30,16 @@ if [ -z "$CR_TREE" ] || [ "$CR_TREE" != "$(git -C "$CWD" rev-parse 'HEAD^{tree}'
 fi
 python3 "$SHIM" close-transports --transport-record "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-transport.json" > "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-close-transports.json" 2>&1 || printf 'WARNING: close-transports exited %s; the runner sweep closes leftovers at its next start\n' "$?" >&2
 FOLD_PY=""
-for d in "$(dirname "$SKILL_DIR")/ai-kit-commit-fold" \
-         "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ai-kit-commit-fold" \
-         "$HOME/.agents/skills/ai-kit-commit-fold" \
-         "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/ai-kit-commit-fold" \
-         "${CURSOR_CONFIG_DIR:-$HOME/.cursor}/skills/ai-kit-commit-fold" \
-         "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/ai-kit-commit-fold"; do
+for d in "$(dirname "$SKILL_DIR")/ai-kit-project-rules" \
+         "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ai-kit-project-rules" \
+         "$HOME/.agents/skills/ai-kit-project-rules" \
+         "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/ai-kit-project-rules" \
+         "${CURSOR_CONFIG_DIR:-$HOME/.cursor}/skills/ai-kit-project-rules" \
+         "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/ai-kit-project-rules"; do
   [ -f "$d/scripts/fold.py" ] && { FOLD_PY="$d/scripts/fold.py"; break; }
 done
 if [ -z "$FOLD_PY" ]; then
-  printf 'ERROR: ai-kit-commit-fold (scripts/fold.py) is not installed -- STOP and tell the user\n'
+  printf 'ERROR: ai-kit-project-rules (scripts/fold.py) is not installed -- STOP and tell the user\n'
   exit 1
 fi
 if [ "${UNIT_FLOW:-1}" = 0 ]; then  # Step 1 ran without the unit flow: fold only, no push, no PR
@@ -49,13 +52,19 @@ exit $?
 
 ## Running it
 
-- Where the host has a subagent, dispatch the block to it and relay both flow reports verbatim.
-  Otherwise run the block yourself, as written.
+- Run the block yourself, as written, in this run's checkout, and relay both flow reports verbatim
+  (a branch-moving, pushing step stays with the controller, never a subagent in another checkout).
+- Before the block, run the fold skill's Push consent check (its `SKILL.md`, "Push consent", item 1:
+  `fold.py consent status`, `fold.py settings show`, `git remote -v`, all read-only); when the remote
+  or targets differ from what the owner approved, an old grant does not cover them: run no syncing
+  command, ask, and wait for the answer. For an MVP checkpoint that can advance the target branch,
+  name that branch and wait for the owner's explicit yes.
 - Before folding, the block closes the plan's recorded lane transports (`close-transports`, see `dispatch-external-cli.md` "Lane transport"); its JSON goes to `superpowers-run-<key>-close-transports.json` and a failure is a warning, never a stop.
 - The block runs `fold.py checkpoint --plan "$PLAN_FILE" --base "$FOLD_BASE" --final`, then
   `fold.py ready --plan "$PLAN_FILE"`. The checkpoint's report is the flow report: its first line is
   `flow checkpoint <unit>:`. Each report's last line is `outcome: <unit> <done | nothing to do |
-  skipped (no consent) | refused <reason>>`. A `skipped (no consent)` outcome means no push ran: the
+  skipped (no consent) | refused <reason>>`; a refusal before the unit resolves (an unreadable
+  plan, say) prints only `flow <command>: refused: <reason>: <detail>`. A `skipped (no consent)` outcome means no push ran: the
   owner has not granted push consent yet.
 - A refusal does not undo the steps before it: a catch-up push, the checkpoint's fold or its push
   can already be done when a later stage refuses, and the refusal report shows only its `refused:`
@@ -69,9 +78,14 @@ exit $?
   the branch by hand. A refused `ready` leaves the PR a draft.
 - With `UNIT_FLOW=0` (Step 1's start was refused `no_remote` or `no_trunk` and the user chose to
   go on), the block folds with `fold.py superpowers --plan` and runs no `ready`; nothing is pushed.
-  Its report's last line is `outcome: <unit> <folded | nothing to fold | refused <reason>>`:
+  Its report's last line is `outcome: <unit> <folded | nothing to fold | refused <reason>> (<mode>)`:
   `folded` and `nothing to fold` (exit 0) are its successful outcomes, so they clear the run's
   start scalars exactly as `done` and `nothing to do` do (`SKILL.md` Step 5); a refusal keeps them.
+- After a successful fold (the outcomes above), `SKILL.md` Step 5 clears the start scalars, then
+  clears the seed mark (so a later run of this plan seeds its first task at round 0) and removes the
+  code review's run folder, in one call opened by the scalar loader:
+  `printf 'SEEDED_TASK=\n' | tee -a "$SCALARS"; rm -f -- "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review/"*; rmdir -- "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review"`.
+  A refusal keeps all of them.
 - superpowers' finishing step is not used to merge, push or open a PR for this unit. A plan run
   inline, without this skill, follows the same three commands: `fold.py start --plan`, then
   `fold.py checkpoint --plan` with `--base` and `--final`, then `fold.py ready --plan`.

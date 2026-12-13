@@ -1,0 +1,15 @@
+# The project's .aikit/config.toml: one review lane on codex, whose profile says read_only: confirmed.
+[lanes]
+
+[[lanes.review]]
+key = "cx-review"
+runtime = "codex"
+model = "placeholder-model-1"
+vendor = "fake"
+purpose = "review"
+
+[lanes.policy]
+mode = "single"
+
+[lanes.policy.review]
+ladder = ["cx-review"]

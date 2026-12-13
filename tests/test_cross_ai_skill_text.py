@@ -6,9 +6,12 @@ shape, the moved policy reference and the links that follow it.
 
 import importlib.util
 import json
+import os
 import pathlib
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -81,11 +84,11 @@ GOLDEN = REPO / "tests/fixtures/runner_describe_golden.json"
 CLASS_HEADING = "### Failure classes"
 JEV_HEADING = "### An unmatched failure body"
 JEV_WORDS = (
-    "Where the `jev-fast-decision` skill is installed at the calling runtime",
+    "Where the `decisions-advisor` skill is installed at the calling runtime",
     "the word advisory",
     "It never changes a status, a retry or a wait from the suggestion",
     "only after the owner confirms",
-    "Without jev the only path is to print the report",
+    "Without the advisor, print the report",
     "The runner itself never calls jev",
 )
 # STATUS_TABLE keys that are statuses, not failure classes.
@@ -218,6 +221,29 @@ def policy_clauses(waits, every, cap, margin) -> list[str]:
 
 
 class SkillShape(unittest.TestCase):
+    def test_no_write_stop_discloses_why_containment_is_needed(self):
+        launch = _section(SKILL.read_text(encoding="utf-8"), "## 2. Launch")
+        self.assertIn("tell the owner that the review role and post-run git tree check do not "
+                      "prevent writes", " ".join(launch.split()))
+
+    def test_omitted_explanations_sit_at_the_decision(self):
+        """44.2-12: four fresh runs skipped a rule that lived only in a later section."""
+        text = SKILL.read_text(encoding="utf-8")
+        flat = " ".join
+        settings = flat(_section(text, "## 1. Choose the runtime and model").split())
+        self.assertIn("changing `--effort` alone keeps it, so only the owner removes or "
+                      "replaces that suffix", settings)
+        launch = flat(_section(text, "## 2. Launch").split())
+        self.assertIn("argv and exit code match headless", launch)
+        self.assertIn("only the `host` setting line names the transport", launch)
+        self.assertIn("A one-off request gets the flag on that call and writes no shell "
+                      "profile", launch)
+        partial = flat(_section(text, "## 5. Chain review or execution").split())
+        self.assertIn("or the caller is under GSD's retry prompt", partial)
+        gsd = flat(_section(text, "## 7. GSD retry, skip, abort").split())
+        self.assertIn("a bare 75 has no `retry_after_s=`, so it is never retry", gsd)
+        self.assertIn("GSD's normal executor, the main session's, a harness switch", gsd)
+
     def test_frontmatter_name_and_description_bound(self):
         meta = _frontmatter(SKILL.read_text(encoding="utf-8"))
         self.assertEqual(meta["name"], "ai-kit-cross-ai")
@@ -264,6 +290,9 @@ class SkillShape(unittest.TestCase):
         gsd = _section(text, "## 7. GSD retry, skip, abort")
         self.assertIn("Never answer skip", gsd)
         self.assertIn("answer retry only after an exit 75 that carries", gsd)
+        # loop 44.2 r3 referee-one D8-2: GSD's retry owns the relaunch, never the wake
+        self.assertIn("never running the runner itself (GSD's retry relaunches the plan)",
+                      " ".join(gsd.split()))
 
     def test_switch_scan_catches_a_synthetic_line(self):
         bad = "On a quota stop, pick another CLI and continue."
@@ -502,6 +531,67 @@ class LaunchAndWait(unittest.TestCase):
         for line in cron_lines(text):
             self.assertIn("one-shot", line)
             self.assertIn("retry_after_s", line)
+
+    def test_no_host_section_forbids_the_owner_authorized_scheduler(self):
+        # loop 44.2 r3 referee-one D8-3: print-and-stop is the default, section 6 the exception
+        text = LAUNCH.read_text(encoding="utf-8")
+        self.assertNotIn("schedule nothing", text)
+        self.assertNotIn("do not schedule anything", text)
+        self.assertIn("unless the owner authorized a scheduler that meets section 6",
+                      " ".join(_section(text, "## opencode").split()))
+
+
+LAUNCH_BLOCK_RE = re.compile(r"```bash\n(L=\"\$\(mktemp -d\)\".*?)```", re.DOTALL)
+
+
+class LaunchBlock(unittest.TestCase):
+    """loop 44.2 r3 referee-one D8-1: the launch block writes lane.rc under errexit too, and a
+    failed scratch-directory or launch-record write stops it before the runner starts."""
+
+    def setUp(self):
+        self.blocks = [m.group(1) for path in (SKILL, LAUNCH)
+                       for m in LAUNCH_BLOCK_RE.finditer(path.read_text(encoding="utf-8"))]
+
+    def test_the_three_copies_agree(self):
+        self.assertEqual(3, len(self.blocks))
+        self.assertEqual(1, len(set(self.blocks)))
+
+    def _run(self, root: pathlib.Path, errexit: str, fake_mktemp: bool):
+        bindir = root / "bin"
+        bindir.mkdir()
+        node = bindir / "node"
+        node.write_text('#!/bin/sh\ntouch "$NODE_RAN"\nexit 75\n', encoding="utf-8")
+        node.chmod(0o755)
+        if fake_mktemp:
+            fake = bindir / "mktemp"
+            fake.write_text(f'#!/bin/sh\necho "{root}/missing/lane"\n', encoding="utf-8")
+            fake.chmod(0o755)
+        work = root / "work"
+        work.mkdir()
+        (work / "prompt.md").write_text("p\n", encoding="utf-8")
+        scratch = root / "scratch"
+        scratch.mkdir()
+        env = {"PATH": f"{bindir}{os.pathsep}{os.environ.get('PATH', '')}", "RUNTIME": "opencode",
+               "MODEL": "fake/ok", "ROLE": "review", "RUNNER": "cross-ai.mjs",
+               "TMPDIR": str(scratch), "NODE_RAN": str(root / "node-ran"), "HOME": str(root)}
+        return subprocess.run(["bash", "-c", errexit + self.blocks[0]], cwd=work, env=env,
+                              capture_output=True, text=True, timeout=30, check=False)
+
+    def test_lane_rc_holds_the_runner_exit_with_and_without_errexit(self):
+        for errexit in ("set -e\n", ""):
+            with self.subTest(errexit=bool(errexit)), tempfile.TemporaryDirectory() as tmp:
+                done = self._run(pathlib.Path(tmp), errexit, fake_mktemp=False)
+                self.assertEqual(0, done.returncode, done.stderr)
+                lane = pathlib.Path(done.stdout.split("lane dir: ", 1)[1].strip())
+                self.assertEqual("75", (lane / "lane.rc").read_text(encoding="utf-8").strip())
+                self.assertIn("cross-ai.mjs", (lane / "launch.txt").read_text(encoding="utf-8"))
+
+    def test_a_failed_launch_record_write_never_starts_the_runner(self):
+        for errexit in ("set -e\n", ""):
+            with self.subTest(errexit=bool(errexit)), tempfile.TemporaryDirectory() as tmp:
+                done = self._run(pathlib.Path(tmp), errexit, fake_mktemp=True)
+                self.assertNotEqual(0, done.returncode)
+                self.assertFalse((pathlib.Path(tmp) / "node-ran").exists())
 
 
 class PolicyContent(unittest.TestCase):

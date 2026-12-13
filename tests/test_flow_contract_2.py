@@ -12,7 +12,7 @@ import unittest
 from unittest import mock
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_REPO / "skills" / "ai-kit-commit-fold" / "scripts"))
+sys.path.insert(0, str(_REPO / "skills" / "ai-kit-project-rules" / "scripts"))
 sys.path.insert(0, str(_REPO / "tools"))
 sys.path.insert(0, str(_REPO))
 
@@ -122,6 +122,34 @@ class TestOpenBehaviours(_FlowCase):
         self.assertEqual(f.run_git(self.repo, self.env, "branch", "--list", "plan/*").strip(),
                          "")
 
+    def _hotfix_after_stacked_unit(self):
+        """unit-a (stacked, open), then hotfix fix-1 (recorded after it), then unit-b above a."""
+        self._start_unit("unit-a", "demo/unit-a")
+        code, text = self.fold("hotfix", "--target", "main", "--name", "fix-1")
+        self.assertEqual(code, 0, text)
+        f.run_git(self.repo, self.env, "switch", "-q", "demo/unit-a")
+        self._start_unit("unit-b", "demo/unit-b")
+        self.assertEqual([u["id"] for u in self.record()["units"]], ["unit-a", "fix-1", "unit-b"])
+
+    def test_a_hotfix_ready_ignores_stacked_units_recorded_before_it(self):
+        self._hotfix_after_stacked_unit()
+        self._write_record(lambda data: data["units"][1].update(state="finished"))
+        code, text = self.fold("ready", "--unit-id", "fix-1")
+        self.assertEqual(code, 0, text)
+        self.assertNotIn("signal_order", text)
+        self.assertIn("skipped: fix-1 ready", text)
+
+    def test_a_rewritten_hotfix_does_not_restack_the_stacked_units_after_it(self):
+        self._hotfix_after_stacked_unit()
+        b_tip = self.ref_sha("refs/heads/demo/unit-b")
+        f.run_git(self.repo, self.env, "switch", "-q", "hotfix/fix-1")
+        self.two_features()
+        hot = self.unit("fix-1", "hotfix/fix-1", kind="hotfix", target="main")
+        code, text = self.checkpoint(hot, ref="refs/heads/hotfix/fix-1")
+        self.assertEqual(code, 0, text)
+        self.assertIn("folded 4 -> 2", text)
+        self.assertEqual(self.ref_sha("refs/heads/demo/unit-b"), b_tip)
+
     def test_checkpoint_on_a_range_under_a_merged_unit_refuses(self):
         self.grant()
         self._start_unit("unit-x", "demo/unit-x")
@@ -226,7 +254,7 @@ class TestOpenBehaviours(_FlowCase):
         self.assertIn("branch_missing", text)
 
     # 4. a moved trunk cascades from sync (plan 03 Task 1); a refolded lower unit cascades above it
-    def test_start_restacks_the_stack_when_the_trunk_gained_a_commit(self):
+    def test_start_defers_moved_trunk_reconciliation_to_checkpoint(self):
         self.grant()
         self._start_unit("unit-a", BRANCH)
         f.run_git(self.repo, self.env, "switch", "-q", BRANCH)
@@ -238,6 +266,9 @@ class TestOpenBehaviours(_FlowCase):
         code, text = self.fold("start", "--unit", self.unit("unit-b", "demo/unit-b"))
         self.assertEqual(code, 0, text)
         new_main = self.remote_sha("main")
+        self.assertNotEqual(self.record()["units"][0]["parent_tip"], new_main)
+        code, text = self.checkpoint(self.unit("unit-b", "demo/unit-b"))
+        self.assertIn("ref_mismatch", text)  # sync precedes checkpoint validation
         self.assertEqual(self.record()["units"][0]["parent_tip"], new_main)
 
     def test_refolding_a_lower_unit_under_an_unmerged_unit_restacks_the_units_above(self):
@@ -381,6 +412,16 @@ class TestOpenBehaviours(_FlowCase):
         self.assertNotEqual(second_h1, "")
         self.assertEqual(origin_h1, None)
         self.assertIsNone(self.remote_sha("h1"))
+
+
+class TestGitEnv(unittest.TestCase):
+    """Flow git calls never wait on a credential prompt an agent run cannot answer."""
+
+    def test_terminal_prompt_is_off_unless_the_caller_set_it(self):
+        with mock.patch.dict(flow_git.os.environ, {"GIT_DIR": "x"}, clear=True):
+            self.assertEqual(flow_git._env(), {"GIT_TERMINAL_PROMPT": "0"})
+        with mock.patch.dict(flow_git.os.environ, {"GIT_TERMINAL_PROMPT": "1"}, clear=True):
+            self.assertEqual(flow_git._env()["GIT_TERMINAL_PROMPT"], "1")
 
 
 ADAPTER_UNITS = (("unit-x", "demo/unit-x", "x.py"), ("unit-y", "demo/unit-y", "y.py"),

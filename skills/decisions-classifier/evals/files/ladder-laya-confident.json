@@ -1,0 +1,47 @@
+{
+ "advisory": true,
+ "backends": {
+  "laya": {
+   "batch": false,
+   "host": "127.0.0.1",
+   "key_source": null,
+   "name": "laya",
+   "remote": false,
+   "status": "usable",
+   "usable": true
+  },
+  "typesafe": {
+   "batch": true,
+   "consent": null,
+   "host": "api.typesafe.ai",
+   "key_check": "documented",
+   "key_source": "env:TYPESAFE_API_KEY",
+   "name": "typesafe",
+   "reason": "consent_required_for_remote",
+   "remote": true,
+   "status": "consent_required_for_remote",
+   "usable": false
+  }
+ },
+ "client": {
+  "found": true
+ },
+ "consent_used": [],
+ "items": {
+  "q-naming": {
+   "decided_by": "laya",
+   "laya": {
+    "choice": "export_next",
+    "fallback": false,
+    "forced": false,
+    "model": "fake-1",
+    "top": 0.91
+   },
+   "typesafe": null
+  }
+ },
+ "order": [
+  "q-naming"
+ ],
+ "remote_available": []
+}

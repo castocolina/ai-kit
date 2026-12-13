@@ -1,7 +1,16 @@
+cross-ai: deadline 270s (outer 300s)
+cross-ai: retry base_s=1 factor=1.5 max_retries=0 session_resets=0 hard_waits_s=300 hard_every_s=600 cap_s=14400
 cross-ai: setting model=fake/capacity applied
 cross-ai: setting provider=fake applied
 cross-ai: setting role=review applied
-cross-ai: report status=transient lane=opencode/fake/capacity route=unknown attempts=1 cycles=0 first_failure=2026-11-21T20:41:02.114Z last_failure=2026-11-21T20:41:02.131Z due_at=2026-11-21T20:46:02.131Z stopped=rungs upstream=present check=first
-cross-ai: upstream body="503 service unavailable"
+cross-ai: cli=opencode bin=<scratch>/bin/opencode mode=review attempt=1 timeout=210s
+cross-ai: argv=["run","--model","fake/capacity","--agent","plan","--format","json","--standalone"]
+503 Service Unavailable
+cross-ai: attempt n=1 rung=first cycle=0 session=- status=transient rule=text-service-unavailable pattern=verified at=2026-12-01T23:08:01.806Z took=0s
+cross-ai: opencode failed (exit 1, rule=text-service-unavailable)
+cross-ai: ladder opencode next=hard why=soft-spent
+cross-ai: state <home>/.local/state/ai-kit/spec/cycles/6f47019c4a0f447f/opencode-other-3616360057a033a9.json
+cross-ai: report status=transient lane=opencode/fake/capacity route=unknown attempts=1 cycles=0 first_failure=2026-12-01T23:08:01.806Z last_failure=2026-12-01T23:08:01.822Z due_at=2026-12-01T23:13:01Z stopped=rungs upstream=present check=first
+cross-ai: upstream body="503 Service Unavailable"
 cross-ai: upstream fields=-
 AIKIT-XAI status=transient cli=opencode model=fake/capacity exit=75 cli_rc=1 elapsed=0s out=0 tree=clean action=stop route=unknown rule=text-service-unavailable pattern=verified attempts=1 cycles=0 session=- applied=model,provider,role ignored=- unknown=- escalate=- coverage=- findings=- retry_after_s=300 cycle=0

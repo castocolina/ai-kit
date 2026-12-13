@@ -5,6 +5,7 @@ Never sends question content and prints backend names only. Any failure emits ``
 """
 
 import importlib
+import json
 import os
 import re
 import sys
@@ -23,7 +24,7 @@ def _fail_open(*_exc_info):
 sys.excepthook = _fail_open
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 _session_start = importlib.import_module("claude_session_start")
-_drain_stdin = _session_start.__dict__["_drain_stdin"]
+read_stdin = _session_start.read_stdin
 emit = _session_start.emit
 
 PROBE_TIMEOUT_SECONDS = 3.0
@@ -42,16 +43,32 @@ def compose_probe(report):
     if not names:
         return "", ""
     backends = ", ".join(names)
-    user_line = (f"ai-kit: decision skill jev-fast-decision is ready "
-                 f"(backends: {backends}).")
-    context = (f"The jev-fast-decision skill can answer typed yes/no, choice and score "
-               f"questions through these backends: {backends}.")
+    user_line = f"ai-kit: decision classifier is ready (backends: {backends})."
+    context = (f"The decisions-classifier client can classify typed yes/no, choice and score "
+               f"questions through these backends: {backends}. For agent decisions follow "
+               "decisions-advisor; it can reason independently without the classifier.")
     return user_line, context
+
+
+def _personally_enabled(raw):
+    """A project file cannot turn on this model-sensitive probe by itself."""
+    settings = importlib.import_module("hook_settings")
+    personal = settings.personal_enabled("decision-probe", os.environ)
+    try:
+        payload = json.loads(raw)
+    except (ValueError, UnicodeDecodeError):
+        payload = {}
+    cwd = payload.get("cwd") if isinstance(payload, dict) else None
+    if not isinstance(cwd, str) or not os.path.isabs(cwd):
+        return personal
+    return personal and settings.enabled("decision-probe", default=False, cwd=cwd, env=os.environ)
 
 
 def main():
     """Drain the host payload, run the shared bounded probe, then emit or fail open."""
-    _drain_stdin()
+    if not _personally_enabled(read_stdin()):
+        emit(None)
+        return 0
     core = importlib.import_module("precompact_core")
     # Parent env: client_env resolves the jev knob here and forwards only an off switch.
     client = core.find_client(os.environ)

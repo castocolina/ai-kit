@@ -145,6 +145,31 @@ class TestTracerEnsureProjectAndApplyProfile(unittest.TestCase):
         )
 
 
+    def test_ensure_project_refuses_legacy_user_defaults_before_creating(self):
+        """Loop 44.2 r3 referee-one D8-1: ensure-project shares apply's user-defaults preflight, so
+        config-new-project never runs while ~/.gsd/defaults.json holds depth without granularity."""
+        gsd_home = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, gsd_home, ignore_errors=True)
+        defaults = os.path.join(gsd_home, ".gsd", "defaults.json")
+        os.makedirs(os.path.dirname(defaults))
+        with open(defaults, "w", encoding="utf-8") as handle:
+            json.dump({"depth": "quick"}, handle)
+        run = make_fake_run([])
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf):
+            code = cli.main(
+                ["ensure-project", "--project-dir", self.scratch],
+                which_fn=_which_stub(),
+                run_fn=run,
+                env_fn=lambda: {"CLAUDE_CONFIG_DIR": self.fake_install_root,
+                                "GSD_HOME": gsd_home},
+            )
+        self.assertEqual(code, 2)
+        self.assertEqual(run.calls, [])
+        self.assertIn("ensure-project refused:", buf.getvalue())
+        self.assertIn("holds the legacy depth key without granularity", buf.getvalue())
+
+
 class TestApplyProfileValidation(unittest.TestCase):
     def test_unknown_profile_rejected_before_any_subprocess_call(self):
         run = make_fake_run([])

@@ -1,0 +1,168 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=42s out=86141 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcb4b189effe6D4OCBcQzD308b applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-spec-review-checklist\",\"judge\":\"opencode:router-env/my-referee-three\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":17,\"D2\":13,\"D3\":13,\"D4\":15,\"D5\":15,\"D6\":14,\"D7\":14,\"D8\":13},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":114,\"max_total\":125,\"percent\":91.2,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":288,\"evidence\":\"| Editing the document under review | Never — editing corrupts the audit trail and prevents re-review on the same state. ... (repeats the 'Audit only — never edit the document under review' rule at line 11)\",\"fix\":\"Keep the reason in one place: merge the audit-trail reason into the line 11 rule, then turn the line 288 row into a short pointer to it. Record the merge, not a deletion.\"},{\"id\":\"D1-2\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":226,\"evidence\":\"Minimal and structured — the reader may be an agent. No narration or summaries.\",\"fix\":\"This is generic output advice that the strict template below already enforces. Keep only the load-bearing part, 'State required outcomes, not suggested edits', and record the cut.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":107,\"evidence\":\"4. Whenever a reviewed plan has a governing spec ... trace each mandatory requirement to the task that implements it and the check that verifies it; an untraced one is a gap unless explicitly deferred, rated under the plan's own severity headings.\",\"fix\":\"Name the severity for an untraced mandatory requirement. For example: an untraced SHALL/MUST is HIGH under the Plan checklist, and a requirement with a task but no verifying check is MEDIUM ('undefined success criteria'). Readers then need no inference to rate it.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":284,\"evidence\":\"## Common Mistakes table: six rows, two of which restate rules given earlier (editing; re-review). There are no environment-specific traps for the delta or [P] checks.\",\"fix\":\"Replace the duplicated rows with hard-won traps the checklists already imply but do not state. Examples: an OpenSpec MODIFIED header must match the stable requirement name after RENAMED is applied, and Spec Kit `[P]` tasks touching the same file are unsafe even when their story labels differ. Give the reason for each.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":229,\"evidence\":\"Per issue, on one line ending with the period after Why: `- **<title>** — Location: <section/lines>. Required: <verifiable outcome>. Why: <reason>.`\",\"fix\":\"The format is strict, as the orchestrator's parser needs, but the shape of a Failure report is not specified. Add the Failure template explicitly: `## Review: <file(s)>`, `### Files Read` (whatever was read), then `### Status: Failure — <reason>`. Callers then parse it like the other two shapes.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/evals/evals.json\",\"line\":null,\"evidence\":\"edge-legacy-tool-flagged-when-confirmed and edge-legacy-tool-silent-when-unconfirmed carry only 2 assertions each, and no eval covers the GSD or BMAD profile (for example a .planning/**/*PLAN.md case-exact glob or docs/prd.md fused intent+requirements).\",\"fix\":\"Add one eval for a GSD CONTEXT.md intent doc. Assert that no tasks or file paths are demanded and that the Document Type line is `gsd · intent`. Add one eval for a lowercase `.planning/x/plan.md` that must not resolve to the GSD profile.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":75,\"evidence\":\"every run ends with one of the three Status lines (Approved, Issues Found, or a `Failure — <reason>` variant)\",\"fix\":\"Say which report sections precede a Failure Status line: whether `### Document Type` and `### Files Read` are emitted, and whether findings already found are kept, as references/headless-dispatch.md implies for 'review incomplete'. Agents then produce one consistent shape for the five Failure variants in Phase 1 and headless dispatch.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":26,\"evidence\":\"0. If this context wrote, or watched the writing of, a document under review, end with `### Status: Failure — not a clean-context reviewer`.\",\"fix\":\"Add a fallback for the caller: name the route (re-dispatch as a fresh-context subagent or a cross-AI lane through /ai-kit-spec-review). The run should end with an actionable next step rather than a bare failure.\"}]}"
+  }
+ ],
+ "digest": "110e18105af4ba0c54984b6ef7c667d1122d79917876954419b497f5420b730f",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-three",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_spec.py",
+  "tests/test_ai_kit_spec_review_checklist.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_framework_profiles.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "45f14279fcf4d71e42b22fca6713e680992d765182f1f0ec89dadd1adcb2a185",
+ "round": 3,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": false,
+ "skill": "ai-kit-spec-review-checklist",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "| Editing the document under review | Never — editing corrupts the audit trail and prevents re-review on the same state. ... (repeats the 'Audit only — never edit the document under review' rule at line 11)",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Keep the reason in one place: merge the audit-trail reason into the line 11 rule, then turn the line 288 row into a short pointer to it. Record the merge, not a deletion.",
+    "id": "D1-1",
+    "line": 288,
+    "severity": "low"
+   },
+   {
+    "dimension": "D1",
+    "evidence": "Minimal and structured — the reader may be an agent. No narration or summaries.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "This is generic output advice that the strict template below already enforces. Keep only the load-bearing part, 'State required outcomes, not suggested edits', and record the cut.",
+    "id": "D1-2",
+    "line": 226,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "4. Whenever a reviewed plan has a governing spec ... trace each mandatory requirement to the task that implements it and the check that verifies it; an untraced one is a gap unless explicitly deferred, rated under the plan's own severity headings.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Name the severity for an untraced mandatory requirement. For example: an untraced SHALL/MUST is HIGH under the Plan checklist, and a requirement with a task but no verifying check is MEDIUM ('undefined success criteria'). Readers then need no inference to rate it.",
+    "id": "D2-1",
+    "line": 107,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "## Common Mistakes table: six rows, two of which restate rules given earlier (editing; re-review). There are no environment-specific traps for the delta or [P] checks.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Replace the duplicated rows with hard-won traps the checklists already imply but do not state. Examples: an OpenSpec MODIFIED header must match the stable requirement name after RENAMED is applied, and Spec Kit `[P]` tasks touching the same file are unsafe even when their story labels differ. Give the reason for each.",
+    "id": "D3-1",
+    "line": 284,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "Per issue, on one line ending with the period after Why: `- **<title>** — Location: <section/lines>. Required: <verifiable outcome>. Why: <reason>.`",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "The format is strict, as the orchestrator's parser needs, but the shape of a Failure report is not specified. Add the Failure template explicitly: `## Review: <file(s)>`, `### Files Read` (whatever was read), then `### Status: Failure — <reason>`. Callers then parse it like the other two shapes.",
+    "id": "D6-1",
+    "line": 229,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "edge-legacy-tool-flagged-when-confirmed and edge-legacy-tool-silent-when-unconfirmed carry only 2 assertions each, and no eval covers the GSD or BMAD profile (for example a .planning/**/*PLAN.md case-exact glob or docs/prd.md fused intent+requirements).",
+    "file": "skills/ai-kit-spec-review-checklist/evals/evals.json",
+    "fix": "Add one eval for a GSD CONTEXT.md intent doc. Assert that no tasks or file paths are demanded and that the Document Type line is `gsd · intent`. Add one eval for a lowercase `.planning/x/plan.md` that must not resolve to the GSD profile.",
+    "id": "D7-1",
+    "line": null,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "every run ends with one of the three Status lines (Approved, Issues Found, or a `Failure — <reason>` variant)",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Say which report sections precede a Failure Status line: whether `### Document Type` and `### Files Read` are emitted, and whether findings already found are kept, as references/headless-dispatch.md implies for 'review incomplete'. Agents then produce one consistent shape for the five Failure variants in Phase 1 and headless dispatch.",
+    "id": "D8-1",
+    "line": 75,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "0. If this context wrote, or watched the writing of, a document under review, end with `### Status: Failure — not a clean-context reviewer`.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Add a fallback for the caller: name the route (re-dispatch as a fresh-context subagent or a cross-AI lane through /ai-kit-spec-review). The run should end with an actionable next step rather than a bare failure.",
+    "id": "D8-2",
+    "line": 26,
+    "severity": "low"
+   }
+  ],
+  "grade": "A",
+  "judge": "opencode:router-env/my-referee-three",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 91.2,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 17,
+   "D2": 13,
+   "D3": 13,
+   "D4": 15,
+   "D5": 15,
+   "D6": 14,
+   "D7": 14,
+   "D8": 13
+  },
+  "skill": "ai-kit-spec-review-checklist",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 114
+ }
+}

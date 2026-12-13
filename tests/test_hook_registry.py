@@ -69,7 +69,7 @@ class TestRegistryShape(unittest.TestCase):
                 self.assertEqual(row.experimental, row.host == "opencode")
         self.assertEqual(setup.HOOK_IDS, (
             "session-briefing", "tool-advisor", "tool-reminder",
-            "decision-probe", "precompact", "session-wake"))
+            "decision-probe", "precompact", "session-wake", "wake-capture"))
         expected = {
             "session-briefing": {"claude", "cursor"},
             "tool-advisor": {"claude", "pi"},
@@ -111,6 +111,28 @@ class TestRegistryShape(unittest.TestCase):
         self.assertTrue(wake.experimental)
         self.assertFalse(wake.default)
         self.assertIsNone(wake.verdict)
+        capture = next(row for row in setup.HOOK_REGISTRY if row.id == "wake-capture")
+        self.assertEqual((capture.host, capture.event, capture.matcher),
+                         ("claude", "StopFailure", "rate_limit"))
+        self.assertFalse(capture.default)
+        self.assertFalse(setup._sibling("hooks.hook_settings").BUILTIN_DEFAULTS["wake-capture"])
+
+
+class TestWakeRegistryIsolation(unittest.TestCase):
+    def test_capture_and_wake_can_be_wired_and_removed_independently(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = _wire_settings(tmp)
+            wake = setup.hook_rows([("session-wake", "claude")])
+            capture = setup.hook_rows([("wake-capture", "claude")])
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertTrue(setup.wire_claude_rows(settings, wake, _REPO, False))
+                self.assertTrue(setup.wire_claude_rows(settings, capture, _REPO, False))
+                self.assertTrue(setup.wire_claude_rows(settings, capture, _REPO, False))
+            entries = _read(settings)["hooks"]["StopFailure"]
+            commands = [hook["command"] for entry in entries for hook in entry["hooks"]]
+            self.assertEqual(len(commands), 2)
+            self.assertEqual(sum("claude_wake_capture.py" in command for command in commands), 1)
+            self.assertEqual(sum("claude_session_wake.py" in command for command in commands), 1)
 
 
 class TestParseHookSelector(unittest.TestCase):
@@ -435,15 +457,22 @@ class TestHookSelectionItems(unittest.TestCase):
         self.env = {"HOME": self.tmp, "AI_KIT_DIR": _REPO,
                     "CLAUDE_CONFIG_DIR": self.claude,
                     "PI_CODING_AGENT_DIR": os.path.join(self.tmp, "pi"),
-                    "OPENCODE_CONFIG_DIR": os.path.join(self.tmp, "opencode")}
+                    "OPENCODE_CONFIG_DIR": os.path.join(self.tmp, "opencode"),
+                    "XDG_CONFIG_HOME": os.path.join(self.tmp, "xdg")}
         self.paths = setup.resolve_paths(self.env)
+        self._env_patch = mock.patch.dict(os.environ, self.env, clear=True)
+        self._env_patch.start()
+        self.addCleanup(self._env_patch.stop)
+        self._cwd = os.getcwd()
+        os.chdir(self.tmp)
+        self.addCleanup(os.chdir, self._cwd)
 
     def test_hook_selection_items_precheck(self):
         items, initial = setup._hook_selection_items(self.paths)
         self.assertEqual(items, [("hooks", hook_id, on) for hook_id, on in (
             ("session-briefing", False), ("tool-advisor", False),
             ("tool-reminder", False), ("decision-probe", False),
-            ("precompact", False), ("session-wake", False))])
+            ("precompact", False), ("session-wake", False), ("wake-capture", False))])
         self.assertFalse(initial[("hooks", "precompact")])
         os.makedirs(self.claude)
         with contextlib.redirect_stdout(io.StringIO()):
@@ -451,113 +480,135 @@ class TestHookSelectionItems(unittest.TestCase):
                 self.paths.settings, PRECOMPACT_CLAUDE_ROWS, _REPO, False))
         items, initial = setup._hook_selection_items(self.paths)
         self.assertEqual([item[1] for item in items], list(setup.HOOK_IDS))
-        self.assertFalse(initial[("hooks", "tool-advisor")])
-        self.assertTrue(initial[("hooks", "precompact")])
+        self.assertTrue(initial[("hooks", "tool-advisor")])
+        self.assertFalse(initial[("hooks", "precompact")])
 
     def test_hook_selection_prechecks_default_present_host(self):
         os.makedirs(self.claude)
-        rows = tuple(row._replace(default=(row.host == "claude"))
+        rows = tuple(row._replace(default=(row.default and row.host == "claude"))
                      for row in setup.HOOK_REGISTRY)
         with mock.patch.object(setup, "HOOK_REGISTRY", rows):
             items, initial = setup._hook_selection_items(self.paths)
         self.assertTrue(items[1][2])
         self.assertFalse(initial[("hooks", "precompact")])
 
-    def test_apply_hook_selection_wires_and_unwires(self):
+    def test_apply_hook_selection_writes_settings_not_host_config(self):
+        # A later toggle changes ai-kit config.toml only. The first install wires
+        # a present host that has no entry yet.
         os.makedirs(self.claude)
         foreign = {"matcher": "manual", "hooks": [{"type": "command",
                                                        "command": "echo foreign"}]}
         with open(self.paths.settings, "w", encoding="utf-8") as handle:
             json.dump({"hooks": {"PreCompact": [foreign]}}, handle)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(setup.wire_claude_rows(
+                self.paths.settings, PRECOMPACT_CLAUDE_ROWS, _REPO, False))
+        with open(self.paths.settings, "rb") as handle:
+            before = handle.read()
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertTrue(setup.apply_hook_selection(
                 self.paths, {"precompact"}, False, setup.new_counts()))
-        data = _read(self.paths.settings)
-        self.assertEqual(len(data["hooks"]["PreCompact"]), 2)
-        self.assertEqual(len(data["hooks"]["SessionStart"]), 1)
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertTrue(setup.apply_hook_selection(
-                self.paths, set(), False, setup.new_counts()))
-        data = _read(self.paths.settings)
-        self.assertEqual(data["hooks"]["PreCompact"], [foreign])
-        self.assertEqual(data["hooks"]["SessionStart"], [])
+        with open(self.paths.settings, "rb") as handle:
+            self.assertEqual(handle.read(), before)
+        config = os.path.join(self.paths.config_dir, "config.toml")
+        with open(config, encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn("[hooks.enabled]", text)
+        self.assertIn("precompact = true", text)
+        self.assertIn("session-briefing = false", text)
 
-    def test_unchecking_briefing_keeps_siblings(self):
+    def test_unchecking_briefing_keeps_host_files(self):
+        # A later toggle does not unwire the host entry the installer created.
         os.makedirs(self.claude)
-        pi = self.paths.pi_dir
-        os.makedirs(pi)
         foreign = {"matcher": "manual", "hooks": [{"type": "command",
                                                        "command": "echo foreign"}]}
         with open(self.paths.settings, "w", encoding="utf-8") as handle:
             json.dump({"hooks": {"PreCompact": [foreign]}}, handle)
-
-        selected = {"session-briefing", "tool-advisor", "tool-reminder"}
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertTrue(setup.apply_hook_selection(
-                self.paths, selected, False, setup.new_counts()))
-
-        before = _read(self.paths.settings)
-        siblings = {
-            event: entries for event, entries in before["hooks"].items()
-            if event in {row.event for row in setup.HOOK_REGISTRY
-                         if row.id in {"tool-advisor", "tool-reminder"}
-                         and row.host == "claude"}
-        }
-        sibling_links = {}
-        pi_sibling_rows = [
-            row for row in setup.HOOK_REGISTRY
-            if row.id in {"tool-advisor", "tool-reminder"} and row.host == "pi"
-        ]
-        for row in pi_sibling_rows:
-            path = setup.hook_link_path(self.paths, row)
-            self.assertTrue(os.path.islink(path))
-            sibling_links[path] = os.readlink(path)
-
+            self.assertTrue(setup.wire_claude_rows(
+                self.paths.settings, setup.hook_rows([("tool-advisor", "claude"),
+                                                     ("tool-reminder", "claude")]), _REPO, False))
+        with open(self.paths.settings, "rb") as handle:
+            before = handle.read()
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertTrue(setup.apply_hook_selection(
                 self.paths, {"tool-advisor", "tool-reminder"}, False,
                 setup.new_counts()))
+        with open(self.paths.settings, "rb") as handle:
+            self.assertEqual(handle.read(), before)
+        briefing = next(row for row in setup.HOOK_REGISTRY
+                        if row.id == "session-briefing" and row.host == "claude")
+        self.assertIsNone(setup.hook_link_path(self.paths, briefing))
+        config = os.path.join(self.paths.config_dir, "config.toml")
+        with open(config, encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn("session-briefing = false", text)
+        self.assertIn("tool-advisor = true", text)
 
-        after = _read(self.paths.settings)
-        self.assertEqual(after["hooks"]["SessionStart"], [])
-        self.assertEqual(
-            {event: after["hooks"][event] for event in siblings}, siblings)
-        self.assertEqual(after["hooks"]["PreCompact"], [foreign])
-        for path, target in sibling_links.items():
-            self.assertTrue(os.path.islink(path))
-            self.assertEqual(os.readlink(path), target)
-        for row in setup.HOOK_REGISTRY:
-            if row.id == "session-briefing" and row.host == "pi":
-                path = setup.hook_link_path(self.paths, row)
-                self.assertFalse(os.path.lexists(path))
+    def test_first_install_wires_present_host_then_toggle_does_not(self):
+        os.makedirs(self.claude)
+        work = os.path.join(self.tmp, "work")
+        os.makedirs(work)
+        env = dict(self.env, XDG_CONFIG_HOME=os.path.join(self.tmp, "xdg"))
+        paths = setup.resolve_paths(env)
+        before = os.getcwd()
+        os.chdir(work)
+        self.addCleanup(os.chdir, before)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(setup.apply_hook_selection(
+                paths, {"precompact"}, False, setup.new_counts()))
+        with open(paths.settings, encoding="utf-8") as handle:
+            wired = handle.read()
+        self.assertIn("claude_precompact.py", wired)
+        row = next(row for row in setup.HOOK_REGISTRY
+                   if row.id == "precompact" and row.host == "claude"
+                   and row.event == "PreCompact")
+        with mock.patch.dict(os.environ, env, clear=True):
+            self.assertEqual(setup.hook_row_status(paths, row), "on")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertTrue(setup.apply_hook_selection(
+                    paths, set(), False, setup.new_counts()))
+            with open(paths.settings, encoding="utf-8") as handle:
+                self.assertEqual(handle.read(), wired)
+            self.assertEqual(setup.hook_row_status(paths, row), "wired, disabled")
+            items, initial = setup._hook_selection_items(paths)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                self.assertEqual(setup.cmd_hooks_status(env), 0)
+        self.assertIn(("hooks", "precompact", False), items)
+        self.assertFalse(initial[("hooks", "precompact")])
+        self.assertIn("precompact [PreCompact]: wired, disabled", buf.getvalue())
+        self.assertNotIn("precompact [PreCompact]: on", buf.getvalue())
 
-    def test_apply_hook_selection_default_hosts_only(self):
+    def test_apply_hook_selection_does_not_link_hosts(self):
+        # An existing pi file is a later toggle: settings change, the file does not.
         pi = os.path.join(self.tmp, "pi")
-        os.makedirs(pi)
-        rows = tuple(row._replace(default=(row.host == "pi"))
-                     for row in setup.HOOK_REGISTRY)
-        with mock.patch.object(setup, "HOOK_REGISTRY", rows), \
-                contextlib.redirect_stdout(io.StringIO()):
+        link = os.path.join(pi, "extensions", "ai-kit-precompact.ts")
+        os.makedirs(os.path.dirname(link))
+        with open(link, "w", encoding="utf-8") as handle:
+            handle.write("foreign")
+        with contextlib.redirect_stdout(io.StringIO()):
             self.assertTrue(setup.apply_hook_selection(
                 self.paths, {"precompact"}, False, setup.new_counts()))
-        self.assertTrue(os.path.islink(os.path.join(
-            pi, "extensions", "ai-kit-precompact.ts")))
+        self.assertFalse(os.path.islink(link))
+        with open(link, encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), "foreign")
         self.assertFalse(os.path.exists(self.paths.settings))
 
-    def test_apply_hook_selection_foreign_pi_file_reports_failure(self):
+    def test_wire_hook_rows_foreign_pi_file_reports_failure(self):
         # WR-05: a foreign file at the pi link path must surface as a failed
         # install (False), not a silent success, and must be left untouched.
+        # That check stays on the installer path; a toggle no longer reaches it.
         pi = os.path.join(self.tmp, "pi")
         foreign_path = os.path.join(pi, "extensions", "ai-kit-precompact.ts")
         os.makedirs(os.path.dirname(foreign_path))
         with open(foreign_path, "w", encoding="utf-8") as handle:
             handle.write("foreign")
-        rows = tuple(row._replace(default=(row.host == "pi"))
-                     for row in setup.HOOK_REGISTRY)
-        with mock.patch.object(setup, "HOOK_REGISTRY", rows), \
-                contextlib.redirect_stdout(io.StringIO()):
-            self.assertFalse(setup.apply_hook_selection(
-                self.paths, {"precompact"}, False, setup.new_counts()))
+        row = next(row for row in setup.HOOK_REGISTRY
+                   if row.id == "precompact" and row.host == "pi")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(setup.wire_hook_rows(
+                self.paths, [row], False, setup.new_counts()))
         self.assertFalse(os.path.islink(foreign_path))
         with open(foreign_path, encoding="utf-8") as handle:
             self.assertEqual(handle.read(), "foreign")
@@ -610,8 +661,12 @@ class TestWizardHookRouting(unittest.TestCase):
             setup.new_counts())
         outcome = commit(ctx.selection, ctx.state)
         self.assertTrue(outcome["ok"])
-        self.assertIn("PreCompact", outcome["log"])
+        self.assertIn("precompact = true", outcome["log"])
         self.assertTrue(os.path.isfile(self.paths.settings))
+        self.assertIn("claude", setup.hook_installed_hosts(self.paths, "precompact"))
+        config = os.path.join(self.paths.config_dir, "config.toml")
+        with open(config, encoding="utf-8") as handle:
+            self.assertIn("precompact = true", handle.read())
 
     def test_housekeeping_keeps_hooks_row(self):
         self._context()

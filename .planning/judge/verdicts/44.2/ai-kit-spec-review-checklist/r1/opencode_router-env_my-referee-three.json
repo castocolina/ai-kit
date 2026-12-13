@@ -1,0 +1,186 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=44s out=93634 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dcb6e7882ffesXg2PTx0j7Y6nz applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-spec-review-checklist\",\"judge\":\"opencode:router-env/my-referee-three\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":17,\"D2\":13,\"D3\":13,\"D4\":14,\"D5\":14,\"D6\":14,\"D7\":14,\"D8\":13},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":112,\"max_total\":125,\"percent\":89.6,\"grade\":\"B\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":116,\"evidence\":\"Intent checklist: \\\"motivation not grounded in a real need (solution looking for a problem / YAGNI); success stated only as activity, never as an outcome ... scope unbounded\\\"\",\"fix\":\"Most Intent items are generic review advice the model already applies. Keep the severity mapping, and tie each item to a framework-specific signal, such as which profiles keep an out-of-scope list or GSD CONTEXT.md conventions. Remove only items the model reliably raises unprompted, and record each removal in docs/audit/recovery/ai-kit-spec-review-checklist/record.md.\"},{\"id\":\"D1-2\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":227,\"evidence\":\"\\\"Minimal and structured — the reader may be an agent. No narration or summaries.\\\"\",\"fix\":\"Keep this short activation line. Do not add more general output-style prose. The template and heading rules below it carry the expert content.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":100,\"evidence\":\"Phase 2 has four ordered steps. Only the Design checklist has a \\\"Before flagging a finding, ask\\\" thinking prompt (line 149). The Requirements and Plan checklists are flat severity lists with no decision prompt.\",\"fix\":\"Add one 'before rating, ask' line to the Requirements and Plan checklists. Example for Plan: 'Before rating a [P] or ordering finding, ask: can I name the shared file or state, or the earlier task whose output this task reads? If not, it is not a finding.'\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":285,\"evidence\":\"The Common Mistakes table has 10 good rows with reasons. The environment-specific facts that defy assumptions (dual markers, where GSD and the execute detector order frameworks differently, and case-exact GSD globs) appear only in references/doc-paths.md. That file loads only on the fallback path.\",\"fix\":\"Add a short Gotchas list to SKILL.md for the facts the agent meets before it loads any reference. Include 'GSD globs are case-exact (*PLAN.md does not match plan.md)' and 'In a repo with both GSD and superpowers markers, ai-kit-spec-execute may name a different framework than this reviewer; trust this table's order'. Keep the full text in references/doc-paths.md.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":3,\"evidence\":\"The description is 1011 characters, 13 below the 1024 limit. It opens with \\\"Read-only, framework-aware checklist review...\\\" rather than imperative phrasing, and spends characters on orchestrator plumbing (\\\"Accepts a pre-resolved FRAMEWORK_PROFILE_PATH and ARCHETYPE...\\\").\",\"fix\":\"Read-only, severity-rated checklist review of spec-driven-development documents (design, spec, requirements, PRD, CONTEXT, plan, tasks.md). It classifies each document as intent, requirements, design or plan and checks the source framework's rules: EARS, RFC-2119 SHALL/MUST, Given/When/Then, OpenSpec ADDED/MODIFIED/REMOVED deltas, Spec Kit [NEEDS CLARIFICATION] and [P] markers, and constitutional gates. Covers superpowers, OpenSpec, GitHub Spec Kit, Kiro, BMAD, GSD and generic docs/rfcs or docs/designs. Use when a spec or plan needs review before the next step, even when the user only asks whether it is ready to build, or asks to check it for contradictions, untestable requirements, false claims about existing code or unsafe parallel tasks. Not for applying findings (ai-kit-spec-review-fixer), the review-and-fix loop (ai-kit-spec-review), code or PR review, or writing specs and plans.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/evals/test-scenarios.md\",\"line\":3,\"evidence\":\"\\\"the `evals/fixtures/` folder holds unused byte-identical duplicates of four of them\\\". cmp confirms that design-bad.md, design-good.md, plan-bad.md and sample-review-report.md are identical in evals/files/ and evals/fixtures/.\",\"fix\":\"Delete evals/fixtures/ and record a file: row for each of the four duplicates in docs/audit/recovery/ai-kit-spec-review-checklist/record.md, with the reason 'byte-identical duplicate of evals/files/<name>'. Then update evals/test-scenarios.md line 3.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":164,\"evidence\":\"\\\"Exact files, code and commands are required where the profile asks for them (superpowers plans) or where a step is unsafe or not executable without them; otherwise accept detail the plan deliberately leaves to the implementer.\\\"\",\"fix\":\"Give a concrete test for 'unsafe or not executable without them'. Example: 'a step that deletes, migrates or rewrites tracked files, or that names no file at all'. Without it, two reviewers will draw the line differently on the same generic plan.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/evals/evals.json\",\"line\":null,\"evidence\":\"The skill ships no runnable code, so D7 uses the 8/7 split. It has 13 realistic evals with assertions and 20 trigger queries (10/10) with near-misses. No eval covers the BMAD, GSD or superpowers profile paths, or the fused-archetype branch (\\\"a document showing the tells of two or more archetypes ... is fused\\\"). The trigger queries are short and carry no file paths or personal context.\",\"fix\":\"Add one eval with a fused document (for example a GSD *-PLAN.md that also carries numbered requirements). Assert that the Document Type line lists both archetypes and that both checklists apply. Rewrite 3-4 trigger queries with realistic paths, such as '.planning/phases/12-export/12-CONTEXT.md' or 'docs/prd.md'.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":296,\"evidence\":\"Common Mistakes says to \\\"End with `### Status: Failure — not a clean-context reviewer`\\\". Line 16 says only \\\"don't invoke it yourself\\\", and Phase 1 lists no such Failure line or the condition that triggers it. Line 78 says every run ends with one of the three Status lines.\",\"fix\":\"In Phase 1, add a step 0: 'If this context wrote or watched the writing of a document under review, end with `### Status: Failure — not a clean-context reviewer` and stop.' This puts the branch in the workflow, where the agent follows it, not only in the mistakes table.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":82,\"evidence\":\"\\\"When every document passed is a `constitution` or `state` document, end with ### Status: Failure — no reviewable document\\\". The skill does not say what to do when only some of the passed documents are context documents.\",\"fix\":\"Add: 'When some passed documents are constitution or state, read them as grounding, review the rest, and list them under Files Read without an archetype.'\"}]}"
+  }
+ ],
+ "digest": "42a372c15e4e1cc12082c22ef7150a446b6274992d98d986f7b3c6e15fe94cb2",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-three",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_spec.py",
+  "tests/test_ai_kit_spec_review_checklist.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_framework_profiles.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "45f14279fcf4d71e42b22fca6713e680992d765182f1f0ec89dadd1adcb2a185",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": false,
+ "skill": "ai-kit-spec-review-checklist",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "Intent checklist: \"motivation not grounded in a real need (solution looking for a problem / YAGNI); success stated only as activity, never as an outcome ... scope unbounded\"",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Most Intent items are generic review advice the model already applies. Keep the severity mapping, and tie each item to a framework-specific signal, such as which profiles keep an out-of-scope list or GSD CONTEXT.md conventions. Remove only items the model reliably raises unprompted, and record each removal in docs/audit/recovery/ai-kit-spec-review-checklist/record.md.",
+    "id": "D1-1",
+    "line": 116,
+    "severity": "low"
+   },
+   {
+    "dimension": "D1",
+    "evidence": "\"Minimal and structured — the reader may be an agent. No narration or summaries.\"",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Keep this short activation line. Do not add more general output-style prose. The template and heading rules below it carry the expert content.",
+    "id": "D1-2",
+    "line": 227,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "Phase 2 has four ordered steps. Only the Design checklist has a \"Before flagging a finding, ask\" thinking prompt (line 149). The Requirements and Plan checklists are flat severity lists with no decision prompt.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Add one 'before rating, ask' line to the Requirements and Plan checklists. Example for Plan: 'Before rating a [P] or ordering finding, ask: can I name the shared file or state, or the earlier task whose output this task reads? If not, it is not a finding.'",
+    "id": "D2-1",
+    "line": 100,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "The Common Mistakes table has 10 good rows with reasons. The environment-specific facts that defy assumptions (dual markers, where GSD and the execute detector order frameworks differently, and case-exact GSD globs) appear only in references/doc-paths.md. That file loads only on the fallback path.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Add a short Gotchas list to SKILL.md for the facts the agent meets before it loads any reference. Include 'GSD globs are case-exact (*PLAN.md does not match plan.md)' and 'In a repo with both GSD and superpowers markers, ai-kit-spec-execute may name a different framework than this reviewer; trust this table's order'. Keep the full text in references/doc-paths.md.",
+    "id": "D3-1",
+    "line": 285,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "The description is 1011 characters, 13 below the 1024 limit. It opens with \"Read-only, framework-aware checklist review...\" rather than imperative phrasing, and spends characters on orchestrator plumbing (\"Accepts a pre-resolved FRAMEWORK_PROFILE_PATH and ARCHETYPE...\").",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Read-only, severity-rated checklist review of spec-driven-development documents (design, spec, requirements, PRD, CONTEXT, plan, tasks.md). It classifies each document as intent, requirements, design or plan and checks the source framework's rules: EARS, RFC-2119 SHALL/MUST, Given/When/Then, OpenSpec ADDED/MODIFIED/REMOVED deltas, Spec Kit [NEEDS CLARIFICATION] and [P] markers, and constitutional gates. Covers superpowers, OpenSpec, GitHub Spec Kit, Kiro, BMAD, GSD and generic docs/rfcs or docs/designs. Use when a spec or plan needs review before the next step, even when the user only asks whether it is ready to build, or asks to check it for contradictions, untestable requirements, false claims about existing code or unsafe parallel tasks. Not for applying findings (ai-kit-spec-review-fixer), the review-and-fix loop (ai-kit-spec-review), code or PR review, or writing specs and plans.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "\"the `evals/fixtures/` folder holds unused byte-identical duplicates of four of them\". cmp confirms that design-bad.md, design-good.md, plan-bad.md and sample-review-report.md are identical in evals/files/ and evals/fixtures/.",
+    "file": "skills/ai-kit-spec-review-checklist/evals/test-scenarios.md",
+    "fix": "Delete evals/fixtures/ and record a file: row for each of the four duplicates in docs/audit/recovery/ai-kit-spec-review-checklist/record.md, with the reason 'byte-identical duplicate of evals/files/<name>'. Then update evals/test-scenarios.md line 3.",
+    "id": "D5-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "\"Exact files, code and commands are required where the profile asks for them (superpowers plans) or where a step is unsafe or not executable without them; otherwise accept detail the plan deliberately leaves to the implementer.\"",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Give a concrete test for 'unsafe or not executable without them'. Example: 'a step that deletes, migrates or rewrites tracked files, or that names no file at all'. Without it, two reviewers will draw the line differently on the same generic plan.",
+    "id": "D6-1",
+    "line": 164,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The skill ships no runnable code, so D7 uses the 8/7 split. It has 13 realistic evals with assertions and 20 trigger queries (10/10) with near-misses. No eval covers the BMAD, GSD or superpowers profile paths, or the fused-archetype branch (\"a document showing the tells of two or more archetypes ... is fused\"). The trigger queries are short and carry no file paths or personal context.",
+    "file": "skills/ai-kit-spec-review-checklist/evals/evals.json",
+    "fix": "Add one eval with a fused document (for example a GSD *-PLAN.md that also carries numbered requirements). Assert that the Document Type line lists both archetypes and that both checklists apply. Rewrite 3-4 trigger queries with realistic paths, such as '.planning/phases/12-export/12-CONTEXT.md' or 'docs/prd.md'.",
+    "id": "D7-1",
+    "line": null,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "Common Mistakes says to \"End with `### Status: Failure — not a clean-context reviewer`\". Line 16 says only \"don't invoke it yourself\", and Phase 1 lists no such Failure line or the condition that triggers it. Line 78 says every run ends with one of the three Status lines.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "In Phase 1, add a step 0: 'If this context wrote or watched the writing of a document under review, end with `### Status: Failure — not a clean-context reviewer` and stop.' This puts the branch in the workflow, where the agent follows it, not only in the mistakes table.",
+    "id": "D8-1",
+    "line": 296,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "\"When every document passed is a `constitution` or `state` document, end with ### Status: Failure — no reviewable document\". The skill does not say what to do when only some of the passed documents are context documents.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Add: 'When some passed documents are constitution or state, read them as grounding, review the rest, and list them under Files Read without an archetype.'",
+    "id": "D8-2",
+    "line": 82,
+    "severity": "low"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-three",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 89.6,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 17,
+   "D2": 13,
+   "D3": 13,
+   "D4": 14,
+   "D5": 14,
+   "D6": 14,
+   "D7": 14,
+   "D8": 13
+  },
+  "skill": "ai-kit-spec-review-checklist",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 112
+ }
+}

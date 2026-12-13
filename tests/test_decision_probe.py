@@ -33,6 +33,11 @@ class DecisionProbeTests(unittest.TestCase):
             Path(self.env[key]).mkdir(parents=True)
         os.chmod(self.env["XDG_RUNTIME_DIR"], 0o700)
 
+    def _enable_personally(self):
+        config = Path(self.env["XDG_CONFIG_HOME"]) / "ai-kit" / "config.toml"
+        config.parent.mkdir(exist_ok=True)
+        config.write_text("[hooks.enabled]\ndecision-probe = true\n", encoding="utf-8")
+
     def run_probe(self, mode="up", script=SCRIPT, payload=None):
         env = dict(self.env)
         env["STUB_PROBE"] = mode
@@ -42,6 +47,7 @@ class DecisionProbeTests(unittest.TestCase):
             text=True, capture_output=True, env=env, timeout=8, check=False, cwd=self.base)
 
     def test_probe_tracer_names_laya(self):
+        self._enable_personally()
         proc = self.run_probe()
         self.assertEqual((proc.returncode, proc.stderr), (0, ""))
         output = json.loads(proc.stdout)
@@ -52,18 +58,20 @@ class DecisionProbeTests(unittest.TestCase):
         context = output["hookSpecificOutput"]["additionalContext"]
         self.assertTrue(user.isascii() and "\n" not in user and len(user) <= 200)
         for text in (user, context):
-            for name in ("jev-fast-decision", "laya", "typesafe"):
+            for name in ("classifier", "laya", "typesafe"):
                 self.assertIn(name, text)
             self.assertNotIn("127.0.0.1", text)
             self.assertNotIn("api.example", text)
 
     def test_probe_nothing_usable_gives_empty(self):
+        self._enable_personally()
         for mode in ("down", "pinned_down", "consent_needed"):
             with self.subTest(mode=mode):
                 proc = self.run_probe(mode)
                 self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "{}", ""))
 
     def test_probe_timeout_gives_empty_within_bound(self):
+        self._enable_personally()
         started = time.monotonic()
         proc = self.run_probe("hang")
         self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "{}", ""))
@@ -85,7 +93,8 @@ class DecisionProbeTests(unittest.TestCase):
         """The probe, its session-start import and the core copied outside the checkout."""
         install = self.base / "elsewhere" / "tools" / "hooks"
         install.mkdir(parents=True)
-        for name in ("claude_decision_probe.py", "claude_session_start.py", "precompact_core.py"):
+        for name in ("claude_decision_probe.py", "claude_session_start.py", "precompact_core.py",
+                     "hook_settings.py"):
             shutil.copy(HOOKS / name, install / name)
         return install / SCRIPT.name
 
@@ -101,10 +110,34 @@ class DecisionProbeTests(unittest.TestCase):
         proc = self.run_copied(script, env)
         self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "{}", ""))
 
+    def test_personal_opt_out_prevents_probe(self):
+        config = Path(self.env["XDG_CONFIG_HOME"]) / "ai-kit" / "config.toml"
+        config.parent.mkdir()
+        config.write_text("[hooks.enabled]\ndecision-probe = false\n", encoding="utf-8")
+        self.assertEqual(self.run_probe().stdout, "{}")
+
+    def test_project_opt_out_overrides_personal_opt_in(self):
+        self._enable_personally()
+        project = self.base / ".aikit" / "config.toml"
+        project.parent.mkdir()
+        project.write_text("[hooks.enabled]\ndecision-probe = false\n", encoding="utf-8")
+        proc = self.run_probe(payload={"cwd": str(self.base)})
+        self.assertEqual(proc.stdout, "{}")
+
+    def test_project_opt_in_does_not_override_personal_default(self):
+        project = self.base / ".aikit" / "config.toml"
+        project.parent.mkdir()
+        project.write_text("[hooks.enabled]\ndecision-probe = true\n", encoding="utf-8")
+        proc = subprocess.run([sys.executable, "-S", str(SCRIPT)], input='{"cwd":"' +
+                               str(self.base) + '"}', text=True, capture_output=True,
+                               env=self.env, timeout=8, check=False, cwd=self.base)
+        self.assertEqual(proc.stdout, "{}")
+
     def test_copied_probe_finds_installed_copy_control(self):
         """Non-vacuity control: the same copy with a stub installed in HOME's skills dir
         reports the backends, so the empty result above is absence, not a broken hook."""
         script = self.copy_probe_away()
+        self._enable_personally()
         env = dict(self.env)
         env.pop("AI_KIT_PRECOMPACT_CLIENT")
         scripts = self.base / "home" / ".claude" / "skills" / "jev-fast-decision" / "scripts"

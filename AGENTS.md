@@ -102,6 +102,7 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
 
 ## Architecture
 
+- ai-kit installs only its own skills, not third-party packages, plugins, or GSD.
 - The `RUNTIMES` table in `skills/ai-kit-spec-review/ai_kit_spec/detection.py`
   is the single source of truth for runtime ids, binaries, host signals,
   listing, native selectors, the exec-formula mirror of the runner and the
@@ -125,8 +126,10 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
 - Status-line role modules use banner-delimited blocks and role-prefixed top-level functions.
   `tests/test_arch.py` enforces those conventions, dependency direction (common modules do not
   import either host family; host families do not import one another), allowed host imports, and
-  the networking boundary in `cursor_quota.py` via AST checks. Extend those rules, don't bypass
-  them. The broader whole-tree layering suite remains backlog 999.3.
+  the networking boundary in `cursor_quota.py` via AST checks. The same test scans Python
+  under `tools/` and `skills/` for selected import, cross-skill path and layer violations,
+  with exact allowlisted exceptions. Computed imports and runtime search paths remain unknown;
+  the shared-primitive duplicate check is heuristic. Extend these rules, don't bypass them.
 - Skills under `skills/` follow the Agent Skills open standard so they work
   unmodified across hosts — don't write one against Claude-Code-specific
   behavior unless there's genuinely no portable equivalent; flag the gap
@@ -298,9 +301,9 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
   non-ignored ephemeral file in the working tree (move it under `tmp/`, remove, ignore or
   commit it). Leftovers that predate the run are reported, never removed. Phases 47 and 49
   turn both rules into a playbook and a hook advisory.
-- **Deferred**: a whole-tree architecture-layer test suite across `tools/` and `skills/` remains
-  backlog 999.3. Status-line modules now have focused dependency-direction, host-import and
-  networking-boundary rules in `tests/test_arch.py`; these do not replace that broader suite.
+- `tests/test_arch.py` also scans Python sources across `tools/` and `skills/` for
+  selected static layer violations and heuristically detects duplicate shared primitives.
+  Literal checks and allowlists do not prove computed dependencies or runtime behavior.
 
 ## Code Exploration
 
@@ -315,8 +318,8 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
 - `graphify update` takes no `--graph`; raw queries reach GSD's copy with `--graph .planning/graphs/graph.json`.
 - In a project without GSD, query `graphify-out/graph.json`.
 - On stacked branches with no local merges GSD's auto-update never fires, so both indexes go stale unless refreshed.
-- The unit flow's boundary step refreshes both indexes and rewrites `.aikit/brief/SKILL.md` at a unit's start (in GSD, the `discuss:pre` start step, so before discussion and research), before its planning (in GSD, the orchestrator's numbered pre-plan step, plus the planner's own first step) and before its first execution wave.
-- Before a superpowers plan exists, run `python3 <fold skill>/scripts/fold.py boundary --next --point plan` (`<fold skill>` is the `ai-kit-commit-fold` folder that the superpowers adapter's `references/start-step.md` finds; in ai-kit, `skills/ai-kit-commit-fold`) and hand `.aikit/brief/SKILL.md` to the plan writer; then run `python3 <adapter skill>/ai-kit-spec-superpowers.py lite-block --cwd .` (`<adapter skill>` is the `ai-kit-spec-execute-superpowers` folder; in ai-kit, `skills/ai-kit-spec-execute-superpowers`) and, when it exits 0 with `"lite": true`, hand `.aikit/brief/lite-executor.md` too.
+- The unit flow's explicit boundary prepares `.aikit/brief/SKILL.md` at start, planning or the first wave without rebuilding indexes; `start` itself does not run a boundary. Reuse an unchanged brief. Recover missing or stale indexes when needed, or run `fold.py index` for an explicit refresh. The new-worktree hook queues indexing without blocking git.
+- Before a superpowers plan exists, run `python3 <fold skill>/scripts/fold.py boundary --next --point plan` (`<fold skill>` is the `ai-kit-project-rules` folder that the superpowers adapter's `references/start-step.md` finds; in ai-kit, `skills/ai-kit-project-rules`) and hand `.aikit/brief/SKILL.md` to the plan writer; then run `python3 <adapter skill>/ai-kit-spec-superpowers.py lite-block --cwd .` (`<adapter skill>` is the `ai-kit-spec-execute-superpowers` folder; in ai-kit, `skills/ai-kit-spec-execute-superpowers`) and, when it exits 0 with `"lite": true`, hand `.aikit/brief/lite-executor.md` too.
 - Build, refresh, freshness and query steps: [the graphify runbook](docs/run-book/graphify.md).
 
 ## Workflow
@@ -343,7 +346,7 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
   is path-agnostic and portable — never a machine-specific absolute path
   baked into a plan.
 - Before closing out a plan or PR, fold its commits by the one folding policy,
-  `skills/ai-kit-commit-fold/references/folding-policy.md` (one buildable commit
+  `skills/ai-kit-project-rules/references/folding-policy.md` (one buildable commit
   per logical feature; this compaction covers the whole plan's history, and the
   per-commit rule in Non-Negotiable Rules above still applies to each folded
   commit). Fold before every push without asking for confirmation.
@@ -382,15 +385,57 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
 
 ## Commands
 
-- `make setup-env` — provision the uv-managed dev/lint venv only (no hook install)
-- `make dev` — `setup-env` plus install the pre-commit hooks
-- `make setup-dev` — `setup-env`'s `uv sync`, each missing flow tool (graphify, pre-commit, gh, gh-stack; codebase-memory-mcp is checked and its own install command printed) and the pre-commit hooks (including `post-checkout`), each through a guarded step that reports a failure with its manual command and still exits 0
+- `uv sync` — provision the uv-managed dev/lint venv only (no hook install)
+- `make dev` — `uv sync` plus install the pre-commit hooks
+- `make setup-env` — compatibility alias for `make setup-dev`
+- `make setup-dev` — `uv sync`, each missing flow tool (graphify, pre-commit, gh, gh-stack; codebase-memory-mcp is checked and its own install command printed) and the pre-commit hooks (including `post-checkout`), each through a guarded step that reports a failure with its manual command and still exits 0
 - `make test` — aggregate of `test-unit`, `test-integration`, `e2e-test`, `arch-test`
 - `make test-unit` / `test-integration` / `e2e-test` / `arch-test` — individual pyramid tiers
 - `make lint` — shellcheck + py-compile hooks (pre-commit, all files)
 - `make validate` — the commit and push hooks, all files (via per-hook targets)
 - `make check-dogfood` — the live-project check (dogfood runner copy, curated-config guards, JDG-04 citations, judge records); also a pre-push hook
 - `make test-env-matrix` — the six-environment proof (about six `make test` durations); not part of `make test`, `validate` or any hook
+- `make check-format` — advisory formatting check for `tools/`, `skills/` and `tests/`; not wired into validate
 - `make format` — `ruff format .` (dev-only, mutates files, not wired into validate)
 - `make security-scanner` / `make duplicate-code` — informational/non-gating checks, not wired into `validate`
 - `make doctor` / `make check` — installer diagnostics
+
+<!-- ai-kit:generated sha256=7ba586cee94c3464f3916bddb4e608de0d02b89e27b071d279f4b4ee894e6a8e -->
+AGENTS.md is the only shared instructions file. Private notes stay in gitignored AGENTS.local.md.
+
+Build in vertical slices. Each slice ends with something a person can see. The stages, the lens skills and what "visible at the end of phase 1" means are in docs/run-book/vertical-slices.md.
+
+A bypass script lives in a file under tmp/. Do not paste a long command into the session.
+
+Done means the project's gates pass and a real verification ran.
+
+Simple is not the same as easy. Prefer the simple design over the complex one, but never recommend the easier option when it gives the user less value only to skip a few steps that are not hard, and never ship a half-done feature or mediocre value to keep a change small. Ponytail decides how the code is built (reuse existing components, helpers and well-known design patterns before writing from scratch, with no speculative abstraction), not how much of the feature ships. MVP mode only shifts the weight toward simplicity and never allows a half-done feature. When an advisor is present it classifies the options against these criteria; the agent still decides. Details: docs/run-book/decisions.md.
+
+Use codebase-memory-mcp for code and graphify for documents and planning. Index when the CLI is installed. Search hidden planning folders with --hidden. graphify-out/ is gitignored. .planning/graphs/ is gitignored only in a GSD project, which is the only project that receives a .planning directory from these rules.
+
+Confirmed tools: codebase-memory-mcp, graphify.
+
+In an autonomous run, ask the owner only for a locked-decision ambiguity, a package or security gate, or a call only human eyes can make. Otherwise verify, decide and report. Every owner-facing question starts with one line per item saying what it is and who uses it. A package question states the dependency's purpose and the alternatives it beat before approve or reject. A choice question lists the option the rule or the verified evidence recommends first, labelled (Recommended). Verify a host capability limit before stating it.
+
+Name items in plain words by what they check or decide, never by letter-number codes outside history files. Define a term once. Write trade-offs as one header per option with pros and cons, never a markdown pipe table. A finding report leads with the plain title, not a bare id.
+
+A permissive run must never end a turn with a waiting message and must keep doing independent work while a background agent runs. decisions-advisor is the only advisory entry. An advisory result is not a gate: verify, decide and record the rationale, including when the advisor is missing, unavailable or unsure.
+
+Never read or copy a real credential file; synthetic fixtures prove behaviour. Never execute a command string read from project configuration; probe only known shapes. Scripts resolve the repository root themselves and search hidden planning folders with --hidden. A text rule is pinned to its policy source by a test.
+
+Parallel runs exist to save time, which matters once a project has hundreds or thousands of tests or tests that are slow to set up or run. Unit tests run in parallel, and integration and end-to-end tests too where the stack allows. Any test that cannot run in parallel stays in an explicit, commented exception set. Worker counts are a share of the available CPUs, never a hardcoded number, and a setting may only lower that share. For a slow suite, hooks run the tests that cover the diff instead of the whole suite.
+
+The selected project kind decides the concurrency line. A pending kind claims neither.
+
+This is a single-user project: concurrency tests on shared state are optional.
+
+Written artifacts are in one language, English by default. A project may choose one other language and then never mixes two in a file. Quoted owner words are translated faithfully. Memory files use the same language. AGENTS.md outranks the agent's memory files: a memory entry never overrides, relaxes or reinterprets a rule there. The conversation language defaults to English and changes only when the user asks, then stays until the user says otherwise.
+
+The project's artifact language is English.
+
+Only a confirmed GSD project changes GSD settings, and only through the project-local gsd-tools: config-set, and effort sync --apply for agent model and effort. Run the tool from the project root. Sync the agent folders the session loads and check them afterwards. claude_md_path names the real file, never a symlink.
+
+Before folding commits, pushing a unit branch, or closing a unit, read [the commit folding decision](docs/adr/ai-kit-commit-fold.md) and follow its policy and unit flow.
+
+At session start, worktree creation, end of a task, plan or phase, CI wait, PR review, delegation, quota, requirement intake, audit, milestone close and worktree close, follow docs/run-book/playbooks/index.md. That index points at one procedure per event. A GSD project also follows its session-wake and cross-AI runner rules there; other projects do not add them.
+<!-- /ai-kit:generated -->

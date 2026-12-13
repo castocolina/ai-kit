@@ -1,0 +1,7 @@
+{
+  "model_profile": "balanced",
+  "graphify": {
+    "enabled": false
+  },
+  "note": "synthetic fixture: the owner set graphify.enabled false (the owner-false world)"
+}

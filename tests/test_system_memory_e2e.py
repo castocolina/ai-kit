@@ -87,9 +87,11 @@ def _pty_read_until(master_fd, pattern, buf, timeout=20):
         try:
             chunk = os.read(master_fd, 65536)
         except OSError:
-            return
+            chunk = b""
         if not chunk:
-            return
+            raise AssertionError(
+                f"wizard exited before {pattern.pattern!r} appeared.\n"
+                f"--- captured so far ---\n{text}")
         buf[0] += chunk
 
 
@@ -229,6 +231,7 @@ class TestSystemMemoryInstallE2E(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp(prefix="aikit-system-memory-e2e-")
+        cls.addClassCleanup(shutil.rmtree, cls.tmp, ignore_errors=True)
         cls.home = os.path.join(cls.tmp, "home")
         cls.inst = os.path.join(cls.tmp, "share", "ai-kit")
         os.makedirs(cls.home)
@@ -239,7 +242,14 @@ class TestSystemMemoryInstallE2E(unittest.TestCase):
         shutil.copy(os.path.join(_REPO, "examples", "segments", "system_memory"),
                     os.path.join(cls.inst, "examples", "segments", "system_memory"))
         shutil.copytree(os.path.join(_REPO, "tools"),
-                        os.path.join(cls.inst, "tools"))
+                        os.path.join(cls.inst, "tools"),
+                        ignore=shutil.ignore_patterns("dist_manifest.json"))
+        # Config discovery and writes load these files from the install tree.
+        for relative in ("skills/ai-kit-spec-review/ai_kit_spec/jsonc_read.py",
+                         "skills/_shared/jsonc_scan.py", "skills/_shared/atomic_json.py"):
+            destination = os.path.join(cls.inst, relative)
+            os.makedirs(os.path.dirname(destination), exist_ok=True)
+            shutil.copy(os.path.join(_REPO, relative), destination)
         # The wizard now runs for real (see below), and launch_wizard() reads
         # tools/../tests/fixtures/sample-input.json (a live-preview sample for
         # the wizard's status-line preview panel) relative to its own __file__,

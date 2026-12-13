@@ -436,7 +436,7 @@
     {
       "key": "classify-skills",
       "kind": "classify_offer",
-      "text": "unsorted skills are never assigned by guess: react-dev; sort them with classify-skills --cwd \"<target>\" (advisory proposals when jev is installed, none without it)"
+      "text": "unsorted skills are never assigned by guess: react-dev; sort them with classify-skills --cwd \"<target>\" (advisory proposals when jev is installed, none without it; with jev it sends each unsorted skill's name and redacted description to jev, so run it only after Step 0's yes, else sort them by hand)"
     },
     {
       "key": null,
@@ -461,7 +461,7 @@
     {
       "key": "workflow.plan_check",
       "kind": "plan_check_citation",
-      "text": "installed docs: gsd-core re-runs the plan checker after a review replan by default (workflows/plan-phase.md:346, :975, :1072, :1274; workflows/plan-review-convergence.md:610); workflow.plan_check is the only key; nothing written for it"
+      "text": "installed docs: gsd-core re-runs the plan checker after a review replan by default (workflows/plan-phase.md:635, :977, :1074, :1278; workflows/plan-review-convergence.md:606); workflow.plan_check is the only key; nothing written for it"
     },
     {
       "key": "workflow.use_worktrees",

@@ -6,7 +6,7 @@ runtime table. A table runtime still stores only `runtime`, `model` and its knob
 ## codex: the bare model id
 
 **codex's `model` field must be the BARE model id — never suffix an effort/tier tag onto it.**
-A live check confirmed that codex rejects an effort suffix on the model id (a newer codex may
+A live check on 2026-08-29 confirmed that codex rejects an effort suffix on the model id (a newer codex may
 differ: Step 2.5's test call is the check for the installed binary); shown here with invented
 placeholders: `codex exec -m placeholder-model-1-high` is rejected, and the correct pair is
 `model = "placeholder-model-1"` with `effort = "high"` stored on the entry (the lane passes it to the
@@ -34,7 +34,9 @@ python3 "$TOOLS_PY" build-model-id --runtime cursor --base-model <id> \
 ```
 
 and use the printed id as this entry's `model` field (unchanged from the plain id when no overrides
-were given). `build-model-id` stays for these cursor bracket ids. Leave `--effort` out: the lane's
+were given). On exit 1 (node or the runner template is missing, or the runner printed no id) it
+prints no id: show its stderr line and store no model for that lane until the runner is present.
+`build-model-id` stays for these cursor bracket ids. Leave `--effort` out: the lane's
 `effort` key is merged into the id's bracket at dispatch, and an id that already carries an effort
 keeps it and prints an `ignored:` line for a different lane effort.
 

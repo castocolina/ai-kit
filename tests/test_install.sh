@@ -16,6 +16,10 @@ check() { local desc="$1"; shift
   if "$@"; then printf 'ok   - %s\n' "$desc"; pass=$((pass + 1))
   else printf 'FAIL - %s\n' "$desc"; fail=$((fail + 1)); fi
 }
+contains_all() { local text="$1"; shift
+  local part
+  for part in "$@"; do [[ "$text" == *"$part"* ]] || return 1; done
+}
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -28,6 +32,12 @@ cat > "$FIXTURE/tools/setup.py" <<'PY'
 import sys
 print("SETUP_RAN " + " ".join(sys.argv[1:]))
 PY
+
+# The wrapper's help explains fetch and replay even when setup supplies its own help.
+help_out="$(env -i HOME="$WORK" PATH="$PATH" AI_KIT_DIR="$FIXTURE" AI_KIT_SKIP_FETCH=1 \
+  bash "$INSTALL_SH" --help 2>&1)"
+check "help names dist and recorded replay" \
+  contains_all "$help_out" "dist/skills" "replay"
 
 # --- 1. LOCAL mode (AI_KIT_SKIP_FETCH=1) skips fetch and execs setup.py ------
 out="$(env -i HOME="$WORK" PATH="$PATH" AI_KIT_DIR="$FIXTURE" AI_KIT_SKIP_FETCH=1 \
@@ -59,6 +69,29 @@ check "LOCAL clone resolves+exports INSTALL_DIR from script location (no AI_KIT_
 # dry run of a non-git kit prints the fetch plan and fetches nothing.
 BOOT="$WORK/boot"; mkdir -p "$BOOT"
 cp "$INSTALL_SH" "$BOOT/install.sh"
+HELPBIN="$WORK/helpbin"; mkdir -p "$HELPBIN"
+cat > "$HELPBIN/git" <<'SH'
+#!/usr/bin/env bash
+printf 'called\n' >> "$HELP_LOG"
+exit 1
+SH
+chmod +x "$HELPBIN/git"
+help_rc=0
+help_boot="$(env -i HOME="$WORK" PATH="$HELPBIN:$PATH" HELP_LOG="$WORK/help-fetch.log" \
+  AI_KIT_DIR="$WORK/missing-checkout" bash "$BOOT/install.sh" --help 2>&1)" || help_rc=$?
+check "bootstrap help succeeds without checkout" test "$help_rc" -eq 0
+check "bootstrap help does not fetch" test ! -e "$WORK/help-fetch.log"
+check "bootstrap help lists independent selectors and replay scope" \
+  contains_all "$help_boot" "--skill-hosts" "--with-statusline" "bare" "replay"
+check "local help reaches setup" contains_all "$help_out" "SETUP_RAN --help"
+mkdir -p "$FIXTURE/.git"
+help_rc=0
+help_existing="$(env -i HOME="$WORK" PATH="$HELPBIN:$PATH" HELP_LOG="$WORK/existing-help-git.log" \
+  AI_KIT_DIR="$FIXTURE" bash "$BOOT/install.sh" --help 2>&1)" || help_rc=$?
+check "bootstrap help with checkout succeeds" test "$help_rc" -eq 0
+check "bootstrap help with checkout does not call git" test ! -e "$WORK/existing-help-git.log"
+check "bootstrap help with checkout reaches setup" \
+  contains_all "$help_existing" "SETUP_RAN --help"
 KITREAL="$WORK/kitreal"; mkdir -p "$KITREAL/tools"
 cat > "$KITREAL/tools/setup.py" <<'PY'
 import os
@@ -137,6 +170,7 @@ check "LOCAL mode says --branch is ignored" \
 # Behavior knobs:
 #   AIKIT_FAKE_DIRTY      printed by `status --porcelain` (dirty-tree simulation)
 #   AIKIT_FAKE_FETCH_REFS printed by `config --get-all remote.origin.fetch`
+#   AIKIT_FAKE_CONFIG_FAIL =1 makes that config read exit 2 (not "absent")
 #   AIKIT_FAKE_FETCH_FAIL =1 makes `fetch` exit 1 (refspec rollback)
 #   AIKIT_REAL_GIT        exec'd for `check-ref-format` (real validation)
 FAKEGIT="$WORK/fakegitbin"; mkdir -p "$FAKEGIT"
@@ -169,6 +203,7 @@ if [ "${1:-}" = "-C" ]; then
         printf '%s\n' "$AIKIT_FAKE_DIRTY"
       fi ;;
     config)
+      if [ -n "${AIKIT_FAKE_CONFIG_FAIL:-}" ]; then exit 2; fi
       if [ -n "${AIKIT_FAKE_FETCH_REFS:-}" ]; then printf '%s\n' "$AIKIT_FAKE_FETCH_REFS"; fi ;;
     symbolic-ref) printf 'main\n' ;;
     fetch) [ -n "${AIKIT_FAKE_FETCH_FAIL:-}" ] && exit 1 ;;
@@ -326,6 +361,14 @@ boot_run "$CLONE" "$LOG" \
 check "different refspec for same branch: exactly one set-branches" \
   log_count_is "$LOG" "remote set-branches --add origin b" 1
 
+# a failed refspec read is not "absent": refuse before set-branches
+CLONE="$WORK/clone_cfgfail"; new_clone_fixture "$CLONE"; LOG="$WORK/cfgfail.log"
+boot_run "$CLONE" "$LOG" AIKIT_FAKE_CONFIG_FAIL=1 -- install --branch b
+cfgfail_refuses() {
+  rc_nonzero && out_has "could not read fetch refspecs" && log_lacks "$LOG" set-branches
+}
+check "failed refspec read refuses before set-branches" cfgfail_refuses
+
 # --dry-run with an explicit branch: plan only, setup.py still runs with --dry-run
 CLONE="$WORK/clone_dry"; new_clone_fixture "$CLONE"; LOG="$WORK/dry.log"
 boot_run "$CLONE" "$LOG" -- install --branch b --dry-run
@@ -435,8 +478,10 @@ if [ -n "$AIKIT_REAL_GIT" ]; then
 
   real_run install --branch feat/typo
   typo_refused() {
+    local refs
+    refs="$(fetch_refs)" || return 1
     rc_nonzero && out_has "branch not found on origin" \
-      && ! fetch_refs | grep -Fq feat/typo
+      && [[ $'\n'"$refs"$'\n' != *$'\n'*feat/typo*$'\n'* ]]
   }
   check "real git: unknown branch refused, no refspec persisted" typo_refused
   real_run install

@@ -7,6 +7,7 @@ detection_signals, and pin the fallback, no-ask and LOW rules. A failing test is
 prose, never by weakening the test.
 """
 
+import json
 import os
 import re
 import sys
@@ -67,6 +68,54 @@ FALLBACK_RULES = (
     "Audit only — never edit the document under review.",
 )
 ASK_SENTENCE = "ask the user"
+# Backlog 999.23 items 1 to 5 and the loop-39.1 fixes: one stated rule each.
+STATED_RULES = (
+    "Write no file: persisting inline input is the caller's job",
+    "Three phases, in run order",
+    "with `### Status: Failure — <path>: <reason>`: never approve what you could not check.",
+    "end with `### Status: Failure — no reviewable document: <path>`",
+    "first match the document's own path against `references/doc-paths.md`",
+    "Exact files, code and commands are required where the profile's notes ask for them",
+    "With two or more files under review, also map each path to its archetype(s)",
+    "That cap applies to Non-blocking notes only",
+    # D-09 pre-audit (plan 44.2-11): parser and orchestrator contracts stated in the skill.
+    "Per issue, on one line ending with the period after Why:",
+    "`ARCHETYPE = per document:` gives each listed path its own archetype(s)",
+    "`none` always means the generic checklists.",
+    "reviewed files goes only under `### Cross-Document Consistency`",
+    "`### Status: Failure — not a clean-context reviewer`",
+    # Loop 44.2 r1 fixes.
+    # Loop 44.2 r2 fixes.
+    "**Resolve framework + archetype**, each value on its own",
+    "With no `ARCHETYPE`, classify from the profile's `doc_types`, then by content shape.",
+    "Whenever a reviewed plan has a governing spec (reviewed or grounding-only)",
+    "an already-synced REMOVED or RENAMED is not a defect",
+    "on a fused document, even reviewed alone, every finding uses",
+    "trace each mandatory requirement to the task that implements it",
+)
+OLD_PERSIST_SENTENCE = "persisting an in-context document to disk"
+HEADLESS_MD = SKILL / "references" / "headless-dispatch.md"
+HEADLESS_HEADINGS = (
+    "## Operating under a turn/token budget (external CLI dispatch)",
+    "## Tool preference during review",
+)
+HEADLESS_RULES = (
+    "**Legacy-tool-usage finding (Plan checklist, MEDIUM):**",
+    # An inline print in the bullet shape would parse as a finding (review_reports.py).
+    "never in the report's `- **<title>** —` bullet",
+    # Loop 44.2 r1 (referee-one D8-2): an incomplete pass never ends Approved.
+    "`### Status: Failure — review incomplete: <unchecked scope>`",
+)
+PROFILE_FIELDS_MD = SKILL / "references" / "profile-fields.md"
+RENAMED_NEEDLES = ("`## RENAMED Requirements`", "MODIFIED references old name from RENAMED",
+                   'FROM and TO both present ("target already exists")')
+# Loop 44.2 r3 (referee-one D8-2): Kiro's Design-First order is never reported as a gap.
+KIRO_NEEDLES = ("Design-First", "never report an absent upstream document as a gap")
+DOC_PATHS_MD = SKILL / "references" / "doc-paths.md"
+DOC_TYPE_GLOB = re.compile(r'^\s+- \{ glob: "([^"]+)"')
+DESCRIPTION_NEEDLES = ("Not for", "(ai-kit-spec-review-fixer)", "(ai-kit-spec-review)")
+EVALS_JSON = SKILL / "evals" / "evals.json"
+APPROVED_ASSERTION = "ends with ### Status: Approved"
 
 
 def _fenced_blocks(text):
@@ -258,6 +307,81 @@ class TestFallbackRules(unittest.TestCase):
 
     def test_no_question_to_the_user(self):
         self.assertNotIn(ASK_SENTENCE, _flat(self.text))
+
+
+def _doc_types_globs(path):
+    """The profile frontmatter's `doc_types` globs, in order."""
+    return [m.group(1) for line in path.read_text(encoding="utf-8").split("\n")
+            if (m := DOC_TYPE_GLOB.match(line))]
+
+
+def _description(text):
+    return next(line for line in text.split("\n") if line.startswith("description:"))
+
+
+class TestStatedRules(unittest.TestCase):
+    def setUp(self):
+        self.text = SKILL_MD.read_text(encoding="utf-8")
+
+    def test_rules_are_stated(self):
+        flat = _flat(self.text)
+        for rule in STATED_RULES:
+            with self.subTest(statement=rule):
+                self.assertIn(rule, flat)
+
+    def test_reviewer_no_longer_persists_inline_input(self):
+        self.assertNotIn(OLD_PERSIST_SENTENCE, _flat(self.text))
+
+    def test_description_names_its_neighbours(self):
+        description = _description(self.text)
+        for needle in DESCRIPTION_NEEDLES:
+            with self.subTest(needle=needle):
+                self.assertIn(needle, description)
+
+    def test_an_eval_expects_approved(self):
+        data = json.loads(EVALS_JSON.read_text(encoding="utf-8"))
+        approved = [item["id"] for item in data["evals"]
+                    if any(APPROVED_ASSERTION in a for a in item["assertions"])]
+        self.assertGreaterEqual(len(approved), 2, "want a clean and a LOW-only Approved eval")
+
+
+class TestReferences(unittest.TestCase):
+    def test_headless_reference_holds_the_moved_rules(self):
+        self.assertIn("`references/headless-dispatch.md`", SKILL_MD.read_text(encoding="utf-8"))
+        text = HEADLESS_MD.read_text(encoding="utf-8")
+        for needle in (*HEADLESS_HEADINGS, *HEADLESS_RULES):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, _flat(text))
+
+    def test_profile_fields_reference_is_named_and_holds_the_fields(self):
+        self.assertIn("`references/profile-fields.md`", SKILL_MD.read_text(encoding="utf-8"))
+        text = PROFILE_FIELDS_MD.read_text(encoding="utf-8")
+        for field in ("requirement_syntax", "acceptance_criteria_format", "delta_model",
+                      "ambiguity_markers", "parallel_task_marker"):
+            with self.subTest(field=field):
+                self.assertIn(f"- `{field}", text)
+
+    def test_openspec_profile_knows_renamed_deltas(self):
+        text = _flat((PROFILES / "openspec.md").read_text(encoding="utf-8"))
+        for needle in RENAMED_NEEDLES:
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
+
+    def test_kiro_profile_knows_both_workflows(self):
+        text = _flat((PROFILES / "kiro.md").read_text(encoding="utf-8"))
+        for needle in KIRO_NEEDLES:
+            with self.subTest(needle=needle):
+                self.assertIn(needle, text)
+
+    def test_doc_paths_rows_equal_doc_types(self):
+        rows = {row_id: markers for row_id, _index, markers
+                in _marker_rows(DOC_PATHS_MD.read_text(encoding="utf-8"))}
+        self.assertEqual(list(rows), list(TABLE_ORDER))
+        for profile_id in TABLE_ORDER:
+            with self.subTest(profile=profile_id):
+                globs = _doc_types_globs(PROFILES / f"{profile_id}.md")
+                self.assertTrue(globs, f"{profile_id} profile lists no doc_types")
+                self.assertEqual(rows[profile_id], globs)
 
 
 if __name__ == "__main__":

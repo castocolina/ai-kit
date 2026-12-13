@@ -1,0 +1,13 @@
+cross-ai: deadline 270s (outer 300s)
+cross-ai: retry base_s=1 factor=1.5 max_retries=5 session_resets=1 hard_waits_s=60,300 hard_every_s=600 cap_s=14400
+cross-ai: setting model=fake/quota applied
+cross-ai: setting provider=fake applied
+cross-ai: setting role=execute applied
+cross-ai: cli=opencode bin=<scratch>/bin/opencode mode=exec attempt=1 timeout=210s
+cross-ai: argv=["run","--model","fake/quota","--auto","--format","json","--standalone"]
+quota exceeded
+cross-ai: attempt n=1 rung=first cycle=0 session=- status=quota rule=text-quota-exceeded pattern=verified at=2026-12-01T23:08:11.138Z took=0s
+cross-ai: report status=quota lane=opencode/fake/quota route=unknown attempts=1 cycles=0 first_failure=2026-12-01T23:08:11.138Z last_failure=2026-12-01T23:08:11.154Z due_at=- stopped=class upstream=present check=-
+cross-ai: upstream body="quota exceeded"
+cross-ai: upstream fields=-
+AIKIT-XAI status=quota cli=opencode model=fake/quota exit=75 cli_rc=1 elapsed=0s out=0 tree=clean action=stop route=unknown rule=text-quota-exceeded pattern=verified attempts=1 cycles=0 session=- applied=model,provider,role ignored=- unknown=- escalate=- coverage=n/a findings=-

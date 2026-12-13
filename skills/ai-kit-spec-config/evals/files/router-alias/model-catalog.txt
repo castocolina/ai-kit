@@ -1,0 +1,9 @@
+{
+  "_meta": {"schema_version": 4, "note": "model-example: the next line is an owner-defined router alias, a shape only"},
+  "router-env/placeholder-alias-1": {"provider": "router-env", "runtimes": {"opencode": {"model_id": "router-env/placeholder-alias-1"}}, "is_router": true, "fallback_quota": true, "batch_mode": false, "source": {}, "confidence": "low", "last_verified": "2026-11-20", "facts": {}},
+  "fake/placeholder-model-1": {
+    "provider": "fake",
+    "runtimes": {"opencode": {"model_id": "fake/placeholder-model-1", "last_seen": "2026-11-20T09:00:00Z"}},
+    "source": {}, "confidence": "medium", "last_verified": "2026-11-20"
+  }
+}

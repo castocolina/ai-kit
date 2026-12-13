@@ -39,6 +39,8 @@ digraph review_spec {
     "Native revise handed off" [shape=box, style=filled, fillcolor=orange];
     "Step 3c validate?" [shape=diamond];
     "Cap reached" [shape=box, style=filled, fillcolor=orange];
+    "Failure" [shape=box, style=filled, fillcolor=orange];
+    "Scope approved and REVIEWS.md current?" [shape=diamond];
     "Surface to user" [shape=doublecircle];
 
     "Start" -> "Dispatch reviewer(s) (fresh)" [label="--no-cross-ai or session default: no sizing, no ping"];
@@ -60,6 +62,7 @@ digraph review_spec {
     "Parse Status line" -> "Approved (partial)" [label="Approved (partial)"];
     "Parse Status line" -> "Not reviewed" [label="Failure — not reviewed"];
     "Parse Status line" -> "Iter < cap?" [label="Issues Found"];
+    "Parse Status line" -> "Failure" [label="Failure, or no Status line"];
     "Iter < cap?" -> "Revisions authorized?" [label="yes"];
     "Revisions authorized?" -> "Resolve route per archetype" [label="yes, or the user says yes when asked"];
     "Revisions authorized?" -> "Surface to user" [label="no (findings surfaced)"];
@@ -74,6 +77,7 @@ digraph review_spec {
     "Listed skip or escalation?" -> "Classify disagreements (classify-disagreements)" [label="yes: classify first, whatever the Status"];
     "Listed skip or escalation?" -> "Parse fixer Status" [label="no"];
     "Classify disagreements (classify-disagreements)" -> "Step 3a generic fixer" [label="mechanical, iter < cap (one re-pass)"];
+    "Classify disagreements (classify-disagreements)" -> "Surface to user" [label="after the re-pass: still listed findings, no second classification"];
     "Classify disagreements (classify-disagreements)" -> "Parse fixer Status" [label="no fixer item left"];
     "Classify disagreements (classify-disagreements)" -> "Surface to user" [label="at the cap: owner items, skipped items"];
     "Parse fixer Status" -> "Ping lanes (ping-lanes)" [label="Edits Applied (next iter)"];
@@ -85,9 +89,12 @@ digraph review_spec {
     "Step 3b-skill native revise" -> "Surface to user" [label="No Edits"];
 
     "Step 3b-cmd native command" -> "Slash tool available?" ;
-    "Slash tool available?" -> "Step 3c validate?" [label="yes (route has validate)"];
-    "Slash tool available?" -> "Ping lanes (ping-lanes)" [label="yes (no validate, next iter)"];
+    "Slash tool available?" -> "Scope approved and REVIEWS.md current?" [label="yes"];
     "Slash tool available?" -> "Step 3b-surface" [label="no"];
+    "Scope approved and REVIEWS.md current?" -> "Step 3b-surface" [label="no (no yes to the write scope, REVIEWS.md missing or stale)"];
+    "Scope approved and REVIEWS.md current?" -> "Failure" [label="yes, but the command failed, refused or regenerated nothing"];
+    "Scope approved and REVIEWS.md current?" -> "Step 3c validate?" [label="yes (route has validate)"];
+    "Scope approved and REVIEWS.md current?" -> "Ping lanes (ping-lanes)" [label="yes (no validate, next iter)"];
 
     "Step 3c validate?" -> "Ping lanes (ping-lanes)" [label="sound (next iter)"];
     "Step 3c validate?" -> "Surface to user" [label="blocking"];
@@ -98,6 +105,7 @@ digraph review_spec {
     "Approved" -> "Surface to user";
     "Approved (partial)" -> "Surface to user";
     "Not reviewed" -> "Surface to user";
+    "Failure" -> "Surface to user";
     "No lane left" -> "Surface to user";
     "Lane pending (hard tier)" -> "Surface to user";
     "Cap reached" -> "Classify disagreements (classify-disagreements)";

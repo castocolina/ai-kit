@@ -28,3 +28,10 @@ acceptance trace, not a warning: that entry resolved (the trusted ai-kit install
 - Any other warning: report it verbatim. Re-running curated-config fixes only path and wiring
   causes; a runtime-caused warning (a namespaced skill on a non-claude runtime, a runtime
   without a skills dir) is not one of them.
+
+## Evidence
+
+Read 2026-12-01 in gsd-core 1.22.0, `bin/lib/init.cjs`: the `configured_empty` reason and its
+direct stderr write, the persona-file fallback gated on a non-claude runtime, and the
+`trusted_global_roots` NOTE line written to stderr outside the JSON `warnings`. A newer gsd-core
+can differ: re-check against the installed `init.cjs`.

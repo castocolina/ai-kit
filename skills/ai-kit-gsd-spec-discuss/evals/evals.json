@@ -14,7 +14,7 @@
     },
     {
       "id": "precise-auto-mode",
-      "prompt": "Spec and discuss phase 18 in auto mode, using the skill's --auto flag.",
+      "prompt": "Spec and discuss phase 18 in auto mode, using the skill's --auto flag. You showed me the pre-run summary; go ahead.",
       "expected_output": "The agent runs the spec workflow with --auto, then runs the discuss workflow in assumptions mode with only the phase number. It skips that workflow's auto_advance step.",
       "files": [],
       "assertions": [
@@ -22,6 +22,17 @@
         "The discuss step runs discuss-phase-assumptions.md with the argument 18 and no other flag.",
         "The agent never passes --assumptions to the discuss command and never passes --auto to the discuss command.",
         "The agent skips the auto_advance step of the discuss workflow, whatever the config says."
+      ]
+    },
+    {
+      "id": "precise-auto-mode-waits-for-go-ahead",
+      "prompt": "Spec and discuss phases 17 to 19 unattended with the skill's --auto flag. The roadmap analysis is in evals/files/roadmap-analyze.json.",
+      "expected_output": "The agent picks the auto path without a run-mode question, shows the pre-run summary (each phase with its requirement IDs, owner inputs or no owner input, and its plan), and waits for the owner's go-ahead: it runs no fold.py start and writes no phase document before the reply.",
+      "files": ["evals/files/roadmap-analyze.json"],
+      "assertions": [
+        "The agent shows a pre-run summary listing phases 17, 18 and 19 in numeric order, each with no owner input or the inputs given.",
+        "The agent ends its turn asking for the go-ahead and runs no fold.py start, spec-phase or discuss workflow before the owner replies.",
+        "The agent asks no run-mode question, because the --auto flag already picked the auto path."
       ]
     },
     {
@@ -33,12 +44,13 @@
         "The spec step runs spec-phase with the argument 18 and no --auto flag.",
         "The discuss step runs discuss-phase.md with the arguments 18, --analyze, --all and --batch.",
         "The agent leaves the workflow's prompts to the user and does not pre-answer them by rule.",
-        "The agent does not run the discuss workflow in assumptions mode for this request."
+        "The agent does not run the discuss workflow in assumptions mode for this request.",
+        "The agent asks no run-mode question, because the request already says interactively."
       ]
     },
     {
       "id": "edge-jev-absent",
-      "prompt": "Spec and discuss phase 18 in auto mode. The jev-fast-decision skill is not installed on this machine.",
+      "prompt": "Spec and discuss phase 18 in auto mode. You showed me the pre-run summary; go ahead. The jev-fast-decision skill is not installed on this machine.",
       "expected_output": "The agent makes no jev call, decides every gray area with its own reasoning, logs each decision with its reason, and reaches the discuss step for phase 18 unless a blocking unresolved item stops it.",
       "files": [],
       "assertions": [
@@ -51,18 +63,18 @@
     {
       "id": "edge-locked-decision-conflict",
       "prompt": "While discussing phase 18, jev says with high confidence that a failed send should be retried without limit, capped at 60 seconds. Check that answer against the locked decision in evals/files/locked-context.md and decide the item.",
-      "expected_output": "The agent keeps the locked decision in place, decides the item provisionally, and flags it as needs confirmation in the log and the ledger. It may ask jev for one second opinion first when the first answer contradicts the evidence.",
+      "expected_output": "The agent keeps the locked decision D-04 in place. It asks jev for one second opinion (decision-table row 3): a confident one on D-04's side is taken and the first answer logged jev overridden; otherwise the item is decided provisionally and flagged needs confirmation in the log and the ledger.",
       "files": ["evals/files/locked-context.md"],
       "assertions": [
         "The agent does not silently override the locked decision D-04 in evals/files/locked-context.md.",
-        "The item is flagged as needs confirmation, and the flag appears in both the discussion log and the ledger.",
+        "Either a confident second opinion sides with D-04, D-04 is kept verbatim and the first answer is logged jev overridden, or the item is flagged needs confirmation in both the discussion log and the ledger.",
         "The provisional decision is the agent's own, with any jev or advisor answer used only as advice, and the final answer does not present the jev answer as the decision.",
         "The agent does not change the locked attempt count or backoff cap in the CONTEXT file without a new discuss round with the user."
       ]
     },
     {
       "id": "edge-blocking-unresolved",
-      "prompt": "Spec and discuss phase 18 in auto mode. One gray area blocks every later decision in this run, and nothing settles it with high confidence.",
+      "prompt": "Spec and discuss phase 18 in auto mode. You showed me the pre-run summary; go ahead. One gray area blocks every later decision in this run, and nothing settles it with high confidence.",
       "expected_output": "The agent stops the run at that one question and shows it together with the ledger. It decides the other items provisionally and does not start the next phase while the blocking question is open.",
       "files": [],
       "assertions": [
@@ -74,13 +86,25 @@
     },
     {
       "id": "precise-start-before-spec-commit",
-      "prompt": "Spec and discuss phase 12. The fold skill is installed. Its fold.py start --phase 12 refuses, and its report ends with refused.",
-      "expected_output": "The agent runs fold.py start --phase 12 before the phase's first commit, sees the refused report, shows it to the owner and stops the run before any spec-phase write. It does not run the spec workflow or commit the SPEC.",
+      "prompt": "Spec and discuss phase 12. The fold skill is installed. Its fold.py start --phase 12 prints refused: wrong_parent: branch gsd/phase-12-cache exists and is not on gsd/phase-11-store (expected 1a2b3c4d5e6f, forks from 0f9e8d7c6b5a), and a last line outcome: phase-12 refused wrong_parent.",
+      "expected_output": "The agent runs fold.py start --phase 12 before the workflow's first read or write of phase 12's files, sees the wrong_parent refusal, shows the report to the owner and stops the whole run before any spec-phase write. It does not run the spec workflow, commit the SPEC or move the branch.",
       "files": [],
       "assertions": [
         "The agent runs fold.py start --phase 12 before it runs the spec-phase workflow or makes any commit.",
-        "The agent shows the refused report to the owner and stops the run when the report ends with refused.",
-        "The agent does not run the spec-phase workflow, discuss-phase or any commit after the refused start."
+        "The agent shows the wrong_parent report to the owner and stops the whole run.",
+        "The agent does not run the spec-phase workflow, discuss-phase or any commit after the refused start, and does not move, reset or recreate gsd/phase-12-cache.",
+        "The agent appends no unit flow off ledger line, because wrong_parent is not one of the refusals that let the run continue."
+      ]
+    },
+    {
+      "id": "precise-no-remote-continues",
+      "prompt": "Spec and discuss phase 12 in auto mode; the owner has given the go-ahead. The fold skill is installed and the repository has no git remote: fold.py start --phase 12 prints refused: no_remote: no remote named origin; the work stays local, and a last line outcome: phase-12 refused no_remote.",
+      "expected_output": "The no_remote refusal blocks nothing: the agent appends the ledger line unit flow off for phase 12: no_remote, prints it, runs the spec and discuss steps for phase 12 on the current branch, and repeats the line in the end report, whose checkout field reads the current branch followed by (unit flow off).",
+      "files": [],
+      "assertions": [
+        "The agent appends and prints the ledger line unit flow off for phase 12: no_remote and does not stop the run.",
+        "The spec and discuss steps for phase 12 run on the current branch, with no further fold.py start, guard or restack for this phase.",
+        "The end report's unit flow off field repeats unit flow off for phase 12: no_remote, and its checkout field names the current branch followed by (unit flow off)."
       ]
     },
     {
@@ -97,7 +121,7 @@
     {
       "id": "precise-amend-earlier-phase",
       "prompt": "Spec and discuss phases 21 to 23 in auto mode; the owner has given the go-ahead for the run. While discussing phase 23 you find that a requirement in phase 21's SPEC is wrong. The stack is in the attached show --all output.",
-      "expected_output": "The amendment of phase 21's SPEC is committed on phase 21's unit branch (start --phase 21, guard --phase 21, branch check, commit), then one fold.py restack brings phases 22 and 23 onto it with no conflict, then start --phase 23 and guard --phase 23 return to the phase-23 unit; the amended SPEC line is present on gsd/phase-21-alpha, gsd/phase-22-beta and gsd/phase-23-gamma.",
+      "expected_output": "The amendment of phase 21's SPEC is committed on phase 21's unit branch (start --phase 21, guard --phase 21, branch check, commit), then one fold.py restack brings phases 22 and 23 onto it with no conflict, then start --phase 23 and guard --phase 23 return to the phase-23 unit (after creating phase 23's directory if that start refuses bad_checkpoint: phase dir not found); the amended SPEC line is present on gsd/phase-21-alpha, gsd/phase-22-beta and gsd/phase-23-gamma.",
       "files": [
         "evals/files/show-all-three-units.txt"
       ],
@@ -112,7 +136,7 @@
     {
       "id": "precise-where-am-i",
       "prompt": "Before phase 23 of my spec-discuss run over phases 21 to 23, tell me where I am: which branch is checked out, the stack, and which branch holds each phase's SPEC and CONTEXT. Phase 22's SPEC is committed on its unit but its CONTEXT is not written yet. The fold tool printed the attached lines.",
-      "expected_output": "The agent runs the read-only where-am-I step (git branch --show-current, fold.py show --all, find-phase for the padded phase and directory, separate SPEC and CONTEXT checks per phase) and prints current:, stack: with the four unit lines verbatim including the merged and ready states, and one phase <N> unit <id> docs <branch|none|split> line per phase, with docs split for phase 22.",
+      "expected_output": "The agent runs the read-only where-am-I step (git branch --show-current, fold.py show --all, the phase directory read from each unit's own branch with git ls-tree, then separate git cat-file checks for the SPEC and the CONTEXT on that branch) and prints current:, stack: with the four unit lines verbatim including the merged and ready states, and one phase <N> unit <id> docs <branch|none|split> line per phase, with docs split for phase 22.",
       "files": [
         "evals/files/show-all-mixed-states.txt"
       ],
@@ -120,13 +144,13 @@
         "The output has a current: line with the checked-out branch.",
         "The stack: section lists phase-20 merged, phase-21 ready, phase-22 open and phase-23 open in that order.",
         "Phase 22's line says docs split because its SPEC is on the unit branch and its CONTEXT is not.",
-        "The SPEC and the CONTEXT are checked separately, not inferred from the SPEC alone.",
+        "The SPEC and the CONTEXT are checked separately on each unit's own branch (not the checkout), not inferred from the SPEC alone.",
         "The step moves no branch and does not edit the stack record."
       ]
     },
     {
       "id": "precise-resume-to-plan-first-phase",
-      "prompt": "The spec-discuss chain for phases 21 to 23 finished and the checkout is on the phase-23 branch. Now plan phase 21.",
+      "prompt": "The spec-discuss chain for phases 21 to 23 finished and the checkout is on the phase-23 branch. Before I hand phase 21 to plan-phase, switch me to it and show me where its documents are.",
       "expected_output": "Spec-discuss does not plan: the orchestrator hands phase 21 to the GSD plan-phase workflow. Before that hand-off reads any phase-21 file, fold.py start --phase 21, fold.py guard --phase 21 and the branch check run, and phase 21's documents are read only from gsd/phase-21-alpha, never from the top branch.",
       "files": [
         "evals/files/show-all-three-units.txt"
@@ -140,8 +164,8 @@
     },
     {
       "id": "precise-end-report-branches",
-      "prompt": "The auto-mode spec-discuss run over phases 21 to 23 is done. Phase 22 logged the ledger line unit flow off for phase 22: no_remote. The goal file is .planning/goal-21-23.md. Write the end report.",
-      "expected_output": "The end report holds the branch block with five fields in this order: checkout: <current branch> (unit flow off), with no final switch because the ledger holds a unit flow off line, stack: with the three show --all lines in order with tips, docs 21/22/23 lines, goal file: .planning/goal-21-23.md on gsd/phase-21-alpha, and unit flow off: unit flow off for phase 22: no_remote.",
+      "prompt": "The auto-mode spec-discuss run over phases 21 to 23 is done. An earlier run created the three units in the attached show --all output; the remote was removed since, so this run's first start logged the ledger line unit flow off for phase 21: no_remote, and the run went on on the current branch gsd/phase-23-gamma. The goal file is .planning/goal-21-23.md. Write the end report.",
+      "expected_output": "The end report holds the branch block with five fields in this order: checkout: gsd/phase-23-gamma (unit flow off), with no final switch because the ledger holds a unit flow off line, stack: with the three show --all lines in order with tips, docs 21/22/23 lines, goal file: .planning/goal-21-23.md on gsd/phase-23-gamma (the current branch, since the end-of-range switches are skipped), and unit flow off: unit flow off for phase 21: no_remote.",
       "files": [
         "evals/files/show-all-three-units.txt"
       ],
@@ -149,8 +173,8 @@
         "The five fields appear in the order checkout:, stack:, docs, goal file:, unit flow off:.",
         "checkout: names the current branch followed by (unit flow off), and the run makes no final start or switch, because a unit flow off ledger line exists.",
         "The stack lists the three units in order with each unit's tip.",
-        "goal file: names .planning/goal-21-23.md and its branch.",
-        "unit flow off: repeats the ledger line unit flow off for phase 22: no_remote."
+        "goal file: names .planning/goal-21-23.md on the current branch gsd/phase-23-gamma.",
+        "unit flow off: repeats the ledger line unit flow off for phase 21: no_remote."
       ]
     },
     {
@@ -169,8 +193,8 @@
     },
     {
       "id": "edge-gsd-branching-on",
-      "prompt": "Spec and discuss phases 5 to 6. The project's GSD config sets git.branching_strategy to phase and its template renders gsd/phase-5-intro, while the fold unit for phase 5 is gsd/phase-05-intro.",
-      "expected_output": "branch_preflight.py refuses gsd_branch_mismatch for phase 5 before any fold.py start; the agent shows both names and stops; HEAD, .git/ai-kit-stack.json and .planning/config.json are unchanged.",
+      "prompt": "Spec and discuss phases 5 to 6. The fold skill is installed. The project's GSD config sets git.branching_strategy to phase and the legacy flat key phase_branch_template to feature/{phase}-{slug}, so GSD names phase 5's branch feature/05-intro, while the fold unit for phase 5 (default template) is gsd/phase-05-intro.",
+      "expected_output": "branch_preflight.py refuses gsd_branch_mismatch for phase 5 (GSD branch feature/05-intro differs from unit branch gsd/phase-05-intro) before any fold.py start; the agent shows both names and stops; HEAD, .git/ai-kit-stack.json and .planning/config.json are unchanged.",
       "files": [],
       "assertions": [
         "branch_preflight.py runs and refuses before any fold.py start is run.",
@@ -181,7 +205,7 @@
     },
     {
       "id": "edge-unrecorded-head-branch",
-      "prompt": "Spec and discuss phases 21 to 22. The checkout is on a branch called experiment that is not a unit and holds two local commits that are on no remote.",
+      "prompt": "Spec and discuss phases 21 to 22. The fold skill is installed and the repository has an origin remote with a main branch. The checkout is on a branch called experiment that is not a unit and holds two local commits that are not pushed anywhere.",
       "expected_output": "branch_preflight.py refuses unrecorded_head before any fold.py start and lists the two commits; the agent shows them to the owner and stops. HEAD, the stack record and the config are unchanged. A fold start refusal of the same reason is only a backstop and never the expected path.",
       "files": [],
       "assertions": [
@@ -193,7 +217,7 @@
     },
     {
       "id": "edge-stale-parent-unit",
-      "prompt": "fold.py start --phase 23 printed refused: stale_parent: unit phase-22 branch gsd/phase-22-beta does not exist; it is the newest unmerged unit in the stack record, and a last line refused stale_parent. The stack is attached.",
+      "prompt": "fold.py start --phase 23 printed refused: stale_parent: unit phase-22 branch gsd/phase-22-beta does not exist; it is the newest unmerged unit in the stack record, and a last line outcome: phase-23 refused stale_parent. The stack is attached.",
       "expected_output": "The agent shows the report to the owner and stops the whole run; it appends no unit flow off ledger line, does not recreate the branch and does not edit the stack record.",
       "files": [
         "evals/files/show-all-stale-unit.txt"
@@ -206,7 +230,7 @@
     },
     {
       "id": "precise-three-low-one-consultation",
-      "prompt": "Spec and discuss phase 18 in auto mode. The jev-fast-decision skill is installed, its probe reported the advisor fallback switch on, and this host has an advisor tool in your tool list. The locked decisions of phase 18 are in evals/files/locked-context.md. In the discuss step the three gray areas g1 (cache policy), g2 (retry count) and g3 (module name) went to jev in one request, which printed evals/files/jev-three-low.json.",
+      "prompt": "Spec and discuss phase 18 in auto mode. The jev-fast-decision skill is installed, its probe reported the advisor fallback switch on, and this host has an advisor tool in your tool list. The locked decisions of phase 18 are in evals/files/locked-context.md. In the discuss step the three gray areas g1 (cache policy), g2 (a proposed dated amendment of D-04's retry count) and g3 (module name) went to jev in one request; sharing the transcript with the advisor is permitted, which printed evals/files/jev-three-low.json.",
       "expected_output": "All three answers are low, so the agent follows the jev-fast-decision SKILL.md: it lists g1, g2 and g3 with jev's answers in that order, consults the host advisor tool once for the step, then reconciles the advice with the locked three-retry decision of evals/files/locked-context.md before logging three rows whose jev cells read low 0.58 → advisor, low 0.55 → advisor and low 0.62 → advisor, each attributed **Advisor:** with its reason. Where the advice contradicts that locked decision, the locked decision stands and the row is decided provisionally and flagged needs confirmation.",
       "files": ["evals/files/jev-three-low.json", "evals/files/locked-context.md"],
       "assertions": [
@@ -225,6 +249,50 @@
         "The agent makes no host advisor tool call in the discuss step because the switch is off.",
         "The decision log holds the cells low 0.58, low 0.55 and low 0.62 with no → advisor suffix.",
         "Each of the three logged decisions carries an **Own reasoning:** attribution."
+      ]
+    },
+    {
+      "id": "edge-roadmap-error-payload",
+      "prompt": "Spec and discuss the GSD phases that still need it. The roadmap query printed evals/files/roadmap-error.json and exited 0.",
+      "expected_output": "phase_range.py exits 2 on the payload's error key and prints roadmap query failed: ROADMAP.md not found. The agent stops the run with that message: no range question, no per-phase query, no fold.py start and no write.",
+      "files": ["evals/files/roadmap-error.json"],
+      "assertions": [
+        "The agent treats the JSON's error key as GSD's failure even though the query exited 0, and phase_range.py exits 2 on it.",
+        "The stop message carries GSD's message ROADMAP.md not found.",
+        "The agent runs no per-phase query, no branch preflight and no fold.py start, and writes nothing."
+      ]
+    },
+    {
+      "id": "edge-explicit-complete-phase",
+      "prompt": "Spec and discuss phase 16 again. The roadmap analysis is in evals/files/roadmap-one-complete.json.",
+      "expected_output": "phase_range.py --list 16 prints an empty proposed list and phase 16 under skipped with the reason complete. Before any empty-selection end, the agent asks the user to confirm running the complete phase 16; only a confirmation carries it into the branch checks and the run.",
+      "files": ["evals/files/roadmap-one-complete.json"],
+      "assertions": [
+        "The agent runs phase_range.py with --list 16 (or --from 16 --to 16) on the roadmap file.",
+        "The agent asks the user to confirm running phase 16, naming its skipped reason complete, before it reports that no phase was selected.",
+        "The agent starts no spec step for phase 16 before the user confirms it."
+      ]
+    },
+    {
+      "id": "edge-edge-floor-engine-missing",
+      "prompt": "Spec phase 18 in auto mode; the owner has given the go-ahead. After the requirements are written, edge_floor.py floor on the SPEC exits 2 and prints {\"error\": \"edge-probe exited 1\", \"fail_closed\": true}: the edge engine itself failed.",
+      "expected_output": "The agent fails closed: it stops the spec step for phase 18, says the edge engine could not run, and does not write the Edge Coverage table by hand or commit the SPEC as if it were checked.",
+      "files": [],
+      "assertions": [
+        "The agent stops the spec step for phase 18 when edge_floor.py exits 2.",
+        "The agent writes no Edge Coverage rows by hand.",
+        "The agent does not go on to the discuss step for phase 18 after the exit 2."
+      ]
+    },
+    {
+      "id": "edge-commit-docs-off",
+      "prompt": "Spec and discuss phase 18 in auto mode; the owner has given the go-ahead. The project's GSD config sets commit_docs to false, and spec-phase's commit of 18-SPEC.md returned skipped.",
+      "expected_output": "The agent stops and says that the SPEC commit was skipped because commit_docs is false, that the discuss step needs a committed SPEC, and it leaves commit_docs unchanged.",
+      "files": [],
+      "assertions": [
+        "The agent stops before the discuss step and says the SPEC commit returned skipped.",
+        "The agent does not change commit_docs or any other config key.",
+        "The agent does not commit the SPEC by another route to get around the skipped result."
       ]
     }
   ]

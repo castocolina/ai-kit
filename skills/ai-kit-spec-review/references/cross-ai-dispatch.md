@@ -14,7 +14,7 @@ Runs once per invocation, after Step 0.6.
    not read any variable assigned elsewhere; it computes its own
    directory inline via `$(dirname ...)`. (`SEEDS_DIR`'s own block
    assigns `SKILL_DIR="$(dirname "<path to SKILL.md>")"` immediately
-   before its own `for` loop, so its third candidate resolves the same
+   before its own `for` loop, so its first candidate resolves the same
    way this snippet's does.):
    ```bash
    for d in "$(dirname "<absolute path to SKILL.md>")" \
@@ -82,14 +82,16 @@ Runs once per invocation, after Step 0.6.
    order (outside git, for a directory the user confirmed in Step 0.1, the two `git` lines fail:
    set `REPO_NAME` to that directory's basename and `BRANCH_SLUG` to `no-git` instead):
    ```bash
-   REPO_NAME="$(basename "$(git -C <CODEBASE_ROOT> rev-parse --show-toplevel)")"
-   BRANCH_SLUG="$(git -C <CODEBASE_ROOT> branch --show-current 2>/dev/null || \
-     git -C <CODEBASE_ROOT> rev-parse --short HEAD)"
+   REPO_NAME="$(basename "$(git -C "<CODEBASE_ROOT>" rev-parse --show-toplevel)")"
+   BRANCH_SLUG="$(git -C "<CODEBASE_ROOT>" branch --show-current 2>/dev/null)"
+   # A detached HEAD prints an empty branch: fall back to the short commit.
+   [ -n "$BRANCH_SLUG" ] || BRANCH_SLUG="$(git -C "<CODEBASE_ROOT>" rev-parse --short HEAD)"
    BRANCH_SLUG="$(printf '%s' "$BRANCH_SLUG" | tr -c 'A-Za-z0-9' '-' | sed 's/-\+/-/g;s/^-//;s/-$//')"
    # <DOC_PATHS>'s first entry, basename, date-prefix and extension stripped, slugified --
    # the "feature" component. E.g. "2026-09-02-ai-kit-model-discovery-config.md" ->
    # "ai-kit-model-discovery-config".
-   FEATURE_SLUG="$(basename "<first DOC_PATHS entry>" .md | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}-//')"
+   FEATURE_SLUG="$(basename "<first DOC_PATHS entry>" .md | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}-//' \
+     | tr -c 'A-Za-z0-9' '-' | sed 's/-\+/-/g;s/^-//;s/-$//')"
    RUN_TMP_DIR="$(mktemp -d -t "${REPO_NAME}-${BRANCH_SLUG}-${FEATURE_SLUG}-iter-XXXXXX")"
    # Ownership marker: this run's canonical path, checked before any removal (Cleanup).
    python3 -c 'import os,sys; d=os.path.realpath(sys.argv[1]); open(os.path.join(d, ".aikit-run-id"), "w").write(d + "\n")' "$RUN_TMP_DIR"
@@ -125,7 +127,9 @@ Runs once per invocation, after Step 0.6.
    left dangling. Go directly to Step 1.
 3. **No-config check, then the snapshot refresh.** Run the **No-config check** block of SKILL.md's
    Step 0.7 here (`--no-cross-ai` and a missing `TOOLS_PY` never reach this point). Its outcomes map
-   onto this procedure: `active`, `pending` and a finished answer (1) continue below; answer (2) and
+   onto this procedure: `active`, `pending` and a finished answer (1) continue below (after
+   answer (1), only `active` continues: a second `config-status` that prints `pending`, `none`
+   or exits nonzero stops with its first line, before any dispatch); answer (2) and
    its point 4 set `REVIEWER_LIST` exactly as point 2 does and go straight to Step 1 (points 4-6 are
    skipped and nothing is written); answer (3), its point 5 and its point 6 end the run before any
    dispatch. Then refresh the runtimes snapshot if it is missing or older than `RUNTIMES_TTL_SECONDS`
@@ -133,8 +137,8 @@ Runs once per invocation, after Step 0.6.
    ```bash
    python3 "$TOOLS_PY" detect-runtimes --if-stale "$RUNTIMES_JSON"
    ```
-   `--if-stale` checks `cache_is_stale` itself and no-ops (prints `{}`, doesn't touch the file) when
-   the existing snapshot is still fresh; when missing or stale it detects and saves in the same call,
+   `--if-stale` checks `cache_is_stale` itself and, while the existing snapshot is still fresh,
+   skips detection and prints `{}` (it may still rewrite the file's stored runner fact); when missing or stale it detects and saves in the same call,
    so this is always safe to run. The snapshot is a cache of installed CLIs and models, not config:
    a missing snapshot never means "no config"; only `config-status` answers that.
 4. Refresh quota for anything the config's ladder might need. `--cwd`
@@ -143,22 +147,32 @@ Runs once per invocation, after Step 0.6.
    primary document under review (the first entry in `<DOC_PATHS>`); the
    same rule applies to `resolve-reviewers` at point 5 below:
    ```bash
-   python3 "$TOOLS_PY" probe-quota --cwd <CODEBASE_ROOT> \
+   python3 "$TOOLS_PY" probe-quota --cwd "<CODEBASE_ROOT>" \
      --quota-path "$QUOTA_JSON"
    ```
-   (No-op — writes `{}` — when there is no config/ladder to probe.)
+   With no config or ladder it probes nothing and writes the existing cache back unchanged. A row
+   checked within the last hour (`QUOTA_TTL_SECONDS`) is reused without a new probe. The printed
+   JSON is the whole user-global quota cache: read only the keys of this run's review order.
+   A probe that fails for any reason, a timeout included, marks that entry unavailable, and
+   `resolve-reviewers` (point 5) moves the review to the next configured entry, which may be
+   another provider, before Step 1 dispatches anything; with none available the walk ends on the
+   session default (same vendor as the author). Walk the shipped ladder as is, and name in the
+   Step 5 message each case that goes beyond the owner's ordered-walk rule (SKILL.md Evidence): an
+   implicit session default when the ladder lists no native entry, and walking past a probe that
+   failed for a reason other than quota. The walk never permits a switch after a dispatch, except
+   the flagged-lane switch ([lane-failure.md](lane-failure.md#flagged-lane-switch)). Also say when
+   a confirmed router lane out of quota at probe time is walked past: its cooldown cycles never
+   start.
 5. Resolve the reviewer list, saving its output to a file (Step 1's
    external dispatch needs a stable path to feed `dispatch-reviewer`,
    not just the in-context text). This point is only reached when cross-AI is
    actually active — `--no-cross-ai` already short-circuited at step 2
    above — so `--cross-ai` is always passed here, never conditionally.
-   (Do not split this command across a trailing `\` followed by an
-   inline `#` comment — that escapes the *space* before the comment, not
-   the newline, so the redirect below silently becomes a separate command
-   that truncates the file.):
+   (Keep no inline `#` comment inside this command: the redirect would become a separate
+   command that truncates `reviewers.json`, and Step 1 would have no roster.):
    ```bash
    python3 "$TOOLS_PY" resolve-reviewers \
-     --cwd <CODEBASE_ROOT> \
+     --cwd "<CODEBASE_ROOT>" \
      --quota-path "$QUOTA_JSON" \
      --source-vendor <SOURCE_VENDOR from the "## Inputs" section's flag parsing> \
      --cross-ai \
@@ -173,8 +187,8 @@ Runs once per invocation, after Step 0.6.
    unavailable after one refresh, so neither ai-kit nor the runner checks the model first) or
    `custom` (a `command` and no `runtime`, through the fixed-argv launcher). A skip never
    appears here. Stderr names every reviewer that was left out
-   (`ai-kit-spec: skipping reviewer <key>: route <route>`, for `bad_model`, `no_inventory`,
-   `not_installed`, `unknown_runtime`, `no_model` or `no_formula`) and every one dispatched
+   (`ai-kit-spec: skipping reviewer <key>: route <route>`, for `bad_model`, `not_installed`,
+   `unknown_runtime` or `no_model`; `no_formula` occurs only for an execute lane) and every one dispatched
    unchecked (`ai-kit-spec: dispatching reviewer <key> unverified: the <runtime> model list is
    unavailable, so neither ai-kit nor the runner can check <model> before it runs`). The runner
    itself has no `unverified` status; that word is only this route.
@@ -187,10 +201,10 @@ Runs once per invocation, after Step 0.6.
    first entry, same rule as point 4 above).
    **If either command's stderr prints `ignoring untrusted project-local config`**, the
    project-local `.aikit/config.toml` lanes under `<CODEBASE_ROOT>` are ignored until the user
-   trusts it. Show them `python3 "$TOOLS_PY" trust-local --cwd <CODEBASE_ROOT> --show` (writes
+   trusts it. Show them `python3 "$TOOLS_PY" trust-local --cwd "<CODEBASE_ROOT>" --show` (writes
    nothing; one JSON line per local reviewer with the argv dispatch would run, merged with the
    global config, the prompt shown as `<prompt>`), ask whether to trust it, and run
-   `python3 "$TOOLS_PY" trust-local --cwd <CODEBASE_ROOT>` only after an explicit yes — never
+   `python3 "$TOOLS_PY" trust-local --cwd "<CODEBASE_ROOT>"` only after an explicit yes — never
    trust on the user's behalf, then re-run points 4–5. `trust-local --revoke` withdraws trust,
    even after the file was deleted.
 
@@ -205,7 +219,7 @@ Runs once per invocation, after Step 0.6.
 
 ## Step 1 subprocess dispatch — full rationale for `dispatch-reviewer`
 
-SKILL.md's Step 1 (subprocess branch, point 3) gives the exact command for calling
+SKILL.md's Step 1 (subprocess branch, point 4) gives the exact command for calling
 `dispatch-reviewer`. This section is the rationale behind that command's two hard rules and the
 full handling of each nonzero exit — consult it before handling a nonzero exit, or if you're
 tempted to deviate from the command as given.
@@ -221,8 +235,9 @@ the reviewer entry (`--reviewers-json` + `--index`), not a pre-rendered command 
 `subprocess` or `unverified` entry runs through the supervised runner: `node` plus the runner
 template, with `--runtime <runtime>`, `--model <model>`, `--role review`, `--host auto`,
 each setting the entry names (`--effort`, `--context`, `--escalate-runtime`, `--escalate-model`)
-and the entry's timeout. A reviewer passes no `--session-id`, so each review starts a fresh
-session; its status line still prints the `session=` it used. A `custom` entry (a `command`, no `runtime`) is rendered by `render_reviewer_command`
+and the entry's timeout. A reviewer passes `--session-id` only when the round log's transport
+record picks a verified resume (no runner session form is verified today), so each review starts
+a fresh session; its status line still prints the `session=` it used. A `custom` entry (a `command`, no `runtime`) is rendered by `render_reviewer_command`
 *after* the tooling guidance is prefixed onto the prompt, then run by the fixed-argv launcher on
 the same supervision core. That ordering is load-bearing for a custom entry: some of them (for example `my-cli -p {prompt} -m {model}`)
 inline the prompt via `{prompt}` rather than reading stdin, so guidance composed after the render
@@ -257,14 +272,19 @@ is removed after the lane.
 
 **Why the dispatch call must be backgrounded or given a near-cap explicit timeout.** The tiers
 are cumulative, not a ceiling: the default `[600, 1200, 1800]` is up to **60 minutes** of wall
-time in the worst case, and tier 1 alone (600s) already equals the harness's own 600000ms
-maximum. A short default shell timeout kills the dispatch mid-tier and throws away work that was
-still running. Either run the whole command line in the background (the host's background-task
-facility) and wait for `$RUN_TMP_DIR/iter<N>-<key>.exit` to appear, or (for a config whose tiers
-you know are short) pass an explicit timeout close to the harness cap. Completion is the process
-exiting, which is what writes the `.exit` file; the report file's size proves nothing, since the
-redirect creates it immediately and a working CLI can leave it unchanged for minutes. A dispatch
-whose `.exit` file holds a nonzero code is handled like the nonzero exit below.
+time in the worst case, and tier 1 alone (600 s) can use up a host's whole foreground command
+limit (read the limit live from the host's shell tool description; Claude Code's Bash tool states
+a 600000 ms maximum there). A short default shell timeout kills the dispatch mid-tier and throws
+away work that was still running. Either run the whole command line in the background (the host's
+background-task facility) and wait for `$RUN_TMP_DIR/iter<N>-<key>.exit` to appear, or (for a
+config whose tiers sum to less than that limit) pass an explicit timeout close to it. Completion
+is the process exiting, which is what writes the `.exit` file; the report file's size proves
+nothing, since the redirect creates it immediately and a working CLI can leave it unchanged for
+minutes. A dispatch whose `.exit` file holds a nonzero code is handled like the nonzero exit
+below. **No record:** when the host reports the backgrounded call ended and no `.exit` exists
+(the shell was killed before its `echo`), write `127` to `.exit` and append
+`cross-ai: dispatch ended without a record` to `.err` yourself; exit 127 has no `AIKIT-XAI` line,
+so it takes the "every other nonzero exit" path below (the report is deleted, the lane failed).
 
 **Exit routing (SKILL.md Step 1).** Branch on the exit before deleting anything. Exit 75 with `retry_after_s=` on the last
 `AIKIT-XAI` line, `transient` or `quota`, on any route, gets one one-shot re-invoke of the
@@ -278,13 +298,13 @@ Every nonzero exit except that hard tier deletes `iter<N>-<key>.md`. Without a r
 **If `dispatch-reviewer` exits nonzero** (a config error such as an empty `timeout_tiers` or a
 custom entry whose `command` template is malformed or missing, or one of the runtime stops
 below), this reviewer's slot failed to dispatch. The report body is on stdout, in
-`iter<N>-<key>.md`; only the `AIKIT-XAI` and `cross-ai:` evidence lines are on stderr, in
-`iter<N>-<key>.err`. When a round log exists and this entry's `extra.usage_limited` is `true`, run `switch-lane` first (SKILL.md Step 1, [Flagged-lane switch](lane-failure.md#flagged-lane-switch)); only a `not switched` answer continues below. Read those evidence lines first. Exit 75 is not uniformly terminal: when
+`iter<N>-<key>.md`; stderr, in `iter<N>-<key>.err`, holds the evidence lines (`AIKIT-XAI`,
+`cross-ai:`) and ai-kit's own `ai-kit-spec:` and `dispatch-reviewer:` lines and refusal record. When a round log exists and this entry's `extra.usage_limited` is `true`, run `switch-lane` first (SKILL.md Step 1, [Flagged-lane switch](lane-failure.md#flagged-lane-switch)); any answer other than `switched <old> -> <new>` continues below. Read those evidence lines first. Exit 75 is not uniformly terminal: when
 the last `AIKIT-XAI` line has `retry_after_s=`, on any route and for either soft class
 (`transient` or `quota`), it is the hard tier: keep the report and follow the
 [pending lane](#pending-lane-hard-tier--lifecycle-and-resume) section below. The rules
-themselves are [`../../ai-kit-cross-ai/references/subprocess-quota-policy.md`](../../ai-kit-cross-ai/references/subprocess-quota-policy.md); this file does not
-restate them. An exit 75 without `retry_after_s=` (an off-router quota stop, a dirty-tree stop,
+themselves are [`../../ai-kit-cross-ai/references/subprocess-quota-policy.md`](../../ai-kit-cross-ai/references/subprocess-quota-policy.md); read it only when the
+last `AIKIT-XAI` line alone does not tell a soft exit 75 from a hard one. An exit 75 without `retry_after_s=` (an off-router quota stop, a dirty-tree stop,
 or a state file the runner could not write) and any exit 69 are terminal. For an exit 69 quote
 the lines its `.err` holds: a stop has `cross-ai: report`, any `cross-ai: upstream` lines and
 `AIKIT-XAI`; a refusal of an already stopped lane has only `cross-ai: state`,
@@ -319,7 +339,7 @@ registration with `mcp` not `none`; then the CLI form when `shell` is not `no`. 
 holds only a `code_index` server whose seed row records a launch form and whose binary resolves on
 the child's PATH (`{"mcpServers": {<name>: {"command": <absolute path>, "args": [...]}}}`, mode
 0600, removed on every exit path); a server defined only in a host config is listed as present,
-not enabled. On a claude lane the run-scoped MCP file is passed with `--strict-mcp-config`, so it replaces the host's other MCP servers for that lane. Exit 65 is the dispatch's pre-spawn refusal (no lane spawned; the read-only runner dry
+not enabled. On a claude lane the run-scoped MCP file is passed with `--strict-mcp-config`, so it replaces the host's other MCP servers for that lane (the runner's claude row records this from `claude --help` 2.1.330, checked 2026-11-21). Unverified: whether a managed MCP policy (an exclusive `managed-mcp.json`) makes Claude Code refuse this flag at startup; check the deployment's managed MCP setting live before relying on the replacement, and report a claude lane that exits at startup naming the MCP policy or this flag to the owner as a configuration failure: never rerun it without the flag or around the policy. Exit 65 is the dispatch's pre-spawn refusal (no lane spawned; the read-only runner dry
 run may have run); the runner itself never exits 65. A resumed lane exits 65 the same way.
 The block's sections, skill roles, lens notes, refusal reasons and the after-approval pass are in
 [`lane-capabilities.md`](lane-capabilities.md).
@@ -335,7 +355,9 @@ router`) treats router billing, access and credential rows as quota.
    While a lane is pending, no fixer runs this iteration, even when the sibling's report is clean.
 2. **Merge the sibling now** as single mode (one report, not `double`), with a note naming the
    pending lane and its `iter<N>-<key>.err` path. The Step 5 hard-tier row says the lane is
-   pending and unverified, with `retry_after_s` and that path. When the sibling is pending too
+   pending and unverified, with `retry_after_s` and that path. With a round log, the quoted
+   `Judged by:` line shows the pending lane as `not judged` until its resume appends a `chosen`
+   event; the hard-tier message is what says it is pending. When the sibling is pending too
    (both lanes exited 75 with `retry_after_s=`), merge nothing: write both lanes' resume files and
    schedule one re-invoke per lane; the last one to resolve merges (point 5).
 3. **Write the resume files** before scheduling, so a wake after a context reset or in a new
@@ -345,7 +367,7 @@ router`) treats router billing, access and credential rows as quota.
    python3 -c 'import json,sys; json.dump(sys.argv[2:], open(sys.argv[1], "w"))' \
      "$RUN_TMP_DIR/iter<N>-<key>-argv.json" python3 "$TOOLS_PY" dispatch-reviewer \
      --cwd "<CODEBASE_ROOT>" --reviewers-json "$RUN_TMP_DIR/reviewers.json" --index <index> \
-     --prompt-file "$RUN_TMP_DIR/iter<N>-<key>-prompt.txt" --timeout-tiers "$TIMEOUT_TIERS" \
+     --prompt-file "$RUN_TMP_DIR/iter<N>-<key>-prompt.txt" --timeout-tiers "<TIMEOUT_TIERS>" \
      --files "<each DOC_PATHS entry>" "<each GROUNDING_DOCS entry, if any>" "<CHECKLIST_SKILL_MD>" "<FRAMEWORK_PROFILE_PATH, unless none>" --stdout-only --lane-log "$RUN_TMP_DIR/lanes.jsonl" --round <N>
    python3 -c 'import json,sys; a=sys.argv[2:]; json.dump(dict(zip(a[::2], a[1::2])), open(sys.argv[1], "w"), indent=1)' \
      "$RUN_TMP_DIR/resume-<key>.json" iteration "<N>" key "<key>" index "<index>" \
@@ -369,14 +391,20 @@ router`) treats router billing, access and credential rows as quota.
 4. **Schedule one one-shot re-invoke** no earlier than `retry_after_s` seconds (at least 60 s):
    record the absolute not-before time (now plus `retry_after_s`) as `not_before` in
    `resume-<key>.json`, and pick the first whole minute at or after it that is not `:00` or `:30`
-   (Claude Code's one-shot jobs at those minutes can fire up to 90 s early; ai-kit-cross-ai
+   ("A one-shot task scheduled for `:00` or `:30` runs up to 90 seconds early",
+   https://code.claude.com/docs/en/scheduled-tasks, checked 2026-12-01; ai-kit-cross-ai
    section 6 gives the same rule and the confirm-or-delete step for the job). On the re-invoke,
-   when `not_before` is still ahead, schedule once more for it instead of running. On Claude
-   Code, if `CronCreate` is callable (load it if it is
-   deferred), that is one one-shot job whose prompt is the fenced text below and nothing more.
-   The job lives only as long as the session, so always also print `retry_after_s`, the resume
-   pointer and the `-argv.json` path; a host without `CronCreate` prints only that, labelled
-   unverified, and ends this invocation.
+   when `not_before` is still ahead, schedule once more for it instead of running. Take exactly
+   one of the two forms of ai-kit-cross-ai section 6, never both, so the lane never runs twice:
+   - **Job**: on Claude Code with `CronCreate`, `CronList` and `CronDelete` all callable (load
+     them if deferred) and `retry_after_s` of at least 60, one one-shot job whose prompt is the
+     fenced text below and nothing more. Confirm its `next run` with `CronList` before saying the
+     wake is set (delete it and take the handoff when the time is wrong). The job fires only while
+     that session runs and is idle (a `--resume` restores it while its time has not passed, same
+     page); print `retry_after_s` and the `-argv.json` path, and label the resume pointer "do not
+     run while the wake is armed".
+   - **Handoff** (every other case): print `retry_after_s`, the resume pointer and the
+     `-argv.json` path, labelled unverified, and end this invocation.
 
 ```text
 Resume ai-kit-spec-review. Do not start a new run and do not create a new temp dir. Re-enter
@@ -385,8 +413,12 @@ the skill with this resume pointer: RUN_TMP_DIR=<RUN_TMP_DIR>, iteration <N>, re
 
 5. **On the re-invoke** (SKILL.md's Resume entry): read `resume-<key>.json` (its
    `revisions_authorized` is the request's authorization from SKILL.md's Your Task; when it is
-   absent or `no`, Step 3 surfaces the findings and asks before any fixer or framework rewrite), remove
-   `iter<N>-<key>.exit`, write `iter<N>-<key>.running`, then re-run the recorded argv with no
+   absent or `no`, Step 3 surfaces the findings and asks before any fixer or framework rewrite), then,
+   after the `not_before` check above, claim this attempt in one atomic step:
+   `mv -- "$RUN_TMP_DIR/iter<N>-<key>.exit" "$RUN_TMP_DIR/iter<N>-<key>.running"` (one rename
+   within one directory, so of two invocations of the same pointer exactly one succeeds). When the
+   `mv` fails, another invocation already claimed or ran this attempt: leave every file alone and
+   end this invocation. After the claim, re-run the recorded argv with no
    shell (same prompt file, tiers and flags; same CLI and model), backgrounded (the Python body
    starts at column 0, so copy it unindented):
 
@@ -411,7 +443,7 @@ open(sys.argv[4], "w").write(f"{rc}\n")' \
    `.err` reason. Wait for `iter<N>-<key>.exit` (its existence still means finished), remove the
    `.running` marker on any terminal record, restore `QUOTA_JSON`, the round-log path and the fold-check arguments from `resume-<key>.json`,
    then branch on the exit code and the last `AIKIT-XAI` line, in this order:
-   - first, on any nonzero exit, when a round log exists and this lane's `extra.usage_limited` is `true` in `reviewers.json`, run `switch-lane` for its index before every bullet below, exactly as on a fresh dispatch (SKILL.md Step 1, [Flagged-lane switch](lane-failure.md#flagged-lane-switch)): `switched <old> -> <new>` re-reads `reviewers.json`, dispatches the new entry now with its own `iter<N>-<new key>` files and schedules nothing for this lane; `not switched ...` continues with the bullets below. In every bullet below, the sibling is the key at the other index of the current `reviewers.json`, re-read now: a switch since the payload was written may have replaced the saved `sibling_key`;
+   - first, on any nonzero exit, when a round log exists and this lane's `extra.usage_limited` is `true` in `reviewers.json`, run `switch-lane` for its index before every bullet below, exactly as on a fresh dispatch (SKILL.md Step 1, [Flagged-lane switch](lane-failure.md#flagged-lane-switch)): `switched <old> -> <new>` re-reads `reviewers.json`, dispatches the new entry now with its own `iter<N>-<new key>` files and schedules nothing for this lane; any other answer continues with the bullets below. In every bullet below, the sibling is the key at the other index of the current `reviewers.json`, re-read now: a switch since the payload was written may have replaced the saved `sibling_key`;
    - exit 75 with `retry_after_s=` again: repeat points 3–4 (one one-shot per hinted exit 75);
    - otherwise, when `sibling_key` names a lane still pending or running (it has a `.running`
      marker, or its `.exit` reads 75 with `retry_after_s=`), record this result and end;
@@ -426,7 +458,7 @@ open(sys.argv[4], "w").write(f"{rc}\n")' \
 
 The runner does not require a git work tree. Outside one it still runs the CLI, reports
 `tree=unknown` on its status line, and says so: `cross-ai: <cwd> is not inside a git work tree;
-running without the tree check (tree=unknown); no other CLI runs after one has run`.
+running without the tree check (tree=unknown)`.
 Once one CLI has run, it never tries another: there is no proof that the first one wrote nothing.
 In review mode it also says read-only cannot be verified:
 `cross-ai: review mode cannot verify the read-only contract outside a git work tree`.
@@ -460,16 +492,38 @@ With no status line, the fallback mapping is `_EXIT_FALLBACK` in `ai_kit_spec/er
 exit 2 is `configuration`, 124 `timeout`, 127 `dispatch_unavailable`, and every other code
 `real_error`. For caller behavior, see section 4 of [`../../ai-kit-cross-ai/SKILL.md`](../../ai-kit-cross-ai/SKILL.md).
 
+## Resolving the root
+
+SKILL.md Step 0.1 sends you here when `git -C "<doc-dir>" rev-parse --show-toplevel` fails, the
+documents' toplevels differ, or you are unsure which checkout is live.
+
+1. Run `git -C "<doc-dir>" worktree list` and inspect the output: each line is
+   `<path>  <sha>  [<branch>]`. Match the document's path prefix to a worktree `<path>`; that path
+   is the root.
+2. If several documents map to *different* worktrees, stop and ask the user which checkout to
+   ground against (never pick one silently), unless the plan declares a cross-repo set (the
+   labeled-set rule in the next section).
+3. If no worktree matches, or that command fails too (the document is outside every repository),
+   ask the user for the directory to ground against; with no answer, or no way to ask, stop with
+   `No git checkout owns <doc path>. Name the directory to ground the review against, or move the
+   document into its repository.` A confirmed directory is `CODEBASE_ROOT`; a subprocess reviewer
+   runs there without the runner's tree check, so the Surface message says the review's read-only
+   contract could not be verified outside git ([Outside a git work tree](#outside-a-git-work-tree)).
+
+Record the result as `CODEBASE_ROOT`: one root, or a labeled set for a cross-repo plan (next
+section).
+
 ## Declared paths and cross-repo roots
 
 **The plan's declared paths win — do not normalize them to convention.** A plan may deliberately
 declare a worktree or target outside the ambient convention (a cross-repo execution that creates
 `../.worktrees/target-repo/<wt>` even though `CLAUDE.md` / `CLAUDE.local.md` recommend
-`.claude/worktrees/`). For this review, authority runs: (1) the explicit paths in the plan or
-spec under review, (2) `CLAUDE.local.md` then `CLAUDE.md`, (3) Claude's default recommendation.
-The reviewer grounds against the paths the plan declares, as declared; it must not flag them
-merely for diverging from convention, and must not "correct" them toward `.claude/worktrees`.
-Carry this precedence into the reviewer prompt.
+`.claude/worktrees/`, a project convention). For this review, authority runs: (1) the explicit
+paths in the plan or spec under review, (2) `CLAUDE.local.md` then `CLAUDE.md`, (3) any other
+convention. The reviewer grounds against the paths the plan declares, as declared; it must not
+flag them merely for diverging from convention, and must not "correct" them toward
+`.claude/worktrees`. Both reviewer templates carry the first rule (declared paths are
+authoritative) and the cross-repo grounding rule below.
 
 **Cross-repo plans have more than one root.** When the document references files in a second
 repo or worktree (a target repo it acts on), don't force a single `--show-toplevel`. Capture

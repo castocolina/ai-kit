@@ -1,0 +1,178 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "native Opus high (owner D-01)",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-cross-ai\",\"judge\":\"native:opus-high\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":18,\"D2\":13,\"D3\":14,\"D4\":14,\"D5\":12,\"D6\":15,\"D7\":14,\"D8\":13},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":113,\"max_total\":125,\"percent\":90.4,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":182,\"evidence\":\"The runner reads a stated reset time from the allowlisted upstream fields (also in a router's `recovery_hint` object, and `reset_after_s` from a router cooldown line; ...) only to add one extra hard-tier check (section 6): never less than 60 s ahead, never past the cap, once per episode; it never lengthens a wait or lifts a stop. It reads CLI text, never an HTTP header.\",\"fix\":\"This describes how the runner works inside and does not change what the caller does, which is the next sentence: label the reset time 'inferred from upstream' and never schedule on it. Keep one clause in SKILL.md ('the runner may add one bounded reset check of its own; see subprocess-quota-policy.md, Upstream pass-through'). The field list and the HTTP-header note already sit in references/subprocess-quota-policy.md, so record the shortening there.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"low\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":27,\"evidence\":\"## When to use ... For every call, in this order (the numbers are the sections below):\",\"fix\":\"The section is a per-call checklist, not trigger guidance, and its heading reads like the body-only trigger section the rubric warns about. Rename it '## Call checklist' and write each item as '- [ ]' with its gate (for example '- [ ] lane.rc is numeric and equals exit= of the last AIKIT-XAI line; otherwise report it as unverified and stop'). That makes the Process pattern's checkpoints explicit. Long single-line paragraphs such as lines 277 and 304 bury their steps: split them into numbered steps.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":359,\"evidence\":\"Never switch harness, provider or model, on any failure, in the runner or in a caller, and never\",\"fix\":\"Add the reason after the rule, from the owner's actual policy, for example: 'because the owner chose each lane's runtime, account and provider; a switch spends another account's quota or sends the prompt to a provider the owner did not approve, and it hides the failure the owner must see'. Every other NEVER in the skill carries its why, for example the skip answer at line 353 and the stash rule at line 369.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":10,\"evidence\":\"rate limit or a 429, exits 75 or 69, ends locked or partial, prints retry_after_s= or a\",\"fix\":\"Use when the user wants a second opinion, a review or an authorized change from a chosen external AI CLI (pi, opencode, codex, cursor, copilot, claude) through ai-kit's cross-AI runner (cross-ai.mjs), even without naming the runner: launch one runtime and model with the call's settings, wait, read the exit code and the last AIKIT-XAI line, and continue the same session in a later round. Also use when a cross-AI lane stops on a quota, rate limit or 429, an auth or billing error, a run lock, a partial execute run or an ignored setting, when GSD asks retry/skip/abort for it, or when a CLI has no runner formula (--argv-file). Never switches harness, provider or model. Not for reviewer setup (ai-kit-spec-config), GSD config or rendering the runner (ai-kit-gsd-curated-config), or this session's own usage limit (ai-kit-session-wake).\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":304,\"evidence\":\"The hard tier's schedule (`[runner.retry]`): the first check after `hard_waits_s` entry 1 (default 60 s), the second after entry 2 (default 300 s), then a periodic check every `hard_every_s` (default 600 s) until the 4-hour cap\",\"fix\":\"Line 24 says the retry configuration is needed only when configuring ('a plain launch and read does not need it'). Yet the full schedule paragraph (line 304), the `[runner.retry]` key, default and bounds table (lines 306-313) and the upgraded-copy note (line 315) are inline in SKILL.md and repeat references/subprocess-quota-policy.md (Configuration, Hard tier) almost word for word. In SKILL.md, keep the caller rule: wait once for retry_after_s, and what stopped=hard-waits or stopped=cap mean. Move the schedule and the key table to that reference's Hard tier section, which already holds them, behind the existing trigger 'read it when you configure the runner's retry table'. Record the move. This shortens a 399-line body made of very long dense lines such as 129, 277 and 304.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-cross-ai/evals/trigger-queries.json\",\"line\":11,\"evidence\":\"Resume the last cross-ai lane in the same session for the second review round\",\"fix\":\"Most should-trigger queries use the runner's own words (cross-ai, lane, runner, AIKIT-XAI, retry_after_s), so any description would match them. Replace two or three of them with queries that describe the need without those words, in casual phrasing with a typo or an abbreviation, for example 'can u get opencode to sanity check docs/plans/auth-plan.md and keep the same convo going for round 2' or 'my codex reviewer died with exit 69, just rerun it on claude'. Keep the 10/10 balance.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":114,\"evidence\":\"needs write containment verified on that host before the launch; without it, do not launch.\",\"fix\":\"Branch followed: a no-write review asks for containment. The skill never says what counts as verified. For example, the codex preview fixture evals/files/session-codex/preview.err reports write value none with state verified, taken from codex --help. Say whether a `cross-ai: capabilities` write entry of value none with label state verified is enough, or what else is, for example an owner-approved sandbox. Otherwise the agent has to guess between launching and asking.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"low\",\"file\":\"skills/ai-kit-cross-ai/SKILL.md\",\"line\":156,\"evidence\":\"Pass the flag only when the owner's lane configuration or the calling skill sets it, never on your own. ... so keep 900 s or more on a review lane.\",\"fix\":\"Branch followed: the owner's configuration sets --idle-timeout 300 on a review lane. One sentence says to pass the configured value and another says to keep 900 s or more, so the agent cannot tell whether to change the owner's value. Say which wins, for example: 'pass the configured value unchanged; when it is under 900 s on a review lane, tell the owner it may end healthy lanes'.\"}]}"
+  }
+ ],
+ "digest": "6ea17b9a3353512d51ceb6aeb56bf3cb99fe2dca1e711b3e4e84701a80f013d4",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:opus-high",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_spec.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_cross_ai_docs_text.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_script.py",
+  "tests/test_lane_failure_text.py",
+  "tests/test_quota_policy_text.py",
+  "tests/test_setup.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_staged_mapper.py"
+ ],
+ "prompt_sha256": "ab0061e36b83cb0c68deb1d093b1ecc1ead6ba222473431adfcf2b4135a83fe6",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": false,
+ "skill": "ai-kit-cross-ai",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "The runner reads a stated reset time from the allowlisted upstream fields (also in a router's `recovery_hint` object, and `reset_after_s` from a router cooldown line; ...) only to add one extra hard-tier check (section 6): never less than 60 s ahead, never past the cap, once per episode; it never lengthens a wait or lifts a stop. It reads CLI text, never an HTTP header.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "This describes how the runner works inside and does not change what the caller does, which is the next sentence: label the reset time 'inferred from upstream' and never schedule on it. Keep one clause in SKILL.md ('the runner may add one bounded reset check of its own; see subprocess-quota-policy.md, Upstream pass-through'). The field list and the HTTP-header note already sit in references/subprocess-quota-policy.md, so record the shortening there.",
+    "id": "D1-1",
+    "line": 182,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "## When to use ... For every call, in this order (the numbers are the sections below):",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "The section is a per-call checklist, not trigger guidance, and its heading reads like the body-only trigger section the rubric warns about. Rename it '## Call checklist' and write each item as '- [ ]' with its gate (for example '- [ ] lane.rc is numeric and equals exit= of the last AIKIT-XAI line; otherwise report it as unverified and stop'). That makes the Process pattern's checkpoints explicit. Long single-line paragraphs such as lines 277 and 304 bury their steps: split them into numbered steps.",
+    "id": "D2-1",
+    "line": 27,
+    "severity": "low"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "Never switch harness, provider or model, on any failure, in the runner or in a caller, and never",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Add the reason after the rule, from the owner's actual policy, for example: 'because the owner chose each lane's runtime, account and provider; a switch spends another account's quota or sends the prompt to a provider the owner did not approve, and it hides the failure the owner must see'. Every other NEVER in the skill carries its why, for example the skip answer at line 353 and the stash rule at line 369.",
+    "id": "D3-1",
+    "line": 359,
+    "severity": "low"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "rate limit or a 429, exits 75 or 69, ends locked or partial, prints retry_after_s= or a",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Use when the user wants a second opinion, a review or an authorized change from a chosen external AI CLI (pi, opencode, codex, cursor, copilot, claude) through ai-kit's cross-AI runner (cross-ai.mjs), even without naming the runner: launch one runtime and model with the call's settings, wait, read the exit code and the last AIKIT-XAI line, and continue the same session in a later round. Also use when a cross-AI lane stops on a quota, rate limit or 429, an auth or billing error, a run lock, a partial execute run or an ignored setting, when GSD asks retry/skip/abort for it, or when a CLI has no runner formula (--argv-file). Never switches harness, provider or model. Not for reviewer setup (ai-kit-spec-config), GSD config or rendering the runner (ai-kit-gsd-curated-config), or this session's own usage limit (ai-kit-session-wake).",
+    "id": "D4-1",
+    "line": 10,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "The hard tier's schedule (`[runner.retry]`): the first check after `hard_waits_s` entry 1 (default 60 s), the second after entry 2 (default 300 s), then a periodic check every `hard_every_s` (default 600 s) until the 4-hour cap",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Line 24 says the retry configuration is needed only when configuring ('a plain launch and read does not need it'). Yet the full schedule paragraph (line 304), the `[runner.retry]` key, default and bounds table (lines 306-313) and the upgraded-copy note (line 315) are inline in SKILL.md and repeat references/subprocess-quota-policy.md (Configuration, Hard tier) almost word for word. In SKILL.md, keep the caller rule: wait once for retry_after_s, and what stopped=hard-waits or stopped=cap mean. Move the schedule and the key table to that reference's Hard tier section, which already holds them, behind the existing trigger 'read it when you configure the runner's retry table'. Record the move. This shortens a 399-line body made of very long dense lines such as 129, 277 and 304.",
+    "id": "D5-1",
+    "line": 304,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "Resume the last cross-ai lane in the same session for the second review round",
+    "file": "skills/ai-kit-cross-ai/evals/trigger-queries.json",
+    "fix": "Most should-trigger queries use the runner's own words (cross-ai, lane, runner, AIKIT-XAI, retry_after_s), so any description would match them. Replace two or three of them with queries that describe the need without those words, in casual phrasing with a typo or an abbreviation, for example 'can u get opencode to sanity check docs/plans/auth-plan.md and keep the same convo going for round 2' or 'my codex reviewer died with exit 69, just rerun it on claude'. Keep the 10/10 balance.",
+    "id": "D7-1",
+    "line": 11,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "needs write containment verified on that host before the launch; without it, do not launch.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Branch followed: a no-write review asks for containment. The skill never says what counts as verified. For example, the codex preview fixture evals/files/session-codex/preview.err reports write value none with state verified, taken from codex --help. Say whether a `cross-ai: capabilities` write entry of value none with label state verified is enough, or what else is, for example an owner-approved sandbox. Otherwise the agent has to guess between launching and asking.",
+    "id": "D8-1",
+    "line": 114,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "Pass the flag only when the owner's lane configuration or the calling skill sets it, never on your own. ... so keep 900 s or more on a review lane.",
+    "file": "skills/ai-kit-cross-ai/SKILL.md",
+    "fix": "Branch followed: the owner's configuration sets --idle-timeout 300 on a review lane. One sentence says to pass the configured value and another says to keep 900 s or more, so the agent cannot tell whether to change the owner's value. Say which wins, for example: 'pass the configured value unchanged; when it is under 900 s on a review lane, tell the owner it may end healthy lanes'.",
+    "id": "D8-2",
+    "line": 156,
+    "severity": "low"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:opus-high",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 90.4,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 18,
+   "D2": 13,
+   "D3": 14,
+   "D4": 14,
+   "D5": 12,
+   "D6": 15,
+   "D7": 14,
+   "D8": 13
+  },
+  "skill": "ai-kit-cross-ai",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 113
+ }
+}

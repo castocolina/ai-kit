@@ -23,7 +23,7 @@ SKILL_MD = SKILL / "SKILL.md"
 GOLDEN = REPO / "tests" / "fixtures" / "goal_prompt" / "golden" / "opengsd-recommended.md"
 GOLDEN_POINTER = REPO / "tests" / "fixtures" / "goal_prompt" / "golden" / "opengsd-goal-pointer.md"
 sys.path.insert(0, str(SCRIPTS))
-for shared in (REPO / "skills" / "_shared", REPO / "skills" / "ai-kit-project-rules-agents"):
+for shared in (REPO / "skills" / "ai-kit-project-rules", REPO / "skills" / "ai-kit-project-rules"):
     sys.path.insert(0, str(shared))
 
 import goal_prompt
@@ -206,25 +206,46 @@ class TestSkillText(unittest.TestCase):
         excerpts = [
             block
             for block in _fenced_blocks(text)
-            if block and block[0].startswith("/gsd-autonomous")
+            if block and block[0].startswith("/goal read")
+            and "2026-01-02-phases-16-16-1-17.md" in block[0]
+            and "Full objective" not in "\n".join(block)
         ]
         self.assertEqual(len(excerpts), 1)
         self.assertLessEqual(len(excerpts[0]), 25)
         self.assertTrue(_excerpt_is_golden(excerpts[0], golden))
 
+    def test_worked_example_handoff_matches_golden_copy_and_unavailable_sections(self):
+        example = " ".join((REFS / "worked-example.md").read_text(encoding="utf-8").split())
+        golden = GOLDEN.read_text(encoding="utf-8")
+        copy = golden.split("▼▼▼ COPY FROM HERE ▼▼▼", 1)[1].split("▲▲▲ COPY TO HERE ▲▲▲", 1)[0]
+        unavailable = golden.split("## Unavailable /goal example (do not paste)", 1)[1]
+        self.assertIn("## Strategy 1 (recommended): plain", copy)
+        self.assertNotIn("/goal read document", copy)
+        self.assertIn("/goal read document", unavailable)
+        for phrase in ("golden line 7", "golden line 10", "golden line 15", "golden line 18",
+                       "plain is recommended", "unavailable pointer is not pasteable"):
+            self.assertIn(phrase, example)
+
+    def test_runner_reference_requires_complete_command(self):
+        matrix = " ".join((REFS / "strategy-matrix.md").read_text(encoding="utf-8").split())
+        self.assertIn("complete command in `workflow.cross_ai_command`", matrix)
+        self.assertIn("descriptive, not runnable", matrix)
+
     def test_pointer_form_prose_matches_the_code_constants(self):
         skill = SKILL_MD.read_text(encoding="utf-8")
         matrix = (REFS / "strategy-matrix.md").read_text(encoding="utf-8")
-        threshold = f"{gp_render.GOAL_POINTER_THRESHOLD:,}"
         for text in (skill, matrix):
-            self.assertIn(threshold, text)
             self.assertIn(gp_render.FULL_GOAL_HEADING, text)
             self.assertIn("goal_form", text)
-        for style in gp_render.GOAL_STYLES:
-            self.assertIn(f"`{style}`", skill)
-            self.assertIn(f"`{style}`", matrix)
-        self.assertIn("GOAL_POINTER_THRESHOLD", matrix)
-        self.assertIn(f"{gp_render.GOAL_BUDGET:,}", skill)
+            self.assertIn('"pointer"', text)
+            self.assertIn("`chars`", text)
+            self.assertIn("`full_chars`", text)
+            self.assertIn("do not paste", text)
+        self.assertIn("every known value writes the pointer", skill)
+        self.assertIn("unknown value is refused", skill)
+        self.assertIn("not a length switch", matrix)
+        self.assertNotIn("1,000", skill)
+        self.assertNotIn("1,800", skill)
 
     def test_pointer_form_is_labelled_unverified_in_skill_and_matrix(self):
         skill = SKILL_MD.read_text(encoding="utf-8")
@@ -288,6 +309,42 @@ class TestSkillText(unittest.TestCase):
             path = gp_render.choose_path(tmp, "none", "2026-01-02", "x", None)
             self.assertEqual(path, "tmp/2026-01-02-x.md")
         self.assertIn(str(caught.exception), skill)
+
+    def test_an_explicit_tmp_output_dir_needs_tmp_git_ignored_too(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "init", "-q", tmp], check=True, timeout=30)
+            for out_dir in ("tmp/goals", "./tmp", "tmp"):
+                with self.subTest(out_dir=out_dir), self.assertRaises(gp_common.GuardError):
+                    gp_render.choose_path(tmp, "superpowers", "2026-01-02", "x", out_dir)
+            self.assertEqual(gp_render.choose_path(tmp, "superpowers", "2026-01-02", "x",
+                                                   "notes/goals"), "notes/goals/2026-01-02-x.md")
+            Path(tmp, ".gitignore").write_text("tmp/\n", encoding="utf-8")
+            self.assertEqual(gp_render.choose_path(tmp, "superpowers", "2026-01-02", "x",
+                                                   "tmp/goals"), "tmp/goals/2026-01-02-x.md")
+        self.assertIn("under `tmp/` (default or explicit)", SKILL_MD.read_text(encoding="utf-8"))
+
+    def test_loop_prose_names_the_cancel_and_the_thirty_day_expiry(self):
+        flat = " ".join("\n".join(_section((REFS / "strategy-matrix.md").read_text(
+            encoding="utf-8"), "The loop block")).split())
+        for needle in ("30 days", "https://code.claude.com/docs/en/scheduled-tasks",
+                       "Recurring task expiry", "checked 2026-11-30", "cancel the loop"):
+            self.assertIn(needle, flat)
+        (line,) = gp_sections.loop_block("p.md", "/loop")
+        self.assertIn("cancel this loop", line)
+
+    def test_skill_md_section_pointers_in_references_resolve(self):
+        """A reference that points to `SKILL.md §N` names a section SKILL.md has; the low-answer
+        History note points to the section that holds the jev ladder."""
+        skill = SKILL_MD.read_text(encoding="utf-8")
+        headings = set(re.findall(r"(?m)^## (\d)\. ", skill))
+        for ref in sorted(REFS.glob("*.md")):
+            for number in re.findall(r"SKILL\.md §(\d)", ref.read_text(encoding="utf-8")):
+                self.assertIn(number, headings, f"{ref.name} points to a missing §{number}")
+        evidence = (REFS / "evidence.md").read_text(encoding="utf-8")
+        self.assertIn("the rule itself is in SKILL.md §1", evidence)
+        self.assertNotIn("SKILL.md, NEVER", evidence)
+        ladder = "\n".join(_section(skill, "1."))
+        self.assertIn("`needs_fallback` or an item error", ladder)
 
     def test_full_objective_prose_matches_the_code(self):
         skill = SKILL_MD.read_text(encoding="utf-8")
@@ -364,6 +421,45 @@ class TestSkillText(unittest.TestCase):
         if done.returncode != 0:
             self.skipTest("not a git checkout")
         self.assertNotIn("__pycache__", done.stdout)
+
+
+class TestRound4Highs(unittest.TestCase):
+    """Loop 44.2 round 4 referee-one highs, fixed after the round (r4/fixes.md)."""
+
+    def test_detect_and_answers_live_in_a_run_owned_folder(self):
+        # D6-1: fixed tmp/ names could be overwritten or read by a second run
+        skill = SKILL_MD.read_text(encoding="utf-8")
+        self.assertNotIn("tmp/goal-detect.json", skill)
+        self.assertNotIn("tmp/goal-answers.json", skill)
+        self.assertIn('D="$(mktemp -d tmp/goal-run-XXXXXX)"', skill)
+        self.assertIn('> "$D/detect.json"', skill)
+        self.assertIn('--detect "<run dir>/detect.json" --answers "<run dir>/answers.json"', skill)
+        self.assertIn("remove only that folder after the hand-off", " ".join(skill.split()))
+
+    def test_unseen_autonomous_hands_off_only_a_runnable_fallback(self):
+        # D8-1: never hand off an unseen autonomous command as runnable.
+        flat = " ".join("\n".join(_section(SKILL_MD.read_text(encoding="utf-8"),
+                                           "4. Hand off")).split())
+        self.assertIn("do not offer the block as runnable", flat)
+        self.assertIn("hand off the recommended runnable block there, including "
+                      "the plain manual fallback when applicable", flat)
+
+    def test_plain_block_is_manual_unless_the_timer_is_armed(self):
+        # D8-2: an unverified timer row must not read as a promised wake
+        (paragraph,) = gp_sections.plain_block("p.md", "systemd user timer")
+        self.assertIn("Resume this session by hand unless the OS-timer wake", paragraph)
+        matrix = " ".join((REFS / "strategy-matrix.md").read_text(encoding="utf-8").split())
+        self.assertNotIn("The user is never left with only an unverified command", matrix)
+
+    def test_native_autonomous_skips_are_stated(self):
+        # D8-3: the workflow filters complete and deferred phases and skips the lifecycle
+        matrix = " ".join((REFS / "strategy-matrix.md").read_text(encoding="utf-8").split())
+        for needle in ("What `/gsd-autonomous` skips on its own", "read 2026-12-02",
+                       "`## Deferred Verification` table", "skips the milestone lifecycle",
+                       "is not met by this block: say so before the hand-off"):
+            self.assertIn(needle, matrix)
+        example = (REFS / "worked-example.md").read_text(encoding="utf-8")
+        self.assertIn("What `/gsd-autonomous` skips on its own", example)
 
 
 if __name__ == "__main__":

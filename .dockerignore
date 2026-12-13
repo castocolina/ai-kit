@@ -3,6 +3,9 @@
 .venv
 .git
 .claude/worktrees
+/.codex
+/.opencode
+/.pi
 __pycache__
 *.pyc
 .aikit

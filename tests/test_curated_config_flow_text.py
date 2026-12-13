@@ -225,7 +225,8 @@ class TestDocsStep(unittest.TestCase):
                       step0)
         for phrase in ("so run it only after Step 0's yes",
                        "skip it and offer inventory's `unsorted` skills "
-                       "for the user to sort by hand"):
+                       "for the user to sort by hand",
+                       "that offer is one of the questions a fast request still asks"):
             self.assertIn(phrase, roles_line)
         self.assertLess(roles_line.index("so run it only after Step 0's yes"),
                         roles_line.index("confirm-skill-role"))
@@ -254,6 +255,10 @@ class TestDocsStep(unittest.TestCase):
         self.assertIn("and that a yes runs every exec target with full permissions", step3)
         self.assertLess(step3.index("full permissions"),
                         step3.index("plan-set plan:cross-ai.exec y"))
+        # Step 0 and the cascade come first, so a network-silent request cannot ask this
+        # in its first reply (precise-opencode-routers-no-catalog).
+        self.assertIn("not the run's first reply when Step 0 or the cascade still has a question",
+                      step3)
         for phrase in ("and with execution on, Step 3's full-permissions line again",
                        "no dry run confirms them, so offer to create the config first"):
             self.assertIn(phrase, step4)
@@ -334,7 +339,8 @@ class TestDocsStep(unittest.TestCase):
 
     def test_step0_question_names_the_jev_label_call(self) -> None:
         step = flat(between(self.skill, STEP0, STEP1))
-        for phrase in ("with `jev-fast-decision` installed, jev's backend",
+        for phrase in ("with `decisions-classifier` (or the legacy `jev-fast-decision` client) "
+                       "installed, jev's backend",
                        "no changelog read, so no jev call", "silent on an installed jev"):
             self.assertIn(phrase, step)
         self.assertIn("reads no changelog and so calls no jev", flat(self.ref))
@@ -533,6 +539,17 @@ class TestWritesReference(unittest.TestCase):
             with self.subTest(item=item):
                 text = flat(read(WRITES)).replace(flat(item), "")
                 self.assertIn(f"missing {item}", missing_items(text, EXCEPTIONS))
+
+    def test_reference_routes_review_on_with_no_lane(self) -> None:
+        """Backlog 999.49: review on and no lane proposed has a stated rule, in the code's words."""
+        section = flat(between(read(WRITES), "## Cross-AI review with no lane proposed", "\n## "))
+        source = (CODE / "recommend.py").read_text(encoding="utf-8")
+        for phrase in ("no eligible review lane", "re-enable with plan-set",
+                       "no installed non-host lane CLI", "planner vendor is unknown"):
+            self.assertIn(phrase, source)
+            self.assertIn(phrase, section)
+        for phrase in ("wanted 2", "never add a lane yourself", "review.default_reviewers"):
+            self.assertIn(phrase, section)
 
     def test_reference_names_the_installed_version(self) -> None:
         self.assertIsNotNone(re.search(

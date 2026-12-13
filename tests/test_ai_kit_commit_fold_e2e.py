@@ -29,6 +29,7 @@ from tests.fold_fixtures import (
 COMMAND_GRAMMAR = r"^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)*$"
 
 GSD_TOOLS = ROOT / ".claude" / "gsd-core" / "bin" / "gsd-tools.cjs"
+INSTALLED_SKILL = ROOT / "dist" / "skills" / "ai-kit-project-rules"
 BUNDLE = SKILL / "gsd" / "ai-kit-commit-fold"
 MODULE = BUNDLE / "ai-kit-fold.cjs"
 
@@ -83,7 +84,7 @@ class TestCapabilityE2E(unittest.TestCase):
         cls.gsd_home.mkdir()
         cls.env = _gsd_env(cls.home, cls.gsd_home)
         repo = _fixture(cls.tmp / "fixture", cls.env)
-        shutil.copytree(SKILL, cls.home / ".claude" / "skills" / "ai-kit-commit-fold",
+        shutil.copytree(INSTALLED_SKILL, cls.home / ".claude" / "skills" / "ai-kit-project-rules",
                         ignore=shutil.ignore_patterns("__pycache__"))
         cls.install_no_yes = _gsd(repo, cls.env, "capability", "install", str(BUNDLE),
                                   "--scope", "project")
@@ -105,7 +106,7 @@ class TestCapabilityE2E(unittest.TestCase):
         # ai-kit's own checkout: no host dir holds the skill, the project's skills/ tree does. The
         # wave:post step is rendered and run the way GSD dispatches it: gsd-tools <ref.command>.
         cls.local = _fixture(cls.tmp / "local", cls.missing_env)
-        shutil.copytree(SKILL, cls.local / "skills" / "ai-kit-commit-fold",
+        shutil.copytree(INSTALLED_SKILL, cls.local / "skills" / "ai-kit-project-rules",
                         ignore=shutil.ignore_patterns("__pycache__"))
         with (cls.local / ".git" / "info" / "exclude").open("a", encoding="utf-8") as exclude:
             exclude.write("skills/\n")
@@ -203,7 +204,7 @@ class TestShipGate(unittest.TestCase):
         cls.env = _gsd_env(cls.home, cls.tmp / "gsd-home")
         cls.repo = _fixture(cls.tmp / "fixture", cls.env)
         make_remote(cls.tmp / "fixture", cls.env, cls.repo)
-        shutil.copytree(SKILL, cls.home / ".claude" / "skills" / "ai-kit-commit-fold",
+        shutil.copytree(INSTALLED_SKILL, cls.home / ".claude" / "skills" / "ai-kit-project-rules",
                         ignore=shutil.ignore_patterns("__pycache__"))
         cls.install = _gsd(cls.repo, cls.env, "capability", "install", str(BUNDLE),
                            "--scope", "project", "--yes")
@@ -273,8 +274,9 @@ def _installed_fixture(root, env, summary=True):
     """A phase-07 fixture with a bare origin and the capability installed (tests read the hooks)."""
     repo = _fixture(root, env, summary)
     make_remote(root, env, repo)
-    shutil.copytree(SKILL, pathlib.Path(env["HOME"]) / ".claude" / "skills" / "ai-kit-commit-fold",
-                    ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
+    installed = pathlib.Path(env["HOME"]) / ".claude" / "skills" / "ai-kit-project-rules"
+    shutil.copytree(INSTALLED_SKILL, installed, ignore=shutil.ignore_patterns("__pycache__"),
+                    dirs_exist_ok=True)
     _gsd(repo, env, "capability", "install", str(BUNDLE), "--scope", "project", "--yes")
     return repo
 
@@ -370,10 +372,12 @@ class TestBoundaryDispatch(unittest.TestCase):
         self.assertEqual(self.plan.returncode, 0, self.plan.stderr)
         self.assertIn("point: plan", self.plan_brief)
 
-    def test_wave_verb_on_unfinished_wave_one_writes_the_wave_point(self):
+    def test_wave_verb_on_unfinished_wave_one_reuses_the_plan_brief(self):
         self.assertEqual(self.wave.returncode, 0, self.wave.stderr)
         self.assertIn("flow boundary", self.wave.stdout)
-        self.assertIn("point: wave", self.wave_brief)
+        # A point change alone reuses the plan brief byte-for-byte (44.3 D-03).
+        self.assertEqual(self.wave_brief, self.plan_brief)
+        self.assertIn("point: plan", self.wave_brief)
 
     def test_wave_verb_on_finished_wave_one_skips_and_writes_no_wave_brief(self):
         self.assertEqual(self.done_wave.returncode, 0, self.done_wave.stderr)
@@ -447,7 +451,7 @@ def _brief_lists(repo, env):
 
 
 def _skill_section(heading, next_heading):
-    text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    text = (SKILL / "references" / "fold.md").read_text(encoding="utf-8")
     start = text.index(heading)
     return text[start:text.index(next_heading, start)]
 

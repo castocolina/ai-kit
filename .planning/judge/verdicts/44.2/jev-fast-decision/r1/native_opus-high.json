@@ -1,0 +1,192 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "native Opus high (owner D-01)",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"jev-fast-decision\",\"judge\":\"native:opus-high\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":18,\"D2\":12,\"D3\":12,\"D4\":14,\"D5\":12,\"D6\":15,\"D7\":15,\"D8\":11},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":109,\"max_total\":125,\"percent\":87.2,\"grade\":\"B\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":35,\"evidence\":\"after the last jev call, write them as a visible message in jev's order, low items only, then call that tool, weigh it, decide, record `advisor`; else own reasoning, say which.\",\"fix\":\"Line 35 packs the whole low-item procedure into one 70-word sentence. The same sentence then requires reading reference.md `## Low answers and the host advisor tool` before consulting, and that section already holds the full steps (reference.md lines 271-278). Keep the gate conditions in SKILL.md (an attempted low item, jev answered something, advisor_fallback on in the latest --probe, the tool is in your tool list) and keep the pointer. Drop the restated steps from line 35, and record in the audit record that they were moved to that reference section, where they already exist.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":36,\"evidence\":\"A confident Laya answer is not proven accurate (32 cases: 50% of confident answers right; `backends/laya.md`).\",\"fix\":\"The description promises use 'when a cheap advisory judgment beats a full reasoning pass'. The body never says when that holds, even though its own calibration finds confident Laya answers right only 50% of the time. Add a short decision rule under `## Call it`, built from reference.md `## Writing an item` lines 49-56. Call jev for an observable judgment you will verify anyway: a cheap noul pre-screen before an expensive step, or a tie-breaker between named options. Reason it yourself when the question weighs several considerations, needs arithmetic, counting or dates, or when a wrong answer would be acted on unverified. With only Laya available, treat a confident answer as a weak hint.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":44,\"evidence\":\"SKILL.md has only '## NEVER' (four items) and no Gotchas section. The assumption-defying traps sit only in reference.md, e.g. line 57: 'An item with nothing to judge gets a confident-looking, meaningless answer: put the material in the item.' Line 48, 'NEVER send raw sources, secrets or `.env` values: value-free question text instead.', gives no reason.\",\"fix\":\"Add a `## Gotchas` section to SKILL.md with one line each. (1) An item with no material gets a confident, meaningless answer (an empty-evidence shorthand scores unsupported at about 99%), so put the material in the item. (2) The client sends choice options in sorted key order and may lean toward the first, so reordering the map tests nothing: rename the keys instead. (3) Never ask about arithmetic, counting, dates or durations, or use a double negative. Keep the full text in reference.md `## Writing an item`. Give line 48 its reason: the answer log keeps `instructions`/`criterion` text, and remote rows send everything off-machine (reference.md line 31).\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":3,\"evidence\":\"Use when a cheap advisory judgment beats a full reasoning pass, even unnamed: ... eligible low items (needs_fallback or an error) go once per step to the host advisor tool when enabled.\",\"fix\":\"Asks jev, a fast typed classifier, for a cheap advisory judgment instead of a full reasoning pass: a yes/no screen (noul) such as regression or runner noise, a pick among named options (choice), a level on an ordered rubric (score), or evidence against a criterion, on a local Laya server or TypeSafe's remote API (consent required). Use when a quick screen, rough pick or severity rating would do, even if the user never says jev; when a script or hook needs jev's ladder call; or to set up jev (Laya address, on or off, remote consent grant or revoke). Answers are advisory: you still decide, and low answers may go once per step to the host advisor tool. Not for binding go/no-go decisions, building TypeSafe into an app (typesafe-ai), configuring or running cross-AI plan review, or editing code.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/SKILL.md\",\"line\":29,\"evidence\":\"read `reference.md` `## Request shape` before any screen call or receipt.\",\"fix\":\"Fix the triggers in SKILL.md, without moving content inline. (1) Receipts are not covered by `## Request shape`; they are under `## Receipts` (reference.md:93). Line 29 should read '`## Request shape` before any screen call; `## Receipts` before writing a receipt'. (2) Line 17 lists `ladder [--second-opinion]` but routes callers only to `## Installed-skill lookup`. Add 'read `## Ladder input` before writing a ladder payload and `## Ladder output` before parsing one' (reference.md:251, :255). (3) Under `## Read the result`, add a line pointing to `## Second opinion` (reference.md:259): 'a confident local answer contradicts verified evidence or a locked decision: read `## Second opinion` (once; `--skip-local` screen under session-only consent)'. That section is the only place `--skip-local` and the once-only rule appear, and two evals depend on it.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/jev-fast-decision/backends/typesafe.md\",\"line\":13,\"evidence\":\"`https`: any other URL is refused as `insecure_url`); the probe is a bearer `GET /v1/models`\",\"fix\":\"This contradicts reference.md:181 ('`https`, or plain http to a loopback host only, else `insecure_url`') and the client. JEV_TYPESAFE_URL goes through `_remote_url` (jev_review.py:957), which accepts `if parts.scheme == \\\"https\\\" or (parts.scheme == \\\"http\\\" and _is_loopback(host)):` (jev_review.py:864), and tests/test_jev_fast_decision.py:733 pins 'loopback http stays allowed'. Change the line to: 'override `JEV_TYPESAFE_URL`, which must be `https`, or plain http to a loopback host only; anything else is refused as `insecure_url`'.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/jev-fast-decision/reference.md\",\"line\":22,\"evidence\":\"`reviewed_head` is a 40-character lowercase hex string, `items` is non-empty\",\"fix\":\"A screen call cannot be made outside a git repository, or when there is no reviewed commit, unless the agent guesses. The client checks only the shape (jev_review.py:395), and `ladder` already sends forty zeros in that case (jev_ladder.py:459, ZERO_HEAD). Add: 'the client checks the shape, not a real commit: outside a git repository or with no reviewed commit, send forty zeros, as `ladder` does'.\"}]}"
+  }
+ ],
+ "digest": "3de180783abf9441e84d55b3ef97ee2f9e58dab04a702ced5d651d83580f9da8",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:opus-high",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_host.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_goal_prompt_variants.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_catalog_jev_names.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_config_design_record.py",
+  "tests/test_config_dir_parity.py",
+  "tests/test_cross_ai_settings_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_curated_config_flow_text.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_decision_probe.py",
+  "tests/test_executor_pick.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_config_parity.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_jev_fast_decision_guard.py",
+  "tests/test_jev_learn.py",
+  "tests/test_jev_review.py",
+  "tests/test_jev_skill_install_e2e.py",
+  "tests/test_jev_typesafe_models.py",
+  "tests/test_judge_loop.py",
+  "tests/test_lane_order.py",
+  "tests/test_precompact_core.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_skill_table.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_wizard_pty.py"
+ ],
+ "prompt_sha256": "5721cdcffa492c2a81f640ae23c6813c25d1ccaeac75e6b5bf3db49162810681",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "jev-fast-decision",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "after the last jev call, write them as a visible message in jev's order, low items only, then call that tool, weigh it, decide, record `advisor`; else own reasoning, say which.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Line 35 packs the whole low-item procedure into one 70-word sentence. The same sentence then requires reading reference.md `## Low answers and the host advisor tool` before consulting, and that section already holds the full steps (reference.md lines 271-278). Keep the gate conditions in SKILL.md (an attempted low item, jev answered something, advisor_fallback on in the latest --probe, the tool is in your tool list) and keep the pointer. Drop the restated steps from line 35, and record in the audit record that they were moved to that reference section, where they already exist.",
+    "id": "D1-1",
+    "line": 35,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "A confident Laya answer is not proven accurate (32 cases: 50% of confident answers right; `backends/laya.md`).",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "The description promises use 'when a cheap advisory judgment beats a full reasoning pass'. The body never says when that holds, even though its own calibration finds confident Laya answers right only 50% of the time. Add a short decision rule under `## Call it`, built from reference.md `## Writing an item` lines 49-56. Call jev for an observable judgment you will verify anyway: a cheap noul pre-screen before an expensive step, or a tie-breaker between named options. Reason it yourself when the question weighs several considerations, needs arithmetic, counting or dates, or when a wrong answer would be acted on unverified. With only Laya available, treat a confident answer as a weak hint.",
+    "id": "D2-1",
+    "line": 36,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "SKILL.md has only '## NEVER' (four items) and no Gotchas section. The assumption-defying traps sit only in reference.md, e.g. line 57: 'An item with nothing to judge gets a confident-looking, meaningless answer: put the material in the item.' Line 48, 'NEVER send raw sources, secrets or `.env` values: value-free question text instead.', gives no reason.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Add a `## Gotchas` section to SKILL.md with one line each. (1) An item with no material gets a confident, meaningless answer (an empty-evidence shorthand scores unsupported at about 99%), so put the material in the item. (2) The client sends choice options in sorted key order and may lean toward the first, so reordering the map tests nothing: rename the keys instead. (3) Never ask about arithmetic, counting, dates or durations, or use a double negative. Keep the full text in reference.md `## Writing an item`. Give line 48 its reason: the answer log keeps `instructions`/`criterion` text, and remote rows send everything off-machine (reference.md line 31).",
+    "id": "D3-1",
+    "line": 44,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "Use when a cheap advisory judgment beats a full reasoning pass, even unnamed: ... eligible low items (needs_fallback or an error) go once per step to the host advisor tool when enabled.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Asks jev, a fast typed classifier, for a cheap advisory judgment instead of a full reasoning pass: a yes/no screen (noul) such as regression or runner noise, a pick among named options (choice), a level on an ordered rubric (score), or evidence against a criterion, on a local Laya server or TypeSafe's remote API (consent required). Use when a quick screen, rough pick or severity rating would do, even if the user never says jev; when a script or hook needs jev's ladder call; or to set up jev (Laya address, on or off, remote consent grant or revoke). Answers are advisory: you still decide, and low answers may go once per step to the host advisor tool. Not for binding go/no-go decisions, building TypeSafe into an app (typesafe-ai), configuring or running cross-AI plan review, or editing code.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "read `reference.md` `## Request shape` before any screen call or receipt.",
+    "file": "skills/jev-fast-decision/SKILL.md",
+    "fix": "Fix the triggers in SKILL.md, without moving content inline. (1) Receipts are not covered by `## Request shape`; they are under `## Receipts` (reference.md:93). Line 29 should read '`## Request shape` before any screen call; `## Receipts` before writing a receipt'. (2) Line 17 lists `ladder [--second-opinion]` but routes callers only to `## Installed-skill lookup`. Add 'read `## Ladder input` before writing a ladder payload and `## Ladder output` before parsing one' (reference.md:251, :255). (3) Under `## Read the result`, add a line pointing to `## Second opinion` (reference.md:259): 'a confident local answer contradicts verified evidence or a locked decision: read `## Second opinion` (once; `--skip-local` screen under session-only consent)'. That section is the only place `--skip-local` and the once-only rule appear, and two evals depend on it.",
+    "id": "D5-1",
+    "line": 29,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "`https`: any other URL is refused as `insecure_url`); the probe is a bearer `GET /v1/models`",
+    "file": "skills/jev-fast-decision/backends/typesafe.md",
+    "fix": "This contradicts reference.md:181 ('`https`, or plain http to a loopback host only, else `insecure_url`') and the client. JEV_TYPESAFE_URL goes through `_remote_url` (jev_review.py:957), which accepts `if parts.scheme == \"https\" or (parts.scheme == \"http\" and _is_loopback(host)):` (jev_review.py:864), and tests/test_jev_fast_decision.py:733 pins 'loopback http stays allowed'. Change the line to: 'override `JEV_TYPESAFE_URL`, which must be `https`, or plain http to a loopback host only; anything else is refused as `insecure_url`'.",
+    "id": "D8-1",
+    "line": 13,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "`reviewed_head` is a 40-character lowercase hex string, `items` is non-empty",
+    "file": "skills/jev-fast-decision/reference.md",
+    "fix": "A screen call cannot be made outside a git repository, or when there is no reviewed commit, unless the agent guesses. The client checks only the shape (jev_review.py:395), and `ladder` already sends forty zeros in that case (jev_ladder.py:459, ZERO_HEAD). Add: 'the client checks the shape, not a real commit: outside a git repository or with no reviewed commit, send forty zeros, as `ladder` does'.",
+    "id": "D8-2",
+    "line": 22,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "native:opus-high",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 87.2,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 18,
+   "D2": 12,
+   "D3": 12,
+   "D4": 14,
+   "D5": 12,
+   "D6": 15,
+   "D7": 15,
+   "D8": 11
+  },
+  "skill": "jev-fast-decision",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 109
+ }
+}

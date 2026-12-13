@@ -1,5 +1,5 @@
 # tests/test_jev_fast_decision_guard.py
-"""D-13 / SPEC R9 guard over `skills/jev-fast-decision`.
+"""D-13 / SPEC R9 guard over `skills/decisions-classifier`.
 
 The skill has no Zen or other removed backend, `opencode` appears only as a host folder, and no
 step hands Laya's or the official typesafe-ai skill's install or upgrade to tools-installer or
@@ -24,7 +24,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-SKILL_DIR = REPO / "skills" / "jev-fast-decision"
+SKILL_DIR = REPO / "skills" / "decisions-classifier"
 SCANNED_SUFFIXES = (".py", ".md", ".json", ".jsonl")
 
 ZEN = re.compile(r"\bzen\b", re.I)

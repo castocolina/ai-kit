@@ -1,0 +1,165 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent Codex gpt-6.2-sol medium native subagent",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-session-wake\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":13,\"D6\":15,\"D7\":14,\"D8\":8},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":115,\"max_total\":125,\"percent\":92,\"grade\":\"A\",\"findings\":[{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-session-wake/SKILL.md\",\"line\":150,\"evidence\":\"“See `references/optional-recovery.md`” appears only after private capture even though the file also holds reconnect behavior missing from the command section. “For details load `references/wake-cap.md`” at line 114 also leaves the ordinary arm path without the narrower trigger given in the reference.\",\"fix\":\"Put the optional read at each applicable branch. Load `references/optional-recovery.md` for a reconnect or capture request, and load `references/wake-cap.md` to explain counts, give-up notices, or cleanup blocking. Keep both out of routine arm, status, and cleanup.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-session-wake/evals/evals.json\",\"line\":5,\"evidence\":\"The output cases from “casual-reset-line” to “edge-grid-unavailable” exercise optional features and quota refusals. None checks the primary exact-session generic arm or owner cleanup decision.\",\"fix\":\"Add an output eval for an unattended generic wake with an exact owner-supplied session ID, then check the corresponding cleanup. Assert that the answer uses the exact ID, preserves an executor-owned wake, and selects `done` for an owned run that finished.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-session-wake/SKILL.md\",\"line\":139,\"evidence\":\"“It calls the existing exact-session generic arm only” also appears as “uses the existing generic exact-session arm” in `references/optional-recovery.md` and in the VPN eval. `ai_kit_session_wake/cli.py:176-196` refuses without an existing hourly arm and calls guarded `fire`. `ai_kit_session_wake/network_recovery.py:58-74,101-109` requires an observed down-to-up transition. Starting after the link recovered does not replay that event.\",\"fix\":\"Tell the owner to establish the exact-session hourly wake first and start the foreground watch before the expected reconnection. Describe guarded fire on the observed down-to-up transition and the existing liveness and timing checks. Correct the same statement in `references/optional-recovery.md` and the VPN eval, including its assertion.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-session-wake/SKILL.md\",\"line\":145,\"evidence\":\"“The owner turns it on or off only through `tools/hooks/claude_wake_capture.py` `enable`, `revoke` or `location`.” That script controls consent only (`tools/hooks/claude_wake_capture.py:190-210`). Claude hook registration is a separate off-by-default row (`tools/setup.py:2002-2005`). On a default install the command can succeed without registering the hook.\",\"fix\":\"Describe explicit registration of `wake-capture` in the setup wizard or via `python3 tools/setup.py install --headless --with-hooks=wake-capture:claude`. Describe `enable`, `revoke`, and `location` as owner consent controls and preserve the default adapter limitation. Update `references/optional-recovery.md` and the capture eval to assert the two steps.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-session-wake/references/arm-options.md\",\"line\":15,\"evidence\":\"“a claude resume always runs with `--permission-prompts none`” describes the generated command, but gives no compatibility check. The official Claude CLI reference documents this flag from Claude Code v2.1.259.\",\"fix\":\"Distinguish the generated argument from support in the actual CLI. Have the agent confirm `--permission-prompts` via the installed Claude CLI's `--help` before relying on unattended resume behavior, or cite the dated official flag entry. https://code.claude.com/docs/en/cli-reference\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-session-wake/references/arm-exit-codes.md\",\"line\":19,\"evidence\":\"“other error or unclear rollback | unknown” is the only row covering `quota schedule failed`. `ai_kit_session_wake/arm.py:755-763` emits `generic timer armed` before exit 2 and `tests/test_wake_cli_integration.py:157` pins the lack of rollback.\",\"fix\":\"Add a row for `quota schedule failed` with `generic timer armed` on stdout. Report the generic timer and the failed quota scheduling separately, with no retry or disarm implied. Clarify in SKILL.md that the exit-2 lookup has a post-arm quota failure case.\"}]}"
+  }
+ ],
+ "digest": "d86e456149525d6d36f9c0b7500187b81780e44722d660f238e30a86e7fcf0f4",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "51",
+ "modules": [
+  "tests/test_ai_kit_session_wake.py",
+  "tests/test_ai_kit_session_wake_fire.py",
+  "tests/test_ai_kit_session_wake_reset.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_host.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_claude_session_wake_hook.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_wake_cli_integration.py",
+  "tests/test_wake_network_recovery.py",
+  "tests/test_wake_platform_notice.py",
+  "tests/test_wake_quota_grid.py",
+  "tests/test_wake_quota_grid_schedule.py",
+  "tests/test_wizard_pty.py"
+ ],
+ "prompt_sha256": "e377c228f15834f11d0b9976cede686ac7254d2bc9e11d5bfe195b3c7a849e0d",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-session-wake",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D5",
+    "evidence": "“See `references/optional-recovery.md`” appears only after private capture even though the file also holds reconnect behavior missing from the command section. “For details load `references/wake-cap.md`” at line 114 also leaves the ordinary arm path without the narrower trigger given in the reference.",
+    "file": "skills/ai-kit-session-wake/SKILL.md",
+    "fix": "Put the optional read at each applicable branch. Load `references/optional-recovery.md` for a reconnect or capture request, and load `references/wake-cap.md` to explain counts, give-up notices, or cleanup blocking. Keep both out of routine arm, status, and cleanup.",
+    "id": "D5-1",
+    "line": 150,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The output cases from “casual-reset-line” to “edge-grid-unavailable” exercise optional features and quota refusals. None checks the primary exact-session generic arm or owner cleanup decision.",
+    "file": "skills/ai-kit-session-wake/evals/evals.json",
+    "fix": "Add an output eval for an unattended generic wake with an exact owner-supplied session ID, then check the corresponding cleanup. Assert that the answer uses the exact ID, preserves an executor-owned wake, and selects `done` for an owned run that finished.",
+    "id": "D7-1",
+    "line": 5,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“It calls the existing exact-session generic arm only” also appears as “uses the existing generic exact-session arm” in `references/optional-recovery.md` and in the VPN eval. `ai_kit_session_wake/cli.py:176-196` refuses without an existing hourly arm and calls guarded `fire`. `ai_kit_session_wake/network_recovery.py:58-74,101-109` requires an observed down-to-up transition. Starting after the link recovered does not replay that event.",
+    "file": "skills/ai-kit-session-wake/SKILL.md",
+    "fix": "Tell the owner to establish the exact-session hourly wake first and start the foreground watch before the expected reconnection. Describe guarded fire on the observed down-to-up transition and the existing liveness and timing checks. Correct the same statement in `references/optional-recovery.md` and the VPN eval, including its assertion.",
+    "id": "D8-1",
+    "line": 139,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“The owner turns it on or off only through `tools/hooks/claude_wake_capture.py` `enable`, `revoke` or `location`.” That script controls consent only (`tools/hooks/claude_wake_capture.py:190-210`). Claude hook registration is a separate off-by-default row (`tools/setup.py:2002-2005`). On a default install the command can succeed without registering the hook.",
+    "file": "skills/ai-kit-session-wake/SKILL.md",
+    "fix": "Describe explicit registration of `wake-capture` in the setup wizard or via `python3 tools/setup.py install --headless --with-hooks=wake-capture:claude`. Describe `enable`, `revoke`, and `location` as owner consent controls and preserve the default adapter limitation. Update `references/optional-recovery.md` and the capture eval to assert the two steps.",
+    "id": "D8-2",
+    "line": 145,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“a claude resume always runs with `--permission-prompts none`” describes the generated command, but gives no compatibility check. The official Claude CLI reference documents this flag from Claude Code v2.1.259.",
+    "file": "skills/ai-kit-session-wake/references/arm-options.md",
+    "fix": "Distinguish the generated argument from support in the actual CLI. Have the agent confirm `--permission-prompts` via the installed Claude CLI's `--help` before relying on unattended resume behavior, or cite the dated official flag entry. https://code.claude.com/docs/en/cli-reference",
+    "id": "D8-3",
+    "line": 15,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“other error or unclear rollback | unknown” is the only row covering `quota schedule failed`. `ai_kit_session_wake/arm.py:755-763` emits `generic timer armed` before exit 2 and `tests/test_wake_cli_integration.py:157` pins the lack of rollback.",
+    "file": "skills/ai-kit-session-wake/references/arm-exit-codes.md",
+    "fix": "Add a row for `quota schedule failed` with `generic timer armed` on stdout. Report the generic timer and the failed quota scheduling separately, with no retry or disarm implied. Clarify in SKILL.md that the exit-2 lookup has a post-arm quota failure case.",
+    "id": "D8-4",
+    "line": 19,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 92,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 13,
+   "D6": 15,
+   "D7": 14,
+   "D8": 8
+  },
+  "skill": "ai-kit-session-wake",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 115
+ }
+}

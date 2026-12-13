@@ -5,8 +5,8 @@ you are tempted to bend it.
 
 ## Why `superpowers:executing-plans` is out of scope
 
-Its own SKILL.md runs every task in the controller's session ("Follow each step exactly", no
-`Agent`-tool dispatch), so there is no dispatch point to inject a resolution into.
+Its own SKILL.md (superpowers 7.0.2, read from the installed plugin on 2026-12-01) says "Execute the plan yourself, task by task, in this session: no
+implementer subagent per task", so there is no implementer dispatch point to inject a resolution into.
 
 ## Why the Step 0 resolution has git-toplevel and cwd candidates
 
@@ -22,13 +22,14 @@ The `quota_exhausted` shape (`mode`, `task_type`, `tried`, `reasons`, `all_auth_
 cases Step 2 exists to handle.
 
 `native` and `external_cli` are the two dispatch modes of one routing decision, never stored
-fields. `native` means this host runs the pair itself (today only Claude Code selects a model per
-call; every other host runs only its session default natively). `external_cli` means a subprocess
+fields. `native` means this host runs the pair itself (per the RUNTIMES table's native selectors in
+`ai_kit_spec/detection.py`, only Claude Code selects a model per call; every other host runs only its session
+default natively; check that table live). `external_cli` means a subprocess
 through the supervised runner, including a route of `unverified`: the model list was unavailable,
 so neither side checks the model before the CLI runs. A custom entry (a `command` and no
 `runtime`) is the one exception to that runner path, and only in review: exec mode never runs
-it (`purpose = "execute"` makes `resolve-injection` exit 2; otherwise it is skipped with route
-`no_formula`: that launcher runs in review mode only). In review the fixed-argv custom launcher runs it on the same
+it (`purpose = "execute"` makes `resolve-injection` exit 2; otherwise the execute screen drops it with a `custom entries run only as reviewers` warning,
+before any route, so it never shows as `no_formula`). In review the fixed-argv custom launcher runs it on the same
 supervision core.
 
 ## Why `$INJECTION_KEY`, never `$INJECTION_RUNTIME`, goes into exclusions
@@ -76,12 +77,11 @@ is itself a declaration, and reads a missing or conflicting declaration as `BLOC
 ## Why exec confinement differs by runtime
 
 Codex runs under `--codex-sandbox workspace-write`, Codex's workspace-write sandbox mode rather than
-a fixed path list: by default its writes stay inside the target dir plus `/tmp` and `$TMPDIR`, and
-the owner's codex configuration can add writable roots or exclude the temp locations (the sandbox
-is therefore not an unconditional boundary). The writable roots and the protected paths inside
-them are defined at
-https://developers.openai.com/codex/agent-approvals-security, so a task that must commit checks
-the lane's effective policy first and stops for the owner when Git metadata is read-only. Every other exec target runs with full permissions and gets only the
+a fixed path list: the workspace and temporary directories like `/tmp` are writable, and the
+owner's codex configuration can add writable roots or exclude the temp locations (the sandbox is
+therefore not an unconditional boundary). Git metadata inside a writable root is read-only, so a
+task that must commit checks the lane's effective policy first and stops for the owner when it
+cannot write it (sources and dates: `dispatch-external-cli.md`, Exec confinement). Every other exec target runs with full permissions and gets only the
 soft-confinement sentence, which is guidance, not a boundary. A `claude` lane takes the route the shim returns:
 a supported alias on a Claude Code host can be native; any other `claude` pair runs as a subprocess or is
 skipped with the route the shim names (`no_formula` only when the runner's recorded `--describe` facts give
@@ -107,7 +107,8 @@ Folding the key straight into `$EXCLUDED_KEYS_JSON` with no reason makes a tempo
 look permanent once resumable state is persisted, so the candidate never comes back after quota
 recovers. Recording it in `$WAVE_TRIED_JSON`/`$WAVE_REASONS_JSON` lets `resume-exclusions` drop it
 on resume. Within the same wave the exclusion is immediate. The candidate is not retried a moment
-later: a failed dispatch never gets a same-round re-dispatch, because the runner already ran its
+later: a failed dispatch never gets a same-round re-dispatch (except the owner-flagged `usage_limited` switch:
+`dispatch-external-cli.md`, Flagged switch), because the runner already ran its
 ladder inside that one call, and a second resolution could pick another CLI or model.
 
 When the exclusions cover every candidate (a one-entry ladder tried once, or several failures in a
@@ -135,6 +136,6 @@ policy reference of [`../../ai-kit-cross-ai/SKILL.md`](../../ai-kit-cross-ai/SKI
 The never-switch rule (ai-kit-cross-ai section 8) forbids a change after a failed or unusable run.
 Two key choices come before any failure and stay inside the ladder the owner configured: the
 candidate `resolve-injection` picks before a task's first dispatch, and the Rounds 4–5
-stronger-model re-resolution before a fix round's dispatch. Nothing after a failure is
+stronger-model re-resolution before a fix round's dispatch. Nothing after a failure but that flagged switch is
 authorized (NEVER index), and a failed run never moves the work to the native session; the runner
 owns the soft retry ladder and the owner decides.

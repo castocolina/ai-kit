@@ -6,11 +6,12 @@ printed; `host` is the value `detect-current-runtime` printed.
 ## Native or subprocess
 
 A reviewer or executor is a (runtime, model) pair. Each call runs it natively when its runtime is the current host and the host can select that model; otherwise it runs as a subprocess through the supervised runner. An entry with neither a runtime nor a model is the session default, which the host always runs natively. Today only Claude Code selects a model per call (its sonnet, opus, haiku and fable aliases); every other host runs only its session default natively.
-Those four are the
-`native_selectors` of the claude row of ai-kit's runtime table (`RUNTIMES` in the review skill's
-`ai_kit_spec/detection.py`), the only aliases routing runs natively, and not Claude Code's whole
-alias list; Step 1's `detect-runtimes` prints them as `aliases` for an installed claude, and that
-live list is the authority.
+"Today" means ai-kit's runtime table, not a host fact: those four are the `native_selectors` of its
+claude row (`RUNTIMES` in the review skill's `ai_kit_spec/detection.py`), the only aliases routing
+runs natively, and not Claude Code's whole alias list. Step 1's `detect-runtimes` prints that fixed
+list as `aliases` for an installed claude (`claude --help` on 2.1.333, read 2026-12-01, lists no
+model-listing command; its `--model` line names the aliases 'fable', 'opus' and 'sonnet' as
+examples), so it is ai-kit's list, not a live one.
 
 ## When the printed host looks wrong
 
@@ -33,6 +34,9 @@ and offer a session-default entry without a host-specific alias.
   Step 4 names it.
 - **Any other host, or `unknown`:** the entry is the session default (no `runtime`, `model = ""`),
   because only Claude Code's aliases are verified per-call selectable.
+- **Its `purpose` is always asked.** The entry skips Step 2.2's catalog flow, and `split_by_purpose`
+  files an entry with no `purpose` under `[[lanes.review]]` only (a fallback kept for legacy
+  entries), so an unasked purpose silently drops an execute or both answer.
 
 ## Why it is always offered
 

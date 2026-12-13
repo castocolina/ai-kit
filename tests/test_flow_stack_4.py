@@ -11,7 +11,7 @@ import sys
 from unittest import mock
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_REPO / "skills" / "ai-kit-commit-fold" / "scripts"))
+sys.path.insert(0, str(_REPO / "skills" / "ai-kit-project-rules" / "scripts"))
 sys.path.insert(0, str(_REPO))
 
 import flow_stack
@@ -167,7 +167,7 @@ class TestRestackMovedLowerUnit(_StackCase):
                           f.run_git(self.repo, self.env, "branch", "--show-current")), before)
         self.assertFalse(self.restack_file_exists())
 
-    def test_start_restacks_the_units_above_through_sync(self):
+    def test_start_defers_restack_to_explicit_sync(self):
         self.build_stack()
         code, text = self.fold("consent", "revoke")
         self.assertEqual(code, 0, text)
@@ -175,6 +175,9 @@ class TestRestackMovedLowerUnit(_StackCase):
         self._commit_on(BR_A, {"a2.py": b"a2\n"}, "feat: more a")
         f.run_git(self.repo, self.env, "switch", BR_C)
         self.start_unit("unit-d", "demo/unit-d")
+        self.assertEqual(self.count(BR_B, BR_A), 1)
+        code, text = self.fold("restack")
+        self.assertEqual(code, 0, text)
         self.assertEqual(self.count(BR_B, BR_A), 0)
         self.assertEqual(self.count(BR_C, BR_B), 0)
         self.assertEqual(self.count(BR_A, BR_B), 1)
@@ -196,16 +199,16 @@ class TestRestackMovedLowerUnit(_StackCase):
         self.assertEqual(code, 0, text)
         self.assertEqual(self._remote_tips(), remote)
         self.assertNotIn("caught up", text)
-        self.assertIn("kept unit-b, unit-c pending: unit unit-a below is not pushed at its "
-                      "local tip", text)
+        code, text = self.fold("ready", "--unit", str(path))
+        self.assertEqual(code, 1, text)
+        self.assertIn("signal_order", text)
         self.assertEqual(self.count(BR_B, BR_A), 0)
         self.assertEqual(self.entry("unit-b")["pending"], self.rev(BR_B))
         self.assertEqual(self.entry("unit-c")["pending"], self.rev(BR_C))
         self.publish(BR_A)  # unit-a pushed at its local tip, as its own checkpoint would
-        code, text = self.fold("start", "--unit", str(path))
-        self.assertEqual(code, 0, text)
-        self.assertIn("caught up unit unit-b", text)
-        self.assertIn("caught up unit unit-c", text)
+        code, text = self.fold("ready", "--unit", str(path))
+        self.assertEqual(code, 1, text)
+        self.assertIn("signal_order", text)
         self.assertEqual(self._remote_tips(), self.local_tips())
         self.assertIsNone(self.entry("unit-c")["pending"])
 
@@ -249,6 +252,9 @@ class TestRestackMovedLowerUnit(_StackCase):
         self.assertIn("reuses unit unit-b", text)
         current = f.run_git(self.repo, self.env, "branch", "--show-current").strip()
         self.assertEqual(current, BR_B)
+        self.assertEqual(self.count(BR_B, BR_A), 1)
+        code, text = self.fold("restack")
+        self.assertEqual(code, 0, text)
         self.assertEqual(self.count(BR_B, BR_A), 0)
         self.assertEqual(self.count(BR_C, BR_B), 0)
         self.assertEqual(self.count(BR_A, BR_B), 1)

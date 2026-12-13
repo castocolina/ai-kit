@@ -15,7 +15,7 @@ PATH of the exact child environment, and prepend one block with these sections, 
 `unknown: make no assumption`; a lane without a shell is told about no shell tool. An execute lane whose `write` is `full` or `unknown` also gets the no-confinement sentence word for word (never write outside the working directory); a `workspace` or `none` lane gets none. A native lane
 gets no tool claims, only its lens names (see SKILL.md Step 1's native route). `capability-block --runtime <id>
 --model <id> --role <review|execute> [--files ...]` prints the same block without spawning the
-lane. On a claude lane the run-scoped MCP file is passed with `--strict-mcp-config`, so it replaces the host's other MCP servers for that lane. Field values and the code index routes: [`cross-ai-dispatch.md`](cross-ai-dispatch.md#lane-capabilities).
+lane. On a claude lane the run-scoped MCP file is passed with `--strict-mcp-config`, so it replaces the host's other MCP servers for that lane (the runner's claude row records this from `claude --help` 2.1.330, checked 2026-11-21). Unverified: whether a managed MCP policy (an exclusive `managed-mcp.json`) makes Claude Code refuse this flag at startup; check the deployment's managed MCP setting live before relying on the replacement, and report a claude lane that exits at startup naming the MCP policy or this flag to the owner as a configuration failure: never rerun it without the flag or around the policy. Field values and the code index routes: [`cross-ai-dispatch.md`](cross-ai-dispatch.md#lane-capabilities).
 
 A skill's role comes from `[skills.roles]` (a sort the owner confirmed), then the seed file
 `references/skill-roles.json`, else `unsorted`; `skill-table` prints the per-host scan, which runs
@@ -40,7 +40,7 @@ form used (`path` or `prose`). A lens that is not sent gets one note, and the ba
 | `built_in_no_file` | a host built-in with no file, for any lane but a native lane of that host |
 | `over_window` | it would push the prompt past the lane's window or argv cap; skipped whole |
 | `path_rejected` | its path fails the value check, or its body is not strict UTF-8, starts with a byte-order mark, exceeds 65,536 bytes or has no addressable name |
-| `not_present` | its `SKILL.md` is empty |
+| `not_present` | its folder or `SKILL.md` is missing, or its `SKILL.md` is empty |
 | `host_cannot_load` | the runner reported it `ignored` |
 
 Last before the spawn, the dispatch checks every `--files` value, lens path and run file, and
@@ -58,7 +58,7 @@ trimmed or rewritten.
 |---|---|
 | `prompt_over_window` | the estimate exceeds the known window (equal passes) |
 | `value_control_char` | a value holds a control, bidirectional or zero-width character |
-| `path_outside_roots` | a path resolves outside the repository and every scanned skill root (a review document may also lie in its own worktree) |
+| `path_outside_roots` | a path resolves outside the repository, every scanned skill root and the framework-profile cache (a review document may also lie in its own worktree; a link out of the cache is still refused) |
 | `path_unresolvable` | a value is empty, not a string, or cannot be resolved |
 
 After-approval pass: an owner-started command, off unless `[review] edit_lens_pass = true`; the
@@ -67,5 +67,8 @@ owner may run `edit-lens-pass --cwd <CODEBASE_ROOT> --files <the approved files>
 present `edit_lens` skills on one execute lane whose `write` is `workspace` or `full` (at present only codex lanes report one: `full` for a plain codex lane, `workspace` with `--codex-sandbox workspace-write`; with no such lane it says so and runs nothing), prints the
 diff summary and leaves the edits uncommitted until `edit-lens-pass --cwd <CODEBASE_ROOT> --accept`
 or `--reject`. A rejection restores only the listed files the pass recorded; a file changed after
-the pass is left alone and named, and then the record is kept and the command exits 1. Edits
-outside the listed files are neither recorded nor restored: check `git status` before accepting.
+the pass is left alone and named. Edits outside the listed files are neither recorded nor restored as pass edits (the record
+only names them): check `git status` before accepting. A rejection that leaves a changed or
+outside file keeps the record and exits 1, and the next pass refuses (exit 2) until
+`--accept` clears it. The pass also exits 2 while a pass is pending or running, 65 on a
+refusal (as above) and 75 when another run holds the checkout (`locked`).

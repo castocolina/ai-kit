@@ -71,7 +71,8 @@ for n in PRIOR_REASONS_JSON WAVE_REASONS_JSON; do printf '{}' > "$RUN_DIR/$n.jso
 **Restore** from `$RESUME_STATE_PATH` (the file the task-paths block found; a wake or an owner
 re-invoke both arrive here). The script checks that `framework` is `superpowers`, `plan_path` is
 `$PLAN_FILE` and `task_index` is `$TASK_N` (on any mismatch it exits non-zero: STOP and report
-the path, never restore it). It writes `excluded_keys` to `PRIOR_EXCLUDED_KEYS_JSON` and, as
+the path, never restore it). It writes `excluded_keys`, minus the pinned `injection_json` key (that
+pair is re-dispatched, so it must not stay excluded for a later round), to `PRIOR_EXCLUDED_KEYS_JSON` and, as
 `EXCLUDED_KEYS_JSON`, a copy; `reasons` (only entries whose key is in `excluded_keys`; an older state
 file may hold more) to `PRIOR_REASONS_JSON`; empties `WAVE_TRIED_JSON`/`WAVE_REASONS_JSON`; writes
 `INJECTION_JSON` when the file holds `injection_json`; and prints the scalars, appending the same
@@ -89,7 +90,9 @@ if (s.get("framework"), s.get("plan_path"), str(s.get("task_index"))) != ("super
 def put(name, value):
     with open(os.path.join(run_dir, name + ".json"), "w", encoding="utf-8") as f:
         f.write(json.dumps(value))
-keys = s.get("excluded_keys") or []
+inj = s.get("injection_json")
+# the pinned key is re-dispatched unchanged, so it never stays excluded (a replacement pair re-adds it)
+keys = [k for k in s.get("excluded_keys") or [] if not inj or k != inj.get("key")]
 put("PRIOR_EXCLUDED_KEYS_JSON", keys)
 put("EXCLUDED_KEYS_JSON", keys)
 put("PRIOR_REASONS_JSON", {k: r for k, r in (s.get("reasons") or {}).items() if k in keys})
@@ -98,7 +101,6 @@ put("WAVE_REASONS_JSON", {})
 out = ["FIX_ROUND=%s" % int(s.get("fix_round") or 0),
        "LAST_DISPATCHED_KEY=%s" % (s.get("last_dispatched_key") or ""),
        "ESCALATION_ANCHOR_KEY=%s" % (s.get("escalation_anchor_key") or "")]
-inj = s.get("injection_json")
 if inj:
     put("INJECTION_JSON", inj)
     out += ["INJECTION_MODE=%s" % inj.get("mode"), "INJECTION_KEY=%s" % (inj.get("key") or ""),
@@ -114,7 +116,8 @@ A resume does not increment the round, so with a restored `$FIX_ROUND >= 4` and 
 that plain Step 2 result (any mode) is only the source of `ladder_keys`: never act on its mode or dispatch it; before any dispatch, compute the floor from the restored `$ESCALATION_ANCHOR_KEY` and run `references/escalation.md`'s resolve block. A candidate that was only quota-exhausted when the
 state was written is eligible again: the next `resolve-injection`
 refreshes quota, so it gets a real chance to have recovered. A permanently excluded one is never
-retried, and the task keeps its fix round and its escalation anchor.
+retried (a pinned key is the exception: Restore drops it, since it is re-dispatched), and the task
+keeps its fix round and its escalation anchor.
 
 That Step 2 re-entry, escalation included, applies only when the file holds no `injection_json` (a
 stop before any dispatch, where selection along the ladder is still pre-dispatch). When it holds
@@ -122,9 +125,10 @@ stop before any dispatch, where selection along the ladder is still pre-dispatch
 `retry_after_s=` and `cycle=` (router quota or a spent transient ladder) and an owner's plain
 "resume" re-dispatch that object unchanged through Step 3's `dispatch-task` and skip
 `resolve-injection`, so no recovered or different candidate replaces the lane. Only an owner
-who names a replacement pair re-enters Step 2, with that choice ("Owner-named replacement pair"). After the 4-hour cap the
-pinned lane refuses with exit 69 until its last attempt is about 4 hours old or the owner
-deletes the state file the refusal names; report that instead of re-resolving. A pinned `native` injection with `"fallback": "session"` instead keeps the saved injection and goes through Step 3's native branch with its session-fallback exception, with no `resolve-injection` and no jev.
+who names a replacement pair re-enters Step 2, with that choice ("Owner-named replacement pair"). After the runner's cap
+(its effective cap, 4 hours at most) the pinned lane refuses with exit 69 until its last attempt is
+older than that cap or the owner deletes the state file the refusal names; relay the refusal's own
+evidence, guess no retry time, and never re-resolve. A pinned `native` injection with `"fallback": "session"` instead keeps the saved injection and goes through Step 3's native branch with its session-fallback exception, with no `resolve-injection` and no jev.
 
 ## Resumable state: writing it
 
@@ -278,7 +282,7 @@ another key. The fix round, `$LAST_DISPATCHED_KEY` and `$ESCALATION_ANCHOR_KEY` 
 
 SKILL.md Step 3 writes these at a task's first actual dispatch: whenever the loaded scalar `GUIDANCE_READY` is not `$TASK_N`, whatever `$FIX_ROUND` and `RESUME_FOUND` say, so the first dispatch after a resume that saved no injection writes them too.
 
-- `$RUN_DIR/gates.txt`: the project's gate commands, one per line, from its instruction file (its unit and arch gate lines), else from the plan's verify lines for this task; with neither, delete an old `gates.txt` and write none.
+- `$RUN_DIR/gates.txt`: the project's gate commands, one per line, copied verbatim: the commands its instruction file names as the gates to run before a commit (a list or fenced block under a heading about tests, gates or checks), else the commands of this task's own verify or `Run:` steps in the plan; never a command from prose you would have to reword. With neither, or when unsure which lines count, delete an old `gates.txt` and write none.
 - `$RUN_DIR/guard.txt`: the caller's commit-guard text; with none, delete an old one and write none.
 - Right after, record `printf 'GUIDANCE_READY=%s\n' "$TASK_N" | tee -a "$SCALARS"`, also when neither file was written.
 

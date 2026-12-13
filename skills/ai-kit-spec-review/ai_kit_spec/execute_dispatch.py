@@ -40,6 +40,22 @@ from ai_kit_spec.runner_dispatch import (
     stderr_print,
 )
 
+DELEGATION_RAILS = (
+    "Never kill a process you did not start or a PID from untrusted records.",
+    "No live CLI probes or real credentials; use job-owned fake binaries.",
+    "Scratch only in the job temp directory or ./tmp/.",
+    "Put more than a short command in a script, not an inline chain.",
+    "Pass these rails to further subagents.",
+    "For advice use decisions-advisor first; use decisions-classifier if available. "
+    "Never ask jev directly. Ask about setup once; if unavailable, decide without blocking.",
+    "After fixes rerun failing targets; run the full suite once at the end. "
+    "Stop and report steps over twice their estimate.",
+    "Use available codebase-memory, then verify source; do not block on index sync or "
+    "add startup checks beyond worktree initialization.",
+    "Export the real-home refusal guard. Never test real configs; compare their mtimes "
+    "at close only with owner permission. Rails are advisory.",
+)
+
 
 def build_soft_confinement_guidance(target_dir: str) -> str:
     """Prompt guidance for a runtime the runner does not OS-confine (everything outside
@@ -92,12 +108,13 @@ def build_execute_guidance(
         f"{candidate['runtime']}, model {candidate['model']}", spec.format_block,
         spec.gates_text, spec.guard_text, spec.owner_config_paths,
     )
-    text = reinforcement + "\n\n" + spec.prompt
+    header = "\n".join(DELEGATION_RAILS)
+    text = "\n\n".join((header, reinforcement, spec.prompt))
     if not spec.prompt.strip():
         return ComposeResult(), spec.prompt
     if spec.files is None:
         soft = seams.build_soft_confinement_fn(spec.target_dir)
-        return ComposeResult(), "\n\n".join((reinforcement, soft, spec.prompt))
+        return ComposeResult(), "\n\n".join((header, reinforcement, soft, spec.prompt))
     composed = seams.compose_fn(
         LaneRequest(candidate["runtime"], candidate["model"], "execute", spec.target_dir,
                     _runner_spec(candidate, spec),

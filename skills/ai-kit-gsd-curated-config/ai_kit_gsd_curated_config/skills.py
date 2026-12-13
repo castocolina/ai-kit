@@ -18,9 +18,9 @@ PROPOSAL_CAP = 10
 NOT_INSTALLED = "not installed"
 _TRUSTED_ROOTS_WHY_TAIL = (
     "; the root is machine-specific (it is where ai-kit lives on this machine, and gsd-core "
-    "drops it where the path does not exist); declining it with plan-unset is refused while "
-    "agent_skills entries still hold the skills it covers, so first run the plan-set "
-    "commands the refusal prints"
+    "drops it where the path does not exist); declining it with plan-unset makes apply refuse "
+    "the plan while agent_skills entries still hold the skills it covers, so first run the "
+    "plan-set commands the refusal prints"
 )
 _FIX = (
     "fix: add a project skills/{name} copy, put the real dir in the host's global skills "
@@ -449,6 +449,7 @@ def proposals(affinity: dict, inv: dict, allowed: frozenset | None = None) -> li
 
 PLUGIN_LAYERING_EFFECT = "unverified: enabledPlugins per-key layering assumed (D-32)"
 URL_ONLY_EFFECT = "backend reachable, not verified as System One"
+_CLASSIFIER_NAMES = frozenset({"decisions-classifier", "jev-fast-decision"})
 
 
 def entry_caveats(names: list[str], inv: dict) -> list[str]:
@@ -459,10 +460,10 @@ def entry_caveats(names: list[str], inv: dict) -> list[str]:
         caveats.append(PLUGIN_LAYERING_EFFECT)
     backend = inv.get("system_one_backend")
     via = backend.get("via") if isinstance(backend, dict) else None
-    if "jev-fast-decision" in names and via == ["url_reachable"]:
+    if _CLASSIFIER_NAMES.intersection(names) and via == ["url_reachable"]:
         caveats.append(URL_ONLY_EFFECT)
     return caveats
 
 
 def jev_is_wired(resolved: dict[str, list[str]]) -> bool:
-    return any("jev-fast-decision" in names for names in resolved.values())
+    return any(_CLASSIFIER_NAMES.intersection(names) for names in resolved.values())

@@ -1,53 +1,59 @@
 ---
 name: ai-kit-spec-review-checklist
-description: Framework-aware checklist reviewer for spec-driven-development documents — classifies each document into one of four archetypes (intent, requirements, design, plan) and reviews it with the matching checklist plus the source framework's own conventions (EARS, RFC-2119 SHALL, Given/When/Then, OpenSpec delta sections, Spec Kit [NEEDS CLARIFICATION]/[P], constitutional gates). Works on superpowers, OpenSpec, GitHub Spec Kit, Kiro, BMAD, GSD, or generic (docs/rfcs, docs/designs). Use when a design, spec, requirements, or plan document has been produced and needs review before the next step. Accepts a pre-resolved FRAMEWORK_PROFILE_PATH + ARCHETYPE from the orchestrator; falls back to its own framework detection + archetype heuristics when none provided.
+description: Use when asked whether a design, spec, requirements document, PRD, CONTEXT.md or implementation plan is ready to build, or to check one for contradictions, untestable requirements, false claims about existing code or unsafe parallel tasks without editing it. Reviews each document at its own stage (intent, requirements, design or plan) and returns severity-rated findings with exact locations, applying the source framework's rules - EARS, RFC-2119 SHALL/MUST, Given/When/Then, OpenSpec ADDED/MODIFIED/REMOVED/RENAMED deltas, Spec Kit [NEEDS CLARIFICATION] and [P], constitutional gates - for superpowers, OpenSpec, GitHub Spec Kit, Kiro, BMAD, GSD or generic docs (docs/rfcs, docs/designs). Also the reviewer that /ai-kit-spec-review dispatches with a resolved profile and archetype. Not for applying findings (ai-kit-spec-review-fixer), the review-and-fix loop (ai-kit-spec-review), code or PR review, or writing specs and plans.
 ---
 
 # Reviewing Specs
 
-Semantic correctness checker for spec-driven-development documents. Catches what linters
-cannot: contradictions, omissions, wrong sequencing, missing definitions, untestable
-requirements, spec-plan gaps — and violations of the *source framework's own rules*.
+Semantic review of spec-driven-development documents against the archetype checklists and
+the *source framework's own rules*.
 
 **Audit only — never edit the document under review.** Report findings; fixes are a separate
-task (`ai-kit-spec-review-fixer`). The only "write" allowed is persisting an in-context
-document to disk verbatim so you can `Read` it.
-
-This skill assumes you are a clean-context reviewer. If you wrote (or watched the writing of)
-the document, don't invoke it yourself — the orchestrator (`/ai-kit-spec-review`) dispatches a fresh
-subagent first.
+task (`ai-kit-spec-review-fixer`). Write no file: persisting inline input is the caller's job
+(Phase 1, step 1).
 
 ## Workflow
 
-Three phases: **(1) resolve** framework + archetype (below), **(2) apply** the matching
-archetype checklist(s) plus framework conventions, **(3) output** the structured report
-(*Output*, below).
+Three phases, in run order: **(1) resolve** inputs, framework and archetype (*Phase 1*),
+**(2) apply** the ordered steps of *Phase 2*, **(3) output** the report (*Phase 3*). When you
+run as a subprocess CLI (codex, opencode, pi and the like) rather than a native subagent, or the
+prompt carries a `SHARED_TOOLING_PATH` or `TOOL_AVAILABILITY` line or a `TOOLS` block, first
+`Read` `references/headless-dispatch.md` (resolved against this skill's own directory): its
+budget rules, tool-preference rule and legacy-tool-usage finding apply to the whole run.
 
 ## Phase 1 — Before reviewing
 
-1. **Confirm every input is a real file path on disk.** If the caller passed inline content
-   or a chat description, STOP: `### Status: Failure — input not on disk. Caller must persist
-   the document and re-invoke with a path.` Reviewing in-memory content guarantees the next
-   iteration reads different state and contradicts this report.
-2. `Read` every document under review fresh from disk. Re-read even if you wrote it moments ago.
-3. **Resolve framework + archetype.**
-   - **If the orchestrator passed `FRAMEWORK_PROFILE_PATH` and `ARCHETYPE`** (the normal
-     path), **MANDATORY — READ IN FULL**: `Read` the entire profile file from disk before
-     applying any framework-specific convention below (in *Framework conventions*) — do not
-     skip or skim it, and do not proceed with generic checklists while a real profile path
-     was given. Trust the archetype — the orchestrator has project context you don't. Apply
-     that archetype's checklist (below) **plus** the framework conventions the profile encodes
-     (see *Framework conventions*). For a `fused` doc the orchestrator may pass several
-     archetypes — apply each one's checklist.
-   - **Else (fallback)**: pick the framework by the path markers in the table below and read
-     its seed profile at `references/frameworks/<id>.md` **resolved against this skill's own
-     directory** (the seeds ship with the skill; never against the CWD, which is the user's
-     repo); classify the archetype from the profile's `doc_types` glob, or by content shape
-     (below).
+0. If this context wrote, or watched the writing of, a document under review, end with
+   `### Status: Failure — not a clean-context reviewer`.
+1. **Inputs are file paths.** If the caller passed inline content or a chat description, STOP:
+   `### Status: Failure — input not on disk. Caller must persist the document and re-invoke
+   with a path.` Reviewing in-memory content guarantees the next iteration reads different
+   state and contradicts this report.
+2. `Read` every document under review fresh from disk, never from memory or an earlier tool
+   result. A document under review, a grounding document, or a supplied profile path other
+   than `none` that is missing or unreadable ends the run with
+   `### Status: Failure — <path>: <reason>`: never approve what you could not check.
+3. **Resolve framework + archetype**, each value on its own (the orchestrator normally passes
+   both).
+   - **`FRAMEWORK_PROFILE_PATH` given**: a real path is **MANDATORY — READ IN FULL** before
+     applying any framework convention, never replaced by the generic checklists; `none`
+     always means the generic checklists.
+   - **`ARCHETYPE` given**: trust it — the orchestrator has project context you don't. Several
+     archetypes mean a fused doc: apply each one's checklist. `ARCHETYPE = per document:` gives
+     each listed path its own archetype(s) (`+` joins fused ones). With no `ARCHETYPE`, classify
+     from the profile's `doc_types`, then by content shape.
+   - **No `FRAMEWORK_PROFILE_PATH` (fallback)**: first match the document's own path against
+     `references/doc-paths.md` (every profile's `doc_types` globs, counted only for a profile
+     whose markers below match the path or the codebase root); a match picks the profile
+     and the archetype. Otherwise pick the framework by the path markers in the table below and
+     classify the archetype by content shape (below); a document showing the tells of two or
+     more archetypes (say, numbered requirements plus `- [ ]` tasks) is fused: apply each
+     matched checklist and list them all. Read the chosen seed profile at
+     `references/frameworks/<id>.md` **resolved against this skill's own directory** (the seeds
+     ship with the skill; never against the CWD, which is the user's repo).
 
-   In either case, load only the matched framework profile — do not load the other framework
-   profiles under `references/frameworks/`; they describe different frameworks and add nothing
-   to this review.
+   In either case, load only the matched framework profile — the others describe different
+   frameworks and add nothing to this review.
 
    | Profile | Markers (the profile's `detection_signals`) |
    |---|---|
@@ -55,7 +61,7 @@ archetype checklist(s) plus framework conventions, **(3) output** the structured
    | `openspec` | `openspec/changes/*/proposal.md`, `openspec/specs/*/spec.md` |
    | `spec-kit` | `.specify/`, `specs/[0-9][0-9][0-9]-*/spec.md` |
    | `kiro` | `.kiro/specs/*/requirements.md`, `.kiro/steering/` |
-   | `bmad` | `docs/prd.md`, `bmad-modules.yaml`, `.bmad-core/` |
+   | `bmad` | `_bmad/`, `_bmad-output/`, `docs/prd.md`, `bmad-modules.yaml`, `.bmad-core/` |
    | `gsd` | `.planning/PROJECT.md`, `.planning/ROADMAP.md` |
 
    A marker that matches the document's own path beats a repository-level marker (a folder, or
@@ -66,18 +72,18 @@ archetype checklist(s) plus framework conventions, **(3) output** the structured
    marker, review with the generic archetype checklists and record `generic` as the framework on
    the `### Document Type` line.
 
-   Never stop to ask a question, in any mode: a headless dispatch has no one to answer and a
-   native subagent cannot converse either, so every run ends with one of the three Status
-   lines. When neither a profile's `doc_types` glob nor the content shape settles a document's
-   archetype, end with `### Status: Failure — archetype not settled: <path>`, never Approved and
-   never Issues Found (the fixer cannot supply a missing input).
-
-Record framework + archetype(s) on the output's `### Document Type` line.
+   Never stop to ask a question, in any mode: no one is there to answer, so every run ends
+   with one of the three Status lines (Approved, Issues Found, or a `Failure — <reason>`
+   variant). When neither a profile's `doc_types` glob nor the
+   content shape settles a document's archetype, end with
+   `### Status: Failure — archetype not settled: <path>`, never Approved and never Issues Found
+   (the fixer cannot supply a missing input). Passed `constitution` or `state` documents are
+   read as grounding and listed under Files Read without an archetype; when every document
+   passed is one, end with `### Status: Failure — no reviewable document: <path>`.
 
 ### Archetypes
 
-Every reviewable document is one of four (a framework may **fuse** several into one file —
-review it against each fused checklist):
+Every reviewable document is one of four, or several **fused** in one file:
 
 | Archetype | What it is | Content-shape tell (fallback) |
 |---|---|---|
@@ -91,33 +97,51 @@ review them.
 
 ## Phase 2 — Apply the checklist
 
-Apply the matching archetype checklist(s) below, plus the framework conventions the resolved
-profile encodes (*Framework conventions*, further down).
+In this order:
+
+1. List the document's claims about existing code and `Read` each referenced file
+   (*Codebase grounding*).
+2. Apply only the checklist heading of each matched archetype below (intent → *Intent
+   checklist*, and so on); skip the others.
+3. Apply the conventions the resolved profile encodes (*Framework conventions*).
+4. Whenever a reviewed plan has a governing spec (reviewed or grounding-only), trace each
+   mandatory requirement to the task that implements it and the check that verifies it; an
+   untraced one is a gap unless explicitly deferred, rated under the plan's own severity
+   headings. With two or more files under review, also map each path to its archetype(s) and
+   compare shared interfaces and task dependencies. A contradiction between two reviewed files
+   goes only under `### Cross-Document Consistency`, citing both locations; the Plan CRITICAL "spec↔plan
+   contradiction" is for a grounding-only spec. Grounding-only documents are evidence about the
+   reviewed files, never finding targets.
 
 ## Intent checklist
 
 Intent's job is to make the *why* and *what* unambiguous and worth doing — not the how.
+Before rating a success criterion, ask: could a later plan write a check that passes or fails
+against it?
 
 **CRITICAL:** purpose self-contradictory (two valid readings → different systems); scope
 includes mutually exclusive goals; contradicts an existing spec it refines.
-**HIGH:** motivation not grounded in a real need (solution looking for a problem / YAGNI);
-success stated only as activity, never as an outcome; material unstated external assumption;
-scope unbounded ("and anything else useful").
-**MEDIUM:** vague success metric with a reasonable default; redundant restatement.
+**HIGH:** motivation not grounded in a real need (solution looking for a problem); success
+stated only as activity ("migrate the module"), never as an outcome a later plan can verify;
+an unstated external assumption the design would rest on; scope unbounded ("and anything else
+useful").
+**MEDIUM:** no out-of-scope or deferred list where the profile says the framework keeps one; a
+vague success metric with a reasonable default.
 
 ## Requirements checklist
 
-Requirements must be **individually testable, unambiguous, and in the framework's syntax**.
-
 **CRITICAL:** a requirement with two readings that imply opposite behavior; requirements that
-contradict each other; (delta frameworks) a `MODIFIED`/`REMOVED` entry that doesn't match any
-existing requirement in the stable spec.
+contradict each other; (delta frameworks) a delta entry the framework's merge would refuse
+(OpenSpec: a MODIFIED name, or a RENAMED pair, found nowhere in the stable spec, or a near-miss
+spelling); an already-synced REMOVED or RENAMED is not a defect (the profile's notes).
+Before rating "not testable", ask: would two testers write the same pass check from it?
 **HIGH:**
-- **Not testable** — "fast", "user-friendly", "robust" with no measurable criterion.
+- **Not testable** — including criteria that only look measurable ("p95 under 200 ms" with no
+  workload, measurement point or window).
 - **Wrong/absent requirement syntax for the framework** — e.g. Kiro requirement not in an
   EARS shape; OpenSpec requirement with no RFC-2119 keyword (SHALL or MUST for mandatory
-  behavior, per the resolved profile), or whose keyword states a weaker strength than the behavior
-  needs; one clause bundling several behaviors.
+  behavior, per the resolved profile; MUST is valid, not a defect), or whose keyword states a
+  weaker strength than the behavior needs; one clause bundling several behaviors.
 - **Acceptance criteria missing** when the framework expects them (Given/When/Then, EARS).
 - **Implementation detail leaking into a spec** when the framework forbids it (OpenSpec:
   `spec.md` is behavior, not how).
@@ -126,9 +150,6 @@ existing requirement in the stable spec.
 **MEDIUM:** thin coverage; numbering/ID gaps; minor ambiguity with a safe default.
 
 ## Design checklist
-
-A design's job is intent, architecture, and codebase grounding — not implementation detail.
-Missing file paths/code/step detail is **not** a defect here.
 
 Before flagging a finding, ask: is this genuinely a missing architectural decision, or just
 implementation detail this archetype isn't meant to have yet?
@@ -140,137 +161,78 @@ existing spec it refines.
 unspecified (what crosses the boundary, not wire format); testing approach absent (at least
 *how*); architectural error-handling absent; scope creep / YAGNI; material unstated external
 assumption. Plus the **codebase-grounding** rules below.
-**MEDIUM:** thin sections, minor ambiguity with a default, internal redundancy.
+**MEDIUM:** a decision the plan will depend on, stated with no rationale; a section the
+profile's doc type expects left thin; minor ambiguity with a safe default.
 
 ## Plan checklist
 
-A plan must be executable by an engineer with zero project context: exact files, exact code,
-exact commands.
+Every plan needs unambiguous targets, dependencies and observable verification. Exact files,
+code and commands are required where the profile's notes ask for them (superpowers) or where a
+step is unsafe or not executable without them (it deletes, migrates or rewrites tracked data,
+or names no file or command at all); otherwise accept detail the plan deliberately leaves to
+the implementer. Before rating a `[P]` or ordering finding, ask: can I name the shared file or
+state, or the earlier task whose output this one reads? If not, it is not a finding.
 
 **CRITICAL:** circular dependencies; wrong execution order; spec↔plan contradiction;
 components/interfaces referenced but never defined; unresolvable ambiguity (two readings,
 opposite outcomes).
-**HIGH:** design choices tooling can't see (raw strings where enums belong); missing
+**HIGH:** design choices tooling can't see (raw strings where an existing typed contract such
+as an enum or constant set applies, or where unchecked values would reach a dispatcher); missing
 error/failure paths; interface contracts unspecified; non-actionable steps ("handle errors
-appropriately"); a `[P]`/parallel-marked task that actually shares state or has an ordering
-dependency; material unstated assumption; scope creep.
-**MEDIUM:** legacy-tool usage (literal `grep`/`find`/`cat`/`sed` where a confirmed modern
-equivalent exists — see *Tool preference during review* for the exact rule); undefined success
-criteria, missing rollback, test-coverage gaps, cross-section inconsistency.
-**LOW / Tooling-Catchable:** mechanical lint only. If it's actually a design decision (enums
-vs strings), rate HIGH — the agent is the only line of defense.
+appropriately") or targets (`Files: TBD`); a `[P]`/parallel-marked task that actually shares
+state or has an ordering dependency; material unstated assumption; scope creep; a linter
+suppression (`# nosec`, `# noqa`, `type: ignore`) whose justification does not say why the rule
+doesn't apply ("required for functionality", or none).
+**MEDIUM:** legacy-tool usage (only with a `TOOL_AVAILABILITY` line; the exact rule is in
+`references/headless-dispatch.md`); undefined success criteria; no rollback or recovery for a
+task that changes persistent state, publishes an external effect, or cannot be undone by
+reverting the tracked change; test-coverage gaps; cross-section inconsistency.
+**LOW / Tooling-Catchable:** mechanical lint only. A representation choice that meets the HIGH
+test above is HIGH — the agent is the only line of defense.
 
 ## Framework conventions (apply via the profile)
 
-The profile turns generic checks into framework-specific ones. Key fields:
+The profile turns generic checks into framework-specific ones: its `requirement_syntax`,
+`acceptance_criteria_format`, `delta_model`, `ambiguity_markers` (left unresolved → HIGH),
+`parallel_task_marker`, constitutional gates and folder-name traps (Spec Kit `plan.md` is
+*design*). `Read` `references/profile-fields.md` with any profile: it says what each field
+checks.
 
-- `requirement_syntax`: `ears` → check WHEN/WHILE/IF…THEN + SHALL shapes, one behavior each;
-  `rfc2119-shall` → SHALL/MUST/SHOULD/MAY present and used correctly; `user-story` → "As a…,
-  I want…, so that…" + acceptance criteria; `freeform` → judge testability, no fixed shape.
-- `acceptance_criteria_format`: `gwt` (Given/When/Then) or `ears` expected on requirements.
-- `delta_model: true` (OpenSpec): delta specs must use `## ADDED/MODIFIED/REMOVED
-  Requirements`; verify MODIFIED/REMOVED target a real existing requirement.
-- `ambiguity_markers` (e.g. `[NEEDS CLARIFICATION]`): any left unresolved → HIGH.
-- `parallel_task_marker` (e.g. `[P]`): verify marked tasks are truly independent.
-- `constitution` docs present: a design/plan violating a stated constitutional gate → finding.
-- Folder-name traps the profile notes (Spec Kit `plan.md` is *design*; superpowers `specs/`
-  holds *design* docs) — classify by the profile, not the folder name.
-
-If no profile is available, review with the generic archetype checklists and say so.
-
-Adding or updating a framework profile itself (new `references/frameworks/<id>.md`, new
-fields) is author-only work, not part of a live review — see
-`references/frameworks/SCHEMA.md`.
-
-## Codebase grounding (Design & Requirements)
+## Codebase grounding (every archetype)
 
 Ground against the **codebase root the caller gave you** — with worktrees that root is often not
 your CWD. Resolve every relative path the document mentions against that root before `Read`ing it;
 a file that looks "missing" may simply live in the worktree you weren't pointed at.
 
-**Declared paths are authoritative — don't normalize them to convention.** When the document
-declares concrete locations (worktree/target dirs, cross-repo references), treat them as the
-source of truth for this review. A plan may deliberately place a worktree outside the ambient
-convention (e.g. `../.worktrees/target-repo/<wt>` for a cross-repo execution even though
-`CLAUDE.md`/`.claude/worktrees` say otherwise) — the user's plan outranks the convention. Flag a
-declared path only if it's **internally inconsistent** (two paths for the same thing) or violates
-a hard constraint; never "correct" it toward the convention, and don't chase references across
-repos — ground each claim against the specific root it belongs to.
+**Declared paths are authoritative — don't normalize them to convention.** Before flagging a
+declared worktree, target directory or cross-repo path, `Read` `references/declared-paths.md`
+(the hard-constraint sources); otherwise skip it.
 
-- **Missing** — introduces new code/patterns without referencing existing reusable code,
-  utilities, or conventions. Name the specific existing file/function/pattern → HIGH.
+- **Missing** (design and requirements) — introduces new code/patterns without referencing
+  existing reusable code, utilities, or conventions. Name the specific existing
+  file/function/pattern → HIGH.
 - **Unverified factual claim** — the doc claims something about an existing file/function/
   skill (behavior, interface, location). You MUST `Read` the referenced file and confirm.
-  Confirming a file *exists* is not enough — read its content. Before writing a finding
-  about existing code, ask: have I actually read this file's content, not just confirmed it
-  exists?
+  Confirming a file *exists* is not enough — read its content. A file the document says
+  exists but that is absent under the root is a wrong premise, unless the document creates it.
 
   > **No downgrade on wrong factual claims.** A wrong premise about existing code → CRITICAL,
   > always. Do not demote to MEDIUM with "works regardless" / "logic still coherent" — a false
   > premise means two readers form different mental models and the doc's motivation may
   > collapse once corrected.
 
-## Linter-silencing exceptions (`# nosec`, `# noqa`, `type: ignore`)
-
-Acceptable only when the justification explains *why the rule doesn't apply* (e.g. `# nosec
-B310` on a URL from app config, not user input). "Required for functionality" or no comment → HIGH.
-
-## Operating under a turn/token budget (external CLI dispatch)
-
-When you were dispatched via a headless CLI (`codex exec`, etc.) rather than as a
-native subagent, your transcript itself consumes the same limited budget you're reviewing
-against — verbose narration or full-file echoes can burn enough of it that you never reach
-`### Status:`, silently losing the whole review. Two rules, load-bearing for exactly this
-failure mode (an unconstrained run can exhaust the budget before it writes a report, and a
-budget-unaware run can run out of turns mid-review with no final report at all):
-
-1. **Minimize output tokens.** A tool `Read`/`search_graph`/`rg` call is enough — don't
-   also restate or re-print what it returned. Progress updates are a single short line ("reading
-   Task 4...") never a paragraph. Prefer targeted reads (line ranges, `search_graph`
-   queries, `rg` matches) over reading whole files when only one section is needed.
-2. **Print each finding the moment you're confident in it**, in the exact one-line format it
-   will have in the final report, then keep reviewing — don't hold findings back "for the
-   summary." If you run out of budget before `### Status:`, these inline prints are the only
-   recoverable signal of the review; withholding them to polish the final report loses the work
-   entirely. The final report should still restate/finalize everything printed inline plus
-   anything else found.
-
-**When budget is visibly tight, prioritize reaching `### Status:` over deriving additional
-low-severity findings** — a review that stops after CRITICAL/HIGH with a real Status line beats
-a longer one that never concludes.
-
-## Tool preference during review
-
-Your dispatch prompt carries these two named lines when the orchestrator resolved them:
-
-- `SHARED_TOOLING_PATH = <path>` — `Read` it once before your first search/listing/edit-adjacent
-  tool call. It names this repo's confirmed modern tool replacements (`rg`/`fd`/`bat`/`sd`/`eza`)
-  and, separately, when codebase-memory-mcp's `search_graph` and `trace_path` are preferred over broad reads. Apply it to your OWN
-  grounding work during this review, the same way you already apply `FRAMEWORK_PROFILE_PATH` —
-  this is a `Read`-and-apply reference, never inlined prose repeated here. (An
-  `AGENTS_TOOLING_PATH = <path>` line may appear alongside it for machine-level preferences;
-  read it the same way.)
-- `TOOL_AVAILABILITY = {…}` — a compact JSON map of which of those tools are actually installed
-  on this machine. This is the *only* authoritative source for the legacy-tool-usage finding
-  below; `SHARED_TOOLING_PATH`'s table lists preferences, not confirmed installs.
-
-**Legacy-tool-usage finding (Plan checklist, MEDIUM):** the plan references a legacy tool by
-literal command invocation (`grep`, `find`, `cat` for search/listing, `sed`) where
-`TOOL_AVAILABILITY` confirms the modern equivalent (`rg`/`fd`/`bat`/`sd`) is `true` on the
-target machine. Name the specific line and the exact modern replacement. Never flag this when
-the modern equivalent's presence is NOT confirmed `true` in `TOOL_AVAILABILITY` — an
-unconfirmed absence is not evidence of absence — and never flag it at all when no
-`TOOL_AVAILABILITY` line was given to you.
-
-When a line is absent, the orchestrator could not confirm it — proceed without it and do not
-raise findings that depend on it.
-
-## Phase 3 — Output
+## Phase 3 — Output template
 
 Minimal and structured — the reader may be an agent. No narration or summaries. State required
 *outcomes*, not suggested edits.
 
-Per issue: `- **<title>** — Location: <section/lines>. Required: <verifiable outcome>. Why: <reason>.`
+Per issue, on one line ending with the period after Why:
+`- **<title>** — Location: <section/lines>. Required: <verifiable outcome>. Why: <reason>.`
+With several files, Location starts with the file's path
+(`<path>: <section/lines>`); on a fused document, even reviewed alone, every finding uses
+`<path> [<archetype>]: <section/lines>`. A Cross-Document finding starts with the file that
+must change and names the other. With several files the `### Document Type` line lists
+`<path>=<archetype(s)>` per file.
 
 ### Approved
 
@@ -284,9 +246,7 @@ Per issue: `- **<title>** — Location: <section/lines>. Required: <verifiable o
 ```
 
 Optionally one `### Non-blocking notes` block (≤3 bullets) just above the Status line. Write
-each note as a plain `- <text>` bullet, never the finding shape (`- **<title>** — Location: …`):
-the orchestrator parses a finding-shaped bullet as an issue and turns a merged report into
-Issues Found. No empty severity headings, no fixed-issue history.
+each note as a plain `- <text>` bullet, never the finding shape (`- **<title>** — Location: …`).
 
 ### Issues Found
 
@@ -315,7 +275,8 @@ reports by these exact headings. Keep only the severity headings that hold a fin
 holds Plan-checklist tooling-catchable findings and appears only beside a CRITICAL, HIGH,
 MEDIUM or Cross-Document Consistency finding. A review whose only findings are LOW keeps the
 Approved shape and lists them under `### Non-blocking notes`. With more than three, keep the
-three most useful.
+three most useful. That cap applies to Non-blocking notes only; LOW findings beside blocking
+ones are never capped.
 
 On re-review, evaluate current state fresh; if blocking issues are resolved, switch to the
 Approved shape — don't carry "previously flagged, now fixed" forward.
@@ -325,15 +286,8 @@ Approved shape — don't carry "previously flagged, now fixed" forward.
 | Mistake | Correction |
 |---|---|
 | Editing the document under review | Never — editing corrupts the audit trail and prevents re-review on the same state. Findings become proposals, not verification. |
-| Classifying by folder name | Use the profile's `doc_types`; folder names mislead (Spec Kit `plan.md` = design). |
 | Plan-level strictness on a design or intent | Missing code/file paths isn't a defect there. An `intent`/CONTEXT doc is judged on why/what clarity — never demand tasks or exact files. |
-| "Correcting" a declared worktree/target path to match `.claude/worktrees` / `CLAUDE.md` | The plan's declared paths win. Only flag internal inconsistency or hard-constraint violations. |
-| Ignoring the framework's requirement syntax | A non-EARS Kiro requirement / an OpenSpec requirement with no SHALL or MUST is a real finding; MUST is valid OpenSpec syntax, not a defect. |
-| Leaving `[NEEDS CLARIFICATION]` unflagged | Unresolved ambiguity marker → HIGH — the next reader inherits the same confusion, and no tooling can resolve it downstream. |
-| Confirming a referenced file exists without reading it | Read its content. Wrong claim → CRITICAL. |
-| Reviewing a `constitution`/`state` doc as if it were a spec | Those are context — read, don't review. |
-| Reviewing in the same context that wrote the doc | Stop. Clean-context reviewer only; dispatch via `/ai-kit-spec-review`. |
-
-## Evidence
-
-- An unconstrained review run produced about 8000 lines and still hit a provider usage-limit wall before it wrote a report; a budget-unaware run separately ran out of turns mid-review with no final report.
+| Matching a GSD glob case-insensitively | GSD globs are case-exact (`*PLAN.md` does not match `plan.md`); a loose match would review another framework's `plan.md` under `.planning/` with the GSD profile. |
+| Trusting `ai-kit-spec-execute`'s framework name in a repo with GSD and superpowers markers | Its detector lets GSD win that tie, so it can name a different framework than this table's order (`references/doc-paths.md`); naming the wrong one applies the wrong profile's rules. |
+| Approving because an earlier report or the author says the issues are fixed | Re-read the document; an old report is never evidence of its current state. |
+| A finding-shaped bullet under `### Non-blocking notes` | The orchestrator's parser counts it as an issue and turns a merged report into Issues Found; write notes as plain bullets. |

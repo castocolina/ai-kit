@@ -1,0 +1,69 @@
+{
+ "advisory": true,
+ "answers": {
+  "q-naming": {
+   "backend": "typesafe",
+   "choice": "export_next",
+   "confidence": 0.57,
+   "forced": false,
+   "model": "fake-1",
+   "needs_fallback": true,
+   "probabilities": {
+    "export_next": 0.57,
+    "export_v2": 0.43
+   },
+   "request_sha256": "cd65ec7ee9b590d034a108d854c6f2f8052defc2a54898654cf36bf68fbd336e",
+   "top": 0.57,
+   "type": "choice"
+  }
+ },
+ "attempts": [],
+ "backend": "typesafe",
+ "backends": [
+  {
+   "batch": true,
+   "consent": null,
+   "host": "api.typesafe.ai",
+   "key_check": "documented",
+   "key_expected": [
+    "env:TYPESAFE_API_KEY",
+    "env:JEV_API_KEY",
+    "file:secrets.env",
+    "state",
+    "file:.mycreds"
+   ],
+   "key_source": "env:TYPESAFE_API_KEY",
+   "name": "typesafe",
+   "remote": true,
+   "usable": true
+  }
+ ],
+ "model": "fake-1",
+ "request_sha256": "772228a020c05052a4bdc20aa37c158b4ce72a80aface0b9fa4ae195c585e5e4",
+ "reviewed_head": "0000000000000000000000000000000000000000",
+ "status": "ok",
+ "trail": {
+  "q-naming": [
+   {
+    "backend": "typesafe",
+    "choice": "export_next",
+    "confidence": 0.57,
+    "forced": false,
+    "model": "fake-1",
+    "needs_fallback": true,
+    "probabilities": {
+     "export_next": 0.57,
+     "export_v2": 0.43
+    },
+    "request_sha256": "cd65ec7ee9b590d034a108d854c6f2f8052defc2a54898654cf36bf68fbd336e",
+    "top": 0.57,
+    "type": "choice"
+   }
+  ]
+ },
+ "unavailable": {},
+ "usage": {
+  "input_tokens": 120,
+  "output_tokens": 0
+ }
+}

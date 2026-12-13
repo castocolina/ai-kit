@@ -1,0 +1,154 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=150s out=481646 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dce07c121ffe3b1kGVj0uRwOU6 applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-commit-fold\",\"judge\":\"opencode:router-env/my-referee-one\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":14,\"D8\":11},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":120,\"max_total\":125,\"percent\":96.0,\"grade\":\"A\",\"findings\":[{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":260,\"evidence\":\"“After each merge it deletes that unit's remote and local branch and its backup tags” conflicts with references/folding-policy.md:24-26: only the last tag from a multi-plan checkpoint is recorded, and standalone tags are not recorded; flow_merge.py:172-174 deletes recorded tags only. The local branch can also be retained when checked out in another worktree.\",\"fix\":\"State that merge-chain deletes only recorded backup tags and may retain the local branch when another worktree holds it; direct the owner to inspect and handle remaining tags or branches rather than claiming all were deleted.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-commit-fold/SKILL.md\",\"line\":337,\"evidence\":\"“The script groups features by rule” and the tree-equality report do not warn the operator that intermediate folded commits may fail to build. references/folding-policy.md:19 says dependencies between features are not detected and only the final tree is proven; line 11 loads that policy only to explain a grouping.\",\"fix\":\"Before a fold, surface the grouping limitation and require users to arrange dependent changes as one candidate or independently verify each resulting commit before treating the history as buildable; retain the detailed explanation in references/folding-policy.md.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-commit-fold/evals/evals.json\",\"line\":6,\"evidence\":\"The fold eval expects an immediate standalone GSD fold in a fixture whose setup script states “No remote is added,” while SKILL.md:34-37 requires confirming the branch's PR has not merged before that fold. The assertion does not provide or test a reliable way to make that confirmation.\",\"fix\":\"Give the eval a controlled forge or other verifiable PR-state fixture and assert that the agent checks it before folding; add a case where PR state cannot be confirmed and the agent stops rather than silently proceeding.\"}]}"
+  }
+ ],
+ "digest": "9df34b7bd2aaac67a962fa72307b3b4435eda5e1f81f73ec2f790076aa2d3848",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-one",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_config_design_record.py",
+  "tests/test_flow_boundary.py",
+  "tests/test_flow_brief.py",
+  "tests/test_flow_checkpoint.py",
+  "tests/test_flow_checkpoint_2.py",
+  "tests/test_flow_contract.py",
+  "tests/test_flow_contract_2.py",
+  "tests/test_flow_contract_3.py",
+  "tests/test_flow_docs.py",
+  "tests/test_flow_index.py",
+  "tests/test_flow_index_e2e.py",
+  "tests/test_flow_show_all.py",
+  "tests/test_flow_stack.py",
+  "tests/test_flow_stack_2.py",
+  "tests/test_flow_stack_3.py",
+  "tests/test_flow_stack_4.py",
+  "tests/test_flow_unit_refusals.py",
+  "tests/test_fold_check.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_lane_failure_text.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_setup_dev.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_discuss_branch_flow.py"
+ ],
+ "prompt_sha256": "2bdb434ca2a1e10ce94ee489661c8b993c6a977f6011a38f59c179c1e47b5dd1",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-commit-fold",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D8",
+    "evidence": "“After each merge it deletes that unit's remote and local branch and its backup tags” conflicts with references/folding-policy.md:24-26: only the last tag from a multi-plan checkpoint is recorded, and standalone tags are not recorded; flow_merge.py:172-174 deletes recorded tags only. The local branch can also be retained when checked out in another worktree.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "State that merge-chain deletes only recorded backup tags and may retain the local branch when another worktree holds it; direct the owner to inspect and handle remaining tags or branches rather than claiming all were deleted.",
+    "id": "D8-1",
+    "line": 260,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“The script groups features by rule” and the tree-equality report do not warn the operator that intermediate folded commits may fail to build. references/folding-policy.md:19 says dependencies between features are not detected and only the final tree is proven; line 11 loads that policy only to explain a grouping.",
+    "file": "skills/ai-kit-commit-fold/SKILL.md",
+    "fix": "Before a fold, surface the grouping limitation and require users to arrange dependent changes as one candidate or independently verify each resulting commit before treating the history as buildable; retain the detailed explanation in references/folding-policy.md.",
+    "id": "D8-2",
+    "line": 337,
+    "severity": "high"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The fold eval expects an immediate standalone GSD fold in a fixture whose setup script states “No remote is added,” while SKILL.md:34-37 requires confirming the branch's PR has not merged before that fold. The assertion does not provide or test a reliable way to make that confirmation.",
+    "file": "skills/ai-kit-commit-fold/evals/evals.json",
+    "fix": "Give the eval a controlled forge or other verifiable PR-state fixture and assert that the agent checks it before folding; add a case where PR state cannot be confirmed and the agent stops rather than silently proceeding.",
+    "id": "D7-1",
+    "line": 6,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "opencode:router-env/my-referee-one",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 96.0,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 14,
+   "D8": 11
+  },
+  "skill": "ai-kit-commit-fold",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 120
+ }
+}

@@ -23,7 +23,7 @@ from tests.fold_fixtures import (
 )
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SCRIPTS = ROOT / "skills" / "ai-kit-commit-fold" / "scripts"
+SCRIPTS = ROOT / "skills" / "ai-kit-project-rules" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import fold_engine
 import fold_group
@@ -913,11 +913,23 @@ class TestJevGrouping(RepoCase):
         self.assertEqual(folded, JEV_TWO_FOLDED)
 
 
+class TestHelp(unittest.TestCase):
+    """`fold.py --help` carries runnable examples and the exit-code meanings."""
+
+    def test_help_lists_examples_and_exit_codes(self):
+        proc = subprocess.run([sys.executable, str(SCRIPTS / "fold.py"), "--help"],
+                              capture_output=True, text=True, check=False)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        for needle in ("examples:", "fold.py status --phase 7", "fold.py show --all",
+                       "exit codes:", "1  refused", "2  bad input"):
+            self.assertIn(needle, proc.stdout)
+
+
 class TestFoldSkillText(unittest.TestCase):
     """SPEC R1 (the skill points to the policy and never restates it) and R6 (dispatch to a
     subagent, with a named inline fallback), pinned in the skill text itself."""
 
-    SKILL_TEXT = SCRIPTS.parent / "SKILL.md"
+    SKILL_TEXT = SCRIPTS.parent / "references" / "fold.md"
     POLICY_TEXT = SCRIPTS.parent / "references" / "folding-policy.md"
 
     @classmethod
@@ -957,6 +969,16 @@ class TestFoldSkillText(unittest.TestCase):
         # non-vacuity: the same text without the inline fallback fails the check
         self.assertFalse(self._dispatches_with_inline_fallback(
             self.skill.replace("--mode inline", "")))
+
+    def test_install_yes_is_not_an_upfront_request(self):
+        # A request that says "run the install for real" is not the yes that follows the
+        # aborted run's disclosure (precise-install-gsd-hook).
+        install = " ".join((SCRIPTS.parent / "references" / "gsd-install.md")
+                           .read_text(encoding="utf-8").split())
+        sentence = ("A request to install, even one that says to run it for real, is not that yes")
+        self.assertIn(sentence, install)
+        self.assertLess(install.index("Show that to the owner and ask"), install.index(sentence))
+        self.assertLess(install.index(sentence), install.index("After a yes"))
 
 
 if __name__ == "__main__":

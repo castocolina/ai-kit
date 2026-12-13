@@ -928,6 +928,67 @@ class TestCheck(ReportFixture):
         self.assertEqual(code, 0, out)
         self.assertIn("digest current", out)
 
+    def test_retired_skill_requires_committed_deletion_and_no_revival(self):
+        self._report()
+        args = ("--skills", "demo-b", "--judges", "cli-a:model-a")
+        env = _git_env(self.base)
+        _git(self.repo, env, "rm", "-q", "--", "skills/demo-b/SKILL.md")
+        code, out = self._check(*args)
+        self.assertEqual(code, 1, out)
+        self.assertIn("no tracked files for skill demo-b", out)
+        _git(self.repo, env, "commit", "-q", "-m", "retire demo-b")
+        code, out = self._check(*args, "--gate")
+        self.assertEqual(code, 0, out)
+        self.assertIn("digest archived (no live digest)", out)
+        self.assertEqual(code, self._check(*args)[0])
+        code, out = self._check(*args, "--require-current")
+        self.assertEqual(code, 1, out)
+        self.assertIn("demo-b: no live digest", out)
+        path = self.repo / "skills/demo-b/SKILL.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("revived\n", encoding="utf-8")
+        code, out = self._check(*args)
+        self.assertEqual(code, 1, out)
+        self.assertIn("no tracked files for skill demo-b", out)
+
+    def test_retired_skill_still_enforces_gate_and_report(self):
+        self._put(make_record("32", "demo-b", 1, "cli-a:model-a",
+                              make_verdict("demo-b", "cli-a:model-a",
+                                           drops={"D1": (20, "high"), "D2": (7, "medium")})))
+        for number in (2, 3, 4):
+            self._put(make_record("32", "demo-b", number, "cli-a:model-a",
+                                  make_verdict("demo-b", "cli-a:model-a",
+                                               drops={"D1": (20, "high"),
+                                                      "D2": (7, "medium")})))
+        self._report()
+        env = _git_env(self.base)
+        _git(self.repo, env, "rm", "-q", "--", "skills/demo-b/SKILL.md")
+        _git(self.repo, env, "commit", "-q", "-m", "retire demo-b")
+        (self.records / judge_loop.REPORT_NAME).write_text("edited\n", encoding="utf-8")
+        code, out = self._check("--skills", "demo-b", "--judges", "cli-a:model-a", "--gate")
+        self.assertEqual(code, 1, out)
+        self.assertIn("over the cap", out)
+        self.assertIn("demo-b: bar not met", out)
+        self.assertIn("REJUDGE.md differs from the records", out)
+
+    def test_retirement_git_failures_fail_closed(self):
+        self._report()
+        env = _git_env(self.base)
+        _git(self.repo, env, "rm", "-q", "--", "skills/demo-b/SKILL.md")
+        _git(self.repo, env, "commit", "-q", "-m", "retire demo-b")
+        real_git = judge_loop._git_bytes
+        for command in ("ls-tree", "log"):
+            def fail_one(root, args, data=None, command=command):
+                return None if args[0] == command else real_git(root, args, data)
+
+            with (
+                self.subTest(command=command),
+                mock.patch.object(judge_loop, "_git_bytes", fail_one),
+            ):
+                code, out = self._check("--skills", "demo-b", "--judges", "cli-a:model-a")
+                self.assertEqual(code, 1, out)
+                self.assertIn(f"git {command} failed for skill demo-b", out)
+
     def test_a_listed_skill_without_tracked_files_is_a_problem(self):
         inputs = demo_inputs()
         inputs["skills"]["demo-x"] = {"batch": "32.1", "last_v4": None, "old_score": None}

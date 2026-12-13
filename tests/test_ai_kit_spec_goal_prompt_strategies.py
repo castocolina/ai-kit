@@ -181,21 +181,22 @@ class TestBlocks(_RepoCase):
         (line,) = gp_sections.goal_block(PATH, "Finish phases 16 to 17 and verify each.", 200)
         self.assertLessEqual(len(line), gp_render.GOAL_BUDGET)
 
-    def test_goal_objective_of_5000_chars_fails_generation_naming_the_length(self):
+    def test_long_objective_uses_pointer_even_when_inline_requested(self):
         write_plans(self.repo, [("a.md", "Plan A", None)])
         detect = make_detect(plans_scope(self.repo), [strategy("goal", recommended=True)])
         answers = plan_answers(["a.md"], objective="y" * 5000, goal_style="inline")
-        with self.assertRaisesRegex(GuardError, r"/goal condition is \d{4} code points"):
-            gp_render.render(detect, answers, self.ctx())
-        self.assertFalse(Path(self.repo, "docs/superpowers/goals").exists())
+        result = gp_render.render(detect, answers, self.ctx())
+        self.assertEqual(result["goal_form"], "pointer")
+        self.assertIn("y" * 5000, self.read(result).replace("\n", ""))
 
     def test_loop_block_types_the_loop_command_only_for_the_loop_row(self):
         # The strategy label comes from the primitive's own row, so only `/loop` may be typed as
         # an interval loop; any other primitive here would carry another row's availability.
+        # A fixed-interval loop keeps firing until cancelled, so the line cancels it at the end.
         self.assertEqual(
             gp_sections.loop_block(PATH, "/loop", "30m"),
-            [f"/loop 30m Continue the work described in {PATH} section Rails; "
-             "stop and report once DONE WHEN holds."],
+            [f"/loop 30m Continue the work described in {PATH} section Rails; once DONE WHEN "
+             "holds or a STOP IF ends the run, cancel this loop, then stop and report."],
         )
 
     def test_loop_block_never_pairs_a_schedule_tool_with_an_interval_loop(self):
@@ -224,8 +225,8 @@ class TestBlocks(_RepoCase):
                 self.assertTrue(paragraph.startswith(
                     f"Continue the work described in {PATH} section Rails"))
                 if primitive:
-                    self.assertIn("OS-timer wake of QUOTA A (systemd user timer) re-enters "
-                                  "this session", paragraph)
+                    self.assertIn("Resume this session by hand unless the OS-timer wake of "
+                                  "QUOTA A (systemd user timer) is armed", paragraph)
                 else:
                     self.assertNotIn("OS-timer", paragraph)
                     self.assertIn("No wake primitive was seen on this host", paragraph)
@@ -233,7 +234,7 @@ class TestBlocks(_RepoCase):
     def test_rendered_plain_block_promises_a_wake_only_with_a_timer_row(self):
         write_plans(self.repo, [("a.md", "Plan A", None), ("b.md", "Plan B", None)])
         for primitive, want, absent in (
-            ("systemd user timer", "The OS-timer wake of QUOTA A (systemd user timer) re-enters",
+            ("systemd user timer", "unless the OS-timer wake of QUOTA A (systemd user timer) is",
              "No wake primitive was seen"),
             (None, "No wake primitive was seen on this host: resume this session by hand.",
              "OS-timer wake of QUOTA A"),
@@ -245,6 +246,14 @@ class TestBlocks(_RepoCase):
                                                   self.ctx()))
                 self.assertIn(want, text)
                 self.assertNotIn(absent, text)  # render's own guards (caps) passed to get here
+                wrapper = text.split(gp_render.OPEN_MARKER, 1)[0]
+                if primitive:
+                    self.assertIn("resumed by hand unless the OS-timer wake of QUOTA A "
+                                  "(systemd user timer", wrapper)
+                else:
+                    self.assertNotIn("OS-timer", wrapper)
+                    self.assertIn("no wake primitive was seen, so resume the session by hand",
+                                  wrapper)
 
     def test_loop_and_plain_blocks_never_contain_a_double_dash(self):
         blocks = [
@@ -352,14 +361,21 @@ class TestBlocks(_RepoCase):
             {"id": "loop", "recommended": False, "reason": "test", "label": ""},
         ])
         goal_line = next(line for line in text.split("\n") if line.startswith("/goal "))
-        self.assertEqual(result["conditions"], [{"strategy": "goal",
-                                                 "chars": len(goal_line) - len("/goal ")}])
+        self.assertEqual(result["conditions"][0]["strategy"], "goal")
+        self.assertEqual(result["conditions"][0]["chars"], len(goal_line) - len("/goal "))
+        self.assertGreater(result["conditions"][0]["full_chars"], 0)
 
-    def test_autonomous_alone_is_inline_with_no_shared_rails_section(self):
+    def test_autonomous_alone_has_pointer_and_full_instructions(self):
         detect = make_detect(gsd_scope(), [strategy("autonomous", recommended=True)])
+        detect["host"] = {"current": "claude", "target": "claude"}
+        detect["primitives"] = [{"primitive": "/gsd-autonomous", "availability": "available"}]
         result = gp_render.render(detect, phase_answers(), self.ctx())
         text = self.read(result)
-        self.assertNotIn("## Rails", text)
+        self.assertIn("/goal read document `", text)
+        self.assertIn("## Full goal", text)
+        self.assertIn("/gsd-autonomous --from 16 --to 17 --converge", text)
+        self.assertEqual([item["id"] for item in result["strategies"]], ["autonomous"])
+        self.assertIn("## Unavailable /goal example (do not paste)", text)
         self.assertIn("RULES FOR EVERY PLAN\n- Every PLAN.md frontmatter", text)
 
     def test_autonomous_with_goal_holds_rails_inline_and_shared(self):
@@ -367,6 +383,8 @@ class TestBlocks(_RepoCase):
             gsd_scope(),
             [strategy("autonomous", recommended=True), strategy("goal", rank=2)],
         )
+        detect["host"] = {"current": "claude", "target": "claude"}
+        detect["primitives"] = [{"primitive": "/gsd-autonomous", "availability": "available"}]
         result = gp_render.render(detect, phase_answers(), self.ctx())
         text = self.read(result)
         self.assertEqual(text.count("## Rails"), 1)
@@ -381,8 +399,10 @@ class TestBlocks(_RepoCase):
         )
         result = gp_render.render(detect, phase_answers(), self.ctx())
         self.assertTrue(result["path"].startswith(".planning/goals/"))
-        self.assertIn("## Strategy 1 (recommended): autonomous [unverified: autonomous]",
-                      self.read(result))
+        text = self.read(result)
+        self.assertNotIn("/gsd-autonomous --", text)
+        self.assertIn("## Full goal", text)
+        self.assertIn("resume", text.lower())
 
     def test_plain_strategy_renders_a_flagged_paragraph_with_the_shared_rails(self):
         write_plans(self.repo, [("a.md", "Plan A", None)])

@@ -900,23 +900,26 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ai-kit-spec-execute-superpowers")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_resolve = sub.add_parser("resolve-injection")
+    p_resolve = sub.add_parser(
+        "resolve-injection",
+        help="print the task's injection JSON (native, external_cli, quota_exhausted or "
+             "no_candidate); exit 2 on a config error")
     p_resolve.add_argument("--cwd", required=True)
     p_resolve.add_argument("--task-file", required=True,
                             help="path to this task's own brief file (task-N-brief.md, per "
                                  "subagent-driven-development's own scripts/task-brief) -- read "
                                  "verbatim as task_markdown; files_touched_sizes is derived from "
                                  "this SAME file's own **Files:** block, stat'd against --cwd -- "
-                                 "never a caller-supplied manual map (CRITICAL finding)")
+                                 "never a caller-supplied manual map")
     p_resolve.add_argument("--quota-path", required=True)
     p_resolve.add_argument("--exclude-keys-json", default="[]",
                             help="candidate keys to drop before resolution -- e.g. a key already "
                                  "confirmed quota-exhausted earlier in the same wave")
     p_resolve.add_argument(
         "--excluded-reasons-json", default="{}",
-        help="CRITICAL finding, recurrence guard: a {key: reason} map for every key already in "
-             "--exclude-keys-json, carried forward from this wave's own accumulated "
-             "$WAVE_REASONS_JSON (Task 4's SKILL.md). Without this, a re-resolution call cannot "
+        help="a {key: reason} map for every key already in "
+             "--exclude-keys-json, merged from the prior and wave reason files "
+             "(SKILL.md Step 2). Without this, a re-resolution call cannot "
              "recover WHY an already-excluded candidate failed -- neither to report a real "
              "quota_exhausted outcome when every candidate is already excluded (this call's own "
              "walk never starts, so it has no reasons of its own to report) nor to fold an "
@@ -924,8 +927,8 @@ def _build_parser() -> argparse.ArgumentParser:
              "QuotaExhaustedError only carries the (narrower) set its own walk actually visited")
     p_resolve.add_argument(
         "--escalation-excluded-keys-json", default="[]",
-        help="HIGH finding, recurrence guard: candidate keys dropped from consideration for "
-             "Rounds 4-5 capability-escalation reasons ONLY (Task 4's SKILL.md ESCALATION_"
+        help="candidate keys dropped from consideration for "
+             "Rounds 4-5 capability-escalation reasons ONLY (ESCALATION_"
              "EXCLUDE_JSON) -- ranked at-or-below a stuck candidate's own ladder position, never "
              "themselves tried or failed. Kept in a channel separate from --exclude-keys-json/"
              "--excluded-reasons-json on purpose: these keys narrow candidate selection exactly "
@@ -943,7 +946,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help="never use the owner's session-model fallback in this call; the escalation re-run "
              "block passes it")
 
-    p_dispatch = sub.add_parser("dispatch-task")
+    p_dispatch = sub.add_parser(
+        "dispatch-task",
+        help="run an external_cli injection through the supervised runner and print the "
+             "result JSON; exit 0, 65 on a pre-spawn refusal, 2 on an input error")
     p_dispatch.add_argument("--injection-json", required=True)
     p_dispatch.add_argument("--prompt-file", required=True)
     p_dispatch.add_argument("--target-dir", required=True)
@@ -956,12 +962,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="the same path subagent-driven-development's own task-brief-named report file "
              "convention expects. The dispatched CLI is instructed (via the prompt) to write its "
              "OWN detailed report directly here -- if it does, this command never touches the "
-             "file. Only if it provably didn't (CRITICAL finding, recurrence guard) does this "
+             "file. Only if it provably didn't does this "
              "command fall back to writing/appending the captured stdout, clearly labeled.")
     p_dispatch.add_argument(
         "--report-mode", choices=["write", "append"], default="write",
         help="'write' (default) for the task's FIRST dispatch -- nothing to preserve yet. "
-             "'append' for every fix-loop round -- CRITICAL finding: overwriting the report file "
+             "'append' for every fix-loop round: overwriting the report file "
              "on a fix round destroys the implementer-authored report (and any earlier rounds' "
              "evidence) subagent-driven-development's own task review / re-review reads as the "
              "task's persistent memory.")
@@ -979,14 +985,16 @@ def _build_parser() -> argparse.ArgumentParser:
         help="print the gates and commit-guard blocks for a native dispatch")
     _add_guidance_args(p_guidance)
 
-    p_classify = sub.add_parser("classify-dispatch-failure")
+    p_classify = sub.add_parser(
+        "classify-dispatch-failure",
+        help="print {class, retry_after_s, cycle} for a dispatch result")
     p_classify.add_argument("--dispatch-result-json", required=True)
 
     _add_result_parsers(sub)
 
     p_resume_excl = sub.add_parser(
         "resume-exclusions",
-        help="CRITICAL finding, recurrence guard: computes the exclusion set safe to PERSIST "
+        help="compute the exclusion set safe to PERSIST "
              "into resumable state -- a genuinely time-bound quota reason is dropped, so a later "
              "resume (after quota recovers) can retry that candidate; only permanent reasons "
              "(auth/timeout/configuration/dispatch_unavailable/no_usable_dispatch/real_error) "
@@ -995,7 +1003,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p_resume_excl.add_argument("--reasons-json", required=True)
     p_resume_excl.add_argument("--prior-excluded-keys-json", required=True)
 
-    p_resume = sub.add_parser("write-resumable-state")
+    p_resume = sub.add_parser(
+        "write-resumable-state", help="write the task's resumable state file atomically")
     p_resume.add_argument("--path", required=True)
     p_resume.add_argument("--state-json", required=True)
 

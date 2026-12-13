@@ -10,8 +10,10 @@
 FROM python:3.12-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      bash git curl ca-certificates shellcheck make \
+      bash git curl ca-certificates shellcheck make libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
+
+COPY --from=docker.io/library/node:24-bookworm-slim /usr/local/bin/node /usr/local/bin/node
 
 # Non-root scratch user — the whole point of this harness is that HOME here
 # has never seen ai-kit, Claude Code, opencode, Cursor, or Codex config.

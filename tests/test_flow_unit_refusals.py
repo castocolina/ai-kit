@@ -12,7 +12,7 @@ import unittest
 from unittest import mock
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_REPO / "skills" / "ai-kit-commit-fold" / "scripts"))
+sys.path.insert(0, str(_REPO / "skills" / "ai-kit-project-rules" / "scripts"))
 sys.path.insert(0, str(_REPO))
 
 import flow_record
@@ -75,6 +75,17 @@ class TestStartRefusals(_StackCase):
         code, text = self._start_new("unit-e", "demo/unit-e")
         self.assertEqual(code, 1, text)
         self.assertIn("unit phase-02.1 branch feat/phase-02.1-x.y does not exist", text)
+
+    def test_start_does_not_sync_or_catch_up_even_with_consent(self):
+        unit = flow_record.load_unit(
+            {"schema": 1, "id": "unit-a", "kind": "stacked", "branch": BR_A,
+             "title": "Unit A"}, "main")
+        args = type("Args", (), {"repo": self.repo, "plan_paths": ()})()
+        with mock.patch.dict(os.environ, self.env), \
+             mock.patch.object(flow_unit, "_sync", side_effect=AssertionError("sync")), \
+             mock.patch.object(flow_unit, "catch_up", side_effect=AssertionError("catch-up")):
+            flow_unit._start(args, unit)
+            flow_unit._start(args, unit)
 
     def test_no_unmerged_unit_starts_as_today(self):
         code, text = self._start_new("unit-a", BR_A)

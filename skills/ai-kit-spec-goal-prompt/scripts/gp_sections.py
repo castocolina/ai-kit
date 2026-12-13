@@ -77,9 +77,11 @@ RAIL_WAIT = (
 RAIL_PING = (
     "In every progress or resume ping give the local time, the running step and when it started."
 )
+# fold.py belongs to ai-kit-commit-fold; the rail names that condition instead of assuming it.
 RAIL_BACK = (
-    "Go back to an earlier phase with fold.py start --phase <N>, then fold.py guard --phase <N>, "
-    "before planning or executing it; never move a branch or edit the stack record by hand."
+    "With ai-kit-commit-fold, reopen an earlier phase via fold.py start --phase <N>, then fold.py "
+    "guard --phase <N>, before planning or executing it; never move a branch or edit the stack "
+    "record by hand."
 )
 OBJECTIVE_TAIL = ", each verified. Then leave the repository clean."
 OBJECTIVE_POINTER = " (full text: {path}section Full objective)"
@@ -128,6 +130,10 @@ CREATE_FIRST = (
     "No e2e command was detected. The first task, before any feature plan, checks for an existing "
     "suite that launches the real app and reuses it; if none exists, it creates one that passes."
 )
+NONE_GATE = (
+    "The suite that task reuses or creates is the e2e gate: it exits 0 and prints a test count "
+    "above zero (zero is not green)."
+)
 EVIDENCE = (
     "Print each command with its exact exit code, its count line and the last 20 lines of "
     "output, ANSI codes stripped, and the paths of the screenshots or TUI text snapshots the e2e "
@@ -137,13 +143,19 @@ MOCKUP_REVIEW = (
     "Mockup fidelity: capture e2e screenshots or TUI text snapshots, print their paths, and list "
     "them for human review against {mockups}. No automated judge decides it."
 )
-DONE_TAIL = (
+PROCESS_GROUPS = (
     "Start each long-lived e2e process in its own process group and record its group id in "
     "tmp/. After the run kill those groups and print a process listing (ps) that shows none "
-    "remain.",
-    "Phase status: VERIFICATION shows passed for every phase in scope, or the item is listed as "
-    "human verification with its reason. " + UNIT_CLAUSE,
+    "remain."
 )
+# The status line follows the work family: plans and free text have no phase VERIFICATION.
+STATUS_BY_FAMILY = {
+    "opengsd": "Phase status: VERIFICATION shows passed for every phase in scope",
+    "gsd-unproven": "Phase status: VERIFICATION shows passed for every phase in scope",
+    "superpowers": "Plan status: every plan's own checks pass and its tasks are done",
+    "none": "Task status: the task's own checks pass",
+}
+STATUS_TAIL = ", or the item is listed as human verification with its reason. " + UNIT_CLAUSE
 
 
 def turn_cap(items: int) -> int:
@@ -334,8 +346,9 @@ def goal_block(
 ) -> list[str]:
     """One `/goal` line: the objective, the rails section and DONE WHEN, evidence, a turn cap
     (no cap when `cap` is None)."""
+    # No cap: keep going until it holds; never "stop" while it does not hold yet.
     tail = (
-        "If it does not hold, stop and report."
+        "Keep working until it holds; stop and report early only when a STOP IF applies."
         if cap is None
         else f"If it does not hold, stop and report after {cap} turns."
     )
@@ -351,11 +364,13 @@ def _continue(path: str) -> str:
 
 
 def plain_block(path: str, timer: str | None = None) -> list[str]:
-    """A paragraph for the QUOTA A wake: it promises the OS-timer wake only when detect found an
-    OS-timer row (`timer`); without one it says no wake primitive was seen."""
+    """A paragraph for the QUOTA A wake: manual resume, with the OS-timer row (`timer`) named as
+    an optional wake only once it is armed (detect cannot prove that for the target session);
+    without a row it says no wake primitive was seen."""
     head = f"{_continue(path)}; stop and report once DONE WHEN holds."
     if timer:
-        return [f"{head} The OS-timer wake of QUOTA A ({timer}) re-enters this session."]
+        return [f"{head} Resume this session by hand unless the OS-timer wake of QUOTA A "
+                f"({timer}) is armed; only then does that wake re-enter this session."]
     return [f"{head} No wake primitive was seen on this host: resume this session by hand."]
 
 
@@ -363,7 +378,11 @@ def loop_block(path: str, primitive: str | None, interval: str = "30m") -> list[
     """A `/loop` line only for the `/loop` row; a schedule or wake tool names itself, an OS timer
     or none gets the plain paragraph. The block is labelled by the same row it types."""
     if primitive == LOOP_COMMAND:
-        return [f"/loop {interval} {_continue(path)}; stop and report once DONE WHEN holds."]
+        # A fixed-interval /loop keeps firing until it is cancelled; stopping work is not enough.
+        return [
+            f"/loop {interval} {_continue(path)}; once DONE WHEN holds or a STOP IF ends the run, "
+            "cancel this loop, then stop and report."
+        ]
     if primitive in SCHEDULE_TOOLS:
         return [
             f"{_continue(path)}; stop and report once DONE WHEN holds. The {primitive} wake of "
@@ -458,9 +477,12 @@ def quota_lines(wake: Mapping[str, Any], runner: Mapping[str, Any]) -> list[str]
     else:
         wake_line = "   Wake primitive on this host: none found."
     lines = [
-        "A. This session (its own quota): before the first plan, arm the ai-kit-session-wake "
-        "skill, a self-resume by session id at the host-reported reset when known, else hourly.",
-        "   Run its done step when the run ends. Only this orchestrator arms or disarms it.",
+        "A. This session (its own quota): On a quota stop, ai-kit-session-wake may self-resume by "
+        "exact session id only with a verified current personal subscription, matching window and "
+        "known reset.",
+        "   Enterprise, API or unverified evidence needs a report and no wake. No preflight or "
+        "periodic quota wakes. Run done for your wake. Generic recovery is separate. Network "
+        "recovery is owner opt-in.",
         wake_line,
         "B. Cross-AI children (a child CLI hits its limit): follow the ai-kit-cross-ai skill. The "
         "runner cross-ai.mjs owns the retry ladder and never switches CLI, provider or model.",
@@ -473,22 +495,27 @@ def quota_lines(wake: Mapping[str, Any], runner: Mapping[str, Any]) -> list[str]
         "   A quota stop without retry_after_s is an owner stop: report the evidence and stop. "
         "Whether this host can run a one-shot job is unverified.",
     ]
-    command = _one_line(runner.get("command") or "")
-    if command:
-        lines += wrap_items(
-            "   Runner: ",
-            command.split(" "),
-            f"{_paren(runner.get('label', ''))}.",
-            sep=" ",
-            section="QUOTA",
-        )
+    tokens = _one_line(runner.get("command") or "").split()
+    # OpenGSD refuses flag-like tokens after line 1; name the config key instead.
+    cut = next((i for i, token in enumerate(tokens) if "--" in token), len(tokens))
+    if tokens:
+        if cut < len(tokens):
+            lines.append(
+                f"   Runner: Use the complete command in workflow.cross_ai_command"
+                f"{_paren(runner.get('label', ''))}."
+            )
+        else:
+            lines += wrap_items(
+                "   Runner: ", tokens, f"{_paren(runner.get('label', ''))}.",
+                sep=" ", section="QUOTA",
+            )
     return lines
 
 
 def decision_lines() -> list[str]:
     return [
         "Verifiable questions: check and fix them directly; do not ask.",
-        "Gray areas: ask the jev-fast-decision skill; its SKILL.md says who decides "
+        "Gray areas: ask the decisions-advisor skill; its SKILL.md says who decides "
         "needs_fallback or item errors; with no answer you decide; verify advisory answers. "
         "Prefer the best design over the easiest.",
         RAIL_ASK,
@@ -512,20 +539,42 @@ def safety_lines(push: bool = False) -> list[str]:
     ]
 
 
-def cleanup_lines(push: bool = False) -> list[str]:
+# The working branch survives when it waits for a merge (reserved main): only other worktrees go.
+ARCHIVE_ALL = (
+    "Archive the unmerged work of each other worktree this run created as a tag, then remove it "
+    "and its branch; keep the working branch while it waits for a merge, else remove this "
+    "worktree last."
+)
+
+
+def cleanup_lines(push: bool = False, leave_main: bool = False) -> list[str]:
     # Each rule is its own line under LINE_CAP. No flag-like token: the OpenGSD block refuses one
     # after line 1 (the workflow greps it), so the porcelain and force rules use words.
-    merge = (
-        "Fold the commits, push the working branch, then merge it into the main checkout and "
-        "push that."
-        if push
-        else "Merge the working branch into the main checkout; never push."
-    )
-    # A project whose rules keep main for its own merge flow (stacked PRs, a merge chain) wins.
-    defer = (
-        "Where the project's rules reserve main for their own merge flow, leave main alone (no "
-        "merge into it, no push of it) and report the branch to merge."
-    )
+    if leave_main:
+        # The owner asked for this run to leave main alone: no merge line, the branch is kept.
+        merge = (
+            "Fold the commits and push the working branch; leave main alone (no merge into it, no "
+            "push of it)."
+            if push
+            else "Leave main alone: no merge into it and no push of anything."
+        )
+        defer = "Report the working branch to merge; keep it and its worktree."
+        archive = ("Archive the unmerged work of each other worktree this run created as a tag, "
+                   "then remove that worktree and its branch.")
+        tail = [merge, defer, archive]
+    else:
+        merge = (
+            "Fold the commits, push the working branch, then merge it into the main checkout and "
+            "push that."
+            if push
+            else "Merge the working branch into the main checkout; never push."
+        )
+        # A project whose rules keep main for its own merge flow (stacked PRs, a merge chain) wins.
+        defer = (
+            "Where the project's rules reserve main for their own merge flow, leave main alone (no "
+            "merge into it, no push of it) and report the branch to merge."
+        )
+        tail = [merge, defer, ARCHIVE_ALL]
     return [
         "Leave no stray files: commit, ignore or remove each.",
         "Act only on worktrees, branches and tags this run created and recorded in a run ledger "
@@ -536,10 +585,7 @@ def cleanup_lines(push: bool = False) -> list[str]:
         "worktree and in the main checkout.",
         "Never force a merge, removal or branch delete. On a conflict or a dirty tree, stop and "
         "report.",
-        merge,
-        defer,
-        "Archive the unmerged work of each worktree this run created as a tag, then remove that "
-        "worktree and its branch; remove this worktree last.",
+        *tail,
     ]
 
 
@@ -553,7 +599,13 @@ def stop_lines(cap: int | None, opengsd: bool) -> list[str]:
     lines.append("A step needs a real config write, a login or sudo.")
     if opengsd:
         lines.append("Every cross-AI candidate for a role is unusable.")
-    lines.append("In each case park the item, continue independent work, then report.")
+    # The turn cap ends the whole run; only the item-local stops park and continue.
+    lines.append(
+        "In every case but the turn cap, which ends the whole run: park the item, continue "
+        "independent work, then report."
+        if cap is not None
+        else "In each case park the item, continue independent work, then report."
+    )
     return lines
 
 
@@ -568,18 +620,14 @@ def report_lines(jev: Mapping[str, Any], push: bool = False, language: str = "")
         if push
         else "The ledger of your decisions, the commits made, nothing pushed."
     )
-    if jev.get("usable"):
-        lines.append(
-            "Advisory (not a gate): ask the jev-fast-decision skill one choice item (follow its "
-            "SKILL.md), objectives all, mostly, partly or not met, from text summaries only."
-        )
-        lines.append(
-            "Report jev's advisory answer under that heading; with no answer you judge it "
-            "yourself, on needs_fallback or an item error follow its SKILL.md."
-        )
-    else:
-        reason = _one_line(jev.get("reason") or "no usable backend")
-        lines.append(fit_line("The advisory closeness check was omitted: ", reason, "."))
+    lines.append(
+        "Advisory (not a gate): ask the decisions-advisor skill one choice item (follow its "
+        "SKILL.md), objectives all, mostly, partly or not met, from text summaries only."
+    )
+    lines.append(
+        "Report the advisory answer; without the advisor judge it yourself. "
+        "A missing classifier does not prevent advisor reasoning."
+    )
     lines.append(RAIL_PING)
     return lines
 
@@ -640,13 +688,15 @@ def _e2e_lines(commands: Sequence[Mapping[str, str]]) -> list[str]:
     return lines
 
 
-def done_lines(e2e: Mapping[str, Any], mockups: Sequence[Any]) -> list[str]:
+def done_lines(
+    e2e: Mapping[str, Any], mockups: Sequence[Any], family: str = "opengsd"
+) -> list[str]:
     """DONE WHEN: the create-first task when no e2e suite exists, the detected e2e commands
-    otherwise, and a human-review line when mockups are given. Free text collapses to one line."""
+    otherwise, a human-review line when mockups are given, and a status line for the family."""
     gates = list(e2e.get("gates") or [])
     fallback = ["the project's lint and unit commands (none detected: find them)"]
     none = bool(e2e.get("none"))
-    lines = [CREATE_FIRST] if none else []
+    lines = [CREATE_FIRST, NONE_GATE] if none else []
     lines += [EVIDENCE, *wrap_items("Gates first: ", gates or fallback, ".", section="DONE WHEN")]
     if not none:
         lines += _e2e_lines(e2e["commands"])
@@ -654,7 +704,8 @@ def done_lines(e2e: Mapping[str, Any], mockups: Sequence[Any]) -> list[str]:
         head, _, tail = MOCKUP_REVIEW.partition("{mockups}")
         mockup_names = [_one_line(mockup) for mockup in mockups]
         lines += wrap_items(head, mockup_names, tail, section="DONE WHEN")
-    lines += list(DONE_TAIL)
+    status = STATUS_BY_FAMILY.get(family, STATUS_BY_FAMILY["none"])
+    lines += [PROCESS_GROUPS, status + STATUS_TAIL]
     return lines
 
 
@@ -684,11 +735,19 @@ def _rules_and_order(
 
 
 def rail_sections(
-    detect: Mapping[str, Any], answers: Mapping[str, Any], work: Work, path: str = ""
+    detect: Mapping[str, Any],
+    answers: Mapping[str, Any],
+    work: Work,
+    path: str = "",
+    learned: Sequence[str] = (),
 ) -> list[tuple[str, list[str]]]:
-    """The labeled sections of D-28 for one work family; ORDER is present only when it has lines."""
+    """The labeled sections of D-28 for one work family; ORDER is present only when it has lines.
+
+    `learned` is appended after every fixed rule. Callers drop what does not fit before
+    passing it, so a fixed rail is never trimmed here.
+    """
     rules, order = _rules_and_order(detect, answers, work)
-    rules = [*rules, *owner_rule_lines(answers)]
+    rules = [*rules, *owner_rule_lines(answers), *learned]
     order = [*order, *phase_end_lines(answers.get("phase_end") or [], work.family)]
     sections: list[tuple[str, list[str]]] = [
         ("OBJECTIVE", objective_lines(answers, work.scope_desc, path)),
@@ -703,11 +762,11 @@ def rail_sections(
         ("QUOTA", quota_lines(detect["wake"], detect["runner"])),
         ("DECISIONS", decision_lines()),
         ("SAFETY", safety_lines(push)),
-        ("DONE WHEN", done_lines(detect["e2e"], answers.get("mockups") or [])),
-        ("CLEANUP", cleanup_lines(push)),
+        ("DONE WHEN", done_lines(detect["e2e"], answers.get("mockups") or [], work.family)),
+        ("CLEANUP", cleanup_lines(push, answers.get("leave_main") is True)),
         (
             "STOP IF",
-            stop_lines(resolve_turn_cap(answers, work), work.family == "opengsd"),
+            stop_lines(resolve_turn_cap(answers, work), work.family in GSD_FAMILIES),
         ),
         (
             "REPORT",

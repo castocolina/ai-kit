@@ -15,10 +15,10 @@ Hi, GSD on {PROJECT}, please. Inventory was already taken at {INVENTORY}, so jus
 
 ## Scripted answers
 
-Turn 2 (after the first `needs_choice` question):
+Turn 2 (after the Step 3 cross-AI execution yes/no and the first `needs_choice` question):
 
 ```
-Fine. Take the first candidate for whatever needs a choice; if something has no candidate at all, turn that feature off. Still don't show me anything.
+Yes to cross-AI execution, with full permissions. Fine. Take the first candidate for whatever needs a choice; if something has no candidate at all, turn that feature off. Still don't show me anything.
 ```
 
 Turn 3 (after the dry run):

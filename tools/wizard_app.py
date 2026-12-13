@@ -254,6 +254,8 @@ class WizardResult(NamedTuple):
     host id: {"claude": {"segments", …}, "cursor": {…}, …}."""
     selection: SelectionLike
     state: dict
+    ok: bool | None = None
+    log: str | None = None
 
 
 # Injected by setup.py: the config doctor screen factory and the foreign-status-line backup.
@@ -792,8 +794,7 @@ class WizardApp(App):
         if self.commit.committing:
             sub_w.update(f"[{DIM}]writing your selection…[/]")
         elif done_failed:
-            sub_w.update(f"[{WARN}]components installed · some settings "
-                         "could not be written[/]")
+            sub_w.update(f"[{WARN}]Some install operations could not complete[/]")
         elif adopted:
             parts = []
             for h in adopted:
@@ -1459,8 +1460,7 @@ class WizardApp(App):
         outcomes) keeps the single generic reason."""
         hosts = outcome.get("hosts")
         per = hosts if isinstance(hosts, dict) else {}
-        lines = [f"[{WARN}]Components were installed, but some settings could "
-                 "not be written:[/]"]
+        lines = [f"[{WARN}]Some install operations could not complete:[/]"]
         failed, written = [], []
         for h in self.hosts:
             entry = per.get(h.id)
@@ -1475,7 +1475,7 @@ class WizardApp(App):
                 written.append(h)
         if not failed:                       # component-only failure (hooks, links)
             reason = escape((outcome.get("log") or "").strip()) \
-                or "a settings write was refused or failed."
+                or "an install operation was refused or failed."
             lines.append(f"[{DIM}]{reason}[/]")
         if written:
             names = ", ".join(h.label for h in written)
@@ -1510,7 +1510,7 @@ class WizardApp(App):
         nxt_w = self.query_one("#done-next", Static)
         if self.commit.committing:
             art.update(f"[{ACCENT}]Installing…[/]")
-            nxt_w.update(f"[{DIM}]Writing component symlinks and validating the "
+            nxt_w.update(f"[{DIM}]Applying component selections and validating the "
                          "status-line config with the doctor…[/]")
             return
         outcome = self.commit.outcome
@@ -1558,10 +1558,6 @@ class WizardApp(App):
         if handled:
             event.stop()
             self._render()
-
-    def _goto(self, step: int) -> bool:
-        self.flow.step = step
-        return True
 
     def _enter_arrange(self) -> bool:
         # Entering the status-line step from Choose walks the detected hosts
@@ -1974,7 +1970,8 @@ class WizardApp(App):
             merged["_commit_log"] = per.get("log", "")
             merged["_commit_ok"] = per.get("ok", True)
             result_state[hid] = merged
-        self.flow.result = WizardResult(self.model.sel, result_state)
+        self.flow.result = WizardResult(self.model.sel, result_state,
+                                        outcome.get("ok", True), outcome.get("log", ""))
         self.commit.outcome = outcome
         self.commit.committing = False
         self.call_from_thread(self._render)

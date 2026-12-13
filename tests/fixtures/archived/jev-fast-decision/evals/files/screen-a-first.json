@@ -1,0 +1,156 @@
+{
+ "advisory": true,
+ "answers": {
+  "q-cache": {
+   "backend": "laya",
+   "choice": "keep",
+   "confidence": 0.58,
+   "forced": false,
+   "model": "fake-1",
+   "needs_fallback": true,
+   "probabilities": {
+    "drop": 0.42,
+    "keep": 0.58
+   },
+   "request_sha256": "fe1e69a8ac4af880521001443a041bf1f55cc82999f2f0c4984864579a1eeed6",
+   "top": 0.58,
+   "type": "choice"
+  },
+  "q-naming": {
+   "backend": "laya",
+   "choice": "export_next",
+   "confidence": 0.88,
+   "forced": false,
+   "model": "fake-1",
+   "needs_fallback": false,
+   "probabilities": {
+    "export_next": 0.88,
+    "export_v2": 0.12
+   },
+   "request_sha256": "f284272fe01073cfda69c0f65ddbb05d36cc9b7e6059c04f1884dcd22132ed79",
+   "top": 0.88,
+   "type": "choice"
+  },
+  "q-retry": {
+   "backend": "laya",
+   "choice": "three",
+   "confidence": 0.93,
+   "forced": true,
+   "model": "fake-1",
+   "needs_fallback": true,
+   "probabilities": {
+    "five": 0.07,
+    "three": 0.93
+   },
+   "request_sha256": "36d5285e7a674b6ee52b7ceb0cc6d57cd04d34c70f52b7d99c851bb2b7295912",
+   "top": 0.93,
+   "type": "choice"
+  }
+ },
+ "attempts": [
+  {
+   "backend": "typesafe",
+   "reason": "http_503"
+  }
+ ],
+ "backend": "laya",
+ "backends": [
+  {
+   "batch": false,
+   "host": "127.0.0.1",
+   "key_source": null,
+   "name": "laya",
+   "remote": false,
+   "usable": true
+  },
+  {
+   "batch": true,
+   "consent": null,
+   "host": "api.typesafe.ai",
+   "key_check": "documented",
+   "key_expected": [
+    "env:TYPESAFE_API_KEY",
+    "env:JEV_API_KEY",
+    "file:secrets.env",
+    "state",
+    "file:.mycreds"
+   ],
+   "key_source": "env:TYPESAFE_API_KEY",
+   "name": "typesafe",
+   "remote": true,
+   "usable": true
+  }
+ ],
+ "model": "fake-1",
+ "request_sha256": "e0f6ccaa49c542f681b1aa762192d69a2c22d97915b36fffc49e18331f3a6640",
+ "reviewed_head": "0000000000000000000000000000000000000000",
+ "status": "ok",
+ "trail": {
+  "q-cache": [
+   {
+    "backend": "laya",
+    "choice": "keep",
+    "confidence": 0.58,
+    "forced": false,
+    "model": "fake-1",
+    "needs_fallback": true,
+    "probabilities": {
+     "drop": 0.42,
+     "keep": 0.58
+    },
+    "request_sha256": "fe1e69a8ac4af880521001443a041bf1f55cc82999f2f0c4984864579a1eeed6",
+    "top": 0.58,
+    "type": "choice"
+   },
+   {
+    "backend": "typesafe",
+    "error": "http_503",
+    "request_sha256": "12d5e69270f74005bde47d6827f3f96fffa13b575514bf1430e8d8418bf51aee"
+   }
+  ],
+  "q-naming": [
+   {
+    "backend": "laya",
+    "choice": "export_next",
+    "confidence": 0.88,
+    "forced": false,
+    "model": "fake-1",
+    "needs_fallback": false,
+    "probabilities": {
+     "export_next": 0.88,
+     "export_v2": 0.12
+    },
+    "request_sha256": "f284272fe01073cfda69c0f65ddbb05d36cc9b7e6059c04f1884dcd22132ed79",
+    "top": 0.88,
+    "type": "choice"
+   }
+  ],
+  "q-retry": [
+   {
+    "backend": "laya",
+    "choice": "three",
+    "confidence": 0.93,
+    "forced": true,
+    "model": "fake-1",
+    "needs_fallback": true,
+    "probabilities": {
+     "five": 0.07,
+     "three": 0.93
+    },
+    "request_sha256": "36d5285e7a674b6ee52b7ceb0cc6d57cd04d34c70f52b7d99c851bb2b7295912",
+    "top": 0.93,
+    "type": "choice"
+   },
+   {
+    "backend": "typesafe",
+    "error": "http_503",
+    "request_sha256": "12d5e69270f74005bde47d6827f3f96fffa13b575514bf1430e8d8418bf51aee"
+   }
+  ]
+ },
+ "unavailable": {},
+ "usage": {
+  "input_tokens": 240,
+  "output_tokens": 0
+ }
+}

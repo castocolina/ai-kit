@@ -14,7 +14,10 @@ case (never fail the run on the wake).
 | the same, nothing after the failure, on a first arm | timer step failed on a first arm | rolled back, no wake | continue |
 | the same, with `rollback failed: ...` on a first arm | timer step failed on a first arm | files deleted, but the timer may still be enabled or running in systemd, or the daemon state stale | `disarm` |
 | `invalid state (...); run disarm first` | recorded state unreadable or mismatched | no usable wake | `disarm`, then `arm` once |
-| anything else (no session id, cross-AI child, `pass --pid` or a wrong `--pid`, unknown host, session not found, host CLI or interpreter not usable, invalid `--permission-mode`, sibling `ai-kit-spec-review` missing) | refused before any write | none armed | continue; retry only with a value the host or owner gave |
+| `unsafe quota timer cleanup failed` | cleanup failed | old timer may still fire; suppression is unconfirmed | report the risk; use `status` or `disarm` |
+| `quota schedule failed`, with `generic timer armed` on stdout | quota scheduling failed after generic arm | generic timer armed; quota scheduling failed | report both separately; continue without implying retry or disarm |
+| other explicit refusal before writing (no session id, cross-AI child, `pass --pid`, unknown host, missing session or CLI, invalid `--permission-mode`, missing sibling skill) | refused before any write | no new wake; a pre-existing wake may remain | continue; retry only with a value the host or owner gave |
+| other error or unclear rollback | unknown | do not assume a safe state | report uncertainty; use `status` or `disarm` |
 
 A first arm has no wake recorded yet, so a failed one deletes every file it wrote. A refresh
 replaces an existing wake, so a failed one restores the previous state and units and deletes

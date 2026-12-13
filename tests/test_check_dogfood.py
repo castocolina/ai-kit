@@ -422,7 +422,7 @@ Continue without it and name it.
 Synthetic text for the three unit-brief agents.
 """
 _LENS = ".planning/lens-brief"
-_JEV = "skills/jev-fast-decision"
+_JEV = "skills/decisions-advisor"
 _BRIEF = ".aikit/brief"
 _LENS_SKILLS = {
     "gsd-ui-researcher": ["global:impeccable", _LENS, _JEV],
@@ -495,7 +495,7 @@ class TestLensWiring(unittest.TestCase):
                 "gsd-ui-auditor: .planning/lens-brief is not right after the lens"),
             "jev missing": (_LensFake({**_LENS_SKILLS, "gsd-plan-checker": [
                 "global:ponytail:ponytail", _LENS]}),
-                "gsd-plan-checker: skills/jev-fast-decision is missing"),
+                "gsd-plan-checker: skills/decisions-advisor is missing"),
             "absolute entry": (_LensFake({**_LENS_SKILLS, "gsd-code-reviewer": [
                 "global:ponytail:ponytail-review", _LENS, _JEV, "/home/x/skill"]}),
                 "entry /home/x/skill is an absolute path"),

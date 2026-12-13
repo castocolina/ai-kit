@@ -1,0 +1,34 @@
+# Area and playbook workflow
+
+Resolve `<skill>` to this skill directory. Apply the trust gate in SKILL.md before executing any target-local code. Preview first, inspect proposals and unresolved items, and obtain explicit authorization for each write or hook installation. Never imply a proposal was applied, a check passed, or an unobserved runtime capability was verified.
+
+## Areas
+
+- `python3 <skill>/ai-kit-project-rules.py areas --project <repo> [--kind <kind>]` prints JSON proposals and a stable `sha256` preview identifier and writes nothing. Inspect the checks, ownership, hashes and unresolved items, then obtain approval for that preview.
+- Repeat with the same project and kind plus `--consent --approved-sha256 <sha256>` to apply it. The script rechecks the candidate, ownership and hashes before any write. A missing or mismatched identifier refuses the apply: report the refusal and obtain approval of a fresh preview. Foreign or edited files are preserved; an I/O error may cause a partial apply. Report what actually happened.
+- Hook installation is separate: `areas --project <repo> --install-hooks --consent`. It verifies managed hook sources and scanner dependencies and refuses foreign hooks and configured hook paths; it does not silently compose them.
+- Setup, testing, CI and container proposals use the bundled `scripts/area_setup.py`, `area_testing.py`, `area_ci.py` and `area_container.py`. Use only a runtime and capabilities actually verified by the checks; missing capabilities remain unresolved, not a successful build or health check.
+- For vertical slices, discover applicable external UI, edit and review lens skills, invoke them for their respective phase 46 stages, and report missing skills rather than inventing a handoff. For stage roles, see the project's `docs/run-book/vertical-slices.md` when present; otherwise use the bundled [vertical-slices asset](../assets/vertical-slices.md).
+
+## Playbooks
+
+`areas` includes playbook proposals; `playbooks propose` alone is read-only. Consult the relevant generated event playbook, delegate to the named existing skill or script where instructed, and do not claim a delegated operation ran unless it did. For a new linked worktree, follow the worktree-created playbook once, not once per session. Quota guidance uses only the owner's personally verified cap, not an inferred API or enterprise limit.
+
+All commands below start with `python3 <skill>/ai-kit-project-rules.py playbooks`:
+
+| Subcommand | Arguments and behavior |
+| --- | --- |
+| `list` | List available events. |
+| `show` | `<event>`: print an event or `index`. |
+| `propose` | `[--root <repo>]`: print read-only proposals. |
+| `counts` | `--verdict <file> --summary <file>`: compare fresh counts. |
+| `diff` | `--start <file> --close <file> [--ledger <file>]`: compare resource snapshots; never remove resources. |
+| `hook-target` | `<name>`: suggest the mapped targeted check, if known. |
+| `redacted-search` | `[--source <prepared-jsonl>]...`: optional, explicitly authorized local evidence only. Redaction is best-effort, not a privacy guarantee; do not discover or transmit transcripts. |
+| `markers` | `[--source <prepared-jsonl>]...`: classify authorized intake and audit markers from explicitly authorized local files; conflicting statuses remain pending. |
+| `inventory` | `<repo> <moves-json>`: read-only relocation inventory; scope and gaps are reported. |
+| `classify` | `<repo> <base> <branch>`: read-only branch classification, not permission to delete. |
+| `scan` | `<repo> <base> <tip>`: scan outgoing content; nonzero means findings or unresolved coverage. |
+| `group` | `<items-json>`: group open items and flag review-only homes. |
+
+These dispatch respectively to `scripts/playbooks.py`, `playbooks_close.py`, `playbooks_evidence.py` and `playbooks_lifecycle.py`; their exit codes and arguments pass through. Existing hooks are preserved; proposed post-checkout activation is manual and must not displace other hooks without separate authorization.

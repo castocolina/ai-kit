@@ -1,0 +1,185 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "native Opus high (owner D-01)",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-spec-config\",\"judge\":\"native:opus-high\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":18,\"D2\":13,\"D3\":14,\"D4\":15,\"D5\":12,\"D6\":15,\"D7\":14,\"D8\":12},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":113,\"max_total\":125,\"percent\":90.4,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-config/SKILL.md\",\"line\":19,\"evidence\":\"Never silently pre-filter model families based on your own judgment — always let the user decide, informed by your research (user agency over paternalism). (line 26 is similar: a long general rule against translating identifiers)\",\"fix\":\"Keep only the part that is specific to this project. Line 19 becomes: never drop a propose-lanes pool row or a runtime the owner chose before the owner sees it. Line 26 becomes: purpose values, model ids, catalog keys and runtime names stay literal in any conversation language. Both rules stay; only the generic reasoning the model already knows goes.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-config/SKILL.md\",\"line\":118,\"evidence\":\"Steps 2.3 to 2.8 are lookups, not steps to run in body order: enter each only when `references/wizard-flow.md` (the question order, Step 2.2) names it.\",\"fix\":\"Add a short progress checklist to Step 2 that mirrors wizard-flow.md steps 1 to 11 and names the Step 2.x lookup each one enters (5 -> 2.3/2.4, 6 -> 2.5, 7 -> 2.7, 11 -> 2.8 -> Step 3). The agent can then track the loop SKILL.md -> wizard-flow.md -> SKILL.md 2.x -> test-call.md without losing its place. wizard-flow.md stays the single source of the question order.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-config/SKILL.md\",\"line\":35,\"evidence\":\"The Gotchas list leaves out the landmine that references/config-file.md line 62 records: `render-toml` keeps an unknown key as written: a misspelled knob such as `servce_tier` is saved silently and still exits 0\",\"fix\":\"Add one Gotchas line: render-toml saves an unknown or misspelled lane key and still exits 0, so the runner silently never sees that knob; check every key against 'Lane entry fields' before Step 3. Keep the full text in config-file.md.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-config/SKILL.md\",\"line\":140,\"evidence\":\"The body is 253 lines but dense: 36 lines run to 300+ characters, 8 to 600+, and line 140 (the Replacement gate paragraph) to 1,200+. That puts the body well above the spec's ~5000-token recommendation. Several NEVER items restate step text (line 16 vs line 154 on infer-vendor, line 23 vs line 207 on the unknown annotation, line 25 vs line 229 on not re-deriving the target).\",\"fix\":\"Move the case list and replacement gate of Step 2.1 (lines 133-140) into a new references/write-target.md, read at Step 2.1. Move Step 4's config-status detail (line 243) into references/write-confirmation.md, which Step 4 already reads. In SKILL.md, keep a one-line pointer for each and the NEVER items, and remove the duplicate step-text restatements in favour of the NEVER line. Nothing is dropped; the moved content goes to the named references.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-config/evals/evals.json\",\"line\":null,\"evidence\":\"23 evals cover check-only, replace gates, free lanes, escalation and headless. None covers the high-consequence trust branch (a command-bearing custom entry -> trust-local --show -> explicit yes, per references/trust-flow.md). None covers the render-toml nonzero-exit or WARNING path (references/write-failures.md).\",\"fix\":\"Add an eval where the owner registers a custom-command review lane in the local config. Assertions: runs trust-local --show before asking, runs the trusting form only after an explicit yes, and never offers trust after a nonzero render-toml exit. Add another with a WARNING: fixture line whose assertions require naming each NOT written item and not reporting a plain success.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-config/SKILL.md\",\"line\":177,\"evidence\":\"Check write risk first... When the runtime's profile... has `read_only: unconfirmed`, or the runtime has no profile file, ask... with 'skip the test' first/default. The NEVER item at line 18 allows an untested save only when 'the user declined the test at Step 2.5's write-risk ask'.\",\"fix\":\"Add a branch for a lane on a confirmed read-only runtime (codex, cursor) when the owner asks to skip tests or the test spends a zero-price allowance. Ask 'run the test call or skip it' with run first, save a skipped lane as untested and name it at Step 4, and widen line 18's exception to match. This matches check-only.md line 45, which asks before every probe even for confirmed read-only lanes because a live call spends allowance.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-config/references/catalog.md\",\"line\":33,\"evidence\":\"copilot will start in a herdr pane with its permission prompts off (in `<project root>`, with `--allow-all`, which is meant to do that; not verified here)\",\"fix\":\"Give this vendor-CLI flag a source the way wizard-flow.md line 41 does: re-check `copilot --help` and add 'checked with --help on YYYY-MM-DD, copilot <version>'. Or tell the agent to read `copilot --help` live before the consent question and quote the --allow-all line to the owner.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-config/references/session-default.md\",\"line\":12,\"evidence\":\"list as `aliases` for an installed claude (Claude Code has no list-models command), so it is\",\"fix\":\"Date or source this vendor-CLI fact: add 'checked with claude --help on YYYY-MM-DD, version <x>', or cite the official Claude Code CLI reference URL with its read date.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-config/SKILL.md\",\"line\":227,\"evidence\":\"{\\\"strategy\\\": \\\"local-only\\\", \\\"policy\\\": {\\\"mode\\\": \\\"single\\\", \\\"timeout_tiers\\\": [600, 1200, 1800], ... — `strategy` only when Step 2.8 asked for `local-only`, `timeout_tiers` only when changed\",\"fix\":\"Show a non-default value in the shape example (for example [900, 1800, 2700]) or mark the key as optional in it. An agent copying the example could otherwise pin the default tiers into the file when the owner kept them.\"}]}"
+  }
+ ],
+ "digest": "ac00ab149b5513d3281c3a511ea08f69a29de43a5ff59c8134f074ef843fd0c1",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:opus-high",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_adapter_session_fallback.py",
+  "tests/test_ai_kit_spec_check_providers.py",
+  "tests/test_ai_kit_spec_runtimes_table.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_cross_ai_docs_text.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_role_orders.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_chain_text.py",
+  "tests/test_spec_config_catalog_text.py",
+  "tests/test_spec_config_flow_text.py",
+  "tests/test_spec_config_lane_json.py"
+ ],
+ "prompt_sha256": "b5f74117f9dfd9c3b3500d31ac452c946c894e59ec684b94c18d858c8e614d0d",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": false,
+ "skill": "ai-kit-spec-config",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "Never silently pre-filter model families based on your own judgment — always let the user decide, informed by your research (user agency over paternalism). (line 26 is similar: a long general rule against translating identifiers)",
+    "file": "skills/ai-kit-spec-config/SKILL.md",
+    "fix": "Keep only the part that is specific to this project. Line 19 becomes: never drop a propose-lanes pool row or a runtime the owner chose before the owner sees it. Line 26 becomes: purpose values, model ids, catalog keys and runtime names stay literal in any conversation language. Both rules stay; only the generic reasoning the model already knows goes.",
+    "id": "D1-1",
+    "line": 19,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "Steps 2.3 to 2.8 are lookups, not steps to run in body order: enter each only when `references/wizard-flow.md` (the question order, Step 2.2) names it.",
+    "file": "skills/ai-kit-spec-config/SKILL.md",
+    "fix": "Add a short progress checklist to Step 2 that mirrors wizard-flow.md steps 1 to 11 and names the Step 2.x lookup each one enters (5 -> 2.3/2.4, 6 -> 2.5, 7 -> 2.7, 11 -> 2.8 -> Step 3). The agent can then track the loop SKILL.md -> wizard-flow.md -> SKILL.md 2.x -> test-call.md without losing its place. wizard-flow.md stays the single source of the question order.",
+    "id": "D2-1",
+    "line": 118,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "The Gotchas list leaves out the landmine that references/config-file.md line 62 records: `render-toml` keeps an unknown key as written: a misspelled knob such as `servce_tier` is saved silently and still exits 0",
+    "file": "skills/ai-kit-spec-config/SKILL.md",
+    "fix": "Add one Gotchas line: render-toml saves an unknown or misspelled lane key and still exits 0, so the runner silently never sees that knob; check every key against 'Lane entry fields' before Step 3. Keep the full text in config-file.md.",
+    "id": "D3-1",
+    "line": 35,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "The body is 253 lines but dense: 36 lines run to 300+ characters, 8 to 600+, and line 140 (the Replacement gate paragraph) to 1,200+. That puts the body well above the spec's ~5000-token recommendation. Several NEVER items restate step text (line 16 vs line 154 on infer-vendor, line 23 vs line 207 on the unknown annotation, line 25 vs line 229 on not re-deriving the target).",
+    "file": "skills/ai-kit-spec-config/SKILL.md",
+    "fix": "Move the case list and replacement gate of Step 2.1 (lines 133-140) into a new references/write-target.md, read at Step 2.1. Move Step 4's config-status detail (line 243) into references/write-confirmation.md, which Step 4 already reads. In SKILL.md, keep a one-line pointer for each and the NEVER items, and remove the duplicate step-text restatements in favour of the NEVER line. Nothing is dropped; the moved content goes to the named references.",
+    "id": "D5-1",
+    "line": 140,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "23 evals cover check-only, replace gates, free lanes, escalation and headless. None covers the high-consequence trust branch (a command-bearing custom entry -> trust-local --show -> explicit yes, per references/trust-flow.md). None covers the render-toml nonzero-exit or WARNING path (references/write-failures.md).",
+    "file": "skills/ai-kit-spec-config/evals/evals.json",
+    "fix": "Add an eval where the owner registers a custom-command review lane in the local config. Assertions: runs trust-local --show before asking, runs the trusting form only after an explicit yes, and never offers trust after a nonzero render-toml exit. Add another with a WARNING: fixture line whose assertions require naming each NOT written item and not reporting a plain success.",
+    "id": "D7-1",
+    "line": null,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "Check write risk first... When the runtime's profile... has `read_only: unconfirmed`, or the runtime has no profile file, ask... with 'skip the test' first/default. The NEVER item at line 18 allows an untested save only when 'the user declined the test at Step 2.5's write-risk ask'.",
+    "file": "skills/ai-kit-spec-config/SKILL.md",
+    "fix": "Add a branch for a lane on a confirmed read-only runtime (codex, cursor) when the owner asks to skip tests or the test spends a zero-price allowance. Ask 'run the test call or skip it' with run first, save a skipped lane as untested and name it at Step 4, and widen line 18's exception to match. This matches check-only.md line 45, which asks before every probe even for confirmed read-only lanes because a live call spends allowance.",
+    "id": "D8-1",
+    "line": 177,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "copilot will start in a herdr pane with its permission prompts off (in `<project root>`, with `--allow-all`, which is meant to do that; not verified here)",
+    "file": "skills/ai-kit-spec-config/references/catalog.md",
+    "fix": "Give this vendor-CLI flag a source the way wizard-flow.md line 41 does: re-check `copilot --help` and add 'checked with --help on YYYY-MM-DD, copilot <version>'. Or tell the agent to read `copilot --help` live before the consent question and quote the --allow-all line to the owner.",
+    "id": "D8-2",
+    "line": 33,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "list as `aliases` for an installed claude (Claude Code has no list-models command), so it is",
+    "file": "skills/ai-kit-spec-config/references/session-default.md",
+    "fix": "Date or source this vendor-CLI fact: add 'checked with claude --help on YYYY-MM-DD, version <x>', or cite the official Claude Code CLI reference URL with its read date.",
+    "id": "D8-3",
+    "line": 12,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "{\"strategy\": \"local-only\", \"policy\": {\"mode\": \"single\", \"timeout_tiers\": [600, 1200, 1800], ... — `strategy` only when Step 2.8 asked for `local-only`, `timeout_tiers` only when changed",
+    "file": "skills/ai-kit-spec-config/SKILL.md",
+    "fix": "Show a non-default value in the shape example (for example [900, 1800, 2700]) or mark the key as optional in it. An agent copying the example could otherwise pin the default tiers into the file when the owner kept them.",
+    "id": "D8-4",
+    "line": 227,
+    "severity": "low"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:opus-high",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 90.4,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 18,
+   "D2": 13,
+   "D3": 14,
+   "D4": 15,
+   "D5": 12,
+   "D6": 15,
+   "D7": 14,
+   "D8": 12
+  },
+  "skill": "ai-kit-spec-config",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 113
+ }
+}

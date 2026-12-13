@@ -1,6 +1,6 @@
 [
  {
-  "query": "Run this review prompt through the cross-AI runner on opencode and wait for the result",
+  "query": "Have pi look over my plan as an outside reviewer, then keep the same pi conversation going for round two",
   "should_trigger": true
  },
  {
@@ -8,7 +8,7 @@
   "should_trigger": true
  },
  {
-  "query": "Resume the last cross-ai lane in the same session for the second review round",
+  "query": "can u get opencode to sanity check docs/plans/auth-plan.md and keep the same convo going for round 2",
   "should_trigger": true
  },
  {
@@ -16,7 +16,7 @@
   "should_trigger": true
  },
  {
-  "query": "Launch cross-ai.mjs with an argv file for a CLI the runner has no formula for",
+  "query": "my codex reviewer died with exit 69, just rerun it on claude real quick",
   "should_trigger": true
  },
  {
@@ -36,7 +36,7 @@
   "should_trigger": true
  },
  {
-  "query": "Second opinion please: send docs/plans/parser-plan.md to codex as a review lane through cross-ai.mjs with effort high and tell me what it found",
+  "query": "Get me a second opinion on docs/plans/parser-plan.md from codex with high effort and tell me what it found",
   "should_trigger": true
  },
  {
@@ -68,7 +68,7 @@
   "should_trigger": false
  },
  {
-  "query": "Write a goal prompt that finishes phases 40 to 42 unattended",
+  "query": "Run my test suite in a background shell and tell me when it finishes",
   "should_trigger": false
  },
  {
@@ -76,7 +76,7 @@
   "should_trigger": false
  },
  {
-  "query": "Install the ai-kit skills into my Claude Code home directory",
+  "query": "Our API client in app/client.py keeps getting 429s; add exponential backoff with jitter",
   "should_trigger": false
  }
 ]

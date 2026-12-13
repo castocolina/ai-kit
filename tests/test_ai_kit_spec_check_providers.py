@@ -32,7 +32,7 @@ NEW_FLOW_PHRASES = (
     ("edge-no-way-to-ask-stops-after-detection",
      "ai-kit-spec-config cannot ask here; no config, cache or trust record was written."),
     ("precise-per-role-orders", "[lanes.policy.review]"),
-    ("edge-claude-effort-not-asked", "no effort flag for"),
+    ("edge-claude-effort-tested-before-stored", "ask whether to test one level the owner names"),
     ("precise-escalation-only-with-two-lanes",
      "the superpowers execute adapter reads them at fix rounds 4 and 5"),
     ("precise-zero-price-data-use-yes", "data_use_confirmed"),
@@ -380,7 +380,7 @@ class TestSpecConfigStep(unittest.TestCase):
         for index in auth_lines:
             self.assertTrue(never < index < section_end, lines[index])
 
-    def test_skill_evals_have_the_twenty_one_cases(self):
+    def test_skill_evals_have_the_twenty_seven_cases(self):
         with open(EVALS_JSON, encoding="utf-8") as handle:
             data = json.load(handle)
         self.assertEqual(
@@ -388,10 +388,12 @@ class TestSpecConfigStep(unittest.TestCase):
             [
                 "casual-set-up-reviewers",
                 "casual-check-only",
+                "edge-check-only-probe-accepted",
                 "precise-global-write",
                 "precise-stale-opencode-provider-warning",
                 "edge-opencode-not-installed-config-fallback",
                 "edge-existing-local-config-replace",
+                "edge-existing-local-config-stop",
                 "edge-old-roster-migration-pending",
                 "edge-unconfirmed-read-only-asks-before-test",
                 "edge-catalog-stale-report-and-usability",
@@ -400,13 +402,17 @@ class TestSpecConfigStep(unittest.TestCase):
                 "edge-migrate-only-runs-no-setup",
                 "edge-no-way-to-ask-stops-after-detection",
                 "precise-per-role-orders",
-                "edge-claude-effort-not-asked",
+                "edge-claude-effort-tested-before-stored",
                 "precise-escalation-only-with-two-lanes",
                 "precise-zero-price-data-use-yes",
                 "edge-zero-price-data-use-declined",
                 "edge-migration-deleted-unless-keep-backup",
                 "edge-sort-skills-jev-absent",
                 "edge-sort-proposal-is-advisory",
+                "edge-custom-command-trust-asked",
+                "edge-render-warning-not-plain-success",
+                "precise-codex-bare-model-and-effort",
+                "precise-cursor-fast-in-the-id",
             ],
         )
 
@@ -476,19 +482,8 @@ class TestSpecConfigStep(unittest.TestCase):
 class TestCheckOnlyProbeSet(_Scratch):
     """Judge loop 33 r3 finding D8-1: the write-risk ask covers exactly the probed keys."""
 
-    def _snippet(self):
-        with open(CHECK_ONLY_MD, encoding="utf-8") as handle:
-            text = handle.read()
-        opener = 'python3 -c "\n'
-        start = text.rindex(opener, 0, text.index("probe_keys")) + len(opener)
-        end = text.index('\n" "$(dirname "$TOOLS_PY")" "<project root>"\n', start)
-        body = text[start:end]
-        review_dir = os.path.join(_REPO_ROOT, "skills", "ai-kit-spec-review")
-        # The snippet takes both paths as argv (judge loop 39.1.1 r1 D8-1), never in its source.
-        return body.replace("sys.argv[1]", repr(review_dir)).replace("sys.argv[2]",
-                                                                     repr(self.proj))
-
-    def test_snippet_lists_the_merged_probe_set(self):
+    def test_preflight_lists_the_merged_probe_set(self):
+        # Loop 44.2 (plan 05): the preflight is `probe-quota --list-keys`, as check-only.md runs it.
         # a user-layer key reached only through the merge is listed; an uninstalled one is not
         _write(self.global_path, self._opencode_reviewer("g-one", "anthropic/claude-x"))
         _write(
@@ -497,10 +492,14 @@ class TestCheckOnlyProbeSet(_Scratch):
             + '[[lanes.review]]\nkey = "cx"\nruntime = "codex"\nmodel = "gpt-x"\n'
             + '[lanes.policy]\nladder = ["g-one", "l-one", "cx"]\n',
         )
-        deps = self._deps()
+        with open(CHECK_ONLY_MD, encoding="utf-8") as handle:
+            self.assertIn('probe-quota --role both --list-keys --cwd "<project root>"',
+                          handle.read())
         out = io.StringIO()
-        with mock.patch.object(cli, "CliDeps", lambda: deps), redirect_stdout(out):
-            exec(compile(self._snippet(), "check-only-snippet", "exec"), {})
+        with redirect_stdout(out):
+            code = cli.main(["probe-quota", "--role", "both", "--list-keys", "--cwd", self.proj],
+                            self._deps())
+        self.assertEqual(code, 0)
         listed = json.loads(out.getvalue())
         self.assertEqual([row["key"] for row in listed], ["g-one", "l-one"])
         self.assertEqual({row["runtime"] for row in listed}, {"opencode"})
@@ -510,7 +509,7 @@ class TestCheckOnlyProbeSet(_Scratch):
         with open(CHECK_ONLY_MD, encoding="utf-8") as handle:
             text = handle.read()
         self.assertNotIn("For each listed entry with a `runtime`", text)
-        self.assertLess(text.index("probe_keys"), text.index("read_only: unconfirmed"))
+        self.assertLess(text.index("--list-keys"), text.index("read_only: unconfirmed"))
         self.assertIn("(from the merged view)", text)
 
 

@@ -1,0 +1,32 @@
+{
+ "counts": {
+  "ai-kit-project-rules": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": null,
+   "reasons": [
+    "no rubric-v4 verdict"
+   ]
+  }
+ },
+ "loop": "45",
+ "pool": {
+  "judges": [],
+  "members": [
+   "native:gpt-6.2-sol-medium"
+  ],
+  "native": "native:gpt-6.2-sol-medium",
+  "probes": [],
+  "substitutes": [
+   {
+    "judge": "native:gpt-6.2-sol-medium",
+    "reason": "judge list empty"
+   }
+  ]
+ }
+}

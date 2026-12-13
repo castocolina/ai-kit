@@ -13,7 +13,9 @@ import sys
 import tempfile
 import unittest
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
+from unittest import mock
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 sys.path.insert(
@@ -25,7 +27,7 @@ sys.path.insert(
     ),
 )
 
-from ai_kit_session_wake import cli, secret_shapes, units
+from ai_kit_session_wake import cli, quota_policy, quota_schedule, secret_shapes, units
 from ai_kit_session_wake.reset_parse import (
     MAX_RESET_AHEAD_S,
     calendar_line,
@@ -62,6 +64,16 @@ KEY_SHAPE_SAMPLES = (
     ("groq_key", "gsk_" + "x" * 52),
     ("sk_rk_key", "sk-" + "x" * 24),
 )
+
+
+def _verified_seams(env, now, reset_at=1793030400):
+    evidence = {
+        "source": "synthetic", "verified": True, "account_type": "personal",
+        "account_id": "a", "window_account_id": "a", "window_type": "personal",
+        "window_id": "w", "observed_at": int(now), "expires_at": int(now) + 300,
+        "reset_at": reset_at,
+    }
+    return replace(fakes.fixed_seams(env, now), quota_evidence=lambda: evidence)
 
 
 def _zone_available() -> bool:
@@ -150,7 +162,7 @@ class TestResetTracer(_Scratch):
             self.assertEqual(
                 0,
                 cli.main(
-                    ["arm", "--reset-text", _LIMIT_TEXT], seams=fakes.fixed_seams(env, _NOW)
+                    ["arm", "--reset-text", _LIMIT_TEXT], seams=_verified_seams(env, _NOW)
                 ),
             )
         arm_text = out.getvalue()
@@ -160,11 +172,7 @@ class TestResetTracer(_Scratch):
             "host-reported reset + 60 s margin; the host did not state this wake time",
             arm_text,
         )
-        self.assertIn(
-            "companion: create one one-shot in-session wake at 2026-10-26T16:01:00Z (inferred); "
-            "a fire inside the limit is lost (spike 004)",
-            arm_text,
-        )
+        self.assertIn("companion: none", arm_text)
         with open(timer_path, encoding="utf-8") as handle:
             timer_text = handle.read()
         self.assertIn("OnCalendar=hourly", timer_text)
@@ -176,7 +184,7 @@ class TestResetTracer(_Scratch):
         self.assertEqual(not_before, state["not_before"])
         self.assertEqual("reset_inferred", state["wake_source"])
         self.assertEqual("2026-10-26T16:00:00Z", state["reset_at"])
-        self.assertEqual(_LIMIT_TEXT, state["reset_evidence"])
+        self.assertIsNone(state["reset_evidence"])
 
         # the changed timer text ran daemon-reload plus restart (26-03, D-28)
         self.assertIn(["--user", "restart", timer_name], self.systemctl_calls())
@@ -187,7 +195,7 @@ class TestResetTracer(_Scratch):
                 0,
                 cli.main(
                     ["status", "--host", "claude", "--session-id", sid],
-                    seams=fakes.fixed_seams(env, _NOW),
+                    seams=_verified_seams(env, _NOW),
                 ),
             )
         status_text = status_out.getvalue()
@@ -205,7 +213,7 @@ class TestResetTracer(_Scratch):
                 0,
                 cli.main(
                     ["fire", "--host", "claude", "--session-id", sid],
-                    seams=fakes.fixed_seams(env, reset + 59),
+                    seams=_verified_seams(env, reset + 59),
                 ),
             )
         self.assertIn("not counted", early.getvalue())
@@ -220,7 +228,7 @@ class TestResetTracer(_Scratch):
                 0,
                 cli.main(
                     ["fire", "--host", "claude", "--session-id", sid],
-                    seams=fakes.fixed_seams(env, reset + 60),
+                    seams=_verified_seams(env, reset + 60),
                 ),
             )
         self.assertIn("host alive; log only (wake 1/24)", on_time.getvalue())
@@ -239,6 +247,130 @@ class TestResetTracer(_Scratch):
         ):
             self.assertTrue(os.path.exists(path), path)
 
+    def test_reset_text_without_personal_evidence_never_schedules_quota_wake(self):
+        sid = uuid.uuid4().hex
+        launch = os.path.join(self.root, "launch")
+        os.makedirs(launch)
+        host = fakes.start_host_process(launch)
+        self.addCleanup(self._kill, host)
+        env = self._claude_env(sid, host)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(
+                0,
+                cli.main(["arm", "--reset-text", _LIMIT_TEXT], seams=fakes.fixed_seams(env, _NOW)),
+            )
+        state, reason = read_state(session_paths(env, "claude", sid).state, "claude", sid)
+        self.assertEqual("ok", reason)
+        assert state is not None
+        self.assertEqual("hourly", state["wake_source"])
+        timer, _ = units.unit_names("claude", sid)
+        with open(os.path.join(units.unit_dir(env), timer), encoding="utf-8") as handle:
+            self.assertEqual(1, handle.read().count("OnCalendar="))
+        self.assertNotIn("companion: create", out.getvalue())
+
+        status_out = io.StringIO()
+        with contextlib.redirect_stdout(status_out):
+            self.assertEqual(
+                0,
+                cli.main(
+                    ["status", "--host", "claude", "--session-id", sid],
+                    seams=fakes.fixed_seams(env, _NOW),
+                ),
+            )
+        status_text = status_out.getvalue()
+        self.assertIn("quota grid: unknown", status_text)
+        self.assertIn("next wake: hourly", status_text)
+        self.assertNotIn("inferred", status_text)
+        self.assertNotIn("pre-expiry:", status_text)
+        self.assertIsNone(
+            quota_schedule.pending_times(
+                "claude", sid, state["arm_id"], fakes.fixed_seams(env, _NOW)
+            )
+        )
+
+    def test_matching_account_wrong_reset_preserves_hourly_wake(self):
+        sid = uuid.uuid4().hex
+        launch = os.path.join(self.root, "launch")
+        os.makedirs(launch)
+        host = fakes.start_host_process(launch)
+        self.addCleanup(self._kill, host)
+        env = self._claude_env(sid, host)
+        path = session_paths(env, "claude", sid).state
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, cli.main(["arm"], seams=fakes.fixed_seams(env, _NOW)))
+        before, _ = read_state(path, "claude", sid)
+        assert before is not None
+        timer, _ = units.unit_names("claude", sid)
+        calls_before = len(self.systemctl_calls())
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(0, cli.main(["arm", "--reset-text", _LIMIT_TEXT],
+                                        seams=_verified_seams(env, _NOW + 10, 1793030401)))
+        after, _ = read_state(path, "claude", sid)
+        assert after is not None
+        self.assertEqual(before["not_before"], after["not_before"])
+        self.assertEqual("hourly", after["wake_source"])
+        self.assertNotIn(["--user", "restart", timer], self.systemctl_calls()[calls_before:])
+        self.assertIn("companion: none", out.getvalue())
+
+    def test_untrusted_or_missing_timestamp_never_parses(self):
+        from ai_kit_session_wake.arm import ResetArg, _reset_fields
+
+        verified = _verified_seams({}, _NOW).quota_evidence()
+        assert isinstance(verified, dict)
+        wrong_window = {**verified, "window_account_id": "other"}
+        missing_reset = {**verified, "reset_at": None}
+        bool_reset = {**verified, "reset_at": True}
+        for evidence in (None, {"reset_at": 1793030400}, wrong_window, missing_reset, bool_reset):
+            seams = replace(
+                fakes.fixed_seams({}, _NOW), quota_evidence=lambda evidence=evidence: evidence
+            )
+            with self.subTest(evidence=evidence), mock.patch(
+                "ai_kit_session_wake.arm.parse_reset_text", side_effect=AssertionError("parsed")
+            ):
+                fields, reason = _reset_fields(ResetArg("text", _LIMIT_TEXT), seams)
+                self.assertIsNone(fields)
+                self.assertIsNotNone(reason)
+
+    def test_legacy_reset_refresh_disables_old_timer_and_restores_hourly(self):
+        sid = uuid.uuid4().hex
+        launch = os.path.join(self.root, "launch")
+        os.makedirs(launch)
+        host = fakes.start_host_process(launch)
+        self.addCleanup(self._kill, host)
+        env = self._claude_env(sid, host)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, cli.main(["arm", "--reset-text", _LIMIT_TEXT],
+                                         seams=_verified_seams(env, _NOW)))
+            self.assertEqual(0, cli.main(["arm"], seams=fakes.fixed_seams(env, _NOW)))
+        state, reason = read_state(session_paths(env, "claude", sid).state, "claude", sid)
+        self.assertEqual("ok", reason)
+        assert state is not None
+        self.assertEqual("hourly", state["wake_source"])
+        timer, _ = units.unit_names("claude", sid)
+        self.assertIn(["--user", "disable", "--now", timer], self.systemctl_calls())
+        with open(os.path.join(units.unit_dir(env), timer), encoding="utf-8") as handle:
+            self.assertEqual(1, handle.read().count("OnCalendar="))
+
+    def test_unverified_legacy_fire_disables_without_counting(self):
+        sid = uuid.uuid4().hex
+        launch = os.path.join(self.root, "launch")
+        os.makedirs(launch)
+        host = fakes.start_host_process(launch)
+        self.addCleanup(self._kill, host)
+        env = self._claude_env(sid, host)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, cli.main(["arm", "--reset-text", _LIMIT_TEXT],
+                                         seams=_verified_seams(env, _NOW)))
+            self.assertEqual(0, cli.main(["fire", "--host", "claude", "--session-id", sid],
+                                         seams=fakes.fixed_seams(env, _NOW + 120)))
+        state, _ = read_state(session_paths(env, "claude", sid).state, "claude", sid)
+        assert state is not None
+        self.assertEqual(0, state["wake_count"])
+        timer, _ = units.unit_names("claude", sid)
+        self.assertIn(["--user", "disable", "--now", timer], self.systemctl_calls())
+
     def test_refused_reset_arms_hourly(self):
         sid = uuid.uuid4().hex
         launch = os.path.join(self.root, "launch")
@@ -251,7 +383,7 @@ class TestResetTracer(_Scratch):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(
-                0, cli.main(["arm", "--reset-text", stale], seams=fakes.fixed_seams(env, _NOW))
+                0, cli.main(["arm", "--reset-text", stale], seams=_verified_seams(env, _NOW))
             )
         self.assertIn(
             "reset refused: reset date is not within the next 7 days; the hourly wake stands",
@@ -264,6 +396,27 @@ class TestResetTracer(_Scratch):
         self.assertEqual(_NOW + 60, state["not_before"])
         self.assertIsNone(state["reset_at"])
         self.assertIsNone(state["reset_evidence"])
+
+
+class TestQuotaPolicy(unittest.TestCase):
+    def test_only_fresh_bound_personal_evidence_qualifies(self):
+        evidence = {
+            "source": "verified-adapter", "verified": True, "account_type": "personal",
+            "account_id": "account", "window_account_id": "account",
+            "window_type": "personal", "window_id": "window", "observed_at": 1000,
+            "expires_at": 1100,
+        }
+        self.assertTrue(quota_policy.eligible(evidence, 1050))
+        for change in (
+            {"account_type": "enterprise"}, {"account_type": "api"},
+            {"verified": False}, {"source": ""}, {"window_type": "unknown"},
+            {"window_account_id": "other"}, {"window_id": ""},
+            {"observed_at": 1051}, {"expires_at": 1049},
+        ):
+            with self.subTest(change=change):
+                self.assertFalse(quota_policy.eligible({**evidence, **change}, 1050))
+        for value in (None, {}, "rate_limit", {"reset_at": 1060}):
+            self.assertFalse(quota_policy.eligible(value, 1050))
 
 
 class TestResetGrammar(unittest.TestCase):

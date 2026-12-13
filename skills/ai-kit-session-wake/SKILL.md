@@ -1,6 +1,6 @@
 ---
 name: ai-kit-session-wake
-description: "Resume a session after a usage limit or rate limit: arms, checks and disarms a per-session systemd user-timer wake that resumes this exact session id once the orchestrating agent's host process has exited (for example it died at a usage limit). Use when a long unattended run should resume after a usage limit or rate limit, when an AGENTS.md rule says to arm the session wake, when the host reports a usage-limit reset time, or to inspect or remove a wake. The ai-kit-spec-execute-* executors already arm one for multi-plan or multi-task runs. Not for cross-AI subprocess limits (ai-kit-cross-ai's hard tier)."
+description: "Use when an unattended session needs an exact-session wake after its host exits, a host reports its own usage limit or reset, or the owner asks about session wake status, cleanup, reconnect, capture or platform support. Not for cross-AI subprocess limits (ai-kit-cross-ai's hard tier)."
 ---
 
 # ai-kit-session-wake
@@ -88,16 +88,17 @@ Relay every line `arm` prints, at the certainty it carries, in particular:
 - `resume argv: ... (verified: ...)` or `(unverified: ...)`.
 - `host pid: <pid> (unverified: nearest ancestor ...)`, when the pid came from the scan.
 - `permission_mode: ...`, `primitive: ... (unverified: ...)` and `companion: ...`.
-- `reset: <time> (inferred); next wake ...`, or `reset refused: <reason>; the hourly wake stands`.
+- Any reset refusal, unsafe cleanup failure, or inferred reset line, without treating a printed
+  companion instruction as authorization to create a job.
 - `warning: linger is off` (the wake stops at logout) or `linger: unknown`.
 
 One outcome per exit code:
 
-- 0: armed, refreshed, or nothing to refresh. With `reset refused:` there is no reset-timed wake,
-  only the hourly one; say so, and never report a wake after the reset.
+- 0: armed, refreshed, or nothing to refresh. A reset refusal is not a reset-timed wake; report
+  the actual generic timer result, not a promised wake after the reset.
 - 2: refused, the run goes on. Relay the stderr line. MANDATORY on exit 2: load
   `references/arm-exit-codes.md` to tell a refusal before any write from a failed timer step
-  (first arm and refresh differ) or an invalid state. The only follow-ups are continue, `status`,
+  (first arm and refresh differ), an invalid state, or a post-arm quota scheduling failure. The only follow-ups are continue, `status`,
   `disarm` (plus one re-`arm` after an invalid state). Do NOT load it for exit 0 or 3.
 - 3: no surviving primitive (cursor, or no systemd user manager). Relay it and continue; the
   printed in-session fallback dies with the process, so do not count it as a wake.
@@ -105,39 +106,61 @@ One outcome per exit code:
 `done` and `disarm` also exit 2 when no session id resolves or the host is unknown (for example
 on pi without `--session-id`); relay it and continue.
 
-### The wake cap
+### Generic wake and the attempt ceiling
 
-A wake fires hourly and gives up after 24 counted fires (`wakes: n/24` in `status`). Every fire
-counts once the first wake time is reached, including a fire that only logs because the host is
-still alive. A refresh keeps the count; `disarm` then `arm` resets it. The 24th counted fire is
-the last: the wake then removes itself with a `gave up` notice. This is the locked hard stop, so a
-run that may last past about 24 hours must expect it. To explain a count, an early `gave up` or
-the done/disarm blocking, load `references/wake-cap.md`; do NOT load it for status or disarm.
+The generic hourly wake is independent of quota. It gives up after 24 counted fires
+(`wakes: n/24`): a safety ceiling on wake attempts, **not** a subscription quota. Fires at or
+after the first wake time count even when the host is alive or another resume is running. A
+refresh keeps the count; `disarm` then `arm` resets it. The 24th is the last. To explain a count,
+a `gave up` notice, or cleanup blocking, load `references/wake-cap.md`; do not load it for routine
+arm, status, or cleanup.
 
-### What resumes a stall
+If the host has exited, a fire may resume the exact session after liveness, session and lock
+checks. If it is alive, the fire logs only; do not claim a live usage-limit stall is covered.
 
-- **Host process gone** (died or was killed): the timer fire resumes the session.
-- **Host process alive** (an interactive host waiting at its usage limit): the timer fire only
-  logs `host alive; log only` and spends one of the 24 fires. Only the in-session companion can
-  resume it, and `arm` prints a companion only while the wake is reset-timed (a reset time was
-  given at this or an earlier arm). Without a reset time nothing resumes a live stall and the
-  owner must; do not report such a run as covered.
+### Quota, reconnect and capture
 
-### When `arm` prints a companion time
+A reset line, 429, host name or timestamp alone is not account evidence. `--reset-text` and
+`--reset-at` do not prove a personal subscription and matching personal-window evidence; the same
+approved window must be confirmed again at arm, refresh and fire. Enterprise, API, mixed, stale,
+contradictory and unknown evidence deny quota work. The default evidence adapter returns unknown, so production
+quota scheduling is unavailable. Grid slots and a 60-second pre-expiry wake exist only behind a
+synthetic trusted adapter: the first window anchor is stored immutably for seven days. There is
+no native guarded companion. See `references/reset-time.md`.
 
-MANDATORY when `arm` prints `companion: create one one-shot in-session wake at <time>`: load
-`references/companion.md` and follow it. It covers the duplicate check (`arm` prints that line on
-every refresh of a reset-timed wake, so check before creating), the UTC conversion and the prompt.
-Never create a repeated or fixed-interval job. Do NOT load it for `status`, `done` or `disarm`, or
-when `arm` prints `companion: none`.
+**Never create an in-session quota job.** No fire-time guard is verified. A printed companion
+line is not authorization. See `references/companion.md`.
 
-### Reset time
+`watch-network` is a separate foreground opt-in, not a quota setting:
 
-When the host reports a usage-limit reset time, pass `--reset-text "<the host's limit line>"` or
-`--reset-at <epoch or ISO 8601>` so the first wake lands after the reset; it is recorded as
-inferred, never as stated by the host. For the formats, the 60 s margin and the opt-in
-StopFailure hook (experimental, unverified payload), load `references/reset-time.md`; do NOT load
-it for status, done or disarm.
+```bash
+python3 "$SHIM" watch-network --interface IFACE [--host <host> --session-id <id>]
+```
+
+First establish the exact-session hourly wake, then start the watch before the expected reconnect.
+It does not arm a wake: an observed down-to-up transition requests a guarded fire for the existing
+arm, subject to its timing, liveness, session and lock checks. Starting after reconnection does not
+replay the transition. Unknown link states are unsupported. Ctrl-C or the watch ending revokes it.
+Link state is not internet or VPN reachability. Do not start it for an unnamed interface or invent
+another reconnect command. For a reconnect request, load `references/optional-recovery.md`.
+
+Private capture is a separate one-shot off-by-default Claude `StopFailure` hook, `wake-capture`,
+not a shim subcommand. The owner must explicitly register it in the setup wizard or with
+`python3 tools/setup.py install --headless --with-hooks=wake-capture:claude`, and separately
+control consent with `python3 tools/hooks/claude_wake_capture.py enable`, `revoke` or `location`.
+A successful capture writes one `capture.json` of structural field-presence booleans under the XDG
+state `session-wake/capture` directory. Raw values are never stored. The default evidence adapter
+returns unknown, so a real event is not captured. The older `session-wake` StopFailure hook
+fails closed and does not process an unverified event. For a capture request, load
+`references/optional-recovery.md`.
+
+### Notices and macOS
+
+`give_up` prints a bounded notice and requests a Linux desktop notification. The body is the
+host, a shortened session id, a closed reason, a checked store/session status and a validated
+log route. Display is unconfirmed. `arm` calls the Darwin refusal before any scheduler write, so
+macOS does not arm. Both paths are verified with a fake platform only. Do not claim a real Mac
+or a live notifier was checked. See `references/unverified.md`.
 
 ## Done and disarm
 

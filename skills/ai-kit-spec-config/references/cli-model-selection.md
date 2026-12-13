@@ -1,6 +1,6 @@
 # Catalog inputs before the proposal
 
-Loaded from `wizard-flow.md` only: step 2 reads items 1 to 4 when a preferred runtime has no `models` list or the catalog step printed unmatched candidates; step 6 reads item 6 for every kept lane. Each candidate registered from here is a
+Loaded from `wizard-flow.md` only: step 2 reads items 1 to 4 when a preferred runtime has no `models` list or the catalog step printed unmatched candidates; step 6 reads item 6 for each kept custom lane. Each candidate registered from here is a
 (runtime, model) pair: Step 2.4 stores `runtime` and `model` (plus that runtime's knobs),
 and the runner builds the argv. Only a CLI outside the runtime table
 stores a `command` instead. `$TOOLS_PY` and `$RUNTIMES_JSON` are the literal paths SKILL.md's
@@ -23,8 +23,8 @@ variable.
     printed the same path first (`catalog.md` `## Catalog path`); carry it forward.
     **The runtimes to consider are the preferred runtimes of `wizard-flow.md` step 1** — do not re-ask.
     Build the catalog from the whole snapshot: see [`catalog.md`](catalog.md) `## Build and classify` (the fetch reads the whole snapshot and caches each source by its own age).
-2. **For any kept CLI with no `models` array (a CLI without a listing command; codex or pi when its listing
-   failed) that has NO existing lane entry in `config.toml` yet** (first-time setup): ask the
+2. **For any kept CLI with no `models` array (a CLI without a listing command; opencode, cursor, codex or pi when
+   its listing failed) that has NO existing lane entry in `config.toml` yet** (first-time setup): ask the
    user for a candidate model id now (never guess or trust training knowledge; web names come only from `web-query`'s fixed query and `record-web-names`, never from a model-specific search). Collect these as `--extra-candidate <cli>:<model-id>`
    flags (repeatable) for the next command — this is what lets a brand-new
    single-provider-CLI candidate flow through the SAME matching/enrichment/ranking path as
@@ -32,15 +32,16 @@ variable.
 3. Refresh the catalog (this also picks up, automatically, every model already registered in
    the `config.toml` roster for a kept CLI with no `models` array — a pair's `runtime`, or a custom
    command wrapping a binary of a current RUNTIMES row, recognized by that binary through its `{model}` command; any other custom command is not discovered). **Capture its printed JSON to a
-   file** — `fetch-model-catalog` prints the FULL reconciled `discovered` candidate list
-   (runtimes snapshot + registered single-provider-CLI models + `--extra-candidate`, exactly
-   what the subcommand itself used) alongside `unmatched`/`rejections`, so this step never has
-   to recompute a partial version of that list later (rebuilding `discovered` from
-   `$RUNTIMES_JSON`'s own `models` arrays alone would silently exclude codex/every
-   single-provider-CLI candidate from ranking):
+   file** — `fetch-model-catalog` prints the reconciled `discovered` candidate list
+   (runtimes snapshot + registered single-provider-CLI models + `--extra-candidate`; claude
+   catalog ids and optional-source candidates are added inside the build and not printed)
+   alongside `unmatched`/`rejections`, so this step never recomputes a partial list
+   (rebuilding `discovered` from `$RUNTIMES_JSON`'s own `models` arrays alone would silently
+   exclude codex/every single-provider-CLI candidate from ranking). It passes `--jev`, as the
+   Step 1.5 fetch does, so jev still judges unmatched names and unknown classes:
    ```bash
    python3 "$TOOLS_PY" fetch-model-catalog --runtimes-json "$RUNTIMES_JSON" \
-     --catalog-path "$CATALOG_JSON" --cwd "<project root>" --if-stale \
+     --catalog-path "$CATALOG_JSON" --cwd "<project root>" --if-stale --jev \
      [--extra-candidate <cli>:<model-id> ...] > "$SCRATCH/fetch-model-catalog-result.json"
    ```
    On the keep form of `catalog.md`'s "Pending old roster" section, prefix it with
@@ -87,10 +88,10 @@ variable.
 5. **The ranked shortlist comes from `propose-lanes`, never from a hand-built ranking.** Return to [`wizard-flow.md`](wizard-flow.md) step 3: it runs `propose-lanes` once per purpose over the catalog refreshed above, limited to the preferred runtimes, and shows its rows as printed. A runtime-table row never decides which pairs may review or execute: a pair the runner cannot run in a mode is skipped at dispatch with its named reason (route `no_formula`), never dropped from the proposal here.
 
 6. **Before finalizing each kept lane, check for an alternative CLI whose codebase-memory-mcp
-   registration ai-kit can read** (`wizard-flow.md` step 6 runs this for every kept lane). Only a CLI
-   whose registration ai-kit cannot read (a custom entry or a CLI outside the runtime table) can get
-   a non-null `alternative_cli`; a table runtime with a readable registration prints null and needs no
-   owner line. Run:
+   registration ai-kit can read** (`wizard-flow.md` step 6). Every table runtime has a registration
+   ai-kit reads, so a table-runtime lane always prints null: run the check only for a custom entry,
+   passing its command's binary name as `--runtime` (a binary that is a table runtime prints null
+   too); a session-default lane has no model and skips it. Run:
    ```bash
    python3 "$TOOLS_PY" check-code-index-alternative --runtime <id> --model <model-id> \
      --runtimes-json "$RUNTIMES_JSON"
@@ -101,5 +102,5 @@ variable.
    for grounding-heavy review/execute work."` This is informational only (best-effort substring
    match, per `find_code_index_alternative`'s own docstring) — the user still makes the final call; never
    silently substitute the CLI or drop the original option.
-7. Router aliases defined by the owner (for example `placeholder-alias-1`) are assumed router with fallback quota and get no heuristic question; the report shows them as assumed.
+7. Router aliases defined by the owner (a model id that starts with the router prefix, `ROUTER_PREFIX` in the review skill's `ai_kit_spec/catalog_facts.py`) are assumed router with fallback quota and get no heuristic question; the report shows them as assumed. Any other owner alias is an ordinary candidate: unmatched ones go through item 4.
 

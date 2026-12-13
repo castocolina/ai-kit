@@ -1258,6 +1258,21 @@ class TestPruneStale(unittest.TestCase):
         self.assertFalse(os.path.lexists(self.gone))
         self.assertEqual(c["pruned"], 1)
 
+    def test_legacy_skill_without_marker_is_stale_but_foreign_link_is_not(self):
+        legacy = os.path.join(self.install, "skills", "jev-fast-decision")
+        os.makedirs(os.path.join(legacy, "scripts"))
+        link = os.path.join(self.claude, "skills", "jev-fast-decision")
+        os.symlink(legacy, link)
+        foreign = os.path.join(self.claude, "skills", "foreign")
+        os.symlink(os.path.join(self.tmp, "other", "jev-fast-decision"), foreign)
+        stale = setup.stale_link_candidates(self.claude, self.install, present={})
+        self.assertIn("skills/jev-fast-decision", stale)
+        self.assertNotIn("skills/foreign", stale)
+        setup.apply_stale_prune(self.claude, stale, dry=False, counts=self.counts())
+        self.assertFalse(os.path.lexists(link))
+        self.assertTrue(os.path.isdir(os.path.join(legacy, "scripts")))
+        self.assertTrue(os.path.lexists(foreign))
+
     def test_present_entry_is_not_stale(self):
         # 'gone' is in the present set for skills → not pruned
         c = self.counts()
@@ -1575,6 +1590,9 @@ class TestSyncPiLinks(unittest.TestCase):
     """The derived pi link root (D-14): sync_pi_links mirrors the claude
     selection into <pi_dir>/skills for PI_SKILLS names only."""
 
+    def test_decision_skills_are_pi_eligible(self):
+        self.assertTrue({"decisions-advisor", "decisions-classifier"} <= setup.PI_SKILLS)
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
@@ -1725,7 +1743,7 @@ class TestSyncPiLinks(unittest.TestCase):
         self.assertFalse(os.path.lexists(os.path.join(self.pi, "skills", "other-skill")))
         self.assertEqual(c["linked"], 1)
         self.assertIn("ai-kit-session-wake", setup.PI_SKILLS)
-        self.assertIn("ai-kit-commit-fold", setup.PI_SKILLS)
+        self.assertIn("ai-kit-project-rules", setup.PI_SKILLS)
 
 
 class TestBackupEntry(unittest.TestCase):
@@ -2878,7 +2896,7 @@ class TestHeadlessInstall(unittest.TestCase):
 
     def test_headless_bare_with_hooks_wires_the_defaults(self):
         os.makedirs(self.claude_dir, exist_ok=True)
-        os.makedirs(self.cursor_dir, exist_ok=True)
+        os.makedirs(os.path.join(self.tmp, ".cursor"), exist_ok=True)
         rc = setup.cmd_install_headless(self.env, False, None, False, True)
         self.assertEqual(rc, 0)
         with open(os.path.join(self.claude_dir, "settings.json"), encoding="utf-8") as f:
@@ -2887,7 +2905,7 @@ class TestHeadlessInstall(unittest.TestCase):
         self.assertEqual(set(events), {"SessionStart", "PreToolUse", "PostToolUse"})
         self.assertFalse(any(entry.get("matcher") == "startup" for entry in
                              events["SessionStart"]))
-        with open(os.path.join(self.cursor_dir, "hooks.json"), encoding="utf-8") as f:
+        with open(os.path.join(self.tmp, ".cursor", "hooks.json"), encoding="utf-8") as f:
             cdata = json.load(f)
         self.assertEqual(len(cdata["hooks"]["sessionStart"]), 1)
         pi = setup.resolve_paths(self.env).pi_dir
@@ -3657,8 +3675,9 @@ class TestExternalSegmentToggle(unittest.TestCase):
         # against the real machine's ${XDG_CONFIG_HOME:-~/.config}/ai-kit/
         # segments instead of this test's tmp dir (exactly the same
         # test-isolation leak ce62d63 fixed for test_wizard_pty.py).
-        with mock.patch.dict(os.environ,
-                             {"CC_AI_KIT_EXTERNAL_DIR": paths.segments_dir}):
+        with mock.patch.object(setup, "_modern_skills", return_value=False), \
+                mock.patch.dict(os.environ,
+                                {"CC_AI_KIT_EXTERNAL_DIR": paths.segments_dir}):
             result = commit(setup.Selection([]), {"claude": state})
         self.assertTrue(result["ok"], result["log"])
 
@@ -3688,8 +3707,9 @@ class TestExternalSegmentToggle(unittest.TestCase):
         entries = {cat: [] for cat in setup.CATEGORIES}
         commit = setup._make_wizard_commit(paths, entries, dry=False,
                                            counts=setup.new_counts())
-        with mock.patch.dict(os.environ,
-                             {"CC_AI_KIT_EXTERNAL_DIR": paths.segments_dir}):
+        with mock.patch.object(setup, "_modern_skills", return_value=False), \
+                mock.patch.dict(os.environ,
+                                {"CC_AI_KIT_EXTERNAL_DIR": paths.segments_dir}):
             result = commit(setup.Selection([]), {"claude": state})
         self.assertTrue(result["ok"], result["log"])
 
@@ -3779,8 +3799,9 @@ class TestExternalSegmentToggle(unittest.TestCase):
         entries = {cat: [] for cat in setup.CATEGORIES}
         commit = setup._make_wizard_commit(paths, entries, dry=False,
                                            counts=setup.new_counts())
-        with mock.patch.dict(os.environ,
-                             {"CC_AI_KIT_EXTERNAL_DIR": paths.segments_dir}):
+        with mock.patch.object(setup, "_modern_skills", return_value=False), \
+                mock.patch.dict(os.environ,
+                                {"CC_AI_KIT_EXTERNAL_DIR": paths.segments_dir}):
             result = commit(setup.Selection([]), {"claude": state})
         self.assertTrue(result["ok"], result["log"])
         with open(paths.settings, encoding="utf-8") as handle:
@@ -5612,7 +5633,9 @@ class TestComponentMetaInContext(unittest.TestCase):
         ctx = self._ctx()
         self.assertEqual(ctx.component_titles.get("ai-kit-judge.md"), "ai-kit-judge")
         self.assertEqual(ctx.component_titles.get("cst-refactor"), "cst-refactor")
-        self.assertTrue(ctx.component_meta["ai-kit-project-rules-agents"])
+        self.assertEqual(ctx.component_titles.get("ai-kit-project-rules"), "ai-kit-project-rules")
+        self.assertTrue(ctx.component_meta["ai-kit-project-rules"].strip())
+        self.assertNotIn("ai-kit-project-rules-agents", ctx.component_meta)
 
 
 CURSOR_PAYLOAD = os.path.join(FIXTURE_DIR, "cursor", "payload_synthetic.json")
@@ -5624,7 +5647,7 @@ class TestCursorConfigPathResolver(unittest.TestCase):
     These rows pin the EXPECTED precedence (what the Cursor CLI itself does), not
     parity between two implementations: `Paths.cursor_config_dir` comes from
     `config_doctor_checks.resolve_runtime_config_paths()` and nothing else, while
-    the hooks' separate `cursor_dir` keeps its older two-step rule (backlog 999.2).
+    `cursor_dir` keeps its older two-step rule and hooks use the home directory.
     """
 
     def test_shared_resolver_nonblank_precedence(self):
@@ -5656,16 +5679,14 @@ class TestCursorConfigPathResolver(unittest.TestCase):
         self.assertEqual(paths.cursor_sample, "/kit/tools/cursor-statusline.toml.sample")
 
     def test_hooks_cursor_dir_is_unchanged_by_xdg(self):
-        # The hooks path deliberately ignores XDG_CONFIG_HOME (backlog 999.2):
-        # changing it would move Phase 21's hook gate, so the two resolvers may
-        # legitimately disagree here.
+        # Hooks use HOME while CLI config follows its own override precedence.
         paths = setup.resolve_paths({"HOME": "/h", "XDG_CONFIG_HOME": "/xd"})
         self.assertEqual(paths.cursor_dir, "/h/.cursor")
         self.assertEqual(paths.cursor_hooks, "/h/.cursor/hooks.json")
         self.assertEqual(paths.cursor_config_dir, "/xd/cursor")
         with_home = setup.resolve_paths({"HOME": "/h", "CURSOR_CONFIG_DIR": "/cc"})
         self.assertEqual(with_home.cursor_dir, "/cc")
-        self.assertEqual(with_home.cursor_hooks, "/cc/hooks.json")
+        self.assertEqual(with_home.cursor_hooks, "/h/.cursor/hooks.json")
 
 
 class TestHeadlessCursorStatusline(unittest.TestCase):
@@ -7313,11 +7334,11 @@ class TestPreviewTitle(unittest.TestCase):
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _KIT_ITEMS = ("agents", "commands", "skills", "tools", "examples", "cursor-agents")
-_KIT_IGNORE = ("__pycache__",)
+_KIT_IGNORE = ("__pycache__", "dist_manifest.json")
 
 
 def _copy_kit(dest):
-    """A real kit copy holding only the top-level folders setup.py reads (plan 31-03)."""
+    """A legacy kit copy without the modern dist manifest or dist tree."""
     os.makedirs(dest)
     for name in _KIT_ITEMS:
         src = os.path.join(_REPO_ROOT, name)
@@ -7404,7 +7425,7 @@ class TestResolvedKitPaths(unittest.TestCase):
         self.assertEqual(second.returncode, 0, second.stderr)
         self.assertNotIn("points outside ai-kit", second.stderr)
         pi_skills = os.path.join(home, ".pi", "agent", "skills")
-        for name in ("ai-kit-cross-ai", "ai-kit-session-wake", "jev-fast-decision"):
+        for name in ("ai-kit-cross-ai", "ai-kit-session-wake", "decisions-classifier"):
             self.assertEqual(
                 os.path.realpath(os.path.join(pi_skills, name)),
                 os.path.realpath(os.path.join(self.kit, "skills", name)), name)

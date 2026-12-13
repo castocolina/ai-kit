@@ -296,7 +296,7 @@ def _register_catalog_parsers(sub: argparse._SubParsersAction) -> None:
 
     p_quota = sub.add_parser("probe-quota")
     p_quota.add_argument("--cwd", required=True)
-    p_quota.add_argument("--quota-path", required=True)
+    p_quota.add_argument("--quota-path", help="required unless --list-keys")
     p_quota.add_argument(
         "--no-save-runtimes", action="store_true",
         help="route from the runtimes cache but never write it (pair with a throwaway "
@@ -311,6 +311,10 @@ def _register_catalog_parsers(sub: argparse._SubParsersAction) -> None:
         help="which role's lanes to probe: review (default, the review flow), execute, or both "
              "(the review order, then execute lanes not already listed; the --check-only flow); "
              "execute probes its order first, then its other lanes")
+    p_quota.add_argument(
+        "--list-keys", action="store_true",
+        help="print the lanes the probe would call, as one JSON list, and stop: no model call, "
+             "no migration, no cache or quota write (the --check-only preflight)")
 
     p_resolve = sub.add_parser("resolve-reviewers")
     p_resolve.add_argument("--cwd", required=True)
@@ -954,11 +958,28 @@ def _probe_lanes(config: dict, role: str) -> list:
     return lanes
 
 
+def _probe_key_list(lanes: list, ladder: list) -> list:
+    """The --list-keys preflight: each lane the probe would call, with its whole effective entry."""
+    by_key = {entry["key"]: entry for entry in lanes}
+    return [{"key": key, "runtime": by_key[key].get("runtime"),
+             "model": by_key[key].get("model", ""), "command": by_key[key].get("command"),
+             "custom": "command" in by_key[key], "fields": by_key[key]}
+            for key in ladder if key in by_key]
+
+
 def _cmd_probe_quota(args: argparse.Namespace, deps: CliDeps) -> int:
-    config = cfg_resolve(args.cwd, deps.env_fn(), migrate=not args.no_migrate)
+    listing = args.list_keys
+    if not (listing or args.quota_path):
+        print("probe-quota: --quota-path is required unless --list-keys", file=sys.stderr)
+        return 2
+    config = cfg_resolve(args.cwd, deps.env_fn(), migrate=not (args.no_migrate or listing))
     lanes = _probe_lanes(config, args.role)
-    routes = _route_reviewers(config, deps, persist=not args.no_save_runtimes, lanes=lanes)
+    routes = _route_reviewers(config, deps, persist=not (args.no_save_runtimes or listing),
+                              lanes=lanes)
     ladder = routing.probe_keys([entry["key"] for entry in lanes], routes)
+    if listing:
+        print(json.dumps(_probe_key_list(lanes, ladder)))
+        return 0
     existing = cache_read_json(args.quota_path) or {}
     if args.role == "review":
         # A blocked pool is never probed; an expired pool is tried once now by one lane.

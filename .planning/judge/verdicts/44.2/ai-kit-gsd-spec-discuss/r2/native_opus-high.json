@@ -1,0 +1,167 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "native Opus high (owner D-01)",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-gsd-spec-discuss\",\"judge\":\"native:opus-high\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":18,\"D2\":13,\"D3\":14,\"D4\":14,\"D5\":12,\"D6\":15,\"D7\":15,\"D8\":13},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":114,\"max_total\":125,\"percent\":91.2,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":176,\"evidence\":\"\\\"At the first refusal of any fold command, read `references/branches.md` and take its row's next step; the rows below are the short form.\\\" followed by the no_trunk, no_remote, stale_parent, unrecorded_head and bad_checkpoint rows (lines 176-195), which restate the Recipe table rows in references/branches.md lines 60-71\",\"fix\":\"Keep the trigger sentence and the two run-level outcomes that differ from a plain stop (no_trunk/no_remote continue with a 'unit flow off' ledger line; bad_checkpoint creates the directory). Point every other refusal to the branches.md Recipe table, where the full rows already live, and record the removal of the duplicated short-form rows.\"},{\"id\":\"D2-1\",\"dimension\":\"D2\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":92,\"evidence\":\"\\\"**Branch checks, right after the range is known and before the first `fold.py start`**\\\" is an unnumbered block with items a-e between steps 5 and 6. §2 'Per phase: discuss' also holds the end-of-range order, the goal-prompt hand-off and the end report (lines 291-343), which are run-level steps, not per-phase discuss\",\"fix\":\"Keep the Process pattern but make its phases visible. Number the branch checks as step 5b (5b.a-5b.e) inside §0's list, and move 'After the range', 'End of range, in this one order', 'Hand off to goal-prompt' and 'End report' into their own H2 (for example '## 2b. End of range'), so each checkpoint sits in the phase it belongs to.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":435,\"evidence\":\"The NEVER list covers discuss flags, jev and config, but the costliest branch anti-pattern appears only in body prose: \\\"never move a branch, check one out by hand or edit `.git/ai-kit-stack.json`\\\" (line 419), and \\\"never commit, stash or discard\\\" another party's dirty file (branches.md dirty_tree row)\",\"fix\":\"Add a NEVER item with its reason: '**NEVER switch, move or reset a branch by hand or edit `.git/ai-kit-stack.json`**: the stack record then disagrees with git, and the next `start`/`restack` refuses `wrong_parent` or restacks onto the wrong tip; switch only through `fold.py start` + `guard`.' Keep the body sentence as the procedure.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":3,\"evidence\":\"The description advertises the keyword \\\"--analyze --all --batch --assumptions\\\" but its 'Not for' list has no boundary for the near-miss 'just list a phase's assumptions without writing files' (trigger query 21). 'Two run modes, picked once' describes internal mechanics, not user intent\",\"fix\":\"Runs GSD /gsd-spec-phase then /gsd-discuss-phase for one phase, a range, a list or every undiscussed roadmap phase, writing NN-SPEC.md, NN-CONTEXT.md and NN-DISCUSSION-LOG.md. Use when asked to spec and discuss GSD phases in one run (\\\"spec/discuss phases 17-24\\\", \\\"run spec-phase and discuss-phase for every undiscussed phase\\\", \\\"--analyze --all --batch --assumptions\\\"), to settle what upcoming phases ship and how before planning them, to get phases ready for planning unattended with a decision ledger to review later, or to screen a phase's gray areas with advisory jev answers, even without naming the workflows. Runs unattended (after the owner's go-ahead) or interactively. Not for plan-phase or execute-phase, a single discuss question, only listing a phase's assumptions without writing files, editing GSD config (ai-kit-gsd-curated-config) or a goal prompt on its own (ai-kit-spec-goal-prompt).\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":302,\"evidence\":\"SKILL.md runs to 495 lines, many of them 300-900 characters long (for example lines 135, 151 and 289), so the body loaded on every activation is roughly twice the spec's 'about 5000 tokens'. The 7-step end-of-range order, the goal hand-off and the end-report field rules (lines 291-343) are needed only once, at the end of a run\",\"fix\":\"Move the end-of-range detail (lines 302-343: the per-step error cases, the goal-prompt answers and the five end-report field rules) into references/branches.md § End of range and § End report, which SKILL.md already loads 'before the end-of-range order'. In SKILL.md keep one line per step (1)-(7) plus the read trigger, so the body falls toward the token budget without losing any rule.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":77,\"evidence\":\"SKILL.md says phase_range.py proposes phases \\\"with no CONTEXT or a SPEC newer than its CONTEXT (git commit time, current checkout only)\\\", then \\\"For a 'SPEC newer' reason check `git log -1 -- <SPEC>`\\\". scripts/phase_range.py git_time (lines 49-62) falls back to the file mtime for an untracked file, and undiscussed_reason also returns \\\"no phase dir\\\" (line 84). An untracked or never-committed SPEC is therefore proposed as 'SPEC newer' with no commit for the git log check to read, and the 'no phase dir' reason is not described\",\"fix\":\"Change line 77-79 to: 'proposes phases with no phase dir, no CONTEXT, or a SPEC newer than its CONTEXT (last commit time; mtime for an untracked file)', and add: 'When `git log -1 -- <SPEC>` prints nothing (an untracked SPEC), keep the phase and say the SPEC is uncommitted; §1's tracked-and-clean check stops before discuss.'\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":151,\"evidence\":\"Step 9 is a single line of about 900 characters that combines the summary, the wait rule, GSD-normalization reporting, the interactive-path variant and the subagent relay rule. Step 2 (lines 44-65) is a 22-line paragraph mixing --ws handling, root derivation and two stop conditions\",\"fix\":\"Split step 9 into sub-bullets: (a) show the summary and wait; (b) compare the snapshot and name the changed files; (c) apply the same compare at an earlier stop and on the interactive path; (d) inside a subagent, return the summary. Split step 2 into resolve / --ws / derive <root> / stop conditions. Keep every rule; only the layout changes.\"}]}"
+  }
+ ],
+ "digest": "1929d92e65f537fc4f7ba617e75b6a76ae0b189aff2c4d55126c6d1d98fa70fe",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:opus-high",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_spec_goal_prompt_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_gsd_tools.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_flow_docs.py",
+  "tests/test_gate_scope.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "61fd49334efc16d839639b757751b9b80bc6f7268210e94da80588e730941160",
+ "round": 2,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-gsd-spec-discuss",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "\"At the first refusal of any fold command, read `references/branches.md` and take its row's next step; the rows below are the short form.\" followed by the no_trunk, no_remote, stale_parent, unrecorded_head and bad_checkpoint rows (lines 176-195), which restate the Recipe table rows in references/branches.md lines 60-71",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Keep the trigger sentence and the two run-level outcomes that differ from a plain stop (no_trunk/no_remote continue with a 'unit flow off' ledger line; bad_checkpoint creates the directory). Point every other refusal to the branches.md Recipe table, where the full rows already live, and record the removal of the duplicated short-form rows.",
+    "id": "D1-1",
+    "line": 176,
+    "severity": "low"
+   },
+   {
+    "dimension": "D2",
+    "evidence": "\"**Branch checks, right after the range is known and before the first `fold.py start`**\" is an unnumbered block with items a-e between steps 5 and 6. §2 'Per phase: discuss' also holds the end-of-range order, the goal-prompt hand-off and the end report (lines 291-343), which are run-level steps, not per-phase discuss",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Keep the Process pattern but make its phases visible. Number the branch checks as step 5b (5b.a-5b.e) inside §0's list, and move 'After the range', 'End of range, in this one order', 'Hand off to goal-prompt' and 'End report' into their own H2 (for example '## 2b. End of range'), so each checkpoint sits in the phase it belongs to.",
+    "id": "D2-1",
+    "line": 92,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "The NEVER list covers discuss flags, jev and config, but the costliest branch anti-pattern appears only in body prose: \"never move a branch, check one out by hand or edit `.git/ai-kit-stack.json`\" (line 419), and \"never commit, stash or discard\" another party's dirty file (branches.md dirty_tree row)",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Add a NEVER item with its reason: '**NEVER switch, move or reset a branch by hand or edit `.git/ai-kit-stack.json`**: the stack record then disagrees with git, and the next `start`/`restack` refuses `wrong_parent` or restacks onto the wrong tip; switch only through `fold.py start` + `guard`.' Keep the body sentence as the procedure.",
+    "id": "D3-1",
+    "line": 435,
+    "severity": "low"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "The description advertises the keyword \"--analyze --all --batch --assumptions\" but its 'Not for' list has no boundary for the near-miss 'just list a phase's assumptions without writing files' (trigger query 21). 'Two run modes, picked once' describes internal mechanics, not user intent",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Runs GSD /gsd-spec-phase then /gsd-discuss-phase for one phase, a range, a list or every undiscussed roadmap phase, writing NN-SPEC.md, NN-CONTEXT.md and NN-DISCUSSION-LOG.md. Use when asked to spec and discuss GSD phases in one run (\"spec/discuss phases 17-24\", \"run spec-phase and discuss-phase for every undiscussed phase\", \"--analyze --all --batch --assumptions\"), to settle what upcoming phases ship and how before planning them, to get phases ready for planning unattended with a decision ledger to review later, or to screen a phase's gray areas with advisory jev answers, even without naming the workflows. Runs unattended (after the owner's go-ahead) or interactively. Not for plan-phase or execute-phase, a single discuss question, only listing a phase's assumptions without writing files, editing GSD config (ai-kit-gsd-curated-config) or a goal prompt on its own (ai-kit-spec-goal-prompt).",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "SKILL.md runs to 495 lines, many of them 300-900 characters long (for example lines 135, 151 and 289), so the body loaded on every activation is roughly twice the spec's 'about 5000 tokens'. The 7-step end-of-range order, the goal hand-off and the end-report field rules (lines 291-343) are needed only once, at the end of a run",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Move the end-of-range detail (lines 302-343: the per-step error cases, the goal-prompt answers and the five end-report field rules) into references/branches.md § End of range and § End report, which SKILL.md already loads 'before the end-of-range order'. In SKILL.md keep one line per step (1)-(7) plus the read trigger, so the body falls toward the token budget without losing any rule.",
+    "id": "D5-1",
+    "line": 302,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "SKILL.md says phase_range.py proposes phases \"with no CONTEXT or a SPEC newer than its CONTEXT (git commit time, current checkout only)\", then \"For a 'SPEC newer' reason check `git log -1 -- <SPEC>`\". scripts/phase_range.py git_time (lines 49-62) falls back to the file mtime for an untracked file, and undiscussed_reason also returns \"no phase dir\" (line 84). An untracked or never-committed SPEC is therefore proposed as 'SPEC newer' with no commit for the git log check to read, and the 'no phase dir' reason is not described",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Change line 77-79 to: 'proposes phases with no phase dir, no CONTEXT, or a SPEC newer than its CONTEXT (last commit time; mtime for an untracked file)', and add: 'When `git log -1 -- <SPEC>` prints nothing (an untracked SPEC), keep the phase and say the SPEC is uncommitted; §1's tracked-and-clean check stops before discuss.'",
+    "id": "D8-1",
+    "line": 77,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "Step 9 is a single line of about 900 characters that combines the summary, the wait rule, GSD-normalization reporting, the interactive-path variant and the subagent relay rule. Step 2 (lines 44-65) is a 22-line paragraph mixing --ws handling, root derivation and two stop conditions",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Split step 9 into sub-bullets: (a) show the summary and wait; (b) compare the snapshot and name the changed files; (c) apply the same compare at an earlier stop and on the interactive path; (d) inside a subagent, return the summary. Split step 2 into resolve / --ws / derive <root> / stop conditions. Keep every rule; only the layout changes.",
+    "id": "D8-2",
+    "line": 151,
+    "severity": "low"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:opus-high",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 91.2,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 18,
+   "D2": 13,
+   "D3": 14,
+   "D4": 14,
+   "D5": 12,
+   "D6": 15,
+   "D7": 15,
+   "D8": 13
+  },
+  "skill": "ai-kit-gsd-spec-discuss",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 114
+ }
+}

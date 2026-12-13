@@ -126,7 +126,8 @@ class TestCapabilityEntryPoints(unittest.TestCase):
                 expected = "R\n\nPROMPT"
                 self.assertIn("NO operating-system-level write confinement", block)
             self.assertEqual(code, 0)
-        self.assertEqual(actual, capability_block.with_block(block, expected))
+        header = "\n".join(execute_dispatch.DELEGATION_RAILS)
+        self.assertEqual(actual, capability_block.with_block(block, f"{header}\n\n{expected}"))
         self.assertEqual(first._replace(timeout_s=0), specs[-1]._replace(timeout_s=0))
 
     def test_three_entry_points_byte_equal_review(self):

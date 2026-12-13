@@ -1,0 +1,3 @@
+Decision: Choose the label for a reversible internal action.
+Options: Save or Apply; both are understood.
+Evidence: The style guide says Save. Consequences are minor.

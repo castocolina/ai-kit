@@ -22,3 +22,17 @@
 ````
 §§BODY
 ````
+
+=== BLOCK_POINTER ===
+````
+§§POINTER
+````
+
+=== FULL_GOAL ===
+## Full goal
+
+§§PREAMBLE
+
+### Rails
+
+§§RAILS

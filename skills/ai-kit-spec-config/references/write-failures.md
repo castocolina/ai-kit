@@ -1,8 +1,9 @@
 # When the write is not clean (spec-config Step 4)
 
 Read this only when Step 3 printed anything but `render-toml exit 0`, or when
-`$SCRATCH/render-toml-stderr.txt` holds a `WARNING:` line after exit 0. Then go back to SKILL.md
-Step 4 for the orders, `config-status` and trust.
+`$SCRATCH/render-toml-stderr.txt` holds a `WARNING:` line after exit 0. In that exit-0 case, go back to
+SKILL.md Step 4 afterwards for the orders, `config-status` and trust; a nonzero exit leaves the write
+unconfirmed (not necessarily untouched: see below), so it ends below or re-runs Step 3.
 
 ## Nonzero exit
 

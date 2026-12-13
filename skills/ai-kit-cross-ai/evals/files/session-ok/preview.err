@@ -1,0 +1,12 @@
+cross-ai: deadline 270s (outer 300s)
+cross-ai: retry base_s=1 factor=1.5 max_retries=5 session_resets=1 hard_waits_s=60,300 hard_every_s=600 cap_s=14400
+cross-ai: idle watchdog off
+cross-ai: setting model=fake/ok applied
+cross-ai: setting provider=fake applied
+cross-ai: setting role=review applied
+cross-ai: setting session=ses_1 applied
+cross-ai: capabilities {"write":{"value":"unknown","label":{"state":"unknown","source":"not shown by the final argv"}},"shell":{"value":"unknown","label":{"state":"unknown","source":"not shown by the final argv"}},"skills":{"value":"unknown","label":{"state":"unknown","source":"not shown by the final argv"}},"mcp":{"value":"unknown","label":{"state":"unknown","source":"not shown by the final argv"}},"prompt":{"channel":"stdin","max_bytes":null}}
+cross-ai: model-id fake/ok
+cross-ai: rung1 opencode argv=["run","--model","fake/ok","--agent","plan","--format","json","--standalone","--session","<sid>"]
+cross-ai: rung2 opencode argv=["run","--model","fake/ok","--agent","plan","--format","json","--standalone"]
+AIKIT-XAI status=ok cli=- model=- exit=0 cli_rc=- elapsed=0s out=0 tree=clean action=stop route=unknown rule=- pattern=none attempts=0 cycles=0 session=ses_1 applied=model,provider,role,session ignored=- unknown=- escalate=- coverage=- findings=-

@@ -1,0 +1,224 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": null,
+   "status_line": "AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-one exit=0 cli_rc=0 elapsed=712s out=1257254 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 session=ses_dd132e53effeOpcFj6BYjDnrOj applied=model,provider,role,host ignored=- unknown=- escalate=- coverage=- findings=-",
+   "verdict_line": "{\"skill\":\"ai-kit-spec-goal-prompt\",\"judge\":\"opencode:router-env/my-referee-one\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":15,\"D4\":14,\"D5\":15,\"D6\":12,\"D7\":14,\"D8\":8},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":112,\"max_total\":125,\"percent\":89.6,\"grade\":\"B\",\"findings\":[{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-goal-prompt/SKILL.md\",\"line\":3,\"evidence\":\"“Writes a ready-to-paste /goal, /loop or /gsd-autonomous prompt file” omits the plain/manual fallback, and the trigger sentence names phases and plans but not the supported standalone repository task.\",\"fix\":\"Use this skill when asked for a /goal, /loop, /gsd-autonomous, one-shot, overnight or other copy-paste prompt so a separate agent session can finish GSD or OpenGSD phases, superpowers plans or a named repository task. Write one Markdown file with run constraints, quota handling and end-to-end completion checks. Label unverified host capabilities and explain when the fallback needs manual resumption. Do not use this skill to run, plan or review the work in this session, explain slash commands, supply scheduling syntax alone or write general-purpose prompts. Never run the generated prompt.\"},{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-goal-prompt/SKILL.md\",\"line\":195,\"evidence\":\"“Detect's `provable` assumes no mockups; render's `derived` is the value that chose the strategy” repeats the detect readback and render relay without adding a decision or exception.\",\"fix\":\"Keep the complete mockup rule at the detect readback and the instruction to report render's value in the render relay. Make the Gotchas item a short cross-reference to those steps and record the consolidation.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-goal-prompt/scripts/gp_sections.py\",\"line\":522,\"evidence\":\"“Merge the working branch into the main checkout; never push.” A request for an unattended work prompt authorizes neither integration nor cleanup of the integration branch. If the project has no explicit main-branch policy, the default still orders a local merge; a clean worktree is not consent.\",\"fix\":\"Default to leaving the verified branch intact and reporting its ref and evidence. Render a merge and subsequent branch cleanup only when the user or project rules explicitly authorize that integration route. Keep the existing ownership, clean-tree and no-force checks.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-goal-prompt/evals/evals.json\",\"line\":142,\"evidence\":\"“same three plans as before ... I'll paste the prompt into codex, not claude” assumes a previous turn and a non-Codex current host. The script test supplies a fake Claude host, but an isolated agent run starting in Codex does not exercise the claimed non-current-host branch.\",\"fix\":\"Name the three plans in the prompt, specify Claude as the current eval host in the setup, and keep Codex as the target. Add a same-host control so the evaluator checks that `unverified` follows the host comparison, not the literal name `codex`.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-spec-goal-prompt/SKILL.md\",\"line\":97,\"evidence\":\"“When the user stated a dependency that `scope.order` does not show” uses order as evidence of a dependency. Independent `alpha.md` and `beta.md` appear in the same order as a real alpha-to-beta dependency because the sorter breaks ties by filename. Without the edge, the rendered prompt won't tell the runner to skip beta if alpha fails.\",\"fix\":\"Verify each requested dependency against `scope.plans[].depends_on`, not position in `scope.order`. If the edge is missing, wait for the user's approved plan-file change and rerun detect. If the prerequisite is outside the selection, confirm it is already complete or ask the user how to handle it without widening scope automatically.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-spec-goal-prompt/references/strategy-matrix.md\",\"line\":26,\"evidence\":\"“M01: OpenGSD scope, no request or an `autonomous` request” emits an unlabelled recommended `/gsd-autonomous` block even for a non-current target with no verified primitives. The in-memory selector check confirmed that branch; no generated prompt was run. OpenGSD project identity does not establish that the target host exposes the slash command.\",\"fix\":\"Track target-host command visibility separately from project identity. If the command is not confirmed on the target, label the block unverified and offer the plain/manual alternative rather than making it the only recommendation.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-spec-goal-prompt/scripts/gp_sections.py\",\"line\":651,\"evidence\":\"“if not none: lines += _e2e_lines(e2e[\\\\\\\"commands\\\\\\\"])” puts the exit-zero and positive-count requirement only on the detected-command branch. When the next session discovers or creates a suite, the generated rails ask it to make the suite pass but never explicitly reject zero tests.\",\"fix\":\"Apply the same exit-zero and positive-count rule to every real-app suite the run uses, whether detected, discovered or created. Check that both no-signal branches put that requirement in DONE WHEN.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-spec-goal-prompt/references/worked-example.md\",\"line\":28,\"evidence\":\"The readback is attributed to a real detect with “work set `phases:27`” at line 20, but reports “`must_outlive` is true (three phases)”. A single selected phase returns false; the three-phase result belongs to the golden fixture.\",\"fix\":\"Keep the recorded phase-27 observation, but separate it from the worked fixture. Show the 16, 16.1 and 17 detect and render fields together as fixture results, and report the phase-27 `must_outlive` value separately.\"},{\"id\":\"D8-5\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-goal-prompt/references/evidence.md\",\"line\":29,\"evidence\":\"“the upstream `grep` lines applied to the generated block” does not give the OpenGSD workflow URL, revision or check date for the version-sensitive flag-parsing claim. The current upstream workflow confirms the grep behavior and recognizes more flags than the renderer intentionally emits.\",\"fix\":\"Link the official OpenGSD `gsd-core/workflows/autonomous.md` at the revision checked and give the check date. Distinguish the renderer's four permitted flags from the broader upstream parser, and keep the live paste behavior marked unverified.\"}]}"
+  }
+ ],
+ "digest": "3a62b39bb64519d17cef87306e91db95b7a80c97be5e01537b760cb4b5b2466f",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "opencode:router-env/my-referee-one",
+ "loop": "44.2",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_spec.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_e2e.py",
+  "tests/test_ai_kit_spec_goal_prompt_evals.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_host.py",
+  "tests/test_ai_kit_spec_goal_prompt_matrix.py",
+  "tests/test_ai_kit_spec_goal_prompt_objective.py",
+  "tests/test_ai_kit_spec_goal_prompt_pointer.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_goal_prompt_scope.py",
+  "tests/test_ai_kit_spec_goal_prompt_signals.py",
+  "tests/test_ai_kit_spec_goal_prompt_skilltext.py",
+  "tests/test_ai_kit_spec_goal_prompt_strategies.py",
+  "tests/test_ai_kit_spec_goal_prompt_variants.py",
+  "tests/test_ai_kit_spec_runtimes_table.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_cbm_detection.py",
+  "tests/test_config_doctor.py",
+  "tests/test_flow_boundary.py",
+  "tests/test_flow_brief.py",
+  "tests/test_flow_checkpoint.py",
+  "tests/test_flow_checkpoint_2.py",
+  "tests/test_flow_contract.py",
+  "tests/test_flow_contract_2.py",
+  "tests/test_flow_contract_3.py",
+  "tests/test_flow_docs.py",
+  "tests/test_flow_index.py",
+  "tests/test_flow_index_e2e.py",
+  "tests/test_flow_show_all.py",
+  "tests/test_flow_stack.py",
+  "tests/test_flow_stack_2.py",
+  "tests/test_flow_stack_3.py",
+  "tests/test_flow_stack_4.py",
+  "tests/test_flow_unit_refusals.py",
+  "tests/test_gsd_curated_eval.py",
+  "tests/test_jev_config.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_quota_policy_text.py",
+  "tests/test_run_unittest_parallel.py",
+  "tests/test_runtime_list_drift.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_discuss_branch_flow.py"
+ ],
+ "prompt_sha256": "a4236f61a5b9854bc5454dcffaf0c0dc5b9d7329a65e96aacb6a22eaf4878431",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-spec-goal-prompt",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D4",
+    "evidence": "“Writes a ready-to-paste /goal, /loop or /gsd-autonomous prompt file” omits the plain/manual fallback, and the trigger sentence names phases and plans but not the supported standalone repository task.",
+    "file": "skills/ai-kit-spec-goal-prompt/SKILL.md",
+    "fix": "Use this skill when asked for a /goal, /loop, /gsd-autonomous, one-shot, overnight or other copy-paste prompt so a separate agent session can finish GSD or OpenGSD phases, superpowers plans or a named repository task. Write one Markdown file with run constraints, quota handling and end-to-end completion checks. Label unverified host capabilities and explain when the fallback needs manual resumption. Do not use this skill to run, plan or review the work in this session, explain slash commands, supply scheduling syntax alone or write general-purpose prompts. Never run the generated prompt.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D1",
+    "evidence": "“Detect's `provable` assumes no mockups; render's `derived` is the value that chose the strategy” repeats the detect readback and render relay without adding a decision or exception.",
+    "file": "skills/ai-kit-spec-goal-prompt/SKILL.md",
+    "fix": "Keep the complete mockup rule at the detect readback and the instruction to report render's value in the render relay. Make the Gotchas item a short cross-reference to those steps and record the consolidation.",
+    "id": "D1-1",
+    "line": 195,
+    "severity": "low"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“Merge the working branch into the main checkout; never push.” A request for an unattended work prompt authorizes neither integration nor cleanup of the integration branch. If the project has no explicit main-branch policy, the default still orders a local merge; a clean worktree is not consent.",
+    "file": "skills/ai-kit-spec-goal-prompt/scripts/gp_sections.py",
+    "fix": "Default to leaving the verified branch intact and reporting its ref and evidence. Render a merge and subsequent branch cleanup only when the user or project rules explicitly authorize that integration route. Keep the existing ownership, clean-tree and no-force checks.",
+    "id": "D6-1",
+    "line": 522,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“same three plans as before ... I'll paste the prompt into codex, not claude” assumes a previous turn and a non-Codex current host. The script test supplies a fake Claude host, but an isolated agent run starting in Codex does not exercise the claimed non-current-host branch.",
+    "file": "skills/ai-kit-spec-goal-prompt/evals/evals.json",
+    "fix": "Name the three plans in the prompt, specify Claude as the current eval host in the setup, and keep Codex as the target. Add a same-host control so the evaluator checks that `unverified` follows the host comparison, not the literal name `codex`.",
+    "id": "D7-1",
+    "line": 142,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“When the user stated a dependency that `scope.order` does not show” uses order as evidence of a dependency. Independent `alpha.md` and `beta.md` appear in the same order as a real alpha-to-beta dependency because the sorter breaks ties by filename. Without the edge, the rendered prompt won't tell the runner to skip beta if alpha fails.",
+    "file": "skills/ai-kit-spec-goal-prompt/SKILL.md",
+    "fix": "Verify each requested dependency against `scope.plans[].depends_on`, not position in `scope.order`. If the edge is missing, wait for the user's approved plan-file change and rerun detect. If the prerequisite is outside the selection, confirm it is already complete or ask the user how to handle it without widening scope automatically.",
+    "id": "D8-1",
+    "line": 97,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“M01: OpenGSD scope, no request or an `autonomous` request” emits an unlabelled recommended `/gsd-autonomous` block even for a non-current target with no verified primitives. The in-memory selector check confirmed that branch; no generated prompt was run. OpenGSD project identity does not establish that the target host exposes the slash command.",
+    "file": "skills/ai-kit-spec-goal-prompt/references/strategy-matrix.md",
+    "fix": "Track target-host command visibility separately from project identity. If the command is not confirmed on the target, label the block unverified and offer the plain/manual alternative rather than making it the only recommendation.",
+    "id": "D8-2",
+    "line": 26,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“if not none: lines += _e2e_lines(e2e[\\\"commands\\\"])” puts the exit-zero and positive-count requirement only on the detected-command branch. When the next session discovers or creates a suite, the generated rails ask it to make the suite pass but never explicitly reject zero tests.",
+    "file": "skills/ai-kit-spec-goal-prompt/scripts/gp_sections.py",
+    "fix": "Apply the same exit-zero and positive-count rule to every real-app suite the run uses, whether detected, discovered or created. Check that both no-signal branches put that requirement in DONE WHEN.",
+    "id": "D8-3",
+    "line": 651,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The readback is attributed to a real detect with “work set `phases:27`” at line 20, but reports “`must_outlive` is true (three phases)”. A single selected phase returns false; the three-phase result belongs to the golden fixture.",
+    "file": "skills/ai-kit-spec-goal-prompt/references/worked-example.md",
+    "fix": "Keep the recorded phase-27 observation, but separate it from the worked fixture. Show the 16, 16.1 and 17 detect and render fields together as fixture results, and report the phase-27 `must_outlive` value separately.",
+    "id": "D8-4",
+    "line": 28,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“the upstream `grep` lines applied to the generated block” does not give the OpenGSD workflow URL, revision or check date for the version-sensitive flag-parsing claim. The current upstream workflow confirms the grep behavior and recognizes more flags than the renderer intentionally emits.",
+    "file": "skills/ai-kit-spec-goal-prompt/references/evidence.md",
+    "fix": "Link the official OpenGSD `gsd-core/workflows/autonomous.md` at the revision checked and give the check date. Distinguish the renderer's four permitted flags from the broader upstream parser, and keep the live paste behavior marked unverified.",
+    "id": "D8-5",
+    "line": 29,
+    "severity": "medium"
+   }
+  ],
+  "grade": "B",
+  "judge": "opencode:router-env/my-referee-one",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 89.6,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 15,
+   "D4": 14,
+   "D5": 15,
+   "D6": 12,
+   "D7": 14,
+   "D8": 8
+  },
+  "skill": "ai-kit-spec-goal-prompt",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 112
+ }
+}

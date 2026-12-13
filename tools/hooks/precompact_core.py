@@ -76,6 +76,7 @@ _monotonic = time.monotonic
 
 
 JEV_ENTRY_REL = os.path.join("jev-fast-decision", "scripts", "jev_review.py")
+CLASSIFIER_ENTRY_REL = os.path.join("decisions-classifier", "scripts", "jev_review.py")
 # (config env var or None, fallback base under HOME, skills suffix). Each D-13 caller keeps
 # its own copy; the checkout's skills/ is searched before these rows.
 SKILLS_ROOTS = (("CLAUDE_CONFIG_DIR", ".claude", "skills"), (None, ".agents", "skills"),
@@ -107,9 +108,10 @@ def find_client(env):
     own_root = os.path.join(
         os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "skills")
     for root in skills_roots(env, own_root):
-        candidate = os.path.join(root, JEV_ENTRY_REL)
-        if os.path.isfile(candidate):
-            return candidate
+        for relative in (CLASSIFIER_ENTRY_REL, JEV_ENTRY_REL):
+            candidate = os.path.join(root, relative)
+            if os.path.isfile(candidate):
+                return candidate
     return None
 
 

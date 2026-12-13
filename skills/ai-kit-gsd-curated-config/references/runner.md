@@ -15,6 +15,15 @@ the runner scans every PATH entry and accepts the first whose real path has base
 entry is the cwd, so with one a checkout can supply its own `agent -> .../cursor-agent`; avoid
 empty PATH entries when running the runner in an untrusted checkout.
 
+## Runner models in the plan
+
+`plan-unset script:cross-ai.model.<runner>` reopens the choice for the selected runtime and drops any
+other runner from the menu. A runner model with reasoning modes also pins its effort (`config.effort`,
+medium or the nearest mode) on any runner, unless its id already names an effort, none of its modes is
+on the effort ladder, or the pick was forced; the runner composes that runtime's form or reports it
+ignored. v1 `apply-execution` names one runtime and model instead of a menu; its codex sandbox is
+under "Template flags".
+
 ## Runner exits
 
 The runner's exits are not the curated-config CLI's. Read its stop from the `AIKIT-XAI` line's
@@ -26,12 +35,12 @@ watchdog); 127 `not_installed` (the runner's stop, not a missing shell command);
 
 ## Template flags
 
-Three hook-control flags matter here (since template 3; the runner has others, such as `--no-preamble`
-and `--print-argv`, used below). Whether a run gets them depends on who
+Three hook-control flags matter here (since template 3; the runner has others, such as `--print-argv`, used below). Whether a run gets them depends on who
 builds the argv (see SKILL.md): v2's bare hook passes none of them. Template 4 also runs every
-opencode target as `opencode run --standalone` (accepted by opencode v2.0.31; running on a
-private server rather than the user's shared opencode service is the flag's stated purpose, not
-observed beyond the absence of a port conflict); the `opencode models` check before each run is
+opencode target as `opencode run --standalone`. opencode's CLI page says `--standalone` runs with a
+private server instead of the shared background service and names no version (`sources.md`); that
+purpose was not observed beyond the absence of a port conflict, so check `opencode --help` on the
+installed build before claiming it takes the flag. The `opencode models` check before each run is
 read-only and still reaches that shared service.
 
 - `--outer-timeout <s>` replaces the GSD config lookup and the CONFIG cap as the outer deadline.
@@ -39,10 +48,12 @@ read-only and still reaches that shared service.
 - `--prepend-file <path>` puts that file, minus its leading `<!-- … -->` stamp lines, before
   the prompt.
 - `--codex-sandbox workspace-write` asks Codex for its `workspace-write` sandbox, not a fixed
-  path allowlist: by default it allows writes in the project dir plus `/tmp` and `$TMPDIR`, but
-  the owner's Codex config can add writable roots or exclude both temp locations (its
-  `sandbox_workspace_write` settings; not verified here). Check the effective writable roots
-  before promising a boundary. Whether `.git` is writable under it is unverified. Without the flag, codex exec runs with
+  path allowlist. Codex's docs say the workspace includes the current directory and temporary
+  directories like `/tmp`, that `sandbox_workspace_write.writable_roots` adds roots,
+  `exclude_tmpdir_env_var` and `exclude_slash_tmp` drop `$TMPDIR` and `/tmp`, and that
+  `<writable_root>/.git` stays read-only (`sources.md`). Read the owner's `[sandbox_workspace_write]`
+  table in the Codex config before naming the effective roots; a root you did not read stays
+  unverified. Without the flag, codex exec runs with
   `--dangerously-bypass-approvals-and-sandbox`; every other exec target always runs with full
   permissions (no sandbox, no ask mode), and any guidance it receives is prose, not a boundary.
 
@@ -61,8 +72,9 @@ The soft retry series and one session reset plus second soft series run inside a
 ai-kit's `config.toml` table `[runner.retry]` (the project `.aikit/config.toml` over the user
 `${XDG_CONFIG_HOME:-~/.config}/ai-kit/config.toml`, per key; a GSD scope's own values under
 `[runner.retry.scopes."<scope>"]`). The owner edits that table; this skill never writes it. The runner
-migrates an old `workflow.cross_ai_retry` block and the old user `cross-ai.json` into it once (see the
-policy reference). CONFIG also keeps a `retry`
+migrates an old `workflow.cross_ai_retry` block and the old user `cross-ai.json` into it once (read
+[`../../ai-kit-cross-ai/references/subprocess-quota-policy.md`](../../ai-kit-cross-ai/references/subprocess-quota-policy.md#configuration)
+only when explaining that migration or the retry precedence). CONFIG also keeps a `retry`
 object, the fallback below those two (the built-in defaults come after it, per key; a copy whose CONFIG `retry` predates `hard_every_s` takes that key from the defaults, so an upgraded copy keeps its own `hard_waits_s` list, such as 600, 900, 1800 s, and then checks every 600 s until the cap; set `hard_waits_s = [60, 300]` in `[runner.retry]` for the shipped schedule): do not tune it there, because CONFIG edits only
 receive `.new` upgrades. The caller owns the hard waits and notice. CONFIG retains `capS` (at most 14400), `attemptTimeoutS`, `routerBacked`, `runtime` and `idleTimeoutS`; a copy whose CONFIG predates `idleTimeoutS` reads the watchdog as off. `forbiddenPaths` and `admissionPhrases` are optional CONFIG keys, absent from the shipped block: without them the template's seed lists apply, and a value that is not a list of strings keeps the seed with a note. For caller actions on any non-ok
 status, see [`../../ai-kit-cross-ai/SKILL.md`](../../ai-kit-cross-ai/SKILL.md).
@@ -77,16 +89,26 @@ new grammar refuses is dropped with a note ending `dropped it, pick a new <runne
 that note: calls on that runner stop with `no_model` until the owner re-picks with `plan-set
 script:cross-ai.model.<runner>`, a dry run and an apply. A pristine
 current-template runner takes a same-version body fix the same way and is otherwise kept
-byte for byte; an edited runner is never replaced — a `.new` file is
-written for the owner to merge (`ensure-runner` reports `runner: "new-as-.new"` and `ready:
+byte for byte; an edited runner is never replaced — an edited older one gets a `.new` file
+for the owner to merge (`ensure-runner` reports `runner: "new-as-.new"` and `ready:
 false` below template 9; v2 `apply` reports `script.active: false`).
 So only a newly rendered or successfully upgraded active copy carries the ladder, and the way to
 see what a project actually runs is the active runner's line-2 `template=<n>` header, never the
 `.new` file.
 
-`ensure-runner` renders or upgrades the project runner. It never overwrites a user-edited runner, and readiness
+`ensure-runner` renders or upgrades the project runner with no dry run, so before running it show the
+target path, the active runner's line-2 `template=` (or that none exists) and the write you expect (a new
+file, an in-place upgrade of a pristine copy, or a `.new`), then wait for the user's yes; do the same
+before writing a merged `.new` over the active runner. It never overwrites a user-edited
+runner, but it replaces an existing `cross-ai.mjs.new` with its fresh render (so does v2 `apply`, whose
+rollback does not bring the old `.new` back): when a `.new` exists, say so and ask before running either
+(the owner may be merging that file). Readiness
 comes from the JSON it prints (`ready`, `runner`, `notes`), not from whether a `.new` file
-exists. A user-edited runner already on the current template is kept as-is and reported ready,
+exists, and it is only the renderer's template check (template 9 or later, not foreign): it does
+not prove a usable lane. A fresh render can be `ready` with no model. Before reporting a lane
+configured, run the `--print-argv` check below on the active file and require the approved runtime,
+an installed binary and a model; for `ai-kit-cross-ai`'s dispatch contract also require `template=14`
+or later and no pending `.new`. A user-edited runner already on the current template is kept as-is and reported ready,
 with no `.new` file. An edited runner on an older template gets a `.new` file plus the printed
 notes. The shipped template is template 14 (the run lock, the idle watchdog, the execute result checks, `--sweep`, the closed class list with `bad_request`, the periodic hard tier, the blocked-until record, the `--print-argv` capabilities line and the real-home guard for exec lanes inside an ai-kit checkout; no builder emits their flags), so the readiness floor stays template 9, the first that takes the flags ai-kit's builders emit (`--role`, `--host auto` and the lane settings); template 8 added `--runtime` and the retry config. Template 7
 has neither `--runtime` nor the configurable retry series; it carries only the fixed

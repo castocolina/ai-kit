@@ -129,6 +129,16 @@ export const AiKitPrecompact = async (input: any) => ({
     try {
       const client = input?.client;
       const deadline = Date.now() + TIMEOUT_MS;
+      const core = corePath();
+      if (!core) return;
+      const dispatcher = join(dirname(core), "dispatcher.py");
+      const advice = await runCore(dispatcher, "opencode", JSON.stringify({
+        directory: input?.directory,
+      }), TIMEOUT_MS);
+      if (Array.isArray(advice?.lines) && Array.isArray(output?.context)) {
+        for (const line of advice.lines) if (typeof line === "string" && line) output.context.push(line);
+      }
+      if (advice?.enabled !== true) return;
       const fetchMessages = client?.session?.messages?.({ path: { id: hookInput?.sessionID } });
       let timer;
       const raced: unknown = await Promise.race([
@@ -147,10 +157,6 @@ export const AiKitPrecompact = async (input: any) => ({
         ? holder.data
         : raced;
       if (!Array.isArray(messages) || !Array.isArray(output?.context)) {
-        return;
-      }
-      const core = corePath();
-      if (!core) {
         return;
       }
       const payload = JSON.stringify({

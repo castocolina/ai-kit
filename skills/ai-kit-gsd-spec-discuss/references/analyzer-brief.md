@@ -34,9 +34,11 @@ its own project: query the worktree's root, not the main checkout's.
 <COUPLING BLOCK — include only when this analyzer runs in the background beside other work,
 which may only happen after this phase's spec step has finished (its SPEC is committed and
 current)>
-This runs after the phase's SPEC was committed, while other in-range work proceeds. Known
-coupling: <what other in-range work may affect this phase, or "none known">. Report any
-dependency on other phases' open items explicitly.
+This runs after the phase's SPEC was committed, while other in-range work proceeds. The checkout
+holds another phase's unit: read this phase's planning documents with
+`git -C <REPO> show <this phase's unit branch>:<path>` (the Locked WHAT above included), never
+by switching branches. Known coupling: <what other in-range work may affect this phase, or
+"none known">. Report any dependency on other phases' open items explicitly.
 </COUPLING BLOCK>
 
 Output, per area: the standard Assumption / Why this way / If wrong / Confidence fields, plus
@@ -45,7 +47,7 @@ for every Likely or Unclear item:
 - Jev question: one standalone, summary-only question with neutral option descriptions and a
   non-empty context line (no code, no file contents, no secrets).
 Do NOT call jev yourself: the orchestrator asks jev; never call jev even when
-`jev-fast-decision` is among your agent skills.
+`decisions-advisor` is among your agent skills.
 End with "Needs External Research" (open factual questions only, never guesses) and one line
 on what you skipped.
 ```
@@ -57,6 +59,6 @@ Why each block exists:
 - **Quality rule** — analyzers default to the smallest diff.
 - **Code index** — querying the main checkout's project from a worktree silently describes another branch.
 - **No jev** — an analyzer call would bypass the one-item rule and the log. A wired
-  `jev-fast-decision` skill shapes the question format only. The same prohibition covers
+  `decisions-advisor` skill shapes the question format only. The same prohibition covers
   `gsd-advisor-researcher`: SKILL.md §2 names the one sentence added to the advisor's spawn
   prompt.

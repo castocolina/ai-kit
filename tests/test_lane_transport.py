@@ -1014,6 +1014,36 @@ class TestDispatchTaskTransport(unittest.TestCase):
             self.assertEqual(handle.read(), FOREIGN)
         self.assertEqual(json.loads(out)["status"]["session"], "fake-sid-1")
 
+    def test_the_transport_eval_fixtures_dispatch_as_shipped(self):
+        """The superpowers transport eval's injection, record and runtimes snapshot, unchanged."""
+        files = os.path.join(os.path.dirname(__file__), "..", "skills",
+                             "ai-kit-spec-execute-superpowers", "evals", "files", "transport")
+        with open(os.path.join(files, "injection.json"), encoding="utf-8") as handle:
+            injection = json.load(handle)
+        with open(os.path.join(files, "runtimes.json"), encoding="utf-8") as handle:
+            snapshot = json.load(handle)
+        self.assertEqual(snapshot["schema_version"], detection.RUNTIMES_SCHEMA_VERSION)
+        # the eval's world builder stamps the installed runner template's digest
+        snapshot["runner"]["template_sha256"] = runner_facts.template_sha256(
+            runner_facts.resolve_cross_ai_template_path())
+        cache.cache_write_json(detection.cache_runtimes_path(self.env), snapshot)
+        with open(os.path.join(files, "transport.json"), encoding="utf-8") as handle:
+            before = json.load(handle)
+        self.assertEqual(before["lanes"]["execute:0:execute-strong"]["rounds"], 2)
+        with open(self.record, "w", encoding="utf-8") as handle:
+            json.dump(before, handle)
+        rows = [{"key": "execute-strong", "runtime": "opencode",
+                 "model": "fake/placeholder-model-1"}]
+        code, _out, err = self._dispatch(injection=injection, rows=rows)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(self.argvs), 1)
+        self.assertNotIn("--session-id", self.argvs[0])
+        self.assertEqual(self.transport_lines(err), [
+            "ai-kit-spec: transport execute:0:execute-strong: subprocess (no verified resume)"])
+        entry = lane_transport.read_record(self.record)["lanes"]["execute:0:execute-strong"]
+        self.assertEqual((entry["transport"], entry["rounds"], entry["pane"]),
+                         ("subprocess", 1, None))
+
 
 class TestDispatchReviewerTransport(unittest.TestCase):
     """dispatch-reviewer through the review CLI: the record's path, its lane id and the rows

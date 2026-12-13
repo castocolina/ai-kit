@@ -34,6 +34,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import textwrap
 import tokenize
 import unittest
@@ -787,7 +788,7 @@ def check_no_shell_true(tree):
 # SPEC R1 / D-11: the one folding policy. Each rule is pinned by a stable phrase, not by Markdown
 # layout, so re-wrapping, reordering and a list turned into a paragraph keep the check green, while
 # a removed rule is named.
-_FOLD_SKILL = "skills/ai-kit-commit-fold"
+_FOLD_SKILL = "skills/ai-kit-project-rules"
 _FOLD_POLICY = os.path.join(_REPO_ROOT, _FOLD_SKILL, "references", "folding-policy.md")
 POLICY_RULES = {
     "FOLD-1": r"one commit per logical feature",
@@ -1412,10 +1413,10 @@ def _iter_skill_python(rel_skill):
 # Phase 29 ruling 2 (SPEC R9): no skill or hook reaches into another skill's folder. A reach is
 # a literal import of another skill's module, a sys.path shim onto its folder, a path string or
 # joined path segment naming its folder, or a decide.py name (deleted in Phase 29). The one
-# sanctioned reach is the installed-skill lookup: the value of a module-level JEV_ENTRY_REL
-# assignment. Only literal forms are seen (a name held in a variable and joined later is not).
-# skills/_shared/ is not a skill and is out of this rule (its reach is DIST-03's, Phase 52).
-_LOOKUP_NAME = "JEV_ENTRY_REL"
+# sanctioned reach is the installed-skill lookup: the value of a module-level JEV_ENTRY_REL or
+# CLASSIFIER_ENTRY_REL assignment. Only literal forms are seen (a name held in a variable and
+# joined later is not). skills/_shared/ is not a skill (its reach is DIST-03's, Phase 52).
+_ENTRY_NAMES = frozenset({"JEV_ENTRY_REL", "CLASSIFIER_ENTRY_REL"})
 _SYS_PATH_CALLS = frozenset({"sys.path.insert", "sys.path.append"})
 _PATH_JOINERS = frozenset(
     {"os.path.join", "posixpath.join", "Path", "pathlib.Path", "PurePath", "pathlib.PurePath"}
@@ -1457,19 +1458,19 @@ def skill_modules(repo_root):
 
 
 def _lookup_value(node):
-    """The value of a module-level JEV_ENTRY_REL assignment, or None."""
+    """The value of a module-level installed-entry assignment, or None."""
     if isinstance(node, ast.Assign) and any(
-        isinstance(t, ast.Name) and t.id == _LOOKUP_NAME for t in node.targets
+        isinstance(t, ast.Name) and t.id in _ENTRY_NAMES for t in node.targets
     ):
         return node.value
-    if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", None) == _LOOKUP_NAME:
+    if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", None) in _ENTRY_NAMES:
         return node.value
     return None
 
 
 def _cross_skill_skip(tree):
     """ids of nodes the reach rule does not read: docstring strings and the whole value of each
-    module-level JEV_ENTRY_REL assignment (the sanctioned lookup)."""
+    module-level installed-entry assignment (the sanctioned lookup)."""
     skip = set()
     for node in ast.walk(tree):
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -1520,10 +1521,13 @@ def check_cross_skill_refs(relpath, tree, modules, skills):
     reach into another skill: an import of its module (also `import_module("pkg.x")` or an
     f-string starting with the module), a sys.path call naming its folder, any
     string holding `<other>/`, a bare folder name passed to a path join or used in a `/`
-    expression, or a decide.py name. Docstrings and the JEV_ENTRY_REL lookup are not read.
+    expression, or a decide.py name. Docstrings and installed-entry lookups are not read.
     An import of a name the file's own skill also provides resolves to the own copy and is
     not a reach."""
-    parts = relpath.split("/")
+    path = os.path.join(_REPO_ROOT, relpath)
+    owner_path = (os.path.relpath(os.path.realpath(path), _REPO_ROOT)
+                  if os.path.islink(path) else relpath)
+    parts = owner_path.split(os.sep)
     own = parts[1] if parts[0] == "skills" and len(parts) > 2 else None
     others = [name for name in skills if name != own]
     skip = _cross_skill_skip(tree)
@@ -1567,6 +1571,90 @@ def check_cross_skill_refs(relpath, tree, modules, skills):
     return hits
 
 
+def check_whole_tree_layers(relpath, tree, modules, skills, tool_modules=()):
+    """Check literal imports and paths; computed imports and runtime search paths are unknown."""
+    parts = relpath.split('/')
+    hits = []
+    if parts[0] == 'skills' or relpath.startswith('tools/hooks/'):
+        hits.extend(f"{path}:{line}: dependency on {other}"
+                    for path, other, line in check_cross_skill_refs(relpath, tree, modules, skills)
+                    if (path, other) not in CROSS_SKILL_ALLOWLIST)
+    if parts[0] == 'tools':
+        hits.extend(check_import_direction(relpath, tree))
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            for root in _import_roots(node):
+                own = parts[1] if parts[0] == 'skills' and len(parts) > 2 else None
+                if root in tool_modules and own not in modules.get(root, ()) and (
+                    parts[0] == 'skills' or (
+                        relpath.startswith('tools/common_') and not root.startswith('common_'))):
+                    hits.append(f'{relpath}:{node.lineno}: forbidden tool import {root}')
+        if isinstance(node, ast.ImportFrom) and node.level and parts[0] == 'skills':
+            # The skill directory is the outer boundary, not an importable parent package.
+            depth = len(parts) - 3
+            if node.level > depth + 1:
+                hits.append(f'{relpath}:{node.lineno}: relative import escapes skill')
+    return hits
+
+
+def _primitive_definitions(tree):
+    """Identify scanner and JSON atomic-writer implementations by structural signals.
+
+    Wrappers are not implementations. Computed calls, renamed operations and other
+    scanner algorithms may evade this heuristic; behavioral copy tests remain necessary.
+    """
+    found = set()
+    for func in ast.walk(tree):
+        if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        calls = {_dotted_name(n.func) for n in ast.walk(func) if isinstance(n, ast.Call)}
+        name = func.name.lower()
+        if ('jsonc' in name and ('strip' in name or 'clean' in name)
+                and any(isinstance(n, (ast.For, ast.While)) for n in ast.walk(func))):
+            found.add('JSONC scanner')
+        if (any(c and c.split('.')[-1] in {'replace', 'rename'} for c in calls)
+                and any(c and c.split('.')[-1] in {'mkstemp', 'NamedTemporaryFile'} for c in calls)
+                and (any(c and c.split('.')[-1] in {'dump', 'dumps'} for c in calls)
+                     or 'json' in name)):
+            found.add('atomic JSON writer')
+    return found
+
+
+def check_shared_primitive_copies(sources, vendors):
+    """Report additional implementations; only explicitly declared identical vendors are allowed."""
+    violations = []
+    for vendor, canonical in vendors.items():
+        if (vendor not in sources or canonical not in sources
+                or sources[vendor] != sources[canonical]):
+            violations.append(f'{vendor}: vendor differs from {canonical}')
+    owners = {}
+    for path, source in sorted(sources.items()):
+        for kind in _primitive_definitions(ast.parse(source, filename=path)):
+            if path not in vendors:
+                owners.setdefault(kind, []).append(path)
+    for kind, paths in owners.items():
+        if len(paths) > 1:
+            violations.append(f'{kind}: multiple implementations: {", ".join(paths)}')
+    return violations
+
+
+def _whole_tree_sources(root):
+    """Read every Python source under both first-party trees, excluding caches."""
+    sources = {}
+    for top in ('tools', 'skills'):
+        for directory, dirs, files in os.walk(os.path.join(root, top)):
+            dirs[:] = sorted(d for d in dirs if d != '__pycache__')
+            for name in sorted(files):
+                if name.endswith('.py'):
+                    path = os.path.realpath(os.path.join(directory, name))
+                    if os.path.commonpath((os.path.realpath(root), path)) != os.path.realpath(root):
+                        raise ValueError(f'source symlink escapes repository: {path}')
+                    rel = os.path.relpath(path, root).replace(os.sep, '/')
+                    with open(path, encoding='utf-8') as handle:
+                        sources[rel] = handle.read()
+    return sources
+
+
 def cross_skill_hits():
     """Live scan over every skills/<s>/**/*.py (not _shared) and tools/hooks/*.py. Returns
     `(hits, scanned file count)`."""
@@ -1589,6 +1677,10 @@ def cross_skill_hits():
 # survives copy installs: DIST-03). The list may only shrink: _CROSS_SKILL_FROZEN is the set it is
 # checked against, and an entry leaves both when its reference goes away.
 CROSS_SKILL_ALLOWLIST: dict[tuple[str, str], str] = {
+    (
+        "skills/ai-kit-project-rules/ai_kit_rules_common/gsd_identity.py",
+        "ai-kit-gsd-curated-config",
+    ): "reuses the curated config GSD catalog (backlog 999.19)",
     (
         "skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/cli.py",
         "ai-kit-spec-review",
@@ -1645,15 +1737,15 @@ CROSS_SKILL_ALLOWLIST: dict[tuple[str, str], str] = {
         "skills/ai-kit-spec-goal-prompt/scripts/gp_host.py",
         "ai-kit-spec-review",
     ): "SPEC_CLI names the spec-review CLI path (backlog 999.19)",
-    (
-        "tools/hooks/claude_session_wake.py",
-        "ai-kit-session-wake",
-    ): "path join naming the session-wake skill folder for its CLI (backlog 999.19)",
 }
 # Written out literally on purpose: deriving this from the allowlist would make the frozen check
 # vacuous. A key added to the allowlist and missing here fails cross_skill_allowlist_problems.
 _CROSS_SKILL_FROZEN = frozenset(
     {
+        (
+            "skills/ai-kit-project-rules/ai_kit_rules_common/gsd_identity.py",
+            "ai-kit-gsd-curated-config",
+        ),
         ("skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/cli.py", "ai-kit-spec-review"),
         (
             "skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/cross_ai_build.py",
@@ -1686,7 +1778,6 @@ _CROSS_SKILL_FROZEN = frozenset(
         ),
         ("skills/ai-kit-spec-goal-prompt/scripts/gp_host.py", "ai-kit-session-wake"),
         ("skills/ai-kit-spec-goal-prompt/scripts/gp_host.py", "ai-kit-spec-review"),
-        ("tools/hooks/claude_session_wake.py", "ai-kit-session-wake"),
     }
 )
 
@@ -1704,28 +1795,30 @@ def cross_skill_allowlist_problems(allowlist):
 
 
 # Phase 29 D-13 (SPEC R9 ordering): every copy of the installed-skill lookup follows the order of
-# jev's documented table (skills/jev-fast-decision/reference.md `## Installed-skill lookup`, rows
-# 2-6). Each copy is parsed from its own text, never executed. The fold-step copy is a shell block
-# that names the fold skill as its suffix; its roots are the same five rows. The usage-metrics
-# SKILL.md block names its own skill as the suffix and is compared the same way (32.1 D-17).
+# jev's documented table (skills/decisions-classifier/reference.md `## Installed-skill lookup`,
+# rows 2-6). Each copy is parsed from its own text, never executed. The fold-step copy is a shell
+# block that names the fold skill as its suffix; its roots are the same five rows. The
+# usage-metrics SKILL.md block names its own skill as the suffix and is compared the same way
+# (32.1 D-17). The legacy scripts/jev_ladder.py is a symlink to the classifier copy, so it is not
+# a second copy.
 LOOKUP_COPIES = (
-    "skills/jev-fast-decision/scripts/jev_ladder.py",
-    "skills/ai-kit-commit-fold/scripts/fold_group.py",
+    "skills/decisions-classifier/scripts/jev_ladder.py",
+    "skills/ai-kit-project-rules/scripts/fold_group.py",
     "skills/ai-kit-spec-goal-prompt/scripts/gp_host.py",
     "tools/hooks/precompact_core.py",
     "tools/judge_loop.py",
-    "skills/ai-kit-commit-fold/gsd/ai-kit-commit-fold/ai-kit-fold.cjs",
+    "skills/ai-kit-project-rules/gsd/ai-kit-commit-fold/ai-kit-fold.cjs",
     "skills/ai-kit-spec-execute-superpowers/references/fold-step.md",
     "skills/ai-kit-usage-metrics/SKILL.md",
     "skills/ai-kit-spec-review/ai_kit_spec/jev_names.py",
 )
-_LOOKUP_NAMES = frozenset({"JEV_ENTRY_REL", "SKILLS_ROOTS"})
+_LOOKUP_NAMES = _ENTRY_NAMES | {"SKILLS_ROOTS"}
 _DOC_ROOT_BRACED = re.compile(r"^\$\{(\w+):-\$HOME/([^}]+)\}/(.+)$")
 _DOC_ROOT_PLAIN = re.compile(r"^\$HOME/(.+)$")
 _JS_SKILLS_ROOTS = re.compile(r"^const SKILLS_ROOTS = (\[.*\]);$", re.MULTILINE)
 _SHELL_ROOT = re.compile(
-    r'\$\{(\w+):-\$HOME/([^}]+)\}/([^"\s]+?)/ai-kit-(?:commit-fold|usage-metrics)'
-    r'|"\$HOME/([^"$/]+)/([^"\s]+?)/ai-kit-(?:commit-fold|usage-metrics)"'
+    r'\$\{(\w+):-\$HOME/([^}]+)\}/([^"\s]+?)/ai-kit-(?:project-rules|usage-metrics)'
+    r'|"\$HOME/([^"$/]+)/([^"\s]+?)/ai-kit-(?:project-rules|usage-metrics)"'
 )
 
 
@@ -1772,7 +1865,7 @@ def js_roots(text):
 
 def shell_roots(text):
     """The host roots of a shell block, in order: each `${VAR:-$HOME/<fallback>}/<suffix>` or
-    `"$HOME/<fallback>/<suffix>"` in front of `/ai-kit-commit-fold` or `/ai-kit-usage-metrics`."""
+    `"$HOME/<fallback>/<suffix>"` in front of `/ai-kit-project-rules` or `/ai-kit-usage-metrics`."""
     roots = []
     for match in _SHELL_ROOT.finditer(text):
         if match.group(1):
@@ -1805,7 +1898,7 @@ def lookup_drift_problems(documented, copies):
 
 
 def _assigns_lookup_name(tree):
-    """True when any assignment in the tree binds JEV_ENTRY_REL or SKILLS_ROOTS."""
+    """True when any assignment in the tree binds an installed-lookup name."""
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign):
             targets = node.targets
@@ -1819,8 +1912,16 @@ def _assigns_lookup_name(tree):
 
 
 def uncompared_lookup_files(assigners, copies):
-    """Files that assign a lookup name but are not one of the compared copies."""
-    return sorted(set(assigners) - set(copies))
+    """Files that assign a lookup name but are not one of the compared copies.
+
+    A symlink to a compared copy is not a second copy.
+    """
+    compared = {os.path.realpath(os.path.join(_REPO_ROOT, path)) for path in copies}
+    return sorted(
+        relpath for relpath in set(assigners) - set(copies)
+        if not (os.path.islink(os.path.join(_REPO_ROOT, relpath))
+                and os.path.realpath(os.path.join(_REPO_ROOT, relpath)) in compared)
+    )
 
 
 # The shared key-shape scanner: one canonical file, a byte-identical copy in each skill that
@@ -1831,8 +1932,8 @@ def uncompared_lookup_files(assigners, copies):
 SHAPES_CANONICAL = "skills/ai-kit-spec-review/ai_kit_spec/secret_shapes.py"
 SHAPE_COPIES = (
     "skills/ai-kit-spec-goal-prompt/scripts/secret_shapes.py",
-    "skills/jev-fast-decision/scripts/secret_shapes.py",
-    "skills/ai-kit-commit-fold/scripts/secret_shapes.py",
+    "skills/decisions-classifier/scripts/secret_shapes.py",
+    "skills/ai-kit-project-rules/scripts/secret_shapes.py",
     "skills/ai-kit-gsd-spec-discuss/scripts/secret_shapes.py",
     "skills/ai-kit-session-wake/ai_kit_session_wake/secret_shapes.py",
 )
@@ -2078,12 +2179,14 @@ _BROAD_EXCEPT_BACKSTOPS = frozenset(
         ("tools/run_unittest_parallel.py", "_pushed_modules"),
         # (queue-checkout) the post-checkout seed hook is arbitrary code; its failure only logs,
         # and the outer detach suppresses everything, so a git worktree add never fails (30-01).
-        ("skills/ai-kit-commit-fold/scripts/flow_index.py", "_queue_checkout"),
+        ("skills/ai-kit-project-rules/scripts/flow_index.py", "_queue_checkout"),
         # (hook knob) the project config can come from a cloned repo: any failure of loading or
         # running the client's own reader (RecursionError included) means an unusable reader,
         # so the child keeps its own knob instead of the hook parent crashing (34 IN-502).
         ("tools/hooks/precompact_core.py", "_config_module"),
         ("tools/hooks/precompact_core.py", "knob_off"),
+        # The subprocess adapter must return an empty response and succeed on unexpected errors.
+        ("tools/hooks/dispatcher.py", "main"),
     }
 )
 
@@ -2168,7 +2271,7 @@ _START_NEW_SESSION_ALLOWED = frozenset(
         # the index job runner (30-01) is detached from the git hook that starts it, so it must
         # outlive that hook's process group; it runs index jobs, not a cross-AI run, and it is
         # the only other start_new_session caller.
-        "skills/ai-kit-commit-fold/scripts/flow_index.py",
+        "skills/ai-kit-project-rules/scripts/flow_index.py",
     }
 )
 _SUPERVISOR_OWNER = "skills/ai-kit-spec-review/ai_kit_spec/runner_dispatch.py"
@@ -2240,6 +2343,23 @@ def check_main_guard_last(relpath, tree):
 class TestArchitecture(unittest.TestCase):
     """The seven FR-8.1 invariants, asserted against the live source tree."""
 
+    def test_whole_tree_layer_boundaries(self):
+        sources = _whole_tree_sources(_REPO_ROOT)
+        self.assertTrue(any(path.startswith('tools/') for path in sources))
+        self.assertTrue(any(path.startswith('skills/') for path in sources))
+        modules, skills = skill_modules(_REPO_ROOT), skill_folders(_REPO_ROOT)
+        violations = []
+        tool_modules = {path.split('/')[1][:-3] for path in sources
+                        if path.startswith('tools/') and path.count('/') == 1}
+        for path, source in sources.items():
+            violations.extend(check_whole_tree_layers(
+                path, ast.parse(source, filename=path), modules, skills, tool_modules))
+        self.assertEqual([], violations, '\n'.join(violations))
+
+    def test_shared_primitive_implementations(self):
+        # No generated vendor manifest exists in this checkout yet.
+        self.assertEqual([], check_shared_primitive_copies(_whole_tree_sources(_REPO_ROOT), {}))
+
     @classmethod
     def setUpClass(cls):
         cls.render_tree, cls.render_src = _parse("common_config.py")
@@ -2292,7 +2412,7 @@ class TestArchitecture(unittest.TestCase):
         skills_root = os.path.join(repo_root, "skills")
         violations = []
         for skill_dir in sorted(os.listdir(skills_root)):
-            if not (skill_dir.startswith("ai-kit-spec-") or skill_dir == "ai-kit-commit-fold"):
+            if not (skill_dir.startswith("ai-kit-spec-") or skill_dir == "ai-kit-project-rules"):
                 continue
             for dirpath, _dirnames, filenames in os.walk(os.path.join(skills_root, skill_dir)):
                 for filename in filenames:
@@ -2511,13 +2631,18 @@ class TestArchitecture(unittest.TestCase):
         listed = set(CROSS_SKILL_ALLOWLIST)
         self.assertEqual([], sorted(keys - listed), "unlisted cross-skill reach")
         self.assertEqual([], sorted(listed - keys), "stale allowlist entry: no live hit")
+        modules, skills = skill_modules(_REPO_ROOT), skill_folders(_REPO_ROOT)
+        for name in ("claude_session_wake.py", "claude_wake_capture.py", "wake_shared.py"):
+            path = os.path.join(_REPO_ROOT, "tools", "hooks", name)
+            rel = os.path.relpath(path, _REPO_ROOT).replace(os.sep, "/")
+            self.assertEqual([], check_cross_skill_refs(rel, _parse_path(path), modules, skills))
 
     def test_cross_skill_allowlist_is_frozen(self):
         self.assertEqual([], cross_skill_allowlist_problems(CROSS_SKILL_ALLOWLIST))
 
     def test_lookup_copies_match_the_documented_order(self):
         """D-13: every lookup copy lists its roots in jev's documented order."""
-        reference = os.path.join(_REPO_ROOT, "skills", "jev-fast-decision", "reference.md")
+        reference = os.path.join(_REPO_ROOT, "skills", "decisions-classifier", "reference.md")
         with open(reference, encoding="utf-8") as handle:
             documented = documented_roots(handle.read())
         self.assertEqual(5, len(documented))
@@ -2858,7 +2983,68 @@ class TestSplitConformance(unittest.TestCase):
 
 
 class TestArchNonVacuity(unittest.TestCase):
-    """Prove rules 1-7 catch real violations rather than passing vacuously."""
+    """Prove rules catch real violations rather than passing vacuously."""
+
+    def test_whole_tree_layers_and_literal_loaders(self):
+        modules = {"foreign": {"beta"}}
+        cases = [
+            ("tools/common_x.py", "import claude_host", "import json"),
+            ("tools/hooks/x.py", "import foreign", "import json"),
+            ("skills/alpha/x.py", "import foreign", "from . import local"),
+            ("skills/alpha/pkg/x.py", "from ...beta import x", "from .. import x"),
+            ("skills/alpha/x.py", "importlib.import_module('foreign.x')",
+             "importlib.import_module('json')"),
+            ("tools/hooks/x.py", "spec_from_file_location('x', 'skills/beta/x.py')", "import os"),
+        ]
+        for path, bad, good in cases:
+            with self.subTest(path=path, bad=bad):
+                self.assertTrue(check_whole_tree_layers(
+                    path, ast.parse(bad), modules, ['alpha', 'beta']))
+                self.assertEqual([], check_whole_tree_layers(
+                    path, ast.parse(good), modules, ['alpha', 'beta']))
+
+    def test_skill_and_shared_modules_cannot_import_tools(self):
+        for path in ('skills/alpha/x.py', 'tools/common_x.py'):
+            with self.subTest(path=path):
+                self.assertTrue(check_whole_tree_layers(
+                    path, ast.parse('import setup'), {}, [], {'setup'}))
+                self.assertEqual([], check_whole_tree_layers(
+                    path, ast.parse('import json'), {}, [], {'setup'}))
+
+    def test_layer_allowlist_is_exact_and_tool_names_do_not_shadow_local_modules(self):
+        path = 'skills/ai-kit-session-wake/ai_kit_session_wake/arm.py'
+        modules = {'foreign': {'ai-kit-spec-review'}, 'setup': {'alpha'}}
+        skills = ['alpha', 'ai-kit-session-wake', 'ai-kit-spec-review']
+        self.assertEqual([], check_whole_tree_layers(
+            path, ast.parse('import foreign'), modules, skills))
+        self.assertTrue(check_whole_tree_layers(path, ast.parse('import foreign'),
+                                               {'foreign': {'alpha'}}, skills))
+        self.assertEqual([], check_whole_tree_layers('skills/alpha/x.py', ast.parse('import setup'),
+                                                     modules, skills, {'setup'}))
+        self.assertEqual([], check_whole_tree_layers('tools/x.py', ast.parse('import foreign'),
+                                                     modules, skills))
+
+    def test_whole_tree_deduplicates_symlink_sources(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, 'tools'))
+            os.makedirs(os.path.join(root, 'skills', 'alpha'))
+            target = os.path.join(root, 'skills', 'alpha', 'x.py')
+            with open(target, 'w', encoding='utf-8') as handle:
+                handle.write('x = 1\n')
+            os.symlink(target, os.path.join(root, 'tools', 'alias.py'))
+            self.assertEqual({'skills/alpha/x.py': 'x = 1\n'}, _whole_tree_sources(root))
+
+    def test_shared_primitive_duplicates_and_declared_vendors(self):
+        writer = ('def save(p, data):\n    json.dumps(data)\n'
+                  '    tempfile.mkstemp()\n    os.replace(a, p)\n')
+        scanner = ('def clean_jsonc(s):\n    while s:\n'
+                   '        s = s.replace("//", "")\n    return s\n')
+        sources = {'tools/a.py': writer, 'skills/a/b.py': writer, 'tools/c.py': scanner}
+        self.assertTrue(check_shared_primitive_copies(sources, {}))
+        self.assertEqual([], check_shared_primitive_copies(
+            sources, {'skills/a/b.py': 'tools/a.py'}))
+        sources['skills/a/b.py'] += '# modified\n'
+        self.assertTrue(check_shared_primitive_copies(sources, {'skills/a/b.py': 'tools/a.py'}))
 
     def test_split_hash_flags_a_changed_statement(self):
         source = "def kept():\n    return 1\n"
@@ -2932,7 +3118,7 @@ class TestArchNonVacuity(unittest.TestCase):
         self.assertEqual([], check_no_reset_hard("skills/x.py", argv, ast.parse(argv)))
 
     def test_flow_force_flags_each_form(self):
-        path = "skills/ai-kit-commit-fold/scripts/flow_git.py"
+        path = "skills/ai-kit-project-rules/scripts/flow_git.py"
         for source in (
             'flag = "--force"\n',
             'flag = "-f"\n',
@@ -2946,16 +3132,16 @@ class TestArchNonVacuity(unittest.TestCase):
         self.assertEqual([], check_flow_force(path, compliant, ast.parse(compliant)))
 
     def test_flow_push_site_flags_outside_flow_git(self):
-        path = "skills/ai-kit-commit-fold/scripts/flow_stack.py"
+        path = "skills/ai-kit-project-rules/scripts/flow_stack.py"
         for source in ('argv = ["git", "push", remote, ref]\n', 'verb = "push"\n'):
             with self.subTest(source=source):
                 self.assertNotEqual([], check_flow_push_site(path, source, ast.parse(source)))
         self.assertEqual([], check_flow_push_site(
-            "skills/ai-kit-commit-fold/scripts/flow_git.py", 'verb = "push"\n',
+            "skills/ai-kit-project-rules/scripts/flow_git.py", 'verb = "push"\n',
             ast.parse('verb = "push"\n')))
 
     def test_flow_remote_flags_literal_origin(self):
-        path = "skills/ai-kit-commit-fold/scripts/flow_stack.py"
+        path = "skills/ai-kit-project-rules/scripts/flow_stack.py"
         for source in ('remote = "origin"\n', 'argv = ["git", "push", "backup", ref]\n'):
             with self.subTest(source=source):
                 self.assertNotEqual([], check_flow_remote(path, source, ast.parse(source)))
@@ -2963,7 +3149,7 @@ class TestArchNonVacuity(unittest.TestCase):
         self.assertEqual([], check_flow_remote(path, compliant, ast.parse(compliant)))
 
     def test_flow_merge_method_flags_each_flag(self):
-        path = "skills/ai-kit-commit-fold/scripts/flow_merge.py"
+        path = "skills/ai-kit-project-rules/scripts/flow_merge.py"
         for flag in ("--squash", "--rebase", "--auto"):
             with self.subTest(flag=flag):
                 source = f'argv = ["gh", "pr", "merge", "{flag}"]\n'
@@ -2972,7 +3158,7 @@ class TestArchNonVacuity(unittest.TestCase):
         self.assertEqual([], check_flow_merge_method(path, compliant, ast.parse(compliant)))
 
     def test_flow_framework_names_flags_each_name(self):
-        path = "skills/ai-kit-commit-fold/scripts/flow_unit.py"
+        path = "skills/ai-kit-project-rules/scripts/flow_unit.py"
         for source in ("# GSD phase\n", 'label = "superpowers plan"\n', "x = 1  # SuperPowers\n"):
             with self.subTest(source=source):
                 self.assertNotEqual([], check_flow_framework_names(path, source))
@@ -3486,6 +3672,16 @@ class TestArchNonVacuity(unittest.TestCase):
             with self.subTest(form=form):
                 self.assertIn(other, [hit[1] for hit in self._xs_hits(source)])
 
+    def test_cross_skill_rule_checks_hooks(self):
+        path = "tools/hooks/claude_wake_capture.py"
+        modules = {"beta_pkg": frozenset({"beta"})}
+        for source in ("import beta_pkg\n", 'p = os.path.join(root, "beta")\n'):
+            hits = check_cross_skill_refs(path, ast.parse(source), modules, ["beta"])
+            self.assertIn("beta", [hit[1] for hit in hits])
+        self.assertEqual([], check_cross_skill_refs(
+            path, ast.parse("import wake_shared\n"), modules, ["beta"]
+        ))
+
     def test_cross_skill_rule_allows_clean_forms(self):
         # Own-skill import, the JEV_ENTRY_REL lookup (its value names beta/ and is exempt),
         # a docstring naming beta/, a relative import and a stdlib import are not reaches.
@@ -3503,6 +3699,24 @@ class TestArchNonVacuity(unittest.TestCase):
         for form, source in clean.items():
             with self.subTest(form=form):
                 self.assertEqual([], self._xs_hits(source))
+
+    def test_classifier_lookup_exempts_only_module_assignment(self):
+        lookup = 'CLASSIFIER_ENTRY_REL = os.path.join("beta", "scripts", "x.py")\n'
+        self.assertEqual([], self._xs_hits(lookup))
+        self.assertIn("beta", [hit[1] for hit in self._xs_hits(
+            lookup + 'other = os.path.join(root, "beta")\n'
+        )])
+        self.assertIn("beta", [hit[1] for hit in self._xs_hits(
+            'def f():\n    CLASSIFIER_ENTRY_REL = os.path.join("beta", "scripts")\n'
+        )])
+        self.assertTrue(_assigns_lookup_name(ast.parse(lookup)))
+
+    def test_cross_skill_symlink_uses_target_owner_but_catches_other_reaches(self):
+        alias = "skills/jev-fast-decision/scripts/jev_review.py"
+        source = 'agent = "decisions-classifier/2.0"\npath = "other-skill/scripts/x.py"\n'
+        hits = check_cross_skill_refs(alias, ast.parse(source), {},
+                                      ["jev-fast-decision", "decisions-classifier", "other-skill"])
+        self.assertEqual(["other-skill"], [hit[1] for hit in hits])
 
     def test_cross_skill_allowlist_rejects_a_new_entry(self):
         self.assertEqual([], cross_skill_allowlist_problems(CROSS_SKILL_ALLOWLIST))
@@ -3530,16 +3744,16 @@ class TestArchNonVacuity(unittest.TestCase):
         js_text = "const SKILLS_ROOTS = " + json.dumps([list(r) for r in rows]) + ";"
         self.assertEqual(rows, js_roots(js_text))
         shell_text = (
-            '  "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ai-kit-commit-fold" \\\n'
-            '  "$HOME/.agents/skills/ai-kit-commit-fold" \\\n'
-            '  "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/ai-kit-commit-fold" \\\n'
-            '  "${CURSOR_CONFIG_DIR:-$HOME/.cursor}/skills/ai-kit-commit-fold" \\\n'
-            '  "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/ai-kit-commit-fold"; do\n'
+            '  "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ai-kit-project-rules" \\\n'
+            '  "$HOME/.agents/skills/ai-kit-project-rules" \\\n'
+            '  "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/ai-kit-project-rules" \\\n'
+            '  "${CURSOR_CONFIG_DIR:-$HOME/.cursor}/skills/ai-kit-project-rules" \\\n'
+            '  "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/ai-kit-project-rules"; do\n'
         )
         self.assertEqual(rows, shell_roots(shell_text))
-        usage_text = shell_text.replace("ai-kit-commit-fold", "ai-kit-usage-metrics")
+        usage_text = shell_text.replace("ai-kit-project-rules", "ai-kit-usage-metrics")
         self.assertEqual(rows, shell_roots(usage_text))
-        other_text = shell_text.replace("ai-kit-commit-fold", "ai-kit-other")
+        other_text = shell_text.replace("ai-kit-project-rules", "ai-kit-other")
         self.assertEqual([], shell_roots(other_text))
         doc = (
             "## Installed-skill lookup\n\n| Order | Skills root |\n| --- | --- |\n"
@@ -3558,6 +3772,19 @@ class TestArchNonVacuity(unittest.TestCase):
             uncompared_lookup_files(["skills/new-skill/x.py"], LOOKUP_COPIES),
         )
         self.assertEqual([], uncompared_lookup_files([LOOKUP_COPIES[0]], LOOKUP_COPIES))
+
+    def test_lookup_symlink_only_exempts_compared_target(self):
+        with tempfile.TemporaryDirectory() as root:
+            compared = os.path.join(root, "compared.py")
+            other = os.path.join(root, "other.py")
+            for path in (compared, other):
+                with open(path, "w", encoding="utf-8") as handle:
+                    handle.write("SKILLS_ROOTS = ()\n")
+            good = os.path.join(root, "good.py")
+            bad = os.path.join(root, "bad.py")
+            os.symlink(compared, good)
+            os.symlink(other, bad)
+            self.assertEqual([bad], uncompared_lookup_files([good, bad], [compared]))
 
     def test_shape_copy_drift_is_flagged(self):
         canonical = b'SHAPES = (("demo", r"x"),)\n'

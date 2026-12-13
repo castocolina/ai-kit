@@ -12,7 +12,8 @@ content) to the reviewer and fixer subagents so they stay clean-context.
 
 ## The four archetypes
 
-Every reviewable document maps to exactly one archetype. The reviewer applies the matching
+Every reviewable document maps to one archetype, or to several when its framework fuses them
+(below). The reviewer applies the matching
 checklist (see SKILL.md). Two non-reviewed context types may be `Read` for grounding.
 
 | Archetype | Role | Reviewed with |
@@ -43,7 +44,8 @@ detection_signals:              # globs/markers that uniquely identify this fram
   - ".kiro/specs/*/requirements.md"
 root_globs: [".kiro/"]
 unit_of_work: feature-folder    # feature-folder | change-folder | phase | component | story
-doc_types:                      # glob -> archetype (the classifier the reviewer keys off)
+doc_types:                      # glob -> archetype (the classifier the reviewer keys off);
+                                # a fused file adds `fused: [<archetypes>]` (spec-kit spec.md)
   - { glob: ".kiro/specs/*/requirements.md", archetype: requirements, required: true }
   - { glob: ".kiro/specs/*/design.md",       archetype: design,       required: true }
   - { glob: ".kiro/specs/*/tasks.md",        archetype: plan,         required: true }
@@ -130,14 +132,16 @@ it as one route per listed archetype. Prefer the explicit `routes:` list in cura
 
 1. **Detect** the framework from the document path + `detection_signals` of all known profiles.
 2. **Resolve** the profile, in order:
-   - `~/.claude/cache/framework-profiles/<id>.md` if present and not stale → use it.
+   - `~/.claude/cache/framework-profiles/<id>.md` (the orchestrator's `CACHE_DIR`) if present
+     → use it.
    - else the bundled seed `references/frameworks/<id>.md` → use it.
    - else **unknown framework** → research it (web), write a new profile to the cache with
      `last_updated = today`, then use it.
-3. **Staleness**: a cached profile older than ~180 days for a fast-moving framework
-   (`version_pinned: null` + known to drift, e.g. bmad, gsd) is a refresh candidate — the
-   orchestrator may re-research and rewrite it (bumping `last_updated`). Curated seeds are
-   never auto-overwritten in place; refreshes always land in the cache.
+3. **Staleness**: the orchestrator's own rule applies (`ai-kit-spec-review` SKILL.md, Step 0.5
+   B): a cached profile is used as it is, its `last_updated` is named when older than 180 days,
+   and it is re-researched only when the user asks or its `doc_types` match no document under
+   review. Curated seeds are never auto-overwritten in place; refreshes always land in the
+   cache.
 
 The orchestrator owns detection, resolution, and any web research — subagents only `Read`
 the resolved profile from its path.

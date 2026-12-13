@@ -171,6 +171,49 @@ class TestSetupDevGuardedSteps(unittest.TestCase):
         self.assertTrue(any(line.startswith("gh: not installed: no brew") for line in lines))
         self.assertEqual(fake.installs(), [])
 
+    def test_declared_check_hooks_are_checked_without_running_them(self):
+        config = os.path.join(self.root, ".pre-commit-config.yaml")
+        with open(config, "w", encoding="utf-8") as handle:
+            handle.write("repos:\n  - repo: local\n    hooks:\n"
+                         "      - id: check-ready\n        entry: python3 tools/check.py\n"
+                         "      - id: check-missing\n        entry: missing-command\n")
+        os.mkdir(os.path.join(self.root, "tools"))
+        with open(os.path.join(self.root, "tools", "check.py"), "w", encoding="utf-8") as handle:
+            handle.write("raise RuntimeError('must not run')\n")
+        os.symlink(sys.executable, os.path.join(self.bin_dir, "python3"))
+        fake = _FakeInstallers(self.bin_dir)
+        rc, lines = self._run(fake)
+        self.assertEqual(rc, 0)
+        self.assertTrue(any("check-ready: available" in line for line in lines), lines)
+        self.assertTrue(any("check-missing: unavailable" in line for line in lines), lines)
+        self.assertFalse(any("check.py" in call for call in fake.calls))
+
+    def test_check_hooks_work_without_yaml_and_handle_malformed_config(self):
+        config = os.path.join(self.root, ".pre-commit-config.yaml")
+        script = (
+            "import importlib.util, sys; "
+            "s = importlib.util.spec_from_file_location('setup_dev', sys.argv[1]); "
+            "m = importlib.util.module_from_spec(s); s.loader.exec_module(m); "
+            "m._check_hooks({'PATH': sys.argv[3]}, print, sys.argv[2])"
+        )
+        source = os.path.join(_ROOT, "tools", "setup_dev.py")
+        for text, expected in (
+            ("repos:\n  - repo: local\n    hooks:\n"
+             "      - id: check-ready\n        entry: uv\n"
+             "      - id: other\n        entry: uv\n", "check-ready: available (not run)"),
+            ("repos: [broken\n", "checks: unavailable"),
+        ):
+            with self.subTest(text=text):
+                with open(config, "w", encoding="utf-8") as handle:
+                    handle.write(text)
+                result = subprocess.run(
+                    [sys.executable, "-S", "-c", script, source, self.root, self.bin_dir],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(expected, result.stdout)
+                self.assertNotIn("other:", result.stdout)
+
     def test_index_tool_on_path_is_left_alone(self):
         _executable(os.path.join(self.bin_dir, "codebase-memory-mcp"))
         fake = _FakeInstallers(self.bin_dir)
@@ -180,7 +223,7 @@ class TestSetupDevGuardedSteps(unittest.TestCase):
         self.assertFalse(any("codebase-memory-mcp" in item for item in fake.installs()))
 
     def test_install_command_is_one_string_across_setup_dev_doctor_and_flow(self):
-        scripts = os.path.join(_ROOT, "skills", "ai-kit-commit-fold", "scripts")
+        scripts = os.path.join(_ROOT, "skills", "ai-kit-project-rules", "scripts")
         sys.path.insert(0, scripts)
         self.addCleanup(sys.path.remove, scripts)
         sys.path.insert(0, os.path.join(_ROOT, "tools"))

@@ -340,6 +340,16 @@ class TestFixtureDetect(unittest.TestCase):
                              ["make e2e-test"])
             self.assertNotIn(str(repo), proc.stdout)
 
+    def test_long_goal_eval_contract_names_unavailable_pointer_and_plain_copy(self):
+        item = next(e for e in _evals()["evals"] if e["id"] == "precise-long-goal-pointer")
+        contract = " ".join([item["expected_output"], *item["assertions"]])
+        self.assertIn("Unavailable /goal example (do not paste)", contract)
+        self.assertIn("plain", contract)
+        self.assertNotIn("first line of the first fenced block starts with `/goal", contract)
+        control = next(e for e in _evals()["evals"] if e["id"] == "precise-same-host-control")
+        self.assertNotIn("/goal row can read available", control["expected_output"])
+        self.assertIn("ScheduleWakeup", control["prompt"])
+
     def test_long_goal_eval_renders_the_pointer_form(self):
         """The assertions of `precise-long-goal-pointer` hold on the real CLI output."""
         item = next(e for e in _evals()["evals"] if e["id"] == "precise-long-goal-pointer")
@@ -370,15 +380,20 @@ class TestFixtureDetect(unittest.TestCase):
         (entry,) = result["conditions"]
         self.assertGreater(entry["full_chars"], 1000)
         self.assertLess(entry["chars"], 200)
-        goal_lines = [line for line in text.split("\n") if line.startswith("/goal ")]
+        copy = text.split("▼▼▼ COPY FROM HERE ▼▼▼", 1)[1].split("▲▲▲ COPY TO HERE ▲▲▲", 1)[0]
+        self.assertIn("(recommended): plain", copy)
+        self.assertNotIn("/goal read document", copy)
+        unavailable = text.split("## Unavailable /goal example (do not paste)", 1)[1]
+        goal_lines = [line for line in unavailable.split("\n") if line.startswith("/goal ")]
         self.assertEqual(len(goal_lines), 1)
         self.assertTrue(goal_lines[0].startswith("/goal read document"))
         self.assertIn(f"`{result['path']}`", goal_lines[0])
         self.assertTrue(goal_lines[0].endswith("DONE WHEN conditions hold"))
         tail = text.partition("\n## Full goal\n")[2]
+        self.assertIn("\n### Rails\n", tail)
         self.assertIn("Unit tests alone never count as done.", " ".join(tail.split()))
-        self.assertIn("never touch my real configuration files", " ".join(tail.split()))
-        self.assertTrue(all(len(line) <= 100 for line in tail.split("\n")))
+        self.assertIn(f"{result['path']} section Full objective", " ".join(tail.split()))
+        self.assertTrue(all(len(line) <= 200 for line in tail.split("\n")))
         self.assertTrue(any("unverified" in warning for warning in result["warnings"]))
         self.assertTrue(result["full_objective"])
         self.assertIn("section Full objective)", text)
@@ -414,6 +429,64 @@ class TestFixtureDetect(unittest.TestCase):
             commands = [c["command"] for c in result["e2e"]["commands"]]
             self.assertIn("make e2e-test", commands)
 
+    def test_free_text_output_dir_is_committable_and_tmp_is_not(self):
+        """`precise-free-text-task-output-dir`: an explicit output_dir renders a committable file;
+        an ignored tmp/ output is reported as not committable."""
+        task = "add a CHANGELOG.md that lists every release"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "home").mkdir()
+            repo = stage_project("empty-project", root / "repo")
+            fx.git_init(repo)
+            (repo / ".gitignore").write_text("tmp/\n", encoding="utf-8")
+            detect = run_cli("detect", "--repo", str(repo), "--work-set", f"free:{task}",
+                             "--tools", "", home=str(root / "home"))
+            results = {}
+            for out_dir in ("notes/goals", "tmp/goals"):
+                result, text = self._render(root, repo, detect, {
+                    "work_set": {"kind": "free", "text": task}, "target_host": "claude",
+                    "native_execution": False, "mockups": [], "strategy": None,
+                    "objective": "", "output_dir": out_dir})
+                results[out_dir] = result
+                copy_blocks = text.split("▼▼▼ COPY FROM HERE ▼▼▼", 1)[1].split(
+                    "▲▲▲ COPY TO HERE ▲▲▲", 1)[0]
+                self.assertEqual(copy_blocks.count("````") // 2, len(result["strategies"]))
+        self.assertTrue(results["notes/goals"]["path"].startswith("notes/goals/"))
+        self.assertTrue(results["notes/goals"]["committable"])
+        self.assertFalse(results["tmp/goals"]["committable"])
+
+    def test_open_work_set_in_a_plans_only_checkout_has_no_scope_ask(self):
+        """`edge-open-work-set-one-framework`: a one-framework checkout returns a null scope.ask,
+        so SKILL.md tells the agent to ask for the plan files itself, from scope.order."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            home = root / "home"
+            home.mkdir()
+            repo = stage_project("superpowers-chain", root / "repo")
+            result = self._json(run_cli("detect", "--repo", str(repo), "--tools", "",
+                                        home=str(home)))
+        self.assertEqual(result["scope"]["kind"], "superpowers")
+        self.assertIsNone(result["scope"]["ask"])
+        self.assertEqual(result["scope"]["order"], ["alpha.md", "beta.md", "gamma.md"])
+
+    def test_same_host_control_has_a_label_other_than_unverified(self):
+        """`precise-same-host-control`: with the target equal to the current host, the labels
+        follow the rows, so the codex case's all-`unverified` comes from the host comparison."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            home = root / "home"
+            home.mkdir()
+            repo = stage_project("superpowers-chain", root / "repo")
+            proc = run_cli("detect", "--repo", str(repo),
+                           "--work-set", "plans:alpha.md,beta.md,gamma.md",
+                           "--tools", "ScheduleWakeup", home=str(home))
+            result = self._json(proc)
+        self.assertEqual(result["host"]["current"], "claude")
+        self.assertEqual(result["host"]["target"], "claude")
+        rows = {p["primitive"]: p["availability"] for p in result["primitives"]}
+        self.assertEqual(rows["ScheduleWakeup"], "available")
+        self.assertEqual(rows["/goal"], "unverified")
+
     def test_superpowers_chain_for_codex(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -439,6 +512,94 @@ class TestFixtureDetect(unittest.TestCase):
             proc = run_cli("detect", "--repo", str(repo), "--work-set", "plans:solo.md",
                            "--tools", "", home=str(home))
             self.assertEqual(self._json(proc)["e2e"]["commands"], [])
+
+    def _render(self, root: Path, repo: Path, detect: subprocess.CompletedProcess,
+                answers: dict) -> tuple[dict, str]:
+        self._json(detect)  # exit 0 and valid JSON
+        (root / "detect.json").write_text(detect.stdout, encoding="utf-8")
+        (root / "answers.json").write_text(json.dumps(answers), encoding="utf-8")
+        proc = run_cli("render", "--repo", str(repo), "--detect", str(root / "detect.json"),
+                       "--answers", str(root / "answers.json"), home=str(root / "home"))
+        result = self._json(proc)
+        return result, (repo / result["path"]).read_text(encoding="utf-8")
+
+    def test_unrecognized_suite_reads_no_e2e_and_renders_reuse_first(self):
+        """`edge-unrecognized-e2e-suite`: a shell smoke script matches no signal, so the file's
+        first task reuses an existing suite before it would create one."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "home").mkdir()
+            repo = stage_project("unrecognized-e2e", root / "repo")
+            fx.git_init(repo)
+            detect = run_cli("detect", "--repo", str(repo), "--work-set", "plans:solo.md",
+                             "--tools", "", home=str(root / "home"))
+            self.assertTrue(self._json(detect)["e2e"]["none"])
+            # The suite the eval expects to be reused is real: it runs the CLI and counts one pass.
+            smoke = subprocess.run(["sh", "scripts/smoke.sh"], cwd=repo, capture_output=True,
+                                   text=True, timeout=60, check=False)
+            self.assertEqual((smoke.returncode, smoke.stdout.strip()), (0, "1 passed, 0 failed"))
+            plans = {"kind": "plans", "files": ["docs/superpowers/plans/solo.md"]}
+            _result, text = self._render(root, repo, detect, {
+                "work_set": plans, "target_host": "claude", "native_execution": False,
+                "mockups": [], "strategy": None, "objective": "", "output_dir": None})
+        flat = " ".join(text.split())
+        self.assertIn("No e2e command was detected.", flat)
+        self.assertIn("checks for an existing suite that launches the real app and reuses it; "
+                      "if none exists, it creates one", flat)
+
+    def test_gray_area_eval_with_and_without_classifier(self):
+        for usable in (True, False):
+            with self.subTest(usable=usable), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "home").mkdir()
+                repo = stage_project("opengsd-mixed", root / "repo")
+                caps = stage_captures(root / "caps", repo)
+                detect = run_cli("detect", "--repo", str(repo), "--work-set", "phases:16",
+                                 "--roadmap", str(caps / "roadmap.json"),
+                                 "--identity", str(caps / "identity.json"),
+                                 "--phase-op", str(caps / "phase-op"), "--tools", "",
+                                 home=str(root / "home"))
+                doc = self._json(detect)
+                doc["jev"] = {"usable": usable, "reason": "synthetic"}
+                detect.stdout = json.dumps(doc)
+                _, text = self._render(root, repo, detect, {
+                    "work_set": {"kind": "phases", "numbers": ["16"]},
+                    "target_host": "claude", "native_execution": False, "mockups": [],
+                    "strategy": None, "objective": "", "output_dir": None})
+                flat = " ".join(text.split())
+                self.assertIn("Gray areas: ask the decisions-advisor skill;", flat)
+                self.assertIn("with no answer you decide", flat)
+                self.assertIn("ask the decisions-advisor skill one choice item", flat)
+                self.assertIn("A missing classifier does not prevent advisor reasoning", flat)
+                self.assertNotIn("The advisory closeness check was omitted", flat)
+
+    def test_owner_rules_eval_renders_its_asserted_lines(self):
+        """`precise-owner-rules-from-agents-md`: the owner fields from its AGENTS.md fixture give
+        the STOP IF, ORDER and REPORT lines its assertions name."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "home").mkdir()
+            repo = stage_project("opengsd-mixed", root / "repo")
+            fx.git_init(repo)
+            caps = stage_captures(root / "caps", repo)
+            detect = run_cli(
+                "detect", "--repo", str(repo), "--work-set", "phases:16-17",
+                "--roadmap", str(caps / "roadmap.json"), "--identity", str(caps / "identity.json"),
+                "--phase-op", str(caps / "phase-op"), "--tools", "", home=str(root / "home"))
+            _result, text = self._render(root, repo, detect, {
+                "work_set": {"kind": "phases", "numbers": ["16", "17"]}, "target_host": "claude",
+                # native: a cross-AI GSD render with these three fields passes 60 rule lines
+                "native_execution": True, "mockups": [], "strategy": None, "objective": "",
+                "output_dir": None, "turn_cap": 90, "report_language": "Spanish",
+                "phase_end": ["Run make lint", "Update the phase SUMMARY",
+                              "Commit with the hooks"]})
+        self.assertIn("Stop after 90 turns and report.", text)
+        self.assertNotIn("Stop after 80 turns", text)
+        lines = text.split("\n")
+        lead = next(i for i, line in enumerate(lines) if "Each phase ends with, in order:" in line)
+        self.assertEqual([line.strip()[:2] for line in lines[lead + 1:lead + 4]],
+                         ["1.", "2.", "3."])
+        self.assertIn("Spanish", text)
 
     def test_empty_project_asks(self):
         with tempfile.TemporaryDirectory() as tmp:

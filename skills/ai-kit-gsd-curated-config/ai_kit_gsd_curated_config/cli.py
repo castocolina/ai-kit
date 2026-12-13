@@ -96,6 +96,11 @@ def _cmd_ensure_project(args, which_fn, run_fn, env_fn):
     if error or gsd is None or tools is None:
         print(error, file=sys.stderr)
         return 2
+    if not os.path.isfile(os.path.join(args.project_dir, ".planning", "config.json")):
+        problem = apply_mod.user_defaults_problem(env_fn(), verb="ensure-project")
+        if problem:
+            print(f"ai-kit-gsd-curated-config: {problem}", file=sys.stderr)
+            return 2
     ensured = gsd.ensure_config_exists(tools, args.project_dir, run_fn=run_fn)
     print(json.dumps({"ensured": ensured}))
     return 0 if ensured else 1

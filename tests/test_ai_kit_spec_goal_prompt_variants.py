@@ -42,7 +42,7 @@ MOCKUP_TEXT = (
     "them for human review against {mockups}. No automated judge decides it."
 )
 ADVISORY = "Advisory (not a gate):"
-# The DECISIONS gray-area line names the jev-fast-decision skill (black-box instruction); no other
+# The DECISIONS gray-area line names the decisions-advisor skill (black-box instruction); no other
 # non-report line may mention jev.
 GRAY_AREA_LINE = "- Gray areas:"
 JEV_RE = re.compile(r"\bjev", re.IGNORECASE)
@@ -70,6 +70,8 @@ def make_detect(**overrides):
     """A hand-built detect object carrying every field render reads (27-PATTERNS Contracts)."""
     detect = {
         "schema_version": 1,
+        "host": {"current": "claude", "target": "claude"},
+        "primitives": [{"primitive": "/gsd-autonomous", "availability": "available"}],
         "scope": {
             "kind": "opengsd",
             "identity": "opengsd",
@@ -134,6 +136,15 @@ class TestDoneVariants(unittest.TestCase):
     def test_no_e2e_opens_with_the_create_first_task(self):
         lines = gp_sections.done_lines(NO_E2E, [])
         self.assertEqual(lines[0], CREATE_FIRST)
+
+    def test_no_e2e_holds_the_reused_or_created_suite_to_a_nonzero_count(self):
+        # The detected-command branch states exit 0 and a count above zero; the suite the first
+        # task reuses or creates is held to the same gate.
+        lines = gp_sections.done_lines(NO_E2E, [])
+        self.assertEqual(lines[1], gp_sections.NONE_GATE)
+        self.assertIn("exits 0 and prints a test count above zero", gp_sections.NONE_GATE)
+        detected = gp_sections.done_lines({"commands": [MAKE_E2E], "gates": [], "none": False}, [])
+        self.assertNotIn(gp_sections.NONE_GATE, detected)
 
     def test_no_e2e_keeps_the_generic_evidence_process_group_and_unit_clause(self):
         lines = gp_sections.done_lines(NO_E2E, [])
@@ -300,13 +311,13 @@ class TestJevVariants(unittest.TestCase):
         lines = gp_sections.report_lines({"usable": True, "reason": "local backend usable"})
         advisory = [line for line in lines if line.startswith(ADVISORY)]
         self.assertEqual(len(advisory), 1)
-        self.assertIn("jev-fast-decision skill", advisory[0])
+        self.assertIn("decisions-advisor skill", advisory[0])
         self.assertIn("from text summaries only", advisory[0])
 
     def test_unusable_jev_names_the_reason_and_adds_no_advisory_line(self):
         lines = gp_sections.report_lines({"usable": False, "reason": "detect failed"})
-        self.assertIn("The advisory closeness check was omitted: detect failed.", lines)
-        self.assertFalse(any(line.startswith(ADVISORY) for line in lines))
+        self.assertTrue(any(line.startswith(ADVISORY) for line in lines))
+        self.assertTrue(any("missing classifier" in line for line in lines))
 
     def test_rendered_advisory_jev_line_sits_in_report_only(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -346,7 +357,7 @@ class TestJevVariants(unittest.TestCase):
             text = Path(tmp, gp_render.render(detect, make_answers(), ctx)["path"]).read_text(
                 encoding="utf-8"
             )
-        self.assertIn("The advisory closeness check was omitted: detect failed.", text)
+        self.assertIn("A missing classifier does not prevent advisor reasoning.", text)
         lines = [line for line in text.split("\n") if not line.startswith(GRAY_AREA_LINE)]
         self.assertFalse(any(JEV_RE.search(line) for line in lines))
 
@@ -462,7 +473,7 @@ class TestCrossAiVariants(_RenderCase):
             "label": "",
         }
         result, text = self._render(make_detect(readiness=readiness))
-        self.assertEqual(result["warnings"], ["cross-AI readiness failed: runner script missing"])
+        self.assertIn("cross-AI readiness failed: runner script missing", result["warnings"])
         self.assertIn("First step, before any execution", text)
         self.assertNotIn("cross-AI readiness failed", text)
 
@@ -470,7 +481,9 @@ class TestCrossAiVariants(_RenderCase):
         readiness = {"runner_ok": True, "cli_listed": True, "reviewers_ok": True,
                      "problems": [], "label": ""}
         result, _ = self._render(make_detect(readiness=readiness))
-        self.assertEqual(result["warnings"], [])
+        self.assertFalse(
+            any(w.startswith("cross-AI readiness failed:") for w in result["warnings"])
+        )
 
     def test_native_execution_gives_no_readiness_warnings(self):
         readiness = {"runner_ok": False, "cli_listed": False, "reviewers_ok": False,
@@ -478,7 +491,9 @@ class TestCrossAiVariants(_RenderCase):
         result, _ = self._render(
             make_detect(readiness=readiness), make_answers(native_execution=True)
         )
-        self.assertEqual(result["warnings"], [])
+        self.assertFalse(
+            any(w.startswith("cross-AI readiness failed:") for w in result["warnings"])
+        )
 
     def test_one_phase_renders_only_and_a_range_renders_from_to(self):
         detect = make_detect(scope=opengsd_scope(phase("16"), phase("16.1"), phase("17")))

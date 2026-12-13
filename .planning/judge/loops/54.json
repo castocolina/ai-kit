@@ -1,0 +1,57 @@
+{
+ "counts": {
+  "ai-kit-project-rules": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 1,
+    "judged_at": null,
+    "percent": 92.0,
+    "source": "verdicts/47.1/ai-kit-project-rules/r2/native_gpt-6.2-sol-medium.json"
+   },
+   "reasons": [
+    "last verdict had a critical or high finding"
+   ]
+  },
+  "ai-kit-spec-goal-prompt": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 2,
+    "judged_at": null,
+    "percent": 92,
+    "source": "verdicts/47.2/ai-kit-spec-goal-prompt/r3/native_gpt-6.2-sol-medium.json"
+   },
+   "reasons": [
+    "last verdict had a critical or high finding"
+   ]
+  }
+ },
+ "loop": "54",
+ "pool": {
+  "judges": [],
+  "members": [
+   "native:gpt-6.2-sol-medium"
+  ],
+  "native": "native:gpt-6.2-sol-medium",
+  "probes": [],
+  "substitutes": [
+   {
+    "judge": "native:gpt-6.2-sol-medium",
+    "reason": "judge list empty"
+   }
+  ]
+ }
+}

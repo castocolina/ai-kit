@@ -53,7 +53,7 @@ py-version = "3.12"
 # Cross-skill imports resolve the same whichever files are staged (D-03). The paths are
 # repo-relative, so run pylint from the repo root (pre-commit and make do; an editor
 # running it from another cwd loses cross-skill imports).
-init-hook = "import sys; sys.path[:0] = ['skills/ai-kit-spec-review', 'skills/_shared']"
+init-hook = "import sys; sys.path[:0] = ['skills/ai-kit-spec-review', 'skills/ai-kit-project-rules']"
 # Docstrings required only where they add signal: builders (seg_*), private
 # helpers (_*), and tests are self-documenting via the segment contract / name.
 no-docstring-rgx = "^(_|seg_|test_)"
@@ -107,17 +107,10 @@ include = ["tools", "skills", "tests"]
 pythonVersion = "3.12"
 typeCheckingMode = "basic"
 extraPaths = [
-    "skills/_shared",
-    "skills/ai-kit-commit-fold/scripts",
+    "skills/ai-kit-project-rules",
+    "skills/ai-kit-project-rules/scripts",
     "skills/ai-kit-gsd-curated-config",
     "skills/ai-kit-gsd-spec-discuss",
-    "skills/ai-kit-project-rules-agents",
-    "skills/ai-kit-project-rules-all",
-    "skills/ai-kit-project-rules-arch",
-    "skills/ai-kit-project-rules-cicd",
-    "skills/ai-kit-project-rules-docker",
-    "skills/ai-kit-project-rules-makefile",
-    "skills/ai-kit-project-rules-precommit",
     "skills/ai-kit-session-wake",
     "skills/ai-kit-spec-config",
     "skills/ai-kit-spec-execute",

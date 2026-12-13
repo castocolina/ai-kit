@@ -28,6 +28,7 @@ HOST_BINARY = {
 WAKE_CLI = "ai-kit-session-wake/ai-kit-session-wake.py"
 SPEC_CLI = "ai-kit-spec-review/ai-kit-spec.py"
 JEV_ENTRY_REL = os.path.join("jev-fast-decision", "scripts", "jev_review.py")
+CLASSIFIER_ENTRY_REL = os.path.join("decisions-classifier", "scripts", "jev_review.py")
 PROBE_TIMEOUT = 20
 # Three levels up from scripts/gp_host.py is the skills directory. abspath, not realpath: a
 # symlinked skill still finds its siblings beside it.
@@ -254,6 +255,8 @@ def _availability(row: dict, host_match: bool, seen: Seen, version: str | None) 
         return "unverified"
     if row["kind"] == "none":
         return "absent" if seen.help_seen is False else "unverified"
+    if row["host"] == "claude" and row["primitive"] == "/goal":
+        return "unverified"
     if row["surface"] == "tool":
         return "available" if _tool_name(row) in seen.tools else "not seen"
     if row.get("version_floor") is None:
@@ -281,7 +284,10 @@ def _primitive(row: dict, host_match: bool, seen: Seen, version: str | None) -> 
         "survives_process_death": bool(row["survives_process_death"]),
         "survives_reboot": bool(row["survives_reboot"]),
         "rank": row["rank"],
-        "note": row["evidence"],
+        "note": (f"{row['evidence']}; version meets floor, workspace availability unverified"
+                 if row["host"] == "claude" and row["primitive"] == "/goal"
+                 and host_match and row.get("version_floor")
+                 and version_ge(version, row["version_floor"]) else row["evidence"]),
     }
 
 
@@ -495,9 +501,10 @@ def find_jev(
     if override and os.path.isfile(override):
         return override
     for root in skills_roots(env, own_root):
-        path = os.path.join(root, JEV_ENTRY_REL)
-        if os.path.isfile(path):
-            return path
+        for relative in (CLASSIFIER_ENTRY_REL, JEV_ENTRY_REL):
+            path = os.path.join(root, relative)
+            if os.path.isfile(path):
+                return path
     return None
 
 

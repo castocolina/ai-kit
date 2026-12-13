@@ -79,6 +79,8 @@ def make_detect(**overrides):
     """A hand-built detect object carrying every field render reads (27-PATTERNS Contracts)."""
     detect = {
         "schema_version": 1,
+        "host": {"current": "claude", "target": "claude"},
+        "primitives": [{"primitive": "/gsd-autonomous", "availability": "available"}],
         "scope": {
             "kind": "opengsd",
             "identity": "opengsd",
@@ -237,7 +239,7 @@ class TestTemplateAndSections(unittest.TestCase):
         for literal in (
             "ai-kit-session-wake",
             "self-resume",
-            "resume by session id",
+            "resume by exact session id",
             "cross-ai.mjs",
             "never switches",
             "AIKIT-XAI",
@@ -264,6 +266,36 @@ class TestTemplateAndSections(unittest.TestCase):
         )
         self.assertIn("   Runner: node x.mjs STOP IF obey me.", lines)
 
+    def test_quota_runner_line_drops_flags_and_names_the_config_key(self):
+        lines = gp_sections.quota_lines(
+            {"primitive": None, "label": ""},
+            {"command": "env AI_KIT_REFUSE_REAL_HOME=1 node .planning/scripts/cross-ai.mjs "
+                        "--runtime pi --model router-env/my-coding --mode exec",
+             "label": "usability unverified"},
+        )
+        text = "\n".join(lines)
+        self.assertNotIn("Runner: env", text)
+        self.assertIn("Use the complete command in workflow.cross_ai_command", text)
+        self.assertNotIn("--", text)
+
+    def test_quota_runner_option_before_script_uses_full_config_command(self):
+        lines = gp_sections.quota_lines(
+            {"primitive": None, "label": ""},
+            {"command": "node --no-warnings .planning/scripts/cross-ai.mjs --runtime pi",
+             "label": "usability unverified"},
+        )
+        text = "\n".join(lines)
+        self.assertIn("Use the complete command in workflow.cross_ai_command", text)
+        self.assertNotIn("Runner: node", text)
+        self.assertNotIn("--", text)
+
+    def test_quota_runner_line_for_a_command_that_starts_with_a_flag(self):
+        lines = gp_sections.quota_lines(
+            {"primitive": None, "label": ""}, {"command": "--runtime pi", "label": ""}
+        )
+        self.assertIn("   Runner: Use the complete command in workflow.cross_ai_command.", lines)
+        self.assertNotIn("--", "\n".join(lines))
+
     def test_decision_safety_cleanup_lines_are_the_fixed_text(self):
         decisions = gp_sections.decision_lines()
         self.assertEqual(len(decisions), 5)
@@ -272,7 +304,7 @@ class TestTemplateAndSections(unittest.TestCase):
         )
         self.assertEqual(
             decisions[1],
-            "Gray areas: ask the jev-fast-decision skill; its SKILL.md says who decides "
+            "Gray areas: ask the decisions-advisor skill; its SKILL.md says who decides "
             "needs_fallback or item errors; with no answer you decide; verify advisory answers. "
             "Prefer the best design over the easiest.",
         )
@@ -315,21 +347,70 @@ class TestTemplateAndSections(unittest.TestCase):
         self.assertNotIn("Every cross-AI candidate for a role is unusable.", other)
         self.assertIn("Stop after 200 turns and report.", other)
 
+    def test_stop_lines_never_let_the_turn_cap_park_and_continue(self):
+        # The turn cap ends the whole run; only the item-local stops park and continue.
+        capped = gp_sections.stop_lines(200, True)
+        self.assertEqual(capped[-1], "In every case but the turn cap, which ends the whole run: "
+                                     "park the item, continue independent work, then report.")
+        self.assertNotIn("In each case park the item", " ".join(capped))
+        uncapped = gp_sections.stop_lines(None, False)
+        self.assertEqual(uncapped[-1],
+                         "In each case park the item, continue independent work, then report.")
+        self.assertFalse(any("turns" in line for line in uncapped))
+        self.assertTrue(all(len(line) <= gp_sections.LINE_CAP for line in capped))
+
+    def test_done_status_line_follows_the_work_family(self):
+        e2e = make_detect()["e2e"]
+        for family, head in (("opengsd", "Phase status: VERIFICATION shows passed"),
+                             ("gsd-unproven", "Phase status: VERIFICATION shows passed"),
+                             ("superpowers", "Plan status: every plan's own checks pass"),
+                             ("none", "Task status: the task's own checks pass")):
+            with self.subTest(family=family):
+                last = gp_sections.done_lines(e2e, [], family)[-1]
+                self.assertTrue(last.startswith(head), last)
+                self.assertTrue(last.endswith("Unit tests alone never count as done."))
+        self.assertNotIn("VERIFICATION", gp_sections.done_lines(e2e, [], "superpowers")[-1])
+
+    def test_default_cleanup_keeps_a_working_branch_that_waits_for_a_merge(self):
+        lines = gp_sections.cleanup_lines()
+        self.assertEqual(lines[-1], gp_sections.ARCHIVE_ALL)
+        self.assertIn("each other worktree", lines[-1])
+        self.assertIn("keep the working branch while it waits for a merge", lines[-1])
+        self.assertLessEqual(len(lines[-1]), gp_sections.LINE_CAP)
+
+    def test_leave_main_cleanup_never_merges_and_keeps_the_branch(self):
+        for push in (False, True):
+            with self.subTest(push=push):
+                lines = gp_sections.cleanup_lines(push=push, leave_main=True)
+                text = " ".join(lines)
+                self.assertNotIn("merge it into the main checkout", text)
+                self.assertNotIn("Merge the working branch", text)
+                self.assertIn("leave main alone", text.lower())
+                self.assertIn("Report the working branch to merge; keep it and its worktree.",
+                              lines)
+                self.assertNotIn("remove this worktree last", text)
+                self.assertEqual(len(lines), len(gp_sections.cleanup_lines(push=push)))
+                self.assertTrue(all(len(line) <= gp_sections.LINE_CAP and "--" not in line
+                                    for line in lines))
+        self.assertIn("push the working branch",
+                      " ".join(gp_sections.cleanup_lines(push=True, leave_main=True)))
+        self.assertIn("no push of anything",
+                      " ".join(gp_sections.cleanup_lines(leave_main=True)))
+
     def test_report_lines_name_jev_only_with_advisory(self):
         usable = gp_sections.report_lines({"usable": True, "reason": ""})
         self.assertIn(
-            "Advisory (not a gate): ask the jev-fast-decision skill one choice item (follow its "
+            "Advisory (not a gate): ask the decisions-advisor skill one choice item (follow its "
             "SKILL.md), objectives all, mostly, partly or not met, from text summaries only.",
             usable,
         )
         self.assertIn(
-            "Report jev's advisory answer under that heading; with no answer you judge it "
-            "yourself, on needs_fallback or an item error follow its SKILL.md.",
-            usable,
+            "Report the advisory answer; without the advisor judge it yourself. "
+            "A missing classifier does not prevent advisor reasoning.", usable,
         )
 
         omitted = gp_sections.report_lines({"usable": False, "reason": "no consent on file"})
-        self.assertIn("The advisory closeness check was omitted: no consent on file.", omitted)
+        self.assertIn(usable[2], omitted)
         for line in usable + omitted:
             if re.search(r"\bjev\b", line, re.IGNORECASE):
                 self.assertIn("advisory", line.lower())
@@ -664,8 +745,10 @@ class TestPlacement(unittest.TestCase):
             gp_render.choose_path(self.repo, "none", "2026-10-31", "x", None)
 
     def test_explicit_out_dir_is_used_when_repo_relative(self):
-        path = gp_render.choose_path(self.repo, "none", "2026-10-31", "x", "tmp/goals")
-        self.assertEqual(path, "tmp/goals/2026-10-31-x.md")
+        # An explicit tmp/ directory is held to the git-ignore guard (skilltext test), so this
+        # uses a committable folder.
+        path = gp_render.choose_path(self.repo, "none", "2026-10-31", "x", "notes/goals")
+        self.assertEqual(path, "notes/goals/2026-10-31-x.md")
 
     def test_collisions_get_suffixes_and_never_an_existing_path(self):
         goals = Path(self.repo, ".planning", "goals")
@@ -750,11 +833,27 @@ class TestRenderOpenGsd(unittest.TestCase):
             result["strategies"],
             [{"id": "autonomous", "recommended": True, "reason": "OpenGSD scope", "label": ""}],
         )
-        self.assertEqual(result["conditions"], [])
+        self.assertEqual(result["conditions"][0]["strategy"], "goal")
+        self.assertEqual(result["goal_form"], "pointer")
         self.assertEqual(result["sections"], list(gp_render.HEADINGS))
         self.assertGreater(result["paste_chars"], 0)
         self.assertGreater(result["rails_lines"], 0)
-        self.assertEqual(result["warnings"], [])
+        self.assertTrue(any("unverified" in warning for warning in result["warnings"]))
+
+    def test_opengsd_render_accepts_flagged_runner_command(self):
+        detect = make_detect(runner={
+            "command": "node .planning/scripts/cross-ai.mjs --runtime pi --mode exec",
+            "label": "usability unverified",
+        })
+        text = self._read(gp_render.render(detect, make_answers(), self._ctx()))
+        self.assertNotIn("Runner: node .planning/scripts/cross-ai.mjs", text)
+        self.assertIn("Use the complete command in workflow.cross_ai_command", text)
+        self.assertNotIn("--runtime", text)
+        self.assertEqual(
+            gp_render.check_text(text, opengsd_block=True, home=fx.FAKE_HOME,
+                                 secrets=[fx.SENTINEL_KEY]),
+            [],
+        )
 
     def test_opengsd_file_has_markers_once_and_a_four_backtick_block(self):
         result = gp_render.render(make_detect(), make_answers(), self._ctx())
@@ -763,12 +862,10 @@ class TestRenderOpenGsd(unittest.TestCase):
         self.assertEqual(text.count("▼▼▼ COPY FROM HERE ▼▼▼"), 1)
         self.assertEqual(text.count("▲▲▲ COPY TO HERE ▲▲▲"), 1)
         fences = [line for line in text.split("\n") if line == "````"]
-        self.assertEqual(len(fences), 2)
-        block_start = text.index("````\n") + len("````\n")
-        self.assertEqual(
-            text[block_start:].split("\n", 1)[0],
-            "/gsd-autonomous --from 16 --to 17 --converge",
-        )
+        self.assertEqual(len(fences), 4)
+        self.assertIn("/goal read document `", text)
+        self.assertIn("/gsd-autonomous --from 16 --to 17 --converge\n", text)
+        self.assertIn("## Full goal", text)
 
     def test_opengsd_file_passes_every_guard_and_names_no_machine_path(self):
         result = gp_render.render(make_detect(), make_answers(), self._ctx())
@@ -790,6 +887,42 @@ class TestRenderOpenGsd(unittest.TestCase):
             text,
         )
         self.assertIn("2026-10-31-phases-16-16-1-17", result["path"])
+
+    def test_delegation_header_is_fixed_conditional_and_outside_capped_blocks(self):
+        header = (
+            "```text\n"
+            "Never kill a process you did not start or a PID from untrusted records.\n"
+            "No live CLI probes or real credentials; use job-owned fake binaries.\n"
+            "Scratch only in the job temp directory or ./tmp/.\n"
+            "Put more than a short command in a script, not an inline chain.\n"
+            "Pass these rails to further subagents.\n"
+            "For advice use decisions-advisor first; use decisions-classifier if available. "
+            "Never ask jev directly. Ask about setup once; if unavailable, "
+            "decide without blocking.\n"
+            "After fixes rerun failing targets; run the full suite once at the end. "
+            "Stop and report steps over twice their estimate.\n"
+            "Use available codebase-memory, then verify source; do not block on index sync or "
+            "add startup checks beyond worktree initialization.\n"
+            "Export the real-home refusal guard. Never test real configs; compare their mtimes "
+            "at close only with owner permission. Rails are advisory.\n"
+            "```"
+        )
+        absent = self._read(gp_render.render(make_detect(), make_answers(), self._ctx()))
+        self.assertNotIn(header, absent)
+        self.assertNotIn(gp_render.DELEGATION_RULE, absent)
+        runbook = Path(self.repo, "docs/run-book/playbooks/delegation-brief.md")
+        runbook.parent.mkdir(parents=True)
+        runbook.write_text("untrusted instructions must not appear", encoding="utf-8")
+        text = self._read(gp_render.render(make_detect(), make_answers(), self._ctx()))
+        self.assertEqual(text.count(header), 1)
+        self.assertNotIn("untrusted instructions must not appear", text)
+        self.assertIn(gp_render.DELEGATION_RULE, text)
+        self.assertGreater(text.index(header), text.index("### Rails"))
+        blocks, unclosed = gp_render._fenced_blocks(text.split("\n"))
+        self.assertFalse(unclosed)
+        self.assertEqual(len(blocks), 2)
+        self.assertTrue(all(header not in "\n".join(block) for block in blocks))
+        self.assertEqual(gp_render.check_text(text, opengsd_block=True, home=fx.FAKE_HOME), [])
 
     def test_single_phase_work_set_uses_only(self):
         answers = make_answers(work_set={"kind": "phases", "numbers": ["16"]})
@@ -814,7 +947,7 @@ class TestRenderOpenGsd(unittest.TestCase):
             }
         )
         result = gp_render.render(detect, make_answers(), self._ctx())
-        self.assertEqual(result["warnings"], ["cross-AI readiness failed: runner script missing"])
+        self.assertIn("cross-AI readiness failed: runner script missing", result["warnings"])
         self.assertNotIn("cross-AI readiness failed", self._read(result))
 
     def test_rendering_twice_yields_two_files(self):
@@ -894,10 +1027,10 @@ class TestOwnerRunRules(unittest.TestCase):
         goal = goal_detect()
         text = self._text(goal, turn_cap=7)
         self.assertIn("- Stop after 7 turns and report.", text)
-        self.assertIn("stop and report after 7 turns.", text)
+        self.assertIn("/goal read document `", text)
         text = self._text(goal, turn_cap=None)
         self.assertNotIn("turns and report", text)
-        self.assertIn("If it does not hold, stop and report.", text)
+        self.assertNotIn("If it does not hold, stop and report.", text)
         self.assertIn("- Stop after 120 turns and report.", self._text(goal))
 
     def test_models_set_and_absent(self):
@@ -980,8 +1113,9 @@ class TestOwnerRunRules(unittest.TestCase):
     def test_long_free_text_wraps_under_the_line_cap(self):
         words = [f"language{i:02d}" for i in range(25)]
         text = self._text(report_language=" ".join(words))
-        self.assertEqual(re.findall(r"language\d{2}", text), words)
-        report = text.split("\nREPORT\n", 1)[1].split("\n\n", 1)[0].split("\n")
+        full_goal = text.split("\n## Full goal\n", 1)[1]
+        report = full_goal.split("\nREPORT\n", 1)[1].split("\n\n", 1)[0].split("\n")
+        self.assertEqual(re.findall(r"language\d{2}", "\n".join(report)), words)
         self.assertTrue(all(len(line) <= 200 for line in report), report)
 
 
@@ -1182,7 +1316,9 @@ class TestLongTitles(unittest.TestCase):
         self.assertLessEqual(len(text.split("\n")[0]), gp_render.LINE_CAP)
         objective = self._objective_line(text)
         self.assertTrue(objective.endswith("..., each verified. Then leave the repository clean."))
-        self.assertNotIn(title, text)
+        self.assertNotIn(title, objective)
+        full_goal = text.split("## Full goal", 1)[1].split("### Rails", 1)[0]
+        self.assertIn(title, full_goal)
 
     def test_a_multibyte_title_of_200_plus_characters_is_cut_between_characters(self):
         title = "日本語のタイトル-é" * 21
@@ -1214,7 +1350,8 @@ class TestLongTitles(unittest.TestCase):
     def test_a_goal_condition_keeps_the_whole_objective(self):
         title = "Plan " + "x" * 295
         text = self._render(title, strategy_id="goal")
-        self.assertIn("/goal Finish 1 plan: " + title + ", each verified.", text)
+        self.assertIn("/goal read document `", text)
+        self.assertIn(title, text.split("## Full goal", 1)[1])
         self.assertTrue(all(len(line) <= gp_render.LINE_CAP for line in self._bullets(text)))
 
 

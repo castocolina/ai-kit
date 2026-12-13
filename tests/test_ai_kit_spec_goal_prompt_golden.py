@@ -27,7 +27,10 @@ LONG_OBJECTIVE = (
     "reversible, and leave a short note per phase on what changed and why. "
 ) * 8
 sys.path.insert(0, str(SCRIPTS))
-for rules_dir in (REPO / "skills" / "_shared", REPO / "skills" / "ai-kit-project-rules-agents"):
+for rules_dir in (
+    REPO / "skills" / "ai-kit-project-rules",
+    REPO / "skills" / "ai-kit-project-rules",
+):
     sys.path.insert(0, str(rules_dir))
 
 import goal_prompt
@@ -44,6 +47,7 @@ from tests.test_ai_kit_spec_goal_prompt_cli import MATRIX_ROWS, FakeRun, host_ro
 TODAY = "2026-01-02"
 FENCE = "````"
 SHARED = "## Rails"
+NESTED = "### Rails"
 HEADINGS = gp_render.HEADINGS
 UNIT = "Unit tests alone never count as done."
 OBJECTIVE = "Ship phases 16 to 17 with the curated config checks green."
@@ -167,8 +171,8 @@ SCENARIOS = (
              ("--work-set", "phases:16-17"), GSD_ANSWERS, None, True,
              {"from": "16", "to": "17", "only": ""}),
     Scenario("host-without-goal-or-loop", _plans_chain, None, (), PLANS_ABC, [], True, None),
-    Scenario("codex-target", _plans_chain, None, ("--target-host", "codex"), PLANS_ABC,
-             MATRIX_ROWS + CODEX_ROWS, True, None),
+    Scenario("codex-target", _plans_chain, None, ("--target-host", "codex"),
+             {**PLANS_ABC, "target_host": "codex"}, MATRIX_ROWS + CODEX_ROWS, True, None),
     Scenario("free-text-tmp", _free_ignored, None,
              ("--work-set", "free:tidy the parser module"),
              {"work_set": {"kind": "free", "text": "tidy the parser module"},
@@ -273,8 +277,10 @@ def _blocks(text: str) -> list[list[str]]:
 
 
 def _rails(text: str) -> list[str]:
-    """Lines of the shared `## Rails` section (up to `## Full goal`), [] when the file has none."""
+    """Lines under nested `### Rails` inside `## Full goal`, else the legacy shared section."""
     lines = text.split("\n")
+    if NESTED in lines:
+        return lines[lines.index(NESTED) + 1:]
     if SHARED not in lines:
         return []
     rails = lines[lines.index(SHARED) + 1:]
@@ -498,7 +504,7 @@ class TestRuleParity(unittest.TestCase):
         scn = next(s for s in SCENARIOS if s.name == "superpowers-chain")
         with tempfile.TemporaryDirectory() as tmp:
             outcome, _, _, _, _ = run_scenario(scn, Path(tmp))
-        self.assertIn(SHARED, outcome.text.split("\n"))
+        self.assertTrue({SHARED, NESTED} & set(outcome.text.split("\n")))
         self.assertEqual(self._statuses(_quota_text(outcome.text)),
                          {"R18": "present", "R19": "present"})
 
@@ -509,8 +515,9 @@ class TestReadinessWarnings(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             outcome, _, _, _, _ = run_scenario(scn, Path(tmp))
         self.assertTrue(outcome.payload["warnings"])
-        self.assertTrue(all(w.startswith("cross-AI readiness failed: ")
-                            for w in outcome.payload["warnings"]))
+        readiness = [w for w in outcome.payload["warnings"]
+                     if w.startswith("cross-AI readiness failed: ")]
+        self.assertTrue(readiness, outcome.payload["warnings"])
         self.assertNotIn("cross-AI readiness failed", outcome.text)
 
 

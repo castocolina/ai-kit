@@ -503,7 +503,7 @@ class TestCbmSearchAdvice(unittest.TestCase):
     def test_advice_tokens_match_the_code_exploration_rule(self):
         rules = _load("code_exploration", os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            "skills", "_shared", "ai_kit_rules_common", "code_exploration.py"))
+            "skills", "ai-kit-project-rules", "ai_kit_rules_common", "code_exploration.py"))
         self.assertLessEqual(len(core.CBM_LINE), 160)
         for token in ("search_graph", "codebase-memory-mcp cli"):
             self.assertIn(token, core.CBM_LINE)

@@ -120,7 +120,7 @@ class TestCopyInstall(unittest.TestCase):
                                  present=("jev_config.py",))
 
     def test_commit_fold_copy_redacts_a_new_shape(self):
-        result = self._caught(["ai-kit-commit-fold"], "ai-kit-commit-fold/scripts",
+        result = self._caught(["ai-kit-project-rules"], "ai-kit-project-rules/scripts",
                               ENTRIES["commit-fold"])
         self.assertEqual("key [redacted]", result)
 

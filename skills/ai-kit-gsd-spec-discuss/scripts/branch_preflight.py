@@ -36,6 +36,17 @@ _CYRILLIC: dict[str, str] = {
 }
 
 
+_EPILOG = """exit codes:
+  0  proceed: prints `preflight: ok`
+  1  refused: one `refused <reason>: <detail>` line per check that applies
+     (with either exit, `deferred <N>: no phase directory yet` lines come first)
+  2  cannot check: the reason goes to stderr (fail closed)
+
+example (read-only):
+  branch_preflight.py --repo . --gsd "node .claude/gsd-core/bin/gsd-tools.cjs" \\
+    --fold-py <fold.py> --phases 21,22 --units tmp/run-units.txt"""
+
+
 class CannotCheck(Exception):
     """A check cannot be completed; the caller fails closed."""
 
@@ -302,13 +313,23 @@ def _report(deferred, refusals):
 
 def main(argv=None) -> int:
     """Run the read-only checks. Exit 0 proceed, 1 refused, 2 cannot check."""
-    parser = argparse.ArgumentParser(prog="branch_preflight.py")
-    parser.add_argument("--repo", required=True)
-    parser.add_argument("--gsd", required=True)
-    parser.add_argument("--fold-py", required=True)
-    parser.add_argument("--phases", required=True)
-    parser.add_argument("--units", required=True)
-    parser.add_argument("--ws", default=None)
+    parser = argparse.ArgumentParser(
+        prog="branch_preflight.py",
+        description="Read-only branch checks before the first unit start of a spec-discuss run.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_EPILOG)
+    parser.add_argument("--repo", required=True, help="the project's git toplevel")
+    parser.add_argument("--gsd", required=True,
+                        help="the resolved GSD command as one quoted string, for example "
+                             "\"node <path>/gsd-tools.cjs\"; it is split like a shell word list")
+    parser.add_argument("--fold-py", required=True, help="path of the fold skill's fold.py")
+    parser.add_argument("--phases", required=True, help="the selected phases, comma-separated")
+    parser.add_argument("--units", required=True,
+                        help="file holding the stdout of `fold.py show --all --repo <repo>` "
+                             "(one `unit <id> branch <b> parent <p> state <s> exists <yes|no> "
+                             "tip <sha12|none>` line per unit)")
+    parser.add_argument("--ws", default=None,
+                        help="workstream name; refuses a phase directory only the workstream holds")
     args = parser.parse_args(argv)
     phases = [item.strip() for item in args.phases.split(",") if item.strip()]
     problem = _bad_args(args, phases)

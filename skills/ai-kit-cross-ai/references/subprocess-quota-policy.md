@@ -31,8 +31,10 @@ and chain one is [`../SKILL.md`](../SKILL.md).
 The catalog classifies each failed attempt:
 
 - `transient`: `[400]: event: error`, 5xx, overloaded or capacity text, a cut stream, a timeout
-  with no quota match. A timeout reaches the soft ladder only when `attemptTimeoutS` is set: with
-  the shipped 0 the attempt uses the whole deadline, so a plain timeout stops as `timeout` (124).
+  with no quota match. With the shipped `attemptTimeoutS` 0 an attempt gets the deadline minus a
+  60 s reserve (the `deadline 270s` and `timeout=210s` lines): a first attempt that times out with
+  no budget left for a retry stops as `timeout` (124); a later timed-out attempt, or an idle-watchdog
+  end, is a transient rung.
 - `quota`: usage limit, quota, rate limit, 429. On a confirmed router lane, billing, access and
   router-tail credential rows count as `quota` too. A lane is confirmed by `--route-<cli> router`,
   or by `CONFIG.routerBacked[cli] === true` when the call's model is that CLI's pinned
@@ -61,14 +63,18 @@ Both soft classes (transient, and quota on a confirmed router lane) share one la
   each reset, on the same CLI and model.
 - A CLI with no session resume runs each soft retry as a new session, under the dirty-tree rule;
   `session_resets` does nothing there. The dirty-tree rule gates a fresh session: the tree
-  must be unchanged, or the only changed paths must be the prompt's `<files>` paths.
+  must be unchanged, or the only changed paths must be the prompt's `<files>` paths. Outside a
+  Git work tree the tree cannot be read, so an execute lane there ends at its first fresh-session
+  step (a reset included) with a bare 75 and `stopped=dirty-tree`.
 - An applied `--session-id` pins the session: the runner retries only that session, never resets
   it (`session_resets` counts as 0), and a step that would start a fresh session (a retry on a
   CLI that cannot resume that id) ends the call with the attempt's class and
   `stopped=class`, after `cross-ai: --session-id was given; no fresh session is started (next=<step> refused)`.
-  A resumed call that fails this way gets no new session from the runner.
+  A resumed call that fails this way gets no new session from the runner. An explicit id wins
+  over the id the runner stored for the lane's quota cycle.
 - When the soft series is spent, or a deadline cuts it short, the runner exits 75 with the report
-  and `retry_after_s=`. A deadline-cut series gets the hard tier too, never a bare exit 75.
+  and `retry_after_s=`. A deadline-cut series gets the hard tier too, never a bare exit 75 unless the cycle state is
+  unwritable (`cross-ai: cycle state unwritable`).
 
 ## Configuration
 
@@ -108,7 +114,7 @@ Sources, in order, read once at call start, per key:
 3. the rendered CONFIG `retry` object, then the built-in defaults.
 
 Before that read, the runner migrates a `workflow.cross_ai_retry` block once from the active
-scope's GSD `config.json` into the project `.aikit/config.toml` (the scope's own table), removes
+scope's GSD `config.json` (and, under `GSD_WORKSTREAM`, the root `.planning/config.json` too) into the project `.aikit/config.toml` (the scope's own table), removes
 the block from the GSD file with every other byte kept, and records the file in
 `[runner] migrated_from`; a block found later in a recorded file is ignored with a notice. The
 user `${XDG_CONFIG_HOME:-~/.config}/ai-kit/cross-ai.json` moves the same way into the user
@@ -130,7 +136,12 @@ the caller only waits.
 
 - The state record is route-keyed, so a confirmed router lane and an unconfirmed lane on the same
   CLI and model never share a record. The file is mode 0600 under the XDG state dir, written
-  atomically, and the runner prints `cross-ai: state <path>` the first time it touches it.
+  atomically, and the runner prints `cross-ai: state <path>` the first time it touches it. Its
+  shape is `${XDG_STATE_HOME:-~/.local/state}/ai-kit/spec/cycles/<root-hash>/<cli>-<router|other>-<model-hash>.json`:
+  `<root-hash>` is the first 16 hex characters of the SHA-256 of the working directory's real
+  path (the path itself when that real path cannot be read), `<router|other>` is `router` for a
+  confirmed router lane and `other` for every other route, and `<model-hash>` is the same 16
+  characters of the model id. A handoff that has no `cross-ai: state` line uses this shape.
 - Cycle n asks for a wait equal to `hard_waits_s[n]` while the list lasts, then `hard_every_s`
   for every later cycle. The defaults are 60 and 300 s, then 600 s, so the checks come about 1, 6,
   16, 26 minutes after the soft series and every 10 minutes after that. A wait of 60 s or more is
@@ -138,6 +149,10 @@ the caller only waits.
   under 60 s (0 included) runs inside the call when the deadline leaves 60 s after it, else it
   becomes a 60 s hint (a 0 s wait inside the call is an immediate re-attempt). That re-attempt
   belongs to the next check (`cycle` + 1) and is not a soft retry.
+- With the defaults an episode can hold about 24 hints, each still one one-shot wait; a lane the
+  idle watchdog ends on every attempt retries every 10 minutes for up to 4 hours. For an earlier
+  stop set `hard_every_s = 0` with a short `hard_waits_s` list (`max_retries` only shortens each
+  call's soft series).
 - A wait that would pass the 4-hour cap (`capS`, 14400) ends the episode: the call exits 69 with
   `stopped=cap`. With `hard_every_s = 0` the re-invoke after the last list entry still runs the
   task, and when it needs the hard tier again it exits 69 with `stopped=hard-waits` (a fixed list
@@ -154,7 +169,8 @@ the caller only waits.
   above, set `hard_waits_s = [60, 300]` in `[runner.retry]` of ai-kit's `config.toml`.
 - A record whose `last_attempt_at` is older than the cap is a stale episode: it is replaced, the
   call proceeds, and the evidence notes `stale-state-fresh-start`.
-- A stopped record refuses every later call on its lane (checkout, CLI, model, route kind) until
+- A stopped record refuses every later call on its lane (working directory real path, CLI, model,
+  route kind; a call from another directory reads another record) until
   it goes stale. The refusal exits 69, spawns nothing, and prints
   `cross-ai: lane stopped=<v> at <iso>; delete <path> to start a new episode`.
   The owner reset is deleting that named state file.
@@ -164,8 +180,8 @@ the caller only waits.
 ## Upstream pass-through
 
 - After `cross-ai: report` and before the final `AIKIT-XAI` line, the runner prints
-  `cross-ai: upstream body=<JSON string>` and `cross-ai: upstream fields=<JSON object>` only when
-  an upstream body exists. The body and the fields come from the classified line (stderr, or a plain stdout line matched by an `input: stdout` row) or the error object (event), not the whole stream. The report line carries `upstream=present` or
+  `cross-ai: upstream body=<JSON string>` and `cross-ai: upstream fields=<JSON object>` (`-` when
+  no allowlisted field is present) only when an upstream body exists. The body and the fields come from the classified line (stderr, or a plain stdout line matched by an `input: stdout` row) or the error object (event), not the whole stream. The report line carries `upstream=present` or
   `upstream=-`; with `upstream=-` (for example a later call refused by a persisted stop) no
   upstream line follows.
 - The body is redacted (keys, tokens, passwords, Basic and Bearer credentials, query-string keys,
@@ -212,7 +228,8 @@ A quota stop on a lane whose matched row carries a pool, or whose call passes `-
 ## Review-mode argv checks
 
 - `--tools-profile exec|review|none` picks a named per-CLI tool set; the mode picks the default
-  profile. A CLI without a profile refuses the flag (`usage`, exit 2).
+  profile. A CLI without profiles refuses any profile other than its role's, and review mode
+  refuses `exec` on every CLI (`usage`, exit 2).
 - In review mode a `CONFIG.extraArgs` entry outside the runtime's review allowlist is refused
   (exit 2). pi allows `--skill <path>` only; every other runtime's allowlist is empty. Copilot
   review uses its own tool profile, and in both modes the runner clears `COPILOT_ALLOW_ALL`.

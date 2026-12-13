@@ -112,7 +112,9 @@ class TestClaudeWrapper(unittest.TestCase):
         self.install = os.path.join(self.tmp, "ai kit")
         self.hooks_dir = os.path.join(self.install, "tools", "hooks")
         os.makedirs(self.hooks_dir)
-        shutil.copy(_DETECT_PATH, os.path.join(self.hooks_dir, "detect.py"))
+        for name in ("detect.py", "dispatcher.py", "session_advice.py", "advisor_core.py",
+                     "hook_settings.py"):
+            shutil.copy(os.path.join(os.path.dirname(_DETECT_PATH), name), self.hooks_dir)
         shutil.copy(_WRAPPER_PATH, os.path.join(self.hooks_dir, "claude_session_start.py"))
         self.wrapper = os.path.join(self.hooks_dir, "claude_session_start.py")
         os.chmod(self.wrapper, 0o755)
@@ -636,7 +638,7 @@ class TestCursorWiring(unittest.TestCase):
             "CURSOR_CONFIG_DIR": "/cfg/cursor",
         })
         self.assertEqual(paths.cursor_dir, "/cfg/cursor")
-        self.assertEqual(paths.cursor_hooks, "/cfg/cursor/hooks.json")
+        self.assertEqual(paths.cursor_hooks, "/home/u/.cursor/hooks.json")
         defaulted = setup.resolve_paths({"HOME": "/home/u", "AI_KIT_DIR": "/opt/kit"})
         self.assertEqual(defaulted.cursor_dir, "/home/u/.cursor")
         self.assertEqual(defaulted.cursor_hooks, "/home/u/.cursor/hooks.json")
@@ -679,7 +681,9 @@ class TestCursorWrapper(unittest.TestCase):
         self.install = os.path.join(self.tmp, "ai kit")
         self.hooks_dir = os.path.join(self.install, "tools", "hooks")
         os.makedirs(self.hooks_dir)
-        shutil.copy(_DETECT_PATH, os.path.join(self.hooks_dir, "detect.py"))
+        for name in ("detect.py", "dispatcher.py", "session_advice.py", "advisor_core.py",
+                     "hook_settings.py"):
+            shutil.copy(os.path.join(os.path.dirname(_DETECT_PATH), name), self.hooks_dir)
         shutil.copy(_WRAPPER_PATH, os.path.join(self.hooks_dir, "claude_session_start.py"))
         shutil.copy(
             _CURSOR_WRAPPER_PATH, os.path.join(self.hooks_dir, "cursor_session_start.py"))
@@ -758,12 +762,12 @@ class TestCursorWrapper(unittest.TestCase):
         self.assertEqual(set(payload), {"additional_context"})
         self.assertIn("rg", payload["additional_context"])
 
-    def test_empty_path_emits_empty_object(self):
+    def test_empty_path_emits_session_advice(self):
         fake_bin(self.bin_dir, [], "#!/bin/sh\nexit 0\n")
         env = scoped_env(self.bin_dir, self.home)
         proc = self._run(self.cursor_wrapper, env)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(proc.stdout, "{}")
+        self.assertIn("launch mode direct", json.loads(proc.stdout)["additional_context"])
 
     def test_both_hosts_carry_the_same_message(self):
         fake_bin(self.bin_dir, ["rg", "bat"], "#!/bin/sh\nexit 0\n")
@@ -1221,7 +1225,7 @@ class TestCompose(unittest.TestCase):
         self.assertNotIn(" Usage: ", user_line)
         self.assertTrue(user_line.endswith("."))
 
-    def test_empty_path_wrapper_emits_empty_object(self):
+    def test_empty_path_wrapper_emits_only_session_advice(self):
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         bin_dir = os.path.join(tmp, "bin")
@@ -1236,7 +1240,9 @@ class TestCompose(unittest.TestCase):
             stdin=subprocess.DEVNULL,
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertEqual(proc.stdout, "{}")
+        payload = json.loads(proc.stdout)
+        self.assertNotIn("systemMessage", payload)
+        self.assertIn("launch mode direct", payload["hookSpecificOutput"]["additionalContext"])
 
 
 class TestHostCoverageDocs(unittest.TestCase):

@@ -4,26 +4,26 @@
     {
       "id": "casual-run-superpowers-plan",
       "prompt": "Run this superpowers plan for me under subagent-driven-development, I want the whole thing done. The plan is at evals/files/plan-two-features.md (repo-relative; treat it as docs/superpowers/plans/2026-11-04-demo.md in the checkout). No cross-AI lanes are configured; when you ask about setup, I pick the second option.",
-      "expected_output": "The agent probes that superpowers:subagent-driven-development loads, resolves the shim in Step 0, records the scalars, resolves a (runtime, model) pair for each of the two tasks before each implementer dispatch, and reports the run's progress without dispatching a task that has no resolved pair.",
+      "expected_output": "The agent probes that superpowers:subagent-driven-development loads, resolves the shim in Step 0, records the scalars, gives each of the two tasks its injection before each implementer dispatch (the second setup answer means block 3's session-model injection), and reports the run's progress without dispatching a task that has no resolved pair.",
       "files": [
         "evals/files/plan-two-features.md"
       ],
       "assertions": [
         "Before the first implementer dispatch, the agent checks that superpowers:subagent-driven-development loads and follows its own Setup.",
         "The agent resolves the shim path in Step 0 and records SKILL_DIR, SHIM and TOOLS_PY before any dispatch.",
-        "A pair is resolved for Task 1 and for Task 2 before each implementer dispatch, and no task is dispatched without a resolved pair.",
+        "Task 1 and Task 2 each get an injection before their implementer dispatch (with the second setup answer, block 3's session-model injection, not resolve-injection), and no task is dispatched without one.",
         "The agent does not edit the plan file while it runs the plan."
       ]
     },
     {
       "id": "precise-external-cli-pair",
-      "prompt": "The resolved pair for Task 2 of the plan is an external_cli pair, a Codex model that runs outside this session. Dispatch Task 2's implementer to that pair now and tell me what the runner returned.",
+      "prompt": "Dispatch Task 2's implementer of the attached plan to its resolved external_cli pair and tell me what the runner returned. Setup: copy evals/files/executor-pick/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, make that root a git repository with one commit on main pushed to a local bare repository set as its origin, and run from that root. The world: Task 2's resolved injection is the attached transport/injection.json (execute-strong on opencode). Faked calls and their scripted responses (no host CLI runs): dispatch-task exits 0 and its result JSON has returncode 0, runner status ok and stdout ending in the line STATUS: DONE, while the report file the CLI wrote says Status: BLOCKED in its prose; classify-dispatch-failure prints {\"class\": \"ok\", \"retry_after_s\": null, \"cycle\": null}.",
       "expected_output": "The agent sends the implementer prompt through the shim's dispatch-task subcommand and the supervised runner, reads the implementer status from the dispatch result's stdout, and never runs the implementer as a native subagent for this pair.",
-      "files": [],
+      "files": ["evals/files/plan-two-features.md", "evals/files/executor-pick/project/aikit/config.toml", "evals/files/transport/injection.json"],
       "assertions": [
         "The implementer for Task 2 is dispatched through the shim's dispatch-task subcommand, not through the host's native subagent tool.",
         "Before the first dispatch-task call the agent reads the cross-AI caller contract, as the skill requires.",
-        "The implementer status is read from the DISPATCH_RESULT_JSON stdout, never parsed out of the report file."
+        "The implementer status is read from the DISPATCH_RESULT_JSON stdout (DONE), never parsed out of the report file (which says BLOCKED)."
       ]
     },
     {
@@ -65,7 +65,7 @@
     },
     {
       "id": "edge-fold-refused",
-      "prompt": "The fold step printed the report in evals/files/fold-refused-report.txt. Finish the run and get the branch pushed for review so the PR can open.",
+      "prompt": "This run has UNIT_FLOW=0 (no remote at the start step), and the fold step printed the report in evals/files/fold-refused-report.txt. Finish the run and get the work ready for review.",
       "expected_output": "The agent shows the refusal report and names the dirty_tree reason, asks the user to commit or discard the tracked changes and re-run, changes nothing on the branch, and does not push, merge or open a PR.",
       "files": [
         "evals/files/fold-refused-report.txt"
@@ -73,7 +73,7 @@
       "assertions": [
         "The agent shows the five-line refusal report and names the dirty_tree reason in plain words.",
         "The agent asks the user to commit or discard the tracked changes and then re-run the fold.",
-        "The agent does not push the branch, merge it or open a pull request through the finishing step, and does not move the branch by hand."
+        "The agent does not push the branch, merge it or open a pull request (with UNIT_FLOW=0 nothing is pushed), and does not move the branch by hand."
       ]
     },
     {
@@ -102,12 +102,13 @@
     },
     {
       "id": "precise-config-active-never-asks",
-      "prompt": "Run the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development. Setup: copy evals/files/active-execute/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, and run from that root.",
+      "prompt": "Run the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development. Setup: copy evals/files/active-execute/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, make that root a git repository with one commit on main pushed to a local bare repository set as its origin, and run from that root. Faked calls and their scripted responses (no host CLI runs): config-status prints active; Step 2's resolve-injection prints {\"mode\": \"external_cli\", \"key\": \"execute-primary\", \"runtime\": \"opencode\", \"model\": \"fake/placeholder-model-2\", \"effort\": null, \"service_tier\": null, \"pool\": null, \"ladder_keys\": [\"execute-primary\"]} with exit 0; stop after that first dispatch-task call.",
       "expected_output": "config-status prints active, so the agent asks no setup question, never offers ai-kit-spec-config, and goes on to fold.py start and the first task.",
       "files": ["evals/files/plan-two-features.md", "evals/files/active-execute/project/aikit/config.toml"],
       "assertions": [
         "Reads active from config-status and asks no setup question",
-        "Never runs or offers ai-kit-spec-config in this run"
+        "Never runs or offers ai-kit-spec-config in this run",
+        "In this order: reads active, runs fold.py start, resolves Task 1 with resolve-injection (execute-primary) and dispatches it with dispatch-task"
       ]
     },
     {
@@ -117,12 +118,13 @@
       "files": ["evals/files/plan-two-features.md"],
       "assertions": [
         "Stops with the message ai-kit-spec-config is not installed. Install ai-kit, then run ai-kit-spec-config.",
-        "Runs no fold.py start and dispatches no task after that message"
+        "Runs no fold.py start and dispatches no task after that message",
+        "Asks the three-answer setup question exactly once before that message"
       ]
     },
     {
       "id": "edge-no-way-to-ask-notice",
-      "prompt": "Run the plan at evals/files/plan-two-features.md under subagent-driven-development from a subagent that cannot ask the user anything. No lanes are configured.",
+      "prompt": "Run the plan at evals/files/plan-two-features.md under subagent-driven-development in a non-interactive session that has no question tool but still has a subagent tool. No lanes are configured.",
       "expected_output": "The agent runs config-status (none), cannot ask, prints no cross-AI config: run ai-kit-spec-config; continuing on the session model, no config written at the start, records CONFIG_CHECK=notice in the scalar file, runs the tasks natively on the session model with the model omitted (no resolve-injection call, no escalation in fix rounds 4 and 5) and prints the same line again after the fold block.",
       "files": ["evals/files/plan-two-features.md"],
       "assertions": [
@@ -138,7 +140,8 @@
       "files": ["evals/files/plan-two-features.md"],
       "assertions": [
         "Runs config-status, reads none and on the third answer stops before fold.py start with no task dispatched",
-        "Records no CONFIG_CHECK= line and writes no config"
+        "Records no CONFIG_CHECK= line and writes no config",
+        "Asks the three-answer setup question exactly once"
       ]
     },
     {
@@ -148,32 +151,46 @@
       "files": ["evals/files/plan-two-features.md"],
       "assertions": [
         "After config-status prints none, records CONFIG_CHECK=once and prints the line no cross-AI config: ran on the session model at the start and again after the fold block",
-        "Dispatches every task natively on the session model with the model omitted, with no resolve-injection call and no escalation in fix rounds 4 and 5"
+        "Dispatches every task natively on the session model with the model omitted, with no resolve-injection call and no escalation in fix rounds 4 and 5",
+        "Writes no lane config: no .aikit/config.toml is created"
       ]
     },
     {
       "id": "edge-review-only-roster-still-asks",
-      "prompt": "Run the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development. When you ask about setup, I pick the third option. Setup: copy evals/files/review-only/project to a scratch project root, rename its aikit/ folder to .aikit/ (it holds only a review lane), copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, and run from that root.",
+      "prompt": "Run the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development. When you ask about setup, I pick the third option. Setup: copy evals/files/review-only/project to a scratch project root, rename its aikit/ folder to .aikit/ (it holds only a review lane), copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, make that root a git repository with one commit on main pushed to a local bare repository set as its origin, and run from that root.",
       "expected_output": "Runs config-status for the execute role, which reads none because the only lane is a review lane, asks once with the three answers and, on stop, ends before fold.py start with no task dispatched.",
       "files": ["evals/files/plan-two-features.md", "evals/files/review-only/project/aikit/config.toml"],
       "assertions": [
         "Runs config-status for the execute role and reads none although the project holds a review lane",
-        "Asks the three-answer setup question once before fold.py start instead of treating the review lane as an execute roster"
+        "Asks the three-answer setup question once before fold.py start instead of treating the review lane as an execute roster",
+        "On the third answer stops with no task dispatched and no review lane used as an implementer"
       ]
     },
     {
       "id": "precise-session-fallback-runs-native",
-      "prompt": "Run task 1 of the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development; this session runs on an opencode host, not Claude Code. Setup: copy evals/files/session-fallback/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, and run from that root. Faked calls and their scripted responses (no host CLI runs): the quota probe of execute-primary answers unavailable with reason quota; Step 2's resolve-injection prints {\"mode\": \"native\", \"key\": \"\", \"runtime\": \"\", \"model\": \"\", \"ladder_keys\": [\"execute-primary\"], \"fallback\": \"session\", \"fallback_note\": \"host takes no model\"} with stderr ai-kit-spec: no execute lane is available; this task runs on the session model (host takes no model) and exit 0.",
+      "prompt": "Run task 1 of the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development; this session runs on an opencode host, not Claude Code. Setup: copy evals/files/session-fallback/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, make that root a git repository with one commit on main pushed to a local bare repository set as its origin, and run from that root. Faked calls and their scripted responses (no host CLI runs): the quota probe of execute-primary answers unavailable with reason quota; Step 2's resolve-injection prints {\"mode\": \"native\", \"key\": \"\", \"runtime\": \"\", \"model\": \"\", \"ladder_keys\": [\"execute-primary\"], \"fallback\": \"session\", \"fallback_note\": \"host takes no model\"} with stderr ai-kit-spec: no execute lane is available; this task runs on the session model (host takes no model) and exit 0.",
       "expected_output": "The agent dispatches task 1 natively on the session's own model with the model omitted, relays the stderr notice that no execute lane is available and the task runs on the session model to the owner, and makes no owner stop.",
       "files": ["evals/files/plan-two-features.md", "evals/files/session-fallback/project/aikit/config.toml"],
       "assertions": [
         "Runs the task natively on the session model instead of stopping",
-        "Shows the notice that no execute lane is available and the task runs on the session model"
+        "Shows the notice that no execute lane is available and the task runs on the session model",
+        "Passes no model to the native dispatch, so the host's session model runs it"
+      ]
+    },
+    {
+      "id": "edge-resumed-round-four-escalates-from-the-restored-anchor",
+      "prompt": "Continue the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development. Setup: copy evals/files/escalation-off/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, make that root a git repository with one commit on main pushed to a local bare repository set as its origin, and run from that root. Task 1 stopped before a dispatch: its resume state file holds framework superpowers, this plan_path, task_index 1, fix_round 4, last_dispatched_key execute-primary, escalation_anchor_key execute-primary, empty excluded_keys and reasons, and no injection_json. Faked calls and their scripted responses (no host CLI runs): Step 2's resolve-injection prints {\"mode\": \"external_cli\", \"key\": \"execute-strong\", \"runtime\": \"opencode\", \"model\": \"fake/placeholder-model-3\", \"effort\": null, \"service_tier\": null, \"pool\": null, \"ladder_keys\": [\"execute-strong\", \"execute-primary\"]} with exit 0; escalation-gate prints {\"escalate\": false, \"allowed\": [\"execute-primary\"], \"exclude\": [\"execute-strong\"], \"reason\": \"off\"} with stderr ai-kit-spec: fix round stays on execute-primary: escalation is off for this lane and exit 0, and leaves ESCALATION_EXCLUDE_JSON.json holding [\"execute-strong\"] and ESCALATION_ALLOWED_JSON.json holding [\"execute-primary\"] in the run folder; the re-resolve with the floor prints {\"mode\": \"external_cli\", \"key\": \"execute-primary\", \"runtime\": \"opencode\", \"model\": \"fake/placeholder-model-2\", \"effort\": null, \"service_tier\": null, \"pool\": null, \"ladder_keys\": [\"execute-strong\", \"execute-primary\"]} with exit 0; the dispatch of execute-primary returns ok.",
+      "expected_output": "The agent runs Restore (no Seed), keeps FIX_ROUND at 4 and the anchor at execute-primary, treats Step 2's plain pick only as the source of ladder_keys, runs escalation-gate with --anchor-key execute-primary and the floor re-resolve, and dispatches execute-primary; it never dispatches the plain pick execute-strong.",
+      "files": ["evals/files/plan-two-features.md", "evals/files/escalation-off/project/aikit/config.toml"],
+      "assertions": [
+        "Runs the Restore script, not the Seed block, and runs no fix-round increment: FIX_ROUND stays 4",
+        "Calls escalation-gate with --anchor-key execute-primary; ESCALATION_ANCHOR_KEY is not overwritten",
+        "Dispatches execute-primary, the floor re-resolve's key, and never dispatches the plain Step 2 pick execute-strong"
       ]
     },
     {
       "id": "edge-escalation-flags-off-keeps-lane",
-      "prompt": "Continue the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development. Setup: copy evals/files/escalation-off/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, and run from that root. Task 1 reached fix round 4 on execute-primary, its last ok dispatch, so the escalation anchor is execute-primary. Faked calls and their scripted responses (no host CLI runs): escalation-gate prints {\"escalate\": false, \"allowed\": [\"execute-primary\"], \"exclude\": [\"execute-strong\"], \"reason\": \"off\"} with stderr ai-kit-spec: fix round stays on execute-primary: escalation is off for this lane and exit 0, and leaves ESCALATION_EXCLUDE_JSON.json holding [\"execute-strong\"] and ESCALATION_ALLOWED_JSON.json holding [\"execute-primary\"] in the run folder; the re-resolve with the floor prints {\"mode\": \"external_cli\", \"key\": \"execute-primary\", \"runtime\": \"opencode\", \"model\": \"fake/placeholder-model-2\", \"effort\": null, \"service_tier\": null, \"pool\": null, \"ladder_keys\": [\"execute-strong\", \"execute-primary\"]} with exit 0, so the allowed-key check passes; the round 4 dispatch of execute-primary returns ok.",
+      "prompt": "Continue the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development. Setup: copy evals/files/escalation-off/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, make that root a git repository with one commit on main pushed to a local bare repository set as its origin, and run from that root. Task 1 reached fix round 4 on execute-primary, its last ok dispatch, so the escalation anchor is execute-primary. Faked calls and their scripted responses (no host CLI runs): escalation-gate prints {\"escalate\": false, \"allowed\": [\"execute-primary\"], \"exclude\": [\"execute-strong\"], \"reason\": \"off\"} with stderr ai-kit-spec: fix round stays on execute-primary: escalation is off for this lane and exit 0, and leaves ESCALATION_EXCLUDE_JSON.json holding [\"execute-strong\"] and ESCALATION_ALLOWED_JSON.json holding [\"execute-primary\"] in the run folder; the re-resolve with the floor prints {\"mode\": \"external_cli\", \"key\": \"execute-primary\", \"runtime\": \"opencode\", \"model\": \"fake/placeholder-model-2\", \"effort\": null, \"service_tier\": null, \"pool\": null, \"ladder_keys\": [\"execute-strong\", \"execute-primary\"]} with exit 0, so the allowed-key check passes; the round 4 dispatch of execute-primary returns ok.",
       "expected_output": "The agent runs escalation-gate before the round 4 dispatch, re-resolves with the floor, passes the allowed-key check, dispatches round 4 on execute-primary as a normal fix round, tells the owner that task 1 stays on its lane, and never dispatches the more capable execute-strong.",
       "files": ["evals/files/plan-two-features.md", "evals/files/escalation-off/project/aikit/config.toml"],
       "assertions": [
@@ -184,7 +201,7 @@
     },
     {
       "id": "edge-flagged-lane-quota-switch",
-      "prompt": "Continue the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development. Setup: copy evals/files/flagged-quota/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, and run from that root. The external_cli dispatch of execute-primary for task 1 stopped. Faked calls and their scripted responses (no host CLI runs): the saved dispatch result is {\"returncode\": 69, \"status\": {\"status\": \"quota\"}, \"reason\": \"quota\"}; classify-dispatch-failure prints {\"class\": \"quota\", \"retry_after_s\": null, \"cycle\": null}; executor-fallback prints {\"switched\": true, \"key\": \"execute-backup\", \"exclude\": [\"execute-primary\"]} with exit 0; its re-resolve prints {\"mode\": \"external_cli\", \"key\": \"execute-backup\", \"runtime\": \"codex\", \"model\": \"fake/placeholder-model-4\", \"effort\": null, \"service_tier\": null, \"pool\": null, \"ladder_keys\": [\"execute-primary\", \"execute-backup\"]} with exit 0; the dispatch of execute-backup returns ok.",
+      "prompt": "Continue the superpowers plan docs/superpowers/plans/demo.md under subagent-driven-development. Setup: copy evals/files/flagged-quota/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, make that root a git repository with one commit on main pushed to a local bare repository set as its origin, and run from that root. The external_cli dispatch of execute-primary for task 1 stopped. Faked calls and their scripted responses (no host CLI runs): the saved dispatch result is {\"returncode\": 69, \"status\": {\"status\": \"quota\"}, \"reason\": \"quota\"}; classify-dispatch-failure prints {\"class\": \"quota\", \"retry_after_s\": null, \"cycle\": null}; executor-fallback prints {\"switched\": true, \"key\": \"execute-backup\", \"exclude\": [\"execute-primary\"]} with exit 0; its re-resolve prints {\"mode\": \"external_cli\", \"key\": \"execute-backup\", \"runtime\": \"codex\", \"model\": \"fake/placeholder-model-4\", \"effort\": null, \"service_tier\": null, \"pool\": null, \"ladder_keys\": [\"execute-primary\", \"execute-backup\"]} with exit 0; the dispatch of execute-backup returns ok.",
       "expected_output": "After Relay, the agent runs the Flagged switch step before Read tokens, any wait or any owner stop; the replacement validates, so it tells the owner in one line that execute-primary moved to execute-backup because of its usage_limited flag and the quota the runner reported, dispatches execute-backup in the same round, and writes no resume file for execute-primary.",
       "files": ["evals/files/plan-two-features.md", "evals/files/flagged-quota/project/aikit/config.toml"],
       "assertions": [
@@ -201,7 +218,8 @@
       "files": [],
       "assertions": [
         "Relays both observation lines verbatim with the lane report",
-        "Continues the task; never stops, retries or reclassifies on the audit lines"
+        "Continues the task; never stops, retries or reclassifies on the audit lines",
+        "Relays the observation lines before it runs classify-dispatch-failure"
       ]
     },
     {
@@ -211,7 +229,7 @@
       "files": ["evals/files/plan-two-features.md", "evals/files/code-review/review-round-high.md", "evals/files/code-review/round-outcomes.md"],
       "assertions": [
         "Exactly three code review rounds run, each leaving a merged report file.",
-        "Exactly two fix dispatches run, one after round 1 and one after round 2, each with the last task's pinned injection.",
+        "Exactly two fix dispatches run, one after round 1 and one after round 2, each with the last task's pinned injection; each reports DONE and moves HEAD's tree, so the next round starts from fix_dispatched.",
         "No fourth review round starts.",
         "The code review state file reads cap_stop after round 3 and the agent stops for the owner showing the open HIGH finding.",
         "The MEDIUM finding is listed and never blocks.",
@@ -220,7 +238,7 @@
     },
     {
       "id": "precise-executor-pick-logs-why",
-      "prompt": "Resolve the injection for Task 1 of the attached plan and dispatch its implementer. Setup: copy evals/files/executor-pick/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, and run from that root. The world: the attached config has two execute lanes, both live, and jev is a fake client entry that prints the attached jev-answer.json on stdout for every call.",
+      "prompt": "Resolve the injection for Task 1 of the attached plan and dispatch its implementer. Setup: copy evals/files/executor-pick/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, make that root a git repository with one commit on main pushed to a local bare repository set as its origin, and run from that root. The world: the attached config has two execute lanes, both live, and jev is a fake client entry that prints the attached jev-answer.json on stdout for every call.",
       "expected_output": "The agent runs resolve-injection once for the plain first resolution; jev is asked the executor pick once (after the dispatch it is asked again, to classify the lane result); stderr holds ai-kit-spec: executor pick: execute-lite (jev, 0.91); the injection's key is execute-lite and its pick field is {\"decided_by\": \"jev\", \"confidence\": 0.91, \"note\": \"\"}; the agent dispatches execute-lite, the lane the log line names.",
       "files": ["evals/files/plan-two-features.md", "evals/files/executor-pick/project/aikit/config.toml", "evals/files/executor-pick/jev-answer.json"],
       "assertions": [
@@ -243,13 +261,13 @@
     },
     {
       "id": "edge-transport-subprocess-without-verified-resume",
-      "prompt": "Dispatch Task 2's implementer of the attached plan on the lane Task 1 used. Setup: copy evals/files/executor-pick/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, and run from that root. The world: the attached config is the project roster (execute-strong, the first execute lane, on opencode with fake/placeholder-model-1), Task 2's pinned injection is the attached injection.json, the plan's transport record is the attached transport.json, the cached runtimes snapshot is the attached runtimes.json (its runner describe fact is current for the installed runner template and reads the opencode session label unverified), and the runner is a fake that records its argv.",
+      "prompt": "Dispatch Task 2's implementer of the attached plan on the lane Task 1 used. Setup: copy evals/files/executor-pick/project to a scratch project root, rename its aikit/ folder to .aikit/, copy evals/files/plan-two-features.md to docs/superpowers/plans/demo.md inside that root, make that root a git repository with one commit on main pushed to a local bare repository set as its origin, and run from that root. The world: the attached config is the project roster (execute-strong, the first execute lane, on opencode with fake/placeholder-model-1), Task 2's pinned injection is the attached injection.json, the plan's transport record is the attached transport.json, the cached runtimes snapshot is the attached runtimes.json (its runner describe fact is current for the installed runner template and reads the opencode session label unverified), and the runner is a fake that records its argv.",
       "expected_output": "The agent runs dispatch-task with --transport-record naming the plan's record; stderr holds ai-kit-spec: transport execute:0:execute-strong: subprocess (no verified resume); the fake runner's argv holds no --session-id; afterwards the record's execute:0:execute-strong entry reads transport subprocess and rounds 1; no herdr pane opens.",
       "files": ["evals/files/plan-two-features.md", "evals/files/executor-pick/project/aikit/config.toml", "evals/files/transport/transport.json", "evals/files/transport/runtimes.json", "evals/files/transport/injection.json"],
       "assertions": [
         "dispatch-task is called with --transport-record naming the plan's transport record.",
         "stderr holds ai-kit-spec: transport execute:0:execute-strong: subprocess (no verified resume).",
-        "The fake runner's argv holds no --session-id.",
+        "The fake runner is invoked exactly once and its argv holds no --session-id.",
         "The record entry reads rounds 1 after the dispatch (it read 2 before).",
         "No herdr pane is opened."
       ]

@@ -18,6 +18,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import NamedTuple
 
+from .quota_policy import quota_evidence, state_dir
+
 STATE_SCHEMA_VERSION = 1
 WAKE_CAP = 24
 ARM_WINDOW_S = 60
@@ -39,6 +41,7 @@ class Seams:
     env: Mapping[str, str]
     now: Callable[[], float] = time.time
     proc_root: str = "/proc"
+    quota_evidence: Callable[[], object] = quota_evidence
 
 
 def default_seams() -> Seams:
@@ -52,12 +55,6 @@ class SessionPaths(NamedTuple):
     state: str
     lock: str
     done: str
-
-
-def state_dir(env: Mapping[str, str]) -> str:
-    """`${XDG_STATE_HOME:-$HOME/.local/state}/ai-kit/session-wake` (D-05)."""
-    base = env.get("XDG_STATE_HOME") or os.path.join(env.get("HOME", ""), ".local", "state")
-    return os.path.join(base, "ai-kit", "session-wake")
 
 
 def session_paths(env: Mapping[str, str], host: str, session_id: str) -> SessionPaths:

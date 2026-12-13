@@ -1,6 +1,6 @@
 """Tests for skills/ai-kit-gsd-spec-discuss/scripts (phase_range.py, edge_floor.py).
 
-The skill's scripts never call jev: decision help is the `jev-fast-decision` skill's, asked by
+The skill's scripts never call jev: decision help is the `decisions-advisor` skill's, asked by
 the orchestrator (its tests live in tests/test_jev_fast_decision.py). The subprocess tests run the
 real CLIs against a temp HOME and XDG tree, never the user's real config.
 """
@@ -31,7 +31,7 @@ import edge_floor
 import phase_range
 
 _FOLD_SCRIPTS = (Path(__file__).resolve().parent.parent / "skills"
-                 / "ai-kit-commit-fold" / "scripts")
+                 / "ai-kit-project-rules" / "scripts")
 sys.path.insert(0, str(_FOLD_SCRIPTS))
 import fold_adapters
 
@@ -305,6 +305,21 @@ class TestEdgeFloor(unittest.TestCase):
         self.assertEqual(got["unmarked_extra"], [("ordering", "R2")])
         self.assertEqual(got["unclassified_not_unresolved"], [("unclassified", "R2")])
 
+    def test_unclassified_row_needs_the_whole_unresolved_status(self):
+        floor = {"items": [{"category": "unclassified", "requirement_id": "R3"}]}
+
+        def rows(status):
+            return [{"category": "unclassified", "requirement": "R3", "status": status,
+                     "resolution": ""}]
+
+        for status in ("⚠ UNRESOLVED", "UNRESOLVED", "⚠️ unresolved"):
+            with self.subTest(status=status):
+                self.assertTrue(edge_floor.compare(floor, rows(status))["ok"])
+        for status in ("NOT UNRESOLVED", "✅ covered", "UNRESOLVED?"):
+            with self.subTest(status=status):
+                self.assertEqual(edge_floor.compare(floor, rows(status))
+                                 ["unclassified_not_unresolved"], [("unclassified", "R3")])
+
     def test_compare_refuses_classified_rows_left_open(self):
         # A classified row passes only as covered, backstop or dismissed, with a Resolution.
         text = (Path(__file__).resolve().parent / "fixtures" / "spec_discuss"
@@ -437,15 +452,15 @@ class TestSkillContract(unittest.TestCase):
         skill = " ".join(self.read("SKILL.md").split())
         brief = " ".join(self.read("references/analyzer-brief.md").split())
         self.assertIn("`gsd-assumptions-analyzer` and `gsd-advisor-researcher` never call jev, "
-                      "even when `jev-fast-decision` is wired into them", skill)
+                      "even when `decisions-advisor` is wired into them", skill)
         self.assertNotIn("SKL-04", skill)
         self.assertIn('adds this one sentence to the advisor\'s spawn prompt: "Do NOT call '
-                      'jev-fast-decision yourself, even when it is among your agent skills."',
+                      'decisions-advisor yourself, even when it is among your agent skills."',
                       skill)
-        self.assertIn("never call jev even when `jev-fast-decision` is among your agent skills",
+        self.assertIn("never call jev even when `decisions-advisor` is among your agent skills",
                       brief)
         self.assertIn("Asking jev and the log belong to the orchestrator (this skill).", skill)
-        self.assertIn("never call jev even when `jev-fast-decision` is among your agent "
+        self.assertIn("never call jev even when `decisions-advisor` is among your agent "
                       "skills", brief)
         self.assertNotIn("The same line goes in the `gsd-advisor-researcher` spawn prompt",
                          brief)
@@ -554,19 +569,27 @@ class TestSkillContract(unittest.TestCase):
             self.assertIn(not_flagged, text)
         self.assertIn("decision-table row 1, same rule", skill)
         self.assertIn("**The item would change or contradict a user-locked decision**", table)
+        # A kept lock does not settle advice disputed by a low second opinion.
+        for text in (skill, table):
+            self.assertIn("flag the disputed advice `needs confirmation` in both the "
+                          "ledger and the DISCUSSION-LOG", text)
+            self.assertIn("keep the lock verbatim", text)
+            self.assertIn("do not label jev overridden", text)
+        self.assertIn("log **jev overridden** with no flag", table)
+        self.assertNotIn("A low second opinion is not unsettled advice", table)
 
     def test_low_answer_points_to_jev_and_no_answer_to_own_reasoning(self):
         # A low or item-error jev answer follows jev's rule (decision-table row 4);
         # no answer is own reasoning.
         # A forced answer has its own line under row 4 (TestPhase324Contract pins it).
         table = " ".join(self.read("references/decision-table.md").split())
-        self.assertIn("(`needs_fallback` or an item error) → the jev-fast-decision SKILL.md "
+        self.assertIn("(`needs_fallback` or an item error) → the decisions-advisor SKILL.md "
                       "says who decides the step's low items", table)
         self.assertIn("No answer at all (the call failed) → own reasoning against the evidence",
                       table)
         self.assertIn("reconcile it as the order above the list says, and neither jev nor "
                       "the advisor is a gate", table)
-        self.assertIn('"low" means the jev-fast-decision SKILL.md counts the item as low', table)
+        self.assertIn('"low" means the decisions-advisor SKILL.md counts the item as low', table)
         self.assertIn("a low second opinion, or an item error, goes to row 4 with the step's "
                       "other low items", table)
         self.assertIn("says who decides the step's low items and which item errors count as low "
@@ -574,7 +597,7 @@ class TestSkillContract(unittest.TestCase):
         self.assertNotIn("invalid_input", table)
         self.assertNotIn("an error or no answer) → own reasoning", table)
         for needle in ("One order comes before the first matching row.",
-                       "First follow the jev-fast-decision SKILL.md",
+                       "First follow the decisions-advisor SKILL.md",
                        "Then reconcile the advisor's answer, when there is one, with row 1 "
                        "and the verified evidence before you record it",
                        "decide the item provisionally, flag it `needs confirmation` and ledger it",
@@ -583,13 +606,13 @@ class TestSkillContract(unittest.TestCase):
                        "**Blocking, low** says"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, table)
-        self.assertLess(table.index("First follow the jev-fast-decision SKILL.md"),
+        self.assertLess(table.index("First follow the decisions-advisor SKILL.md"),
                         table.index("Then reconcile the advisor's answer"))
         skill = " ".join(self.read("SKILL.md").split())
         self.assertIn("advisory evidence for the row that decides", skill)
-        self.assertIn("jev not installed, switched off or no answer → **own reasoning** "
-                      "against the SPEC", skill)
-        self.assertIn("`needs_fallback` or an item error → the jev-fast-decision SKILL.md "
+        self.assertIn("jev not installed, switched off or no answer → decisions-advisor "
+                      "reasons independently against the SPEC", skill)
+        self.assertIn("`needs_fallback` or an item error → the decisions-advisor SKILL.md "
                       "says who decides the step's low items", skill)
         self.assertNotIn("an error or no answer → **own reasoning**", skill)
         self.assertIn('"own reasoning … ledger" or "advisor … ledger"', skill)
@@ -1124,6 +1147,19 @@ class TestBranchPreflight(_TmpHome):
             self.assertTrue(
                 out.stderr.startswith("preflight: cannot check:"), out.stderr)
 
+    def test_help_states_the_inputs_and_the_exit_codes(self):
+        out = subprocess.run(
+            [sys.executable, str(SCRIPTS / "branch_preflight.py"), "--help"],
+            capture_output=True, text=True, check=False, timeout=60, env=self.env)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        for needle in ("fold.py show --all --repo <repo>", "the resolved GSD command",
+                       "0  proceed: prints `preflight: ok`",
+                       "1  refused: one `refused <reason>: <detail>` line",
+                       "2 cannot check", "deferred <N>: no phase directory yet"):
+            self.assertIn(" ".join(needle.split()), _flat(out.stdout))
+        # The help's deferred wording is the line the script prints.
+        self.assertIn(branch_preflight._deferred("7"), "deferred 7: no phase directory yet")
+
     def test_no_configured_remote_skips_the_head_check(self):
         repo = self._repo(remote=False)
         gsd = self._stub_gsd({"git.branching_strategy": "none"})
@@ -1281,7 +1317,7 @@ FORBIDDEN_PATTERNS = (r"\blaya\b", r"typesafe", r"opencode zen", r"\bzen\b", r"s
 
 
 class TestNoLadderHere(unittest.TestCase):
-    """The decision ladder lives in `jev-fast-decision`; this skill only asks it (SPEC R8-R10)."""
+    """The decision ladder lives in `decisions-advisor`; this skill only asks it (SPEC R8-R10)."""
 
     ROOT = Path(__file__).resolve().parent.parent / "skills" / "ai-kit-gsd-spec-discuss"
     LADDER_NAMES = {"client_candidates", "find_client", "client_ok", "run_ladder", "call_client"}
@@ -1311,10 +1347,10 @@ class TestNoLadderHere(unittest.TestCase):
 
     def test_skill_asks_jev_as_a_black_box_and_points_low_answers_to_it(self):
         skill = " ".join((self.ROOT / "SKILL.md").read_text(encoding="utf-8").split())
-        self.assertIn("ask the `jev-fast-decision` skill and follow its SKILL.md", skill)
-        self.assertIn("jev not installed, switched off or no answer → your own reasoning decides; "
-                      "`needs_fallback` or an item error → the jev-fast-decision SKILL.md "
-                      "says who decides (§3)", skill)
+        self.assertIn("ask the `decisions-advisor` skill and follow its SKILL.md", skill)
+        self.assertIn("classifier does not prevent independent advisor reasoning", skill)
+        self.assertIn("`needs_fallback` or an item error → the decisions-advisor SKILL.md "
+                      "says who decides", skill)
         self.assertIsNone(re.search(r"advisor tool", skill, re.IGNORECASE))
 
     def test_skill_names_no_backend_or_client_internal(self):
@@ -1340,7 +1376,7 @@ class TestNoLadderHere(unittest.TestCase):
 # ─── the closed decider list (jev's reference and the log formats) ───
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-JEV_REFERENCE = REPO_ROOT / "skills" / "jev-fast-decision" / "reference.md"
+JEV_REFERENCE = REPO_ROOT / "skills" / "decisions-advisor" / "reference.md"
 LOG_FORMATS = REPO_ROOT / "skills" / "ai-kit-gsd-spec-discuss" / "references" / "log-formats.md"
 # Used with .search: a documented cell may hold a first answer before `; second opinion`;
 # item-error codes carry colons and digits (`caller_error:http_422`).
@@ -1422,8 +1458,8 @@ class TestDeciderList(unittest.TestCase):
         logs = LOG_FORMATS.read_text(encoding="utf-8")
         self.assertEqual(decider_problems(log_format_deciders(logs)), [])
         section = logs.split("\n## Deciders\n", 1)[1].split("\n## ", 1)[0]
-        self.assertIn("jev-fast-decision", section)
-        self.assertIn("`### Deciders`", section)
+        self.assertIn("decisions-advisor", section)
+        self.assertIn("retain these receipt labels", section)
         self.assertIsNone(re.search(r"advisor tool", logs, re.IGNORECASE))
 
     def test_both_lists_agree(self):

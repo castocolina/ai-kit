@@ -25,7 +25,7 @@ from unittest import mock
 
 sys.path.insert(
     0,
-    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules-all"),
+    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules"),
 )
 
 from ai_kit_project_rules_all import aggregate, dispatch
@@ -33,10 +33,10 @@ from ai_kit_project_rules_all import aggregate, dispatch
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _ENTRYPOINT = [
     sys.executable,
-    os.path.join(_REPO, "skills", "ai-kit-project-rules-all", "ai-kit-project-rules-all.py"),
+    os.path.join(_REPO, "skills", "ai-kit-project-rules", "ai-kit-project-rules-all.py"),
 ]
 _AGENTS_ENTRY = os.path.join(
-    _REPO, "skills", "ai-kit-project-rules-agents", "ai-kit-project-rules-agents.py"
+    _REPO, "skills", "ai-kit-project-rules", "ai-kit-project-rules-agents.py"
 )
 _CHECKOUT_GSD_TOOLS = os.path.join(_REPO, ".claude", "gsd-core", "bin", "gsd-tools.cjs")
 _NODE = shutil.which("node")
@@ -166,12 +166,37 @@ class TestAgentsProbe(unittest.TestCase):
             os.symlink(os.path.dirname(os.path.dirname(_CHECKOUT_GSD_TOOLS)),
                        os.path.join(repo, ".claude", "gsd-core"))
             subprocess.run(["git", "init", "-q", repo], check=True, capture_output=True)
+            # The probe executes the target's gsd-tools. Default env must not, even if the
+            # parent process already exported trust; this scratch repo is checkout-owned, so
+            # the second run sets the explicit trust flag.
+            default_env = {
+                key: value for key, value in os.environ.items()
+                if key not in ("AI_KIT_TRUST_GSD_PROBE", "AI_KIT_SKIP_GSD_PROBE")
+            }
+            denied = subprocess.run(
+                [sys.executable, _AGENTS_ENTRY, "check", repo],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+                env=default_env,
+            )
+            self.assertEqual(denied.returncode, 0, msg=denied.stderr)
+            self.assertFalse(
+                any(line.startswith("ai-kit: gsd identity probe ran ")
+                    for line in denied.stderr.splitlines()),
+                msg=denied.stderr,
+            )
+            denied_rows = {row["id"]: row for row in json.loads(denied.stdout)["workflow"]}
+            for rule in ("R18", "R19"):
+                self.assertEqual(denied_rows[rule].get("unverified"), True, msg=denied_rows[rule])
             result = subprocess.run(
                 [sys.executable, _AGENTS_ENTRY, "check", repo],
                 capture_output=True,
                 text=True,
                 timeout=120,
                 check=False,
+                env={**os.environ, "AI_KIT_TRUST_GSD_PROBE": "1"},
             )
             self.assertEqual(result.returncode, 0, msg=result.stderr)
             probe_lines = [
