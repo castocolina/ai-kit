@@ -2355,6 +2355,16 @@ def _load_hook_config_multi(path, event_keys):
     return True, data
 
 
+def _claude_hook_command(row, install_dir):
+    script = os.path.join(install_dir, *row.script.split("/"))
+    command = "python3 -S " + shlex.quote(script)
+    if row.id == "session-wake":
+        shim = os.path.abspath(os.path.join(
+            install_dir, "dist", "skills", "ai-kit-session-wake", "ai-kit-session-wake.py"))
+        command += " --shim " + shlex.quote(shim)
+    return command
+
+
 def wire_claude_rows(settings, rows, install_dir, dry):
     """Write every Claude row of one hook id in ONE grouped atomic write
     (D-11): a PreCompact entry is never written without its compact
@@ -2372,8 +2382,7 @@ def wire_claude_rows(settings, rows, install_dir, dry):
     hooks = data.setdefault("hooks", {})
     commands = []
     for row in rows:
-        script_path = os.path.join(install_dir, *row.script.split("/"))
-        command = "python3 -S " + shlex.quote(script_path)
+        command = _claude_hook_command(row, install_dir)
         commands.append((row, command))
         entries = hooks.setdefault(row.event, [])
         _refresh_or_append_claude_hook(
@@ -3210,7 +3219,8 @@ def hook_row_status(paths, row):
         return "unknown"
     if not os.path.isfile(target):
         return "off"
-    expected = "python3 -S " + shlex.quote(target)
+    expected = (_claude_hook_command(row, paths.install_dir) if nested
+                else "python3 -S " + shlex.quote(target))
     entries = data.get("hooks", {}).get(row.event, [])
     for entry in entries:
         if nested:
