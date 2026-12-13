@@ -204,6 +204,21 @@ class GoalPromptQuotaRule(unittest.TestCase):
         self.assertRegex(self.rule, r"never a fixed-interval re-check")
         self.assertRegex(self.rule, r"without retry_after_s is an owner stop")
 
+    def test_session_quota_wake_requires_matching_current_evidence_after_stop(self):
+        self.assertEqual(self.lines[:2], [
+            "A. This session (its own quota): On a quota stop, ai-kit-session-wake may "
+            "self-resume by exact session id only with a verified current personal "
+            "subscription, matching window and "
+            "known reset.",
+            "   Enterprise, API or unverified evidence needs a report and no wake. No preflight or "
+            "periodic quota wakes. Run done for your wake. Generic recovery is separate. Network "
+            "recovery is owner opt-in.",
+        ])
+        directive = self.rule.split("B. Cross-AI children", 1)[0]
+        for old in ("before the first plan", "else hourly", "After a quota stop",
+                    "Never pre-arm or schedule periodic quota wakes"):
+            self.assertNotIn(old, directive)
+
     def test_rule_drops_the_superseded_poll(self):
         for old in ("10 minutes", "4 hours", "every 10"):
             self.assertNotIn(old, self.rule)

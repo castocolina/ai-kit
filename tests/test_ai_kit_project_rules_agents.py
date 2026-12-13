@@ -709,11 +709,8 @@ class TestOpenGsdRules(unittest.TestCase):
                 self.assertEqual(self._finding(result, rule_id)["status"], "missing")
 
     def test_pointer_and_summary_satisfy_rules_and_cli_filters_present(self):
-        text = (
-            "The main agent arms the session wake and a self-resume by session id.\n"
-            + rules.R19_POINTER
-            + "\n"
-        )
+        r18 = next(rule for rule in rules.RULES if rule["id"] == "R18")
+        text = r18["summary"] + "\n" + rules.R19_POINTER + "\n"
         with tempfile.TemporaryDirectory() as root:
             repo, bin_dir = self._project(root, text)
             env = self._env(root, bin_dir)
@@ -872,7 +869,7 @@ class TestOpenGsdRuleText(unittest.TestCase):
 
     def test_signal_sets_are_disjoint_and_avoid_the_banned_phrases(self):
         by_id = {rule["id"]: rule for rule in rules.RULES}
-        flat_r18 = set(by_id["R18"]["signals"])
+        flat_r18 = {p for group in by_id["R18"]["signals"] for p in group}
         r19_phrases = {p for group in by_id["R19"]["signals"] for p in group}
         self.assertEqual(flat_r18 & r19_phrases, set())
         for banned in ("unfinished work", "quota", "hourly"):
@@ -901,8 +898,10 @@ class TestOpenGsdRuleText(unittest.TestCase):
     def test_r18_summary_satisfies_its_signals(self):
         by_id = {rule["id"]: rule for rule in rules.RULES}
         summary = by_id["R18"]["summary"].lower()
-        self.assertTrue(any(p in summary for p in by_id["R18"]["signals"]))
-        self.assertIn("host-reported reset + 60 s", by_id["R18"]["summary"])
+        for group in by_id["R18"]["signals"]:
+            self.assertTrue(any(p in summary for p in group), msg=group)
+        for old in ("+ 60 s", "inferred", "before a multi-plan run", "hourly"):
+            self.assertNotIn(old, summary)
 
     def test_non_vacuity_partial_pointer_is_near_miss(self):
         presence = {"opengsd": "ok", "opengsd_reason": "test"}
@@ -912,7 +911,6 @@ class TestOpenGsdRuleText(unittest.TestCase):
 
     def test_non_vacuity_partial_summary_is_near_miss(self):
         presence = {"opengsd": "ok", "opengsd_reason": "test"}
-        # flat rule: 0 matches is missing, 1 of 3 is near_miss, 2 of 3 reaches ceil(3/2) = present
         findings = rule_checker.check_workflow_rules(
             "a session wake only", presence, include_present=True
         )
@@ -922,7 +920,16 @@ class TestOpenGsdRuleText(unittest.TestCase):
         )
         self.assertEqual(self._status(findings, "R18"), "missing")
         findings = rule_checker.check_workflow_rules(
-            "session wake and self-resume", presence, include_present=True
+            "Arm the session wake before a multi-plan run for self-resume by session id "
+            "at the host-reported reset + 60 s when known (inferred), else hourly.",
+            presence, include_present=True,
+        )
+        self.assertEqual(self._status(findings, "R18"), "near_miss")
+        findings = rule_checker.check_workflow_rules(
+            "A. This session (its own quota): On a quota stop, ai-kit-session-wake may "
+            "self-resume by exact session id only with a verified current personal "
+            "subscription, matching window and known reset.",
+            presence, include_present=True,
         )
         self.assertEqual(self._status(findings, "R18"), "present")
 

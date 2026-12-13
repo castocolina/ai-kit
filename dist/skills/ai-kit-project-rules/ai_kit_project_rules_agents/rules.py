@@ -250,12 +250,22 @@ RULES: tuple[dict, ...] = (
         "category": "workflow",
         "criticality": CRITICALITY_HIGH,
         "condition": CONDITION_OPENGSD,
-        "signals": ("session wake", "self-resume", "resume by session id"),
+        "signals": (
+            ("session wake", "ai-kit-session-wake"),
+            ("self-resume", "resume by session id", "resume by exact session id"),
+            ("verified current personal subscription", "current verified personal subscription"),
+            ("matching window", "matching verified personal usage window"),
+            ("known reset", "matching reset"),
+        ),
         "summary": (
-            "The main agent arms the ai-kit-session-wake skill's session wake before a "
-            "multi-plan run: a self-resume by session id at the host-reported reset + 60 s "
-            "when known (inferred), else hourly; it runs done when the run ends, and only "
-            "the orchestrator arms or disarms it."
+            "After a quota stop, ai-kit-session-wake may schedule a timed self-resume by "
+            "exact session id only with a current verified personal subscription, matching "
+            "verified personal usage window, and a known matching reset for that window; "
+            "reset text alone is insufficient. Do not schedule a quota timer for enterprise, "
+            "API, mixed, stale, ambiguous, unknown, or missing evidence; report the gap. "
+            "Skip preflight and periodic quota wakes. The orchestrator calls done only for "
+            "the wake this run owns. Generic recovery is independent; network recovery "
+            "requires owner opt-in."
         ),
         "verbatim": True,
     },

@@ -239,7 +239,7 @@ class TestTemplateAndSections(unittest.TestCase):
         for literal in (
             "ai-kit-session-wake",
             "self-resume",
-            "resume by session id",
+            "resume by exact session id",
             "cross-ai.mjs",
             "never switches",
             "AIKIT-XAI",

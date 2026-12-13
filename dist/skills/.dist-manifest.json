@@ -416,7 +416,7 @@
   },
   "ai-kit-project-rules/ai_kit_project_rules_agents/rules.py": {
     "mode": 420,
-    "sha256": "b7bdd09febe23f56b5f1bc5c3476f1e4a75e31e3fa4c260e61f36758d1ac5480",
+    "sha256": "47d14b4f67295d7b4dd2c1bd5f7290c58bbcce73daef637592203e96962a7fa5",
     "type": "file"
   },
   "ai-kit-project-rules/ai_kit_project_rules_agents/tool_presence.py": {
@@ -1678,7 +1678,7 @@
   },
   "ai-kit-spec-goal-prompt/scripts/gp_sections.py": {
     "mode": 420,
-    "sha256": "55df21cd0671e0bbc552e8aedf8a21f1abe1d8d8007543aab70020d2c3944c3e",
+    "sha256": "742c6471277cded34aff976e61ef394ab18bd6873d000677062610f991fb0763",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/scripts/secret_shapes.py": {

@@ -477,9 +477,12 @@ def quota_lines(wake: Mapping[str, Any], runner: Mapping[str, Any]) -> list[str]
     else:
         wake_line = "   Wake primitive on this host: none found."
     lines = [
-        "A. This session (its own quota): before the first plan, arm the ai-kit-session-wake "
-        "skill, a self-resume by session id at the host-reported reset when known, else hourly.",
-        "   Run its done step when the run ends. Only this orchestrator arms or disarms it.",
+        "A. This session (its own quota): On a quota stop, ai-kit-session-wake may self-resume by "
+        "exact session id only with a verified current personal subscription, matching window and "
+        "known reset.",
+        "   Enterprise, API or unverified evidence needs a report and no wake. No preflight or "
+        "periodic quota wakes. Run done for your wake. Generic recovery is separate. Network "
+        "recovery is owner opt-in.",
         wake_line,
         "B. Cross-AI children (a child CLI hits its limit): follow the ai-kit-cross-ai skill. The "
         "runner cross-ai.mjs owns the retry ladder and never switches CLI, provider or model.",
