@@ -34,6 +34,7 @@ import sys
 import tempfile
 import termios
 import time
+import tty
 import unittest
 
 # A roomy PTY window so the full Arrange board (3 lane panels + focused-chip +
@@ -218,7 +219,7 @@ def spawn_pty(args, env):
     The caller is responsible for:
       - writing keystrokes to ``master_fd`` (parent side of the PTY),
       - draining output from ``master_fd``,
-      - calling ``os.waitpid(pid, 0)`` when done.
+      - calling ``_close_pty(pid, master_fd)`` when done.
 
     Uses ``os.execvpe`` in the child so the PATH in ``env`` is honoured.
     On ``execvpe`` failure the child calls ``os._exit(127)`` — bypassing
@@ -240,6 +241,7 @@ def spawn_pty(args, env):
     with contextlib.suppress(OSError):
         fcntl.ioctl(master_fd, termios.TIOCSWINSZ,
                     struct.pack("HHHH", _PTY_ROWS, _PTY_COLS, 0, 0))
+    os.set_blocking(master_fd, False)
     return pid, master_fd
 
 
@@ -279,7 +281,48 @@ def spawn_pty_piped_stdin(args, env, pipe_data=b"# leftover script bytes\n"):
     with contextlib.suppress(OSError):
         os.write(w, pipe_data)
     os.close(w)              # EOF on stdin, as after bash drains the script
+    os.set_blocking(master_fd, False)
     return pid, master_fd
+
+
+def _send_key(fd, key, deadline):
+    """Write keystrokes without allowing a full PTY input queue to hang the driver."""
+    while key:
+        remaining = deadline - time.time()
+        if remaining <= 0:
+            raise AssertionError("PTY keystroke write timed out")
+        _, writable, _ = select.select([], [fd], [], remaining)
+        if not writable:
+            raise AssertionError("PTY keystroke write timed out")
+        try:
+            written = os.write(fd, key)
+        except BlockingIOError:
+            continue
+        if not written:
+            raise AssertionError("PTY keystroke write made no progress")
+        key = key[written:]
+
+
+def _close_pty(pid, master_fd):
+    """Close the PTY and reap its child, terminating the owned process group if needed."""
+    with contextlib.suppress(OSError):
+        os.close(master_fd)
+    for sig in (None, signal.SIGTERM, signal.SIGKILL):
+        if sig is not None:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(pid, sig)
+        deadline = time.monotonic() + 1.0
+        while time.monotonic() < deadline:
+            try:
+                waited, status = os.waitpid(pid, os.WNOHANG)
+            except ChildProcessError:
+                return None
+            if waited:
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(pid, signal.SIGKILL)
+                return os.waitstatus_to_exitcode(status)
+            time.sleep(0.01)
+    raise AssertionError(f"PTY child {pid} did not exit after SIGKILL")
 
 
 def drive_until(master_fd, marker, deadline, captured=None):
@@ -308,6 +351,8 @@ def drive_until(master_fd, marker, deadline, captured=None):
             continue
         try:
             data = os.read(master_fd, 4096)
+        except BlockingIOError:
+            continue
         except OSError:
             break
         if not data:
@@ -345,6 +390,8 @@ def _drain(fd, deadline):
             continue
         try:
             data = os.read(fd, 4096)
+        except BlockingIOError:
+            continue
         except OSError:
             break
         if not data:
@@ -367,6 +414,8 @@ def _settle(fd, deadline, quiet=0.3):
             break
         try:
             data = os.read(fd, 4096)
+        except BlockingIOError:
+            continue
         except OSError:
             break
         if not data:
@@ -397,9 +446,37 @@ def _to_last_choose_card(master_fd, captured, deadline):
     total = int(counts[-1])                 # the newest paint (housekeeping can change N)
     for step in range(2, total - 1):        # the last card is step N - 2
         with contextlib.suppress(OSError):
-            os.write(master_fd, b"\r")
+            _send_key(master_fd, b"\r", deadline)
         drive_until(master_fd, f"Step {step} of {total}".encode(), deadline, captured=captured)
         captured.append(_settle(master_fd, min(deadline, time.time() + 1.0)))
+
+
+class TestPtyHarness(unittest.TestCase):
+    def test_full_input_queue_and_hung_child_are_bounded(self):
+        master, slave = pty.openpty()
+        tty.setraw(slave)
+        os.set_blocking(master, False)
+        try:
+            with self.assertRaisesRegex(AssertionError, "write timed out"):
+                _send_key(master, b"x" * 1_000_000, time.time() + 0.1)
+        finally:
+            os.close(master)
+            os.close(slave)
+
+        pid, master = pty.fork()
+        if pid == 0:
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+            signal.signal(signal.SIGHUP, signal.SIG_IGN)
+            os.write(1, b"ready")
+            while True:
+                signal.pause()
+        try:
+            drive_until(master, b"ready", time.time() + 5)
+        finally:
+            status = _close_pty(pid, master)
+        self.assertEqual(status, -signal.SIGKILL)
+        with self.assertRaises(ChildProcessError):
+            os.waitpid(pid, os.WNOHANG)
 
 
 class TestPhase1E2E(unittest.TestCase):
@@ -478,6 +555,7 @@ class TestPhase1E2E(unittest.TestCase):
             env,
         )
 
+        self.addCleanup(_close_pty, pid, master_fd)
         _BOOT_WAIT = 30.0   # generous: uv + textual startup from warm cache ≈ 5-10 s
         _TOTAL_WAIT = 60    # total wall-clock budget for the full run
 
@@ -513,14 +591,10 @@ class TestPhase1E2E(unittest.TestCase):
                              "Choose screen (segments only show on the Arrange board)")
 
         with contextlib.suppress(OSError):
-            os.write(master_fd, b"q")
+            _send_key(master_fd, b"q", time.time() + 10.0)
 
         drain_deadline = time.time() + max(10, _TOTAL_WAIT - _BOOT_WAIT)
         tail_output = _drain(master_fd, drain_deadline)
-        with contextlib.suppress(OSError):
-            os.close(master_fd)
-        with contextlib.suppress(ChildProcessError):
-            os.waitpid(pid, 0)
 
         output = startup_output + tail_output
         self.assertTrue(
@@ -631,7 +705,7 @@ class TestPhase2E2E(unittest.TestCase):
             consumed as a no-op, so the wait must retry)."""
             while True:
                 with contextlib.suppress(OSError):
-                    os.write(master_fd, key)
+                    _send_key(master_fd, key, deadline)
                 try:
                     drive_until(master_fd, marker, min(time.time() + 10.0, deadline),
                                 captured=captured)
@@ -652,7 +726,7 @@ class TestPhase2E2E(unittest.TestCase):
             # y = back up and link the repo copy (the only path that moves data;
             # the decline path is covered by the Textual + unit tests).
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"y")
+                _send_key(master_fd, b"y", time.time() + 10.0)
 
             # Gate resolved -> the Choose picks screen becomes usable.
             drive_until(
@@ -676,14 +750,11 @@ class TestPhase2E2E(unittest.TestCase):
             press_until(b"\r", b"Review & confirm", time.time() + _STEP_DEADLINE)
             press_until(b"\r", b"ai-kit is installed", time.time() + _STEP_DEADLINE)
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"\r")
+                _send_key(master_fd, b"\r", time.time() + 10.0)
             tail = _drain(master_fd, time.time() + _DRAIN_DEADLINE)
             captured.append(tail)
         finally:
-            with contextlib.suppress(OSError):
-                os.close(master_fd)
-            with contextlib.suppress(ChildProcessError, OSError):
-                os.waitpid(pid, 0)
+            _close_pty(pid, master_fd)
 
         # The accepted replace: the path is now a repo symlink.
         self.assertTrue(os.path.islink(real_skill),
@@ -766,7 +837,7 @@ class TestPhase2E2E(unittest.TestCase):
 
             # ── Step 2: Enter → last Choose card → Arrange (band shown) ──────
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"\r")
+                _send_key(master_fd, b"\r", time.time() + 10.0)
 
             # ── Step 2b: wait for the Claude band (its off toggle) ───────────
             drive_until(
@@ -782,7 +853,7 @@ class TestPhase2E2E(unittest.TestCase):
             # ── Step 2d: press o — turn the status line on so the board renders ──
             # (The board is shown either way; this test asserts the on state.)
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"o")
+                _send_key(master_fd, b"o", time.time() + 10.0)
 
             # ── Step 2e: wait for the board (a default-ON segment chip) ──────
             drive_until(
@@ -794,7 +865,7 @@ class TestPhase2E2E(unittest.TestCase):
 
             # ── Step 3: Enter → Arrange → Review ─────────────────────────────
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"\r")
+                _send_key(master_fd, b"\r", time.time() + 10.0)
             drive_until(
                 master_fd,
                 b"Review & confirm",
@@ -804,7 +875,7 @@ class TestPhase2E2E(unittest.TestCase):
 
             # ── Step 4: Enter → Review commits (net change) → Done ───────────
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"\r")
+                _send_key(master_fd, b"\r", time.time() + 10.0)
             drive_until(
                 master_fd,
                 b"ai-kit is installed",
@@ -814,17 +885,14 @@ class TestPhase2E2E(unittest.TestCase):
 
             # ── Step 5: Enter → Done exits; setup applies the selection ──────
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"\r")
+                _send_key(master_fd, b"\r", time.time() + 10.0)
 
             # ── Step 6: drain to completion ──────────────────────────────────
             tail = _drain(master_fd, time.time() + _DRAIN_DEADLINE)
             captured.append(tail)
 
         finally:
-            with contextlib.suppress(OSError):
-                os.close(master_fd)
-            with contextlib.suppress(ChildProcessError, OSError):
-                os.waitpid(pid, 0)
+            _close_pty(pid, master_fd)
 
         # ── Assert screen content from the captured output ───────────────────
         skills_dir = os.path.join(config_dir, "skills")
@@ -1018,7 +1086,7 @@ class TestPhase3E2E(unittest.TestCase):
             # Tab is a no-op on Choose in the re-ported flow; Enter advances.
             _to_last_choose_card(master_fd, captured, time.time() + self._BOARD_DEADLINE)
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"\r")
+                _send_key(master_fd, b"\r", time.time() + 10.0)
 
             # ── Step 2b: wait for the Claude band ────────────────────────────
             # State is "unset" on a fresh install → the band's toggle reads "●off".
@@ -1035,7 +1103,7 @@ class TestPhase3E2E(unittest.TestCase):
             # ── Step 2d: Enter — leave the band off (state["adopt"] stays False) ─
             # An off host writes nothing for its status line; Enter moves on to Review.
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"\r")
+                _send_key(master_fd, b"\r", time.time() + 10.0)
 
             # ── Step 3: Enter from the pane lands on Review ──────────────────
             drive_until(
@@ -1047,7 +1115,7 @@ class TestPhase3E2E(unittest.TestCase):
 
             # ── Step 5: Enter → Review commits → Done ────────────────────────
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"\r")
+                _send_key(master_fd, b"\r", time.time() + 10.0)
             drive_until(
                 master_fd,
                 b"ai-kit is installed",
@@ -1057,17 +1125,14 @@ class TestPhase3E2E(unittest.TestCase):
 
             # ── Step 6: Enter → Done exits; setup applies the selection ──────
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"\r")
+                _send_key(master_fd, b"\r", time.time() + 10.0)
 
             # ── Step 7: drain to completion ───────────────────────────────────
             tail = _drain(master_fd, time.time() + self._DRAIN_DEADLINE)
             captured.append(tail)
 
         finally:
-            with contextlib.suppress(OSError):
-                os.close(master_fd)
-            with contextlib.suppress(ChildProcessError, OSError):
-                os.waitpid(pid, 0)
+            _close_pty(pid, master_fd)
 
         all_output = b"".join(captured).decode("utf-8", errors="replace")
 
@@ -1115,23 +1180,20 @@ class TestPhase3E2E(unittest.TestCase):
             drive_until(master_fd, "◉".encode(), time.time() + self._BOOT_DEADLINE,
                         captured=captured)
             _to_last_choose_card(master_fd, captured, time.time() + self._BOARD_DEADLINE)
-            os.write(master_fd, b"\r")
+            _send_key(master_fd, b"\r", time.time() + 10.0)
             drive_until(master_fd, "●off".encode(), time.time() + self._BOARD_DEADLINE,
                         captured=captured)
             _settle(master_fd, time.time() + 1.0)
-            os.write(master_fd, b"\r")
+            _send_key(master_fd, b"\r", time.time() + 10.0)
             drive_until(master_fd, b"Review & confirm", time.time() + self._SUMMARY_DEADLINE,
                         captured=captured)
-            os.write(master_fd, b"\r")
+            _send_key(master_fd, b"\r", time.time() + 10.0)
             drive_until(master_fd, b"install incomplete", time.time() + self._SUMMARY_DEADLINE,
                         captured=captured)
-            os.write(master_fd, b"\r")
+            _send_key(master_fd, b"\r", time.time() + 10.0)
             captured.append(_drain(master_fd, time.time() + self._DRAIN_DEADLINE))
         finally:
-            with contextlib.suppress(OSError):
-                os.close(master_fd)
-            with contextlib.suppress(ChildProcessError, OSError):
-                os.waitpid(pid, 0)
+            _close_pty(pid, master_fd)
 
         with open(marker, encoding="utf-8") as f:
             self.assertEqual(f.read(), "user content")
@@ -1186,7 +1248,7 @@ class TestPhase3E2E(unittest.TestCase):
             # Tab is a no-op on Choose in the re-ported flow; Enter advances.
             _to_last_choose_card(master_fd, captured, time.time() + self._BOARD_DEADLINE)
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"\r")
+                _send_key(master_fd, b"\r", time.time() + 10.0)
 
             # ── Step 2b: wait for the Claude band ────────────────────────────
             # State is "unset" here (no statusLine command in settings.json),
@@ -1205,7 +1267,7 @@ class TestPhase3E2E(unittest.TestCase):
             # adopt=True; doesn't affect what the board shows — the pre-seeded
             # off arrangement is visible regardless of the toggle.
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"o")
+                _send_key(master_fd, b"o", time.time() + 10.0)
 
             # ── Step 3: wait for the board render (a default-ON segment chip) ─
             # path is OFF (pre-seeded), so git_branch is the first Line-1 chip.
@@ -1232,16 +1294,13 @@ class TestPhase3E2E(unittest.TestCase):
 
             # ── Step 4: abort cleanly ─────────────────────────────────────────
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"q")
+                _send_key(master_fd, b"q", time.time() + 10.0)
 
             tail = _drain(master_fd, time.time() + 10.0)
             captured.append(tail)
 
         finally:
-            with contextlib.suppress(OSError):
-                os.close(master_fd)
-            with contextlib.suppress(ChildProcessError, OSError):
-                os.waitpid(pid, 0)
+            _close_pty(pid, master_fd)
 
         return b"".join(captured).decode("utf-8", errors="replace")
 
@@ -1328,6 +1387,8 @@ class TestCurlBashE2E(unittest.TestCase):
             env,
         )
 
+        exit_codes = []
+        self.addCleanup(lambda: exit_codes.append(_close_pty(pid, master_fd)))
         _BOOT_WAIT = 30.0
         _TOTAL_WAIT = 60
 
@@ -1356,16 +1417,12 @@ class TestCurlBashE2E(unittest.TestCase):
         # Drive a keystroke through the PTY (i.e. via /dev/tty, never via fd 0):
         # 'q' aborts the wizard.  A clean abort exit proves the key was received.
         with contextlib.suppress(OSError):
-            os.write(master_fd, b"q")
+            _send_key(master_fd, b"q", time.time() + 10.0)
 
         drain_deadline = time.time() + max(10, _TOTAL_WAIT - _BOOT_WAIT)
         tail_output = _drain(master_fd, drain_deadline)
-        with contextlib.suppress(OSError):
-            os.close(master_fd)
-        exit_code = None
-        with contextlib.suppress(ChildProcessError):
-            _, status = os.waitpid(pid, 0)
-            exit_code = os.WEXITSTATUS(status)
+        self.doCleanups()
+        exit_code = exit_codes[0]
 
         output = startup_output + tail_output
         decoded = output.decode("utf-8", errors="replace")
@@ -1424,7 +1481,7 @@ def _press_until(master_fd, key, marker, deadline, captured):
     deadline (a keypress landing mid-render is consumed as a no-op)."""
     while True:
         with contextlib.suppress(OSError):
-            os.write(master_fd, key)
+            _send_key(master_fd, key, deadline)
         try:
             drive_until(master_fd, marker, min(time.time() + 10.0, deadline),
                         captured=captured)
@@ -1478,19 +1535,11 @@ class _TwoHostRunMixin:
             _to_last_choose_card(master_fd, captured, time.time() + self._STEP_DEADLINE)
             self._drive(master_fd, captured, decline_cursor)
             with contextlib.suppress(OSError):
-                os.write(master_fd, b"\r")                  # Done -> exit
+                _send_key(master_fd, b"\r", time.time() + 10.0)                  # Done -> exit
             tail = _drain(master_fd, time.time() + self._DRAIN_DEADLINE)
             captured.append(tail)
-        except BaseException:
-            with contextlib.suppress(OSError):
-                os.kill(pid, signal.SIGKILL)
-            raise
         finally:
-            with contextlib.suppress(OSError):
-                os.close(master_fd)
-            with contextlib.suppress(ChildProcessError, OSError):
-                _, status = os.waitpid(pid, 0)
-                exit_code = os.WEXITSTATUS(status)
+            exit_code = _close_pty(pid, master_fd)
         return exit_code
 
 
@@ -1654,7 +1703,7 @@ class TestToggleOffE2E(_TwoHostRunMixin, unittest.TestCase):
                      time.time() + step, captured)          # Claude -> Cursor's pane
         _settle(master_fd, time.time() + 1.0)
         # One keypress, one write: a re-sent "o" would flip the toggle back on.
-        os.write(master_fd, b"o")
+        _send_key(master_fd, b"o", time.time() + 10.0)
         drive_until(master_fd, self._OFF_NOTE, time.time() + step,
                     captured=captured)                      # Cursor's band is off
         _press_until(master_fd, b"\r", self._REVIEW_LINE,
