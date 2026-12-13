@@ -1,0 +1,66 @@
+{
+  "skills": [
+    "skills/ai-kit-cross-ai",
+    "skills/ai-kit-gsd-curated-config",
+    "skills/ai-kit-gsd-spec-discuss",
+    "skills/ai-kit-project-rules",
+    "skills/ai-kit-session-wake",
+    "skills/ai-kit-spec-config",
+    "skills/ai-kit-spec-execute",
+    "skills/ai-kit-spec-execute-superpowers",
+    "skills/ai-kit-spec-goal-prompt",
+    "skills/ai-kit-spec-review",
+    "skills/ai-kit-spec-review-checklist",
+    "skills/ai-kit-spec-review-fixer",
+    "skills/ai-kit-usage-metrics",
+    "skills/cst-refactor",
+    "skills/decisions-advisor",
+    "skills/decisions-classifier",
+    "skills/markdown-to-pdf"
+  ],
+  "vendors": [
+    {
+      "source": "tools/hooks/wake_shared.py",
+      "destination": "ai-kit-session-wake/ai_kit_session_wake/wake_shared.py"
+    },
+    {
+      "source": "skills/_shared/atomic_json.py",
+      "destination": "ai-kit-project-rules/scripts/atomic_json.py"
+    },
+    {
+      "source": "skills/_shared/atomic_json.py",
+      "destination": "ai-kit-project-rules/ai_kit_rules_common/atomic_json.py"
+    },
+    {
+      "source": "skills/_shared/atomic_json.py",
+      "destination": "decisions-classifier/scripts/atomic_json.py"
+    },
+    {
+      "source": "skills/_shared/jsonc_scan.py",
+      "destination": "ai-kit-project-rules/scripts/jsonc_scan.py"
+    },
+    {
+      "source": "skills/_shared/jsonc_scan.py",
+      "destination": "ai-kit-spec-review/ai_kit_spec/jsonc_scan.py"
+    }
+  ],
+  "groups": {
+    "ai-kit-cross-ai": ["ai-kit-spec-review"],
+    "ai-kit-gsd-curated-config": ["ai-kit-spec-review"],
+    "ai-kit-gsd-spec-discuss": ["ai-kit-project-rules", "ai-kit-spec-goal-prompt"],
+    "ai-kit-project-rules": [],
+    "ai-kit-session-wake": ["ai-kit-spec-review"],
+    "ai-kit-spec-config": ["ai-kit-spec-review"],
+    "ai-kit-spec-execute": ["ai-kit-spec-execute-superpowers"],
+    "ai-kit-spec-execute-superpowers": ["ai-kit-spec-review", "ai-kit-project-rules", "ai-kit-session-wake", "ai-kit-cross-ai"],
+    "ai-kit-spec-goal-prompt": [],
+    "ai-kit-spec-review": ["ai-kit-spec-review-checklist", "ai-kit-spec-review-fixer"],
+    "ai-kit-spec-review-checklist": [],
+    "ai-kit-spec-review-fixer": [],
+    "ai-kit-usage-metrics": [],
+    "cst-refactor": [],
+    "decisions-advisor": [],
+    "decisions-classifier": [],
+    "markdown-to-pdf": []
+  }
+}

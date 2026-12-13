@@ -836,13 +836,13 @@ class TestFullCatalogRegression(_ScratchRuntimes):
         env = self._env()
         env["CLAUDE_CODE_ENABLE_TELEMETRY"] = "1"
         catalog = checks.build_catalog(env, runner=subprocess.run)
-        self.assertEqual(len(checks.CONFIG_DOCTOR_ROWS), 28)
+        self.assertEqual(len(checks.CONFIG_DOCTOR_ROWS), 30)
         self.assertEqual(
             self._runtimes(catalog),
             ["claude", "opencode", "codex", "cursor", "cross"],
         )
         total = sum(len(section["rows"]) for section in catalog["sections"])
-        self.assertEqual(total, 27)
+        self.assertEqual(total, 29)
         for section in catalog["sections"]:
             for row in section["rows"]:
                 display = row["current_display"]
@@ -917,6 +917,122 @@ def _snapshot(root):
             with open(full, "rb") as handle:
                 out[os.path.relpath(full, root)] = (os.stat(full).st_mtime_ns, handle.read())
     return out
+
+
+class TestSkillDiagnostics(_ScratchRuntimes):
+    def test_drift_and_duplicates_are_read_only(self):
+        from pathlib import Path
+
+        import dist_skill_sync
+
+        env = self._env()
+        env["AI_KIT_DIR"] = os.path.join(self.tmp, "install")
+        env["PI_CODING_AGENT_DIR"] = os.path.join(self.tmp, "pi")
+        root = os.path.join(self.tmp, ".agents", "skills")
+        source = os.path.join(env["AI_KIT_DIR"], "skills", "alpha")
+        dist = os.path.join(env["AI_KIT_DIR"], "dist", "skills", "alpha")
+        mounted = os.path.join(root, "alpha")
+        for path in (source, dist, mounted):
+            _write(os.path.join(path, "SKILL.md"), "---\nname: alpha\n---\n")
+        digest = dist_skill_sync._digest(Path(mounted))
+        _write(os.path.join(source, "extra"), "changed")
+        _write(os.path.join(mounted, "extra"), "changed")
+        foreign = os.path.join(self.claude, "skills", "other")
+        _write(os.path.join(foreign, "SKILL.md"), "---\nname: alpha\n---\n")
+        ledger = {
+            "version": 1,
+            "selections": {"codex": ["alpha"]},
+            "roots": {"codex": root},
+            "entries": {root: {"alpha": digest, "lost": digest}},
+        }
+        _write(os.path.join(self.tmp, ".config", "ai-kit", "skills-sync.json"), json.dumps(ledger))
+        before = _snapshot(self.tmp)
+        catalog = checks.build_catalog(env)
+        drift = _row_by_id(catalog, "skill-drift")
+        duplicates = _row_by_id(catalog, "skill-duplicates")
+        self.assertIn("changed", drift["current_display"])
+        self.assertIn("missing", drift["current_display"])
+        self.assertIn("dist", drift["current_display"])
+        self.assertIn("no duplicate names detected", duplicates["current_display"])
+        self.assertIn("inferred", duplicates["current_display"])
+        self.assertFalse(drift["apply_eligible"])
+        self.assertFalse(duplicates["apply_eligible"])
+        self.assertEqual(before, _snapshot(self.tmp))
+
+    def test_pi_native_and_shared_duplicates_but_native_hosts_are_separate(self):
+        env = self._env()
+        env["PI_CODING_AGENT_DIR"] = os.path.join(self.tmp, "pi")
+        shared = os.path.join(self.tmp, ".agents", "skills", "alpha")
+        pi = os.path.join(env["PI_CODING_AGENT_DIR"], "skills", "alpha")
+        for path in (shared, pi):
+            _write(os.path.join(path, "SKILL.md"), "---\nname: alpha\n---\n")
+        display = _row_by_id(checks.build_catalog(env), "skill-duplicates")["current_display"]
+        for value in ("pi", shared, pi):
+            self.assertIn(value, display)
+
+        os.remove(os.path.join(shared, "SKILL.md"))
+        os.rmdir(shared)
+        opencode = os.path.join(
+            os.path.dirname(checks.resolve_runtime_config_paths(env)["opencode"]), "skills", "alpha"
+        )
+        _write(os.path.join(opencode, "SKILL.md"), "---\nname: alpha\n---\n")
+        display = _row_by_id(checks.build_catalog(env), "skill-duplicates")["current_display"]
+        self.assertIn("no duplicate names detected", display)
+
+    def test_pi_exact_exclusion_only_removes_matching_duplicate(self):
+        env = self._env()
+        env["PI_CODING_AGENT_DIR"] = os.path.join(self.tmp, "pi")
+        shared = os.path.join(self.tmp, ".agents", "skills")
+        native = os.path.join(env["PI_CODING_AGENT_DIR"], "skills")
+        for name in ("alpha", "beta"):
+            for root in (shared, native):
+                _write(os.path.join(root, name, "SKILL.md"), f"---\nname: {name}\n---\n")
+        settings = os.path.join(env["PI_CODING_AGENT_DIR"], "settings.json")
+        _write(settings, json.dumps({
+            "skills": [f"-{shared}/alpha/SKILL.md", f"-{shared}/*/SKILL.md"],
+        }))
+        display = _row_by_id(checks.build_catalog(env), "skill-duplicates")["current_display"]
+        self.assertNotIn("pi: alpha:", display)
+        self.assertIn("pi: beta:", display)
+        _write(settings, "{")
+        display = _row_by_id(checks.build_catalog(env), "skill-duplicates")["current_display"]
+        self.assertIn("unknown", display)
+        self.assertIn("pi: alpha:", display)
+
+    def test_dist_missing_and_unreadable_are_distinguished(self):
+        from pathlib import Path
+
+        import dist_skill_sync
+
+        env = self._env()
+        env["AI_KIT_DIR"] = os.path.join(self.tmp, "install")
+        root = os.path.join(self.tmp, ".agents", "skills")
+        mounted = os.path.join(root, "alpha")
+        _write(os.path.join(mounted, "SKILL.md"), "---\nname: alpha\n---\n")
+        digest = dist_skill_sync._digest(Path(mounted))
+        ledger = {"version": 1, "selections": {"codex": ["alpha"]},
+                  "roots": {"codex": root}, "entries": {root: {"alpha": digest}}}
+        _write(os.path.join(self.tmp, ".config", "ai-kit", "skills-sync.json"), json.dumps(ledger))
+        dist_root = os.path.join(env["AI_KIT_DIR"], "dist", "skills")
+        os.makedirs(dist_root)
+        display = _row_by_id(checks.build_catalog(env), "skill-drift")["current_display"]
+        self.assertIn("stale upstream", display)
+        _write(os.path.join(dist_root, "alpha", "SKILL.md"), "updated distribution")
+        display = _row_by_id(checks.build_catalog(env), "skill-drift")["current_display"]
+        self.assertIn("differs from dist", display)
+        self.assertNotIn("changed:", display)
+        os.remove(os.path.join(dist_root, "alpha", "SKILL.md"))
+        os.rmdir(os.path.join(dist_root, "alpha"))
+        os.rmdir(dist_root)
+        display = _row_by_id(checks.build_catalog(env), "skill-drift")["current_display"]
+        self.assertIn("unknown", display)
+
+    def test_invalid_ledger_and_frontmatter_report_unknown(self):
+        _write(os.path.join(self.tmp, ".config", "ai-kit", "skills-sync.json"), "{}")
+        _write(os.path.join(self.claude, "skills", "bad", "SKILL.md"), "invalid")
+        catalog = checks.build_catalog(self._env())
+        self.assertIn("unknown", _row_by_id(catalog, "skill-drift")["current_display"])
+        self.assertIn("unknown", _row_by_id(catalog, "skill-duplicates")["current_display"])
 
 
 class TestCodeIndexRows(unittest.TestCase):

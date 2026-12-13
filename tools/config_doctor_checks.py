@@ -14,10 +14,14 @@ import shutil
 import subprocess
 import tomllib
 from collections.abc import Callable
+from pathlib import Path
+from types import SimpleNamespace
 from typing import NamedTuple, cast
 
+import common_config
 import config_doctor_appliers
 import config_doctor_readers
+import dist_skill_sync
 import global_rules
 import setup_dev
 
@@ -825,6 +829,135 @@ def _apply_claude_playwright_chrome(ctx, _target, dry):
     )
 
 
+def _skill_roots(env):
+    home = env.get("HOME", "")
+    paths = resolve_runtime_config_paths(env)
+    shared = os.path.join(home, ".agents", "skills")
+    roots = {
+        "claude": [os.path.join(os.path.dirname(paths["claude"]), "skills")],
+        "opencode": [os.path.join(os.path.dirname(paths["opencode"]), "skills"), shared],
+        "codex": [os.path.join(os.path.dirname(paths["codex"]), "skills"), shared],
+        "cursor": [os.path.join(os.path.dirname(paths["cursor"]), "skills"), shared],
+        "pi": [
+            os.path.join(
+                env.get("PI_CODING_AGENT_DIR") or os.path.join(home, ".pi", "agent"), "skills"
+            ),
+            shared,
+        ],
+    }
+    return {host: [Path(root) for root in host_roots if os.path.isabs(root)]
+            for host, host_roots in roots.items()}
+
+
+def _ledger_path(ctx):
+    config = common_config.cfg_ai_kit_dir(ctx.env)
+    return os.path.join(config, "skills-sync.json") if config else ""
+
+
+def _digest_or_none(path):
+    try:
+        return dist_skill_sync._digest(path)  # pylint: disable=protected-access  # Shared internal digest.
+    except (OSError, ValueError):
+        return None
+
+
+def _skill_copy_drift(path, digest, dist_root, name):
+    issues = []
+    actual = _digest_or_none(path)
+    if actual is None:
+        word = "missing" if not os.path.lexists(path) else "unknown"
+        issues.append(f"{word}: {path}")
+    elif path.is_symlink() or not path.is_dir() or actual != digest:
+        issues.append(f"changed: {path}")
+    if dist_root is None or not dist_root.is_dir():
+        issues.append(f"unknown dist: {name}")
+    else:
+        dist = dist_root / name
+        try:
+            dist.lstat()
+        except FileNotFoundError:
+            issues.append(f"stale upstream: {name}")
+        except OSError:
+            issues.append(f"unknown dist: {name}")
+        else:
+            dist_digest = _digest_or_none(dist)
+            if dist_digest is None:
+                issues.append(f"unknown dist: {name}")
+            elif actual is not None and actual != dist_digest:
+                issues.append(f"differs from dist: {path}")
+    return issues
+
+
+def read_skill_drift(ctx):
+    try:
+        config = os.path.dirname(_ledger_path(ctx))
+        # The sync ledger's validation is deliberately internal and shared here.
+        ledger = dist_skill_sync._ledger(SimpleNamespace(config_dir=config))  # pylint: disable=protected-access
+        issues = []
+        install = ctx.env.get("AI_KIT_DIR") or str(Path(__file__).resolve().parent.parent)
+        dist_root = Path(install) / "dist" / "skills" if os.path.isabs(install) else None
+        for root, entries in ledger["entries"].items():
+            for name, digest in entries.items():
+                issues.extend(_skill_copy_drift(Path(root) / name, digest, dist_root, name))
+        return "; ".join(issues) or "no drift detected"
+    except (OSError, ValueError, TypeError):
+        return "unknown: invalid or unreadable skill ledger"
+
+
+def _pi_skill_exclusions(env, issues):
+    pi_dir = env.get("PI_CODING_AGENT_DIR") or os.path.join(env.get("HOME", ""), ".pi", "agent")
+    if not os.path.isabs(pi_dir):
+        return set()
+    settings_path = os.path.join(pi_dir, "settings.json")
+    state, settings = config_doctor_readers.read_json_checked(settings_path)
+    if state == CONFIG_STATE_ABSENT:
+        return set()
+    if state == CONFIG_STATE_OK and isinstance(settings, dict):
+        skills = settings.get("skills", [])
+        if isinstance(skills, list) and all(isinstance(item, str) for item in skills):
+            return {item[1:] for item in skills if item.startswith("-")}
+    issues.append(f"unknown: {settings_path}")
+    return set()
+
+
+def _collect_skill_copy(skill, host_names, issues):
+    try:
+        text = (skill / "SKILL.md").read_text(encoding="utf-8")
+        match = re.match(r"\A---\s*\n(.*?)\n---\s*(?:\n|\Z)", text, re.S)
+        body = match.group(1) if match else ""
+        found = re.findall(r"(?m)^name:\s*([a-zA-Z0-9_-]+)\s*$", body)
+        if len(found) != 1:
+            raise ValueError("invalid name")
+        host_names.setdefault(found[0], set()).add(str(skill.resolve()))
+    except (OSError, UnicodeError, ValueError, RuntimeError):
+        issues.append(f"unknown: {skill}")
+
+
+def read_skill_duplicates(ctx):
+    names = {}
+    issues = []
+    excluded = _pi_skill_exclusions(ctx.env, issues)
+    for host, roots in _skill_roots(ctx.env).items():
+        for root in roots:
+            if not root.exists():
+                continue
+            try:
+                for skill in sorted(root.iterdir()):
+                    if not skill.is_dir():
+                        continue
+                    if host == "pi" and str(skill / "SKILL.md") in excluded:
+                        continue
+                    _collect_skill_copy(skill, names.setdefault(host, {}), issues)
+            except OSError:
+                issues.append(f"unknown: {root}")
+    for host, host_names in names.items():
+        for name, copies in host_names.items():
+            if len(copies) > 1:
+                issues.append(f"{host}: {name}: {', '.join(sorted(copies))}")
+    suffix = "; host loading inferred, not verified"
+    return ("; ".join(issues) or "no duplicate names detected") + suffix
+
+
 CONFIG_DOCTOR_ROWS = [
     CheckRow(
         id="claude-retention",
@@ -1259,6 +1392,43 @@ CONFIG_DOCTOR_ROWS = [
         confidence="HIGH",
         why=('Adds a "Made with Cursor" trailer/footer to commits/PRs. Apply: yes, low-stakes.'),
         source=_CURSOR_CONFIG_SOURCE,
+    ),
+    CheckRow(
+        id="skill-drift",
+        runtime="cross",
+        scope="global",
+        check="ai-kit skill copy drift",
+        read=read_skill_drift,
+        recommended="no drift detected",
+        confidence="MEDIUM",
+        why=(
+            "Compares ledger-owned mounted copies with their recorded digests and current dist "
+            "copies. It reports uncertainty for invalid ledger or skill entries "
+            "and never offers apply. Actual host loading is not verified."
+        ),
+        source="tools/dist_skill_sync.py",
+        visible=lambda ctx: bool(_ledger_path(ctx)) and os.path.lexists(_ledger_path(ctx)),
+        reads_section_file=False,
+    ),
+    CheckRow(
+        id="skill-duplicates",
+        runtime="cross",
+        scope="global",
+        check="duplicate mounted skill names",
+        read=read_skill_duplicates,
+        recommended="no duplicate names detected",
+        confidence="MEDIUM",
+        why=(
+            "Reports the same frontmatter name at more than one physically resolved skill path. "
+            "Canonical aliases resolving to one physical copy are not duplicates; shared aliases "
+            "attribute every affected host. Foreign copies are included. Host startup is inferred, "
+            "not verified. Apply: none."
+        ),
+        source="runtime skill roots",
+        visible=lambda ctx: any(
+            root.exists() for roots in _skill_roots(ctx.env).values() for root in roots
+        ),
+        reads_section_file=False,
     ),
     CheckRow(
         id="cbm-binary",

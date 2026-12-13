@@ -2,8 +2,7 @@
 
 Personal agent skills and slash commands by uz, with a one-line installer that
 wires them into Claude Code. The skills follow the [Agent Skills](https://agentskills.io)
-open standard, so they also work on any conformant tool (OpenCode, Codex CLI,
-Gemini CLI, Cursor, Copilot CLI, Kiro, and others).
+open standard; discovery and behavior vary by host and are not all verified.
 
 ## Install
 
@@ -17,9 +16,66 @@ or with `wget`:
 wget -qO- https://raw.githubusercontent.com/castocolina/ai-kit/main/tools/install.sh | bash
 ```
 
-The installer clones the repo into `~/.local/share/ai-kit`, symlinks every skill,
-command, and agent into `~/.claude/`, and points your status line at the bundled
-`tools/claude-status-line.py`. It is **idempotent** — re-run it any time to update.
+The bootstrapper fetches the repository into `${XDG_DATA_HOME:-~/.local/share}/ai-kit`;
+this is not a dist-only checkout. Setup stages selected skills from its committed
+`dist/skills` and syncs owned copies. The wizard separately offers agents, commands,
+hooks and status lines. A local checkout skips the fetch. Skill apply requires
+Node >=22.20.0 and npm, in addition to Python 3.11+; the wizard also needs a TTY,
+`uv` and Textual. The installer can offer to install `uv` with consent.
+
+### Direct skills CLI route (template)
+
+The following is a template, not a verified public release: replace both
+placeholders only after a dist-bearing ref is published and verified, and choose a
+supported agent ID. Do not execute the angle-bracket placeholders as shell syntax.
+
+```text
+npx --yes skills@1.9.0 add https://github.com/castocolina/ai-kit/tree/<published-ref>/dist/skills --agent <id> --global --copy --yes
+```
+
+A full commit SHA pins the source immutably; a tag can move and `main` updates.
+The `skills@1.9.0` package and source ref are independent pins. npm options precede
+the package and skills options follow it. Bare `castocolina/ai-kit` is not
+equivalent: it can discover source skills instead of dist. This upstream route is
+ownership-blind and can overwrite a same-name target: use a clean target or verify
+ownership independently. It has no ai-kit ledger, migration, conflict check or
+reconciliation. It installs skills only, not agents, commands, hooks or status
+lines. ai-kit's own dry run invokes no npx; the upstream CLI's list is not a dry
+run. [Skills commands](https://github.com/vercel-labs/skills/blob/v1.9.0/docs/commands.md)
+[Skills agents](https://github.com/vercel-labs/skills/blob/v1.9.0/docs/agents.md)
+[npm exec](https://docs.npmjs.com/cli/v11/commands/npm-exec/)
+
+### Local Claude marketplace
+
+The [local marketplace](.claude-plugin/marketplace.json) selects the dist skills
+and retains default non-skill component discovery. Run this from a checkout with
+built `dist/skills` and an installed Claude CLI. The subshell isolates the home,
+configuration and cleanup trap.
+
+```bash
+(
+  scratch=$(mktemp -d) || exit 1
+  trap 'rm -rf "$scratch"' EXIT
+  env -i HOME="$scratch" PATH="$PATH" CLAUDE_CONFIG_DIR="$scratch/.claude" \
+    XDG_CONFIG_HOME="$scratch/.config" XDG_CACHE_HOME="$scratch/.cache" \
+    XDG_DATA_HOME="$scratch/.local/share" XDG_STATE_HOME="$scratch/.local/state" \
+    bash -c '
+      set -e
+      claude plugin marketplace add "$1"
+      claude plugin install ai-kit@ai-kit --scope user
+      claude plugin details ai-kit
+    ' _ "$PWD"
+)
+```
+
+Offline verification with Claude Code 2.1.334 used a scratch HOME and a local distribution build.
+Plugin details reported the exact 17 dist
+skills and `ai-kit-judge`. A separate synthetic duplicate fixture retained a
+sample command and tester agent and loaded no source-only skill. The public
+marketplace is not yet published. Standalone `--plugin-dir` discovery has not
+been established as dist-only. Plugin-manifest skill paths add to default
+discovery. [Marketplace guide](https://code.claude.com/docs/en/plugins/create-marketplace)
+[Plugin manifest](https://code.claude.com/docs/en/plugins/manifest-reference)
 
 ## Contents
 
@@ -63,17 +119,49 @@ The full inventory and decision record is [docs/config/design.md](docs/config/de
 
 ## How the installer works
 
-The repo is the source of truth. `tools/install.sh`:
+`tools/install.sh` fetches the repository in bootstrap mode, then delegates to
+setup; a local checkout is used as-is. Setup verifies the dist inventory and stages
+selected skills with pinned `skills@1.9.0` in isolated temporary homes, then
+checks the staged copies before syncing them to selected roots. Its ownership
+ledger detects edited owned copies and foreign same-name targets and blocks rather
+than overwriting them. Exact recognized legacy links may migrate. Re-run setup
+after updating the checkout: copies do not update themselves.
 
-1. **fetch** — clones (or `git pull`s) the repo into `~/.local/share/ai-kit`; falls back to a tarball download when `git` is absent.
-2. **verify** — enumerates `skills/`, `commands/`, and `agents/` and validates each entry's shape (skills need a `SKILL.md`; commands/agents need Markdown with frontmatter). Malformed entries are skipped with a warning.
-3. **link** — symlinks each valid entry into `~/.claude/<category>/`. Existing real files and symlinks that point outside ai-kit are never touched. The `decisions-advisor`, `decisions-classifier`, `ai-kit-cross-ai`, `ai-kit-session-wake` and `ai-kit-project-rules` skills are additionally linked into `${PI_CODING_AGENT_DIR:-~/.pi/agent}/skills` for pi, derived from the same selection (opencode reads `~/.claude/skills`; nothing is ever linked under `~/.agents/skills`; codex and cursor have no link — see the skill's reference for their status). A missing pi agent dir is skipped with a message, never created.
-4. **prune** — removes broken symlinks under `~/.claude/` that point into the install dir, so deleting a skill from the repo and re-running cleans up after itself.
-5. **statusline** — sets `statusLine` in `~/.claude/settings.json` to the bundled `tools/claude-status-line.py` (a backup is written to `settings.json.bak`).
+Select skill hosts with `--skill-hosts=claude,opencode,codex,cursor,pi` or
+`AI_KIT_SKILL_HOSTS` (the flag wins). Without either, Claude is selected, plus Pi
+when its agent directory exists. This is independent of `--with-statusline` host
+selection. Claude uses `${CLAUDE_CONFIG_DIR:-~/.claude}/skills`; OpenCode, Codex
+and Cursor share `~/.agents/skills`; Pi uses
+`${PI_CODING_AGENT_DIR:-~/.pi/agent}/skills`. Shared roots do not prove what each
+host discovers; Codex discovery and release-host separation remain unverified.
+[Skills agents](https://github.com/vercel-labs/skills/blob/v1.9.0/docs/agents.md)
 
-Adding or removing skills/commands/agents needs no change to the script — entries are discovered dynamically. The interactive wizard asks before it touches real content at a link path: if a skill path holds a real directory or a foreign symlink, a confirmation gate (default No) offers to back it up into the same XDG-state backups dir and link the repo copy — the same move the headless `--replace-existing` flag makes, and the backup destination is printed after the wizard exits.
+Pi's eligible roots are `ai-kit-cross-ai`, `ai-kit-session-wake` and
+`ai-kit-commit-fold` when present in dist, plus their required distribution
+providers. The legacy `jev-fast-decision` is eligible only if present. For
+selected Pi, setup plans exact negative paths to shared ai-kit skills in Pi's
+`settings.json`, not a blanket exclusion; it preserves unrelated settings and
+preexisting exclusions and reconciles only entries it recorded as its own. The
+sync prints additions and removals; `--dry-run` previews them without applying.
+The wizard has an overall confirmation; explicit headless selection is opt-in. A synthetic Pi 1.9.0 fixture demonstrated selective
+exclusions, not a live rollout or verification for other versions. [Pi settings](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/settings.md)
+[Pi skills](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md)
 
-`cursor-agents/` holds ai-kit's own Cursor executor subagents, `composer-worker` and `grok-worker`, each pinned to an explicit non-fast model id. They stay out of `agents/` because that directory links into `~/.claude/agents`, where Claude would load an unrunnable pin. The Cursor CLI reads subagents only from a project's `.cursor/agents`, so automated per-file linking is backlog 999.7. Until then, from a project root link one file by hand: `ln -s <ai-kit checkout>/cursor-agents/composer-worker.md .cursor/agents/` (never link the directory; owner decision 2026-10-18).
+`cursor-agents/` holds `composer-worker` and `grok-worker`, with explicit model IDs.
+From the project root, run
+`python3 <ai-kit-checkout>/tools/setup.py install --headless --cursor-agents all`
+(or `--cursor-agents composer-worker,grok-worker`). This creates individual links at
+`.cursor/agents/<name>.md`, each containing the absolute source path from this checkout.
+`reconfigure` accepts the same flags; `uninstall --cursor-agents composer-worker`
+removes only selected links whose recorded target exactly matches that source path.
+Relative links, aliases, existing files and foreign links are preserved. Add `--dry-run`
+to preview; non-directory or symlinked `.cursor` and `agents` paths are refused. This
+dedicated operation cannot be combined with other action flags; unknown names exit 1.
+
+The 2026-10-18 Cursor CLI spike found project-level discovery; global discovery from
+`~/.cursor/agents` was not observed. Current versions may differ. A pinned ID does not establish the effective
+model or billing. Cursor's [3.3 release notes](https://prod.cursor.com/changelog/05-07-26)
+describe Explore model settings.
 
 ### The install wizard
 
@@ -108,7 +196,7 @@ There is no plain-menu fallback, and the wizard itself never falls back to
 headless defaults — this is deliberate. A separate, explicit
 `setup.py install --headless` exists for CI and containers (see [Headless
 install](#headless-install-ci--containers--no-tty) below); it is opt-in per
-piece, and a bare run only removes dead ai-kit links, so it is not a "headless defaults" mode.
+piece; a fresh bare run selects no skills, while a later bare run can replay a recorded selection.
 A clean `Ctrl-C`, `q`, or `esc` abort leaves the original config intact.
 
 The picks screen includes a **HOOKS** group with one row per hook knob:
@@ -131,11 +219,11 @@ where N is the number of cards, plus one for Arrange when a status-line host is
 detected (all host panes share it), plus one for Review. With skills, agents
 and hooks and a host, that is `Step 1 of 5` to `Step 5 of 5`.
 
-The cards list what is in this checkout: every folder under `skills/` with a
-`SKILL.md`, and every `.md` file with frontmatter under `agents/` and `commands/`.
-Each row shows the frontmatter `name:` (the folder or file name when there is
-none) and its `description:`; when the name is not the folder or file name, that
-name follows, dimmed, because it is what gets linked.
+For modern dist installs, the skill card reads the verified `dist/skills`
+inventory. The chosen skill hosts share that selection, with Pi limited to its
+eligible subset and required providers. Agent and command cards list valid
+frontmatter-bearing Markdown files from `agents/` and `commands/`. Rows show the
+frontmatter name and description, with the entry name shown when it differs.
 
 | Key | Action |
 |---|---|
@@ -596,21 +684,20 @@ git clone -b feat/x https://github.com/castocolina/ai-kit && cd ai-kit && make i
 
 ### Headless install (CI / containers / no TTY)
 
-`python3 tools/setup.py install --headless` skips the interactive wizard
-entirely — no TTY, no Textual. Bare `--headless` links and wires nothing; it only removes dead ai-kit links
-(links into the kit whose target was removed upstream) in the claude and pi skills roots, one `warn:`
-line each. Combine with the flags below to opt into specific pieces — nothing else is touched unless
-explicitly requested:
+`python3 tools/setup.py install --headless` skips the wizard, TTY and Textual.
+A fresh bare run selects no skills. A bare run with a recorded selection can
+replay that prior opt-in; passing other component flags without `--skills` does
+not replay it. Headless agents and commands are not installed; that separate
+limitation is backlog 999.22. The wizard can select them.
 
-- `--skills all` — link every skill (or `--skills name1,name2` for a subset).
-  Additive only: never unlinks a skill already present from a prior run. A
-  `decisions-advisor`, `decisions-classifier`, `ai-kit-cross-ai`, `ai-kit-session-wake` and `ai-kit-project-rules` links are mirrored into the
-  pi agent skills dir (`${PI_CODING_AGENT_DIR:-~/.pi/agent}/skills`) when their claude link is made.
-- `--replace-existing` — (requires `--headless --skills`) move a real directory
-  or foreign symlink standing at one of the named skills' link paths into
-  `${XDG_STATE_HOME:-~/.local/state}/ai-kit/backups/<claude|pi>/<name>.bak-<timestamp>/`
-  (outside every scanned skills dir) and link the repo copy in its place.
-  Without this flag such content is left alone with a warning and the run exits 1.
+- `--skills all` selects the dist inventory; `--skills name1,name2` selects a
+  subset and required providers. Explicit headless selections are additive;
+  wizard selections reconcile proven-owned skills. Foreign targets and edited
+  owned copies block sync. `--replace-existing` is not supported for modern
+  dist skills; it does not authorize overwriting them.
+- `--skill-hosts=claude,opencode,codex,cursor,pi` chooses skill hosts, independent
+  of status-line hosts; `AI_KIT_SKILL_HOSTS` supplies the default override.
+  `--dry-run` previews the sync without invoking npx or writing files.
 - `--with-statusline` — wire the ai-kit status line on **every detected host**,
   Claude first and then Cursor (`--with-statusline=claude,cursor` selects hosts
   explicitly). A host is "detected" by its config directory: `~/.claude` (or
@@ -677,20 +764,17 @@ Example: `python3 tools/setup.py install --headless --skills all --with-statusli
 Exit codes: `0` success (including "nothing requested" and "that host isn't
 installed here"), `1` something you asked for did not happen — a config file
 ai-kit refuses to overwrite because it cannot parse it, a foreign `statusLine`
-it will not replace without a human saying yes, a skill whose link path is
-occupied by a real file or a non-ai-kit symlink, or a failed example-segment
+it will not replace without a human saying yes, a foreign or modified owned
+skill target, or a failed example-segment
 copy. `2` is a usage error (bad flag combination, or the interactive path
 finding no TTY). A `1` leaves every other requested step still attempted.
 
-**This does not fetch or update the repo.** `--headless` is a flag to
-`tools/setup.py`, which never syncs anything itself — syncing is
-`tools/install.sh`'s job, and only in piped/bootstrap mode (`curl ... | bash`).
-Running `install.sh` (or `make install`) from an existing local clone, or
-invoking `tools/setup.py` directly as above, explicitly skips the fetch. For
-a CI/container job that needs the latest kit, fetch or `git pull` the repo
-yourself first, then run `tools/setup.py install --headless ...` against it —
-or pipe the bootstrapper fresh each time if you want the fetch included:
-`curl -fsSL .../install.sh | bash -s -- install --headless --skills all`.
+**Repository updates and skill sync are separate.** `tools/setup.py` syncs
+selected skill copies but never fetches or updates the repository. Bootstrap-mode
+`install.sh` fetches the repository. Running `install.sh` or `make install` from
+a local checkout skips that fetch. For a CI or container job, fetch or `git pull`
+the repository first, then run `tools/setup.py install --headless ...`. A piped
+bootstrapper can fetch it before setup runs.
 
 **Wizard modes.** The interactive wizard requires a real terminal and a
 sufficiently large window (see [The install wizard](#the-install-wizard) above).
@@ -698,19 +782,16 @@ If either is missing, `install.sh`/`make install` exits non-zero with a clear
 message — there is no plain-menu fallback inside the wizard itself. For a
 fully non-interactive run instead, use `python3 tools/setup.py install
 --headless` (see "Headless install (CI / containers / no TTY)" above) — its
-flags are the one non-interactive contract: `--examples=all|none|<ids>`
-controls which example segments are copied (identically whether or not
-`--headless` is also passed — it is a pre-existing top-level flag), and
-`--skills`/`--with-statusline`/`--with-hooks` (headless-only) control
-everything else the wizard would otherwise ask about interactively.
+flags control opted-in skills, status lines, hooks and examples; agents and
+commands remain wizard-only (backlog 999.22).
 
 Environment overrides: `AI_KIT_DIR`, `AI_KIT_REPO`, `AI_KIT_BRANCH`, `CLAUDE_CONFIG_DIR`,
 `CURSOR_CONFIG_DIR`.
 
 ## Updating
 
-Re-run the install command (or `git -C ~/.local/share/ai-kit pull`). New entries
-are linked, removed ones are pruned, and skills re-read on next invocation.
+Fetch the update, then re-run setup to sync owned copies; `git pull` alone does
+not update installed skill copies. Review drift or foreign conflicts before retrying.
 
 #### Upgrading from the single status-line script
 
@@ -723,14 +804,9 @@ changed; merge them by hand.
 
 ## Other tools
 
-Skill discovery follows the [Agent Skills](https://agentskills.io/specification)
-spec — every conformant tool reads the `name`/`description` frontmatter from each
-`SKILL.md`. For non-Claude tools, clone this repo into the tool's skills directory:
-
-```bash
-git clone https://github.com/castocolina/ai-kit ~/.opencode/skills/ai-kit   # OpenCode
-git clone https://github.com/castocolina/ai-kit ~/.gemini/skills/ai-kit     # Gemini CLI
-```
+Skills follow the [Agent Skills](https://agentskills.io/specification) format.
+Host discovery varies and has not been verified for every conformant tool; use
+the explicit dist route above rather than cloning the source tree into a skill root.
 
 `ai-kit-spec-review` is a skill (not a slash command), so it is portable: on any
 Agent-Skills-conformant tool its orchestrator logic in
@@ -752,8 +828,8 @@ bulk-apply. The same doctor opens from the wizard's Done screen with `d`.
 Every runtime-config apply (Claude `settings.json`, `opencode.jsonc`, Codex
 `config.toml`) refuses a file it cannot parse, and backs the file up first to
 `~/.local/state/ai-kit/backups/<runtime>/<file name>.<UTC timestamp>.bak` (the
-newest 10 per file are kept). This is a different name from the skill backups'
-`<name>.bak-<timestamp>/` described above. A missing target and a dry run take no backup.
+newest 10 per file are kept). This is separate from skill sync, which refuses foreign and modified owned targets.
+A missing target and a dry run take no backup.
 The global-rules applier (`cbm-global-block`) keeps its own backups
 under `~/.local/state/ai-kit/backups/global-rules/`.
 
@@ -834,7 +910,7 @@ Tests never call a real host CLI or read `.planning/`.
 
 ## Compatibility notes
 
-- All `SKILL.md` files use the base [Agent Skills](https://agentskills.io/specification) frontmatter (`name`, `description`). No Claude-only fields, so the skills run unmodified on every conformant tool. A plain (unquoted) `description:` never holds `: ` or ` #`, which a strict YAML parser rejects (the host then shows no description); such a value is quoted or written as a `>-` block, and a test pins it.
+- `SKILL.md` files use the base [Agent Skills](https://agentskills.io/specification) frontmatter (`name`, `description`); host discovery and execution remain host-dependent. A plain (unquoted) `description:` never holds `: ` or ` #`, which a strict YAML parser rejects; such a value is quoted or written as a `>-` block.
 - The `cst-refactor` skill ships its template as `codemod_template.py.txt`; `SKILL.md`
   copies it into the project as `tools/codemod_template.py` from the skill's own directory
   on any host (Claude Code: `${CLAUDE_PLUGIN_ROOT}/skills/cst-refactor`).

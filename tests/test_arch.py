@@ -1571,6 +1571,90 @@ def check_cross_skill_refs(relpath, tree, modules, skills):
     return hits
 
 
+def check_whole_tree_layers(relpath, tree, modules, skills, tool_modules=()):
+    """Check literal imports and paths; computed imports and runtime search paths are unknown."""
+    parts = relpath.split('/')
+    hits = []
+    if parts[0] == 'skills' or relpath.startswith('tools/hooks/'):
+        hits.extend(f"{path}:{line}: dependency on {other}"
+                    for path, other, line in check_cross_skill_refs(relpath, tree, modules, skills)
+                    if (path, other) not in CROSS_SKILL_ALLOWLIST)
+    if parts[0] == 'tools':
+        hits.extend(check_import_direction(relpath, tree))
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            for root in _import_roots(node):
+                own = parts[1] if parts[0] == 'skills' and len(parts) > 2 else None
+                if root in tool_modules and own not in modules.get(root, ()) and (
+                    parts[0] == 'skills' or (
+                        relpath.startswith('tools/common_') and not root.startswith('common_'))):
+                    hits.append(f'{relpath}:{node.lineno}: forbidden tool import {root}')
+        if isinstance(node, ast.ImportFrom) and node.level and parts[0] == 'skills':
+            # The skill directory is the outer boundary, not an importable parent package.
+            depth = len(parts) - 3
+            if node.level > depth + 1:
+                hits.append(f'{relpath}:{node.lineno}: relative import escapes skill')
+    return hits
+
+
+def _primitive_definitions(tree):
+    """Identify scanner and JSON atomic-writer implementations by structural signals.
+
+    Wrappers are not implementations. Computed calls, renamed operations and other
+    scanner algorithms may evade this heuristic; behavioral copy tests remain necessary.
+    """
+    found = set()
+    for func in ast.walk(tree):
+        if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        calls = {_dotted_name(n.func) for n in ast.walk(func) if isinstance(n, ast.Call)}
+        name = func.name.lower()
+        if ('jsonc' in name and ('strip' in name or 'clean' in name)
+                and any(isinstance(n, (ast.For, ast.While)) for n in ast.walk(func))):
+            found.add('JSONC scanner')
+        if (any(c and c.split('.')[-1] in {'replace', 'rename'} for c in calls)
+                and any(c and c.split('.')[-1] in {'mkstemp', 'NamedTemporaryFile'} for c in calls)
+                and (any(c and c.split('.')[-1] in {'dump', 'dumps'} for c in calls)
+                     or 'json' in name)):
+            found.add('atomic JSON writer')
+    return found
+
+
+def check_shared_primitive_copies(sources, vendors):
+    """Report additional implementations; only explicitly declared identical vendors are allowed."""
+    violations = []
+    for vendor, canonical in vendors.items():
+        if (vendor not in sources or canonical not in sources
+                or sources[vendor] != sources[canonical]):
+            violations.append(f'{vendor}: vendor differs from {canonical}')
+    owners = {}
+    for path, source in sorted(sources.items()):
+        for kind in _primitive_definitions(ast.parse(source, filename=path)):
+            if path not in vendors:
+                owners.setdefault(kind, []).append(path)
+    for kind, paths in owners.items():
+        if len(paths) > 1:
+            violations.append(f'{kind}: multiple implementations: {", ".join(paths)}')
+    return violations
+
+
+def _whole_tree_sources(root):
+    """Read every Python source under both first-party trees, excluding caches."""
+    sources = {}
+    for top in ('tools', 'skills'):
+        for directory, dirs, files in os.walk(os.path.join(root, top)):
+            dirs[:] = sorted(d for d in dirs if d != '__pycache__')
+            for name in sorted(files):
+                if name.endswith('.py'):
+                    path = os.path.realpath(os.path.join(directory, name))
+                    if os.path.commonpath((os.path.realpath(root), path)) != os.path.realpath(root):
+                        raise ValueError(f'source symlink escapes repository: {path}')
+                    rel = os.path.relpath(path, root).replace(os.sep, '/')
+                    with open(path, encoding='utf-8') as handle:
+                        sources[rel] = handle.read()
+    return sources
+
+
 def cross_skill_hits():
     """Live scan over every skills/<s>/**/*.py (not _shared) and tools/hooks/*.py. Returns
     `(hits, scanned file count)`."""
@@ -1653,10 +1737,6 @@ CROSS_SKILL_ALLOWLIST: dict[tuple[str, str], str] = {
         "skills/ai-kit-spec-goal-prompt/scripts/gp_host.py",
         "ai-kit-spec-review",
     ): "SPEC_CLI names the spec-review CLI path (backlog 999.19)",
-    (
-        "tools/hooks/claude_session_wake.py",
-        "ai-kit-session-wake",
-    ): "path join naming the session-wake skill folder for its CLI (backlog 999.19)",
 }
 # Written out literally on purpose: deriving this from the allowlist would make the frozen check
 # vacuous. A key added to the allowlist and missing here fails cross_skill_allowlist_problems.
@@ -1698,7 +1778,6 @@ _CROSS_SKILL_FROZEN = frozenset(
         ),
         ("skills/ai-kit-spec-goal-prompt/scripts/gp_host.py", "ai-kit-session-wake"),
         ("skills/ai-kit-spec-goal-prompt/scripts/gp_host.py", "ai-kit-spec-review"),
-        ("tools/hooks/claude_session_wake.py", "ai-kit-session-wake"),
     }
 )
 
@@ -2264,6 +2343,23 @@ def check_main_guard_last(relpath, tree):
 class TestArchitecture(unittest.TestCase):
     """The seven FR-8.1 invariants, asserted against the live source tree."""
 
+    def test_whole_tree_layer_boundaries(self):
+        sources = _whole_tree_sources(_REPO_ROOT)
+        self.assertTrue(any(path.startswith('tools/') for path in sources))
+        self.assertTrue(any(path.startswith('skills/') for path in sources))
+        modules, skills = skill_modules(_REPO_ROOT), skill_folders(_REPO_ROOT)
+        violations = []
+        tool_modules = {path.split('/')[1][:-3] for path in sources
+                        if path.startswith('tools/') and path.count('/') == 1}
+        for path, source in sources.items():
+            violations.extend(check_whole_tree_layers(
+                path, ast.parse(source, filename=path), modules, skills, tool_modules))
+        self.assertEqual([], violations, '\n'.join(violations))
+
+    def test_shared_primitive_implementations(self):
+        # No generated vendor manifest exists in this checkout yet.
+        self.assertEqual([], check_shared_primitive_copies(_whole_tree_sources(_REPO_ROOT), {}))
+
     @classmethod
     def setUpClass(cls):
         cls.render_tree, cls.render_src = _parse("common_config.py")
@@ -2535,6 +2631,11 @@ class TestArchitecture(unittest.TestCase):
         listed = set(CROSS_SKILL_ALLOWLIST)
         self.assertEqual([], sorted(keys - listed), "unlisted cross-skill reach")
         self.assertEqual([], sorted(listed - keys), "stale allowlist entry: no live hit")
+        modules, skills = skill_modules(_REPO_ROOT), skill_folders(_REPO_ROOT)
+        for name in ("claude_session_wake.py", "claude_wake_capture.py", "wake_shared.py"):
+            path = os.path.join(_REPO_ROOT, "tools", "hooks", name)
+            rel = os.path.relpath(path, _REPO_ROOT).replace(os.sep, "/")
+            self.assertEqual([], check_cross_skill_refs(rel, _parse_path(path), modules, skills))
 
     def test_cross_skill_allowlist_is_frozen(self):
         self.assertEqual([], cross_skill_allowlist_problems(CROSS_SKILL_ALLOWLIST))
@@ -2882,7 +2983,68 @@ class TestSplitConformance(unittest.TestCase):
 
 
 class TestArchNonVacuity(unittest.TestCase):
-    """Prove rules 1-7 catch real violations rather than passing vacuously."""
+    """Prove rules catch real violations rather than passing vacuously."""
+
+    def test_whole_tree_layers_and_literal_loaders(self):
+        modules = {"foreign": {"beta"}}
+        cases = [
+            ("tools/common_x.py", "import claude_host", "import json"),
+            ("tools/hooks/x.py", "import foreign", "import json"),
+            ("skills/alpha/x.py", "import foreign", "from . import local"),
+            ("skills/alpha/pkg/x.py", "from ...beta import x", "from .. import x"),
+            ("skills/alpha/x.py", "importlib.import_module('foreign.x')",
+             "importlib.import_module('json')"),
+            ("tools/hooks/x.py", "spec_from_file_location('x', 'skills/beta/x.py')", "import os"),
+        ]
+        for path, bad, good in cases:
+            with self.subTest(path=path, bad=bad):
+                self.assertTrue(check_whole_tree_layers(
+                    path, ast.parse(bad), modules, ['alpha', 'beta']))
+                self.assertEqual([], check_whole_tree_layers(
+                    path, ast.parse(good), modules, ['alpha', 'beta']))
+
+    def test_skill_and_shared_modules_cannot_import_tools(self):
+        for path in ('skills/alpha/x.py', 'tools/common_x.py'):
+            with self.subTest(path=path):
+                self.assertTrue(check_whole_tree_layers(
+                    path, ast.parse('import setup'), {}, [], {'setup'}))
+                self.assertEqual([], check_whole_tree_layers(
+                    path, ast.parse('import json'), {}, [], {'setup'}))
+
+    def test_layer_allowlist_is_exact_and_tool_names_do_not_shadow_local_modules(self):
+        path = 'skills/ai-kit-session-wake/ai_kit_session_wake/arm.py'
+        modules = {'foreign': {'ai-kit-spec-review'}, 'setup': {'alpha'}}
+        skills = ['alpha', 'ai-kit-session-wake', 'ai-kit-spec-review']
+        self.assertEqual([], check_whole_tree_layers(
+            path, ast.parse('import foreign'), modules, skills))
+        self.assertTrue(check_whole_tree_layers(path, ast.parse('import foreign'),
+                                               {'foreign': {'alpha'}}, skills))
+        self.assertEqual([], check_whole_tree_layers('skills/alpha/x.py', ast.parse('import setup'),
+                                                     modules, skills, {'setup'}))
+        self.assertEqual([], check_whole_tree_layers('tools/x.py', ast.parse('import foreign'),
+                                                     modules, skills))
+
+    def test_whole_tree_deduplicates_symlink_sources(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, 'tools'))
+            os.makedirs(os.path.join(root, 'skills', 'alpha'))
+            target = os.path.join(root, 'skills', 'alpha', 'x.py')
+            with open(target, 'w', encoding='utf-8') as handle:
+                handle.write('x = 1\n')
+            os.symlink(target, os.path.join(root, 'tools', 'alias.py'))
+            self.assertEqual({'skills/alpha/x.py': 'x = 1\n'}, _whole_tree_sources(root))
+
+    def test_shared_primitive_duplicates_and_declared_vendors(self):
+        writer = ('def save(p, data):\n    json.dumps(data)\n'
+                  '    tempfile.mkstemp()\n    os.replace(a, p)\n')
+        scanner = ('def clean_jsonc(s):\n    while s:\n'
+                   '        s = s.replace("//", "")\n    return s\n')
+        sources = {'tools/a.py': writer, 'skills/a/b.py': writer, 'tools/c.py': scanner}
+        self.assertTrue(check_shared_primitive_copies(sources, {}))
+        self.assertEqual([], check_shared_primitive_copies(
+            sources, {'skills/a/b.py': 'tools/a.py'}))
+        sources['skills/a/b.py'] += '# modified\n'
+        self.assertTrue(check_shared_primitive_copies(sources, {'skills/a/b.py': 'tools/a.py'}))
 
     def test_split_hash_flags_a_changed_statement(self):
         source = "def kept():\n    return 1\n"
@@ -3509,6 +3671,16 @@ class TestArchNonVacuity(unittest.TestCase):
         for form, (source, other) in forms.items():
             with self.subTest(form=form):
                 self.assertIn(other, [hit[1] for hit in self._xs_hits(source)])
+
+    def test_cross_skill_rule_checks_hooks(self):
+        path = "tools/hooks/claude_wake_capture.py"
+        modules = {"beta_pkg": frozenset({"beta"})}
+        for source in ("import beta_pkg\n", 'p = os.path.join(root, "beta")\n'):
+            hits = check_cross_skill_refs(path, ast.parse(source), modules, ["beta"])
+            self.assertIn("beta", [hit[1] for hit in hits])
+        self.assertEqual([], check_cross_skill_refs(
+            path, ast.parse("import wake_shared\n"), modules, ["beta"]
+        ))
 
     def test_cross_skill_rule_allows_clean_forms(self):
         # Own-skill import, the JEV_ENTRY_REL lookup (its value names beta/ and is exempt),

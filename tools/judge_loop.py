@@ -65,6 +65,10 @@ class JudgeLoopError(Exception):
     """A refusal or a bad input; main prints it and returns 1."""
 
 
+class NoTrackedSkillFiles(JudgeLoopError):
+    """Git successfully found no indexed files for a skill."""
+
+
 class PromptRequest(NamedTuple):
     loop: str
     number: int
@@ -153,9 +157,11 @@ def skill_files(root, name):
         raise JudgeLoopError(f"bad skill name {name!r}")
     proc = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", f"skills/{name}/"],
                           capture_output=True, check=False)
+    if proc.returncode != 0:
+        raise JudgeLoopError(f"git ls-files failed for skill {name}")
     files = sorted(os.fsdecode(raw) for raw in proc.stdout.split(b"\0") if raw)
     if not files:
-        raise JudgeLoopError(f"no tracked files for skill {name}")
+        raise NoTrackedSkillFiles(f"no tracked files for skill {name}")
     return files
 
 
@@ -1374,18 +1380,42 @@ def _check_latest(records, inputs, skill):
     return latest, problems
 
 
+def _retired_skill(root, skill):
+    """Recognize a committed deletion only when HEAD and the working tree have no skill."""
+    if os.path.lexists(Path(root) / "skills" / skill / "SKILL.md"):
+        return False
+    tree = _git_bytes(root, ["ls-tree", "-r", "HEAD", "--", f"skills/{skill}/"])
+    if tree is None:
+        raise JudgeLoopError(f"git ls-tree failed for skill {skill}")
+    if tree:
+        return False
+    log = _git_bytes(root, ["log", "HEAD", "--full-history", "--no-renames", "--diff-filter=D",
+                            "-1", "--format=%H", "--", f"skills/{skill}/SKILL.md"])
+    if log is None:
+        raise JudgeLoopError(f"git log failed for skill {skill}")
+    return bool(SHA40.fullmatch(log.decode("ascii", "replace").strip()))
+
+
 def _latest_line(root, skill, latest, opts):
     """(line, problems, notes): the skill line, the bar gate and the digest state."""
     problems, notes = [], []
     if latest.bar[0] == 0 and opts.gate:
         problems.append(f"{skill}: bar not met")
     try:
-        current = latest.worst["digest"] == skill_digest(root, skill)
+        try:
+            current = latest.worst["digest"] == skill_digest(root, skill)
+            digest_state = "current" if current else "stale"
+        except NoTrackedSkillFiles:
+            if not _retired_skill(root, skill):
+                raise
+            digest_state = "archived (no live digest)"
     except JudgeLoopError as exc:
         return None, [*problems, str(exc)], notes
-    if not current and opts.require_current:
+    if digest_state == "archived (no live digest)" and opts.require_current:
+        problems.append(f"{skill}: no live digest (skill retired)")
+    elif digest_state == "stale" and opts.require_current:
         problems.append(f"{skill}: stale digest")
-    elif not current:
+    elif digest_state == "stale":
         notes.append(f"{skill}: stale digest (the skill changed after loop {latest.loop} "
                      f"round {latest.number})")
     valid = sorted(latest.valid, key=lambda r: latest.order.index(r["judge"]))
@@ -1394,7 +1424,7 @@ def _latest_line(root, skill, latest, opts):
             f"judges {', '.join(r['judge'] for r in valid)}; "
             f"worst {worst['percent']:.1f} {worst['grade']}; "
             f"critical {_max_count(valid, 'critical')}; high {_max_count(valid, 'high')}; "
-            f"bar {latest.bar[1]}; digest {'current' if current else 'stale'}")
+            f"bar {latest.bar[1]}; digest {digest_state}")
     if latest.rounds > ROUND_CAP:
         line += "; over the cap"
     return line, problems, notes

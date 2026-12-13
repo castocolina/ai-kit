@@ -6,6 +6,7 @@ Index builds are explicit or run in the detached worktree queue, never at a boun
 import datetime
 import shutil
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import flow_brief
@@ -27,7 +28,7 @@ class Seams:
     """The injectable seams, in one object so the functions stay within pylint's arg count."""
 
     run: object = _run_tool
-    which: object = shutil.which
+    which: Callable[[str], str | None] = shutil.which
     clock: object = time.monotonic
     sleep: object = time.sleep
     now: object = _utc_now

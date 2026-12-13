@@ -545,8 +545,8 @@ class TestGateScope(unittest.TestCase):
             ("check-format", ["uv run ruff format --check tools/ skills/ tests/"]),
         ):
             with self.subTest(target=target):
-                result = subprocess.run(["make", "-n", target], cwd=REPO_ROOT,
-                                        capture_output=True, text=True, check=False)
+                result = subprocess.run(["make", "--no-print-directory", "-n", target],
+                                        cwd=REPO_ROOT, capture_output=True, text=True, check=False)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout.splitlines(), expected)
         self.assertNotIn("check-format", prerequisites(self.makefile, "validate"))

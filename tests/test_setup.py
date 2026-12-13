@@ -3675,8 +3675,9 @@ class TestExternalSegmentToggle(unittest.TestCase):
         # against the real machine's ${XDG_CONFIG_HOME:-~/.config}/ai-kit/
         # segments instead of this test's tmp dir (exactly the same
         # test-isolation leak ce62d63 fixed for test_wizard_pty.py).
-        with mock.patch.dict(os.environ,
-                             {"CC_AI_KIT_EXTERNAL_DIR": paths.segments_dir}):
+        with mock.patch.object(setup, "_modern_skills", return_value=False), \
+                mock.patch.dict(os.environ,
+                                {"CC_AI_KIT_EXTERNAL_DIR": paths.segments_dir}):
             result = commit(setup.Selection([]), {"claude": state})
         self.assertTrue(result["ok"], result["log"])
 
@@ -3706,8 +3707,9 @@ class TestExternalSegmentToggle(unittest.TestCase):
         entries = {cat: [] for cat in setup.CATEGORIES}
         commit = setup._make_wizard_commit(paths, entries, dry=False,
                                            counts=setup.new_counts())
-        with mock.patch.dict(os.environ,
-                             {"CC_AI_KIT_EXTERNAL_DIR": paths.segments_dir}):
+        with mock.patch.object(setup, "_modern_skills", return_value=False), \
+                mock.patch.dict(os.environ,
+                                {"CC_AI_KIT_EXTERNAL_DIR": paths.segments_dir}):
             result = commit(setup.Selection([]), {"claude": state})
         self.assertTrue(result["ok"], result["log"])
 
@@ -3797,8 +3799,9 @@ class TestExternalSegmentToggle(unittest.TestCase):
         entries = {cat: [] for cat in setup.CATEGORIES}
         commit = setup._make_wizard_commit(paths, entries, dry=False,
                                            counts=setup.new_counts())
-        with mock.patch.dict(os.environ,
-                             {"CC_AI_KIT_EXTERNAL_DIR": paths.segments_dir}):
+        with mock.patch.object(setup, "_modern_skills", return_value=False), \
+                mock.patch.dict(os.environ,
+                                {"CC_AI_KIT_EXTERNAL_DIR": paths.segments_dir}):
             result = commit(setup.Selection([]), {"claude": state})
         self.assertTrue(result["ok"], result["log"])
         with open(paths.settings, encoding="utf-8") as handle:
@@ -5630,7 +5633,9 @@ class TestComponentMetaInContext(unittest.TestCase):
         ctx = self._ctx()
         self.assertEqual(ctx.component_titles.get("ai-kit-judge.md"), "ai-kit-judge")
         self.assertEqual(ctx.component_titles.get("cst-refactor"), "cst-refactor")
-        self.assertTrue(ctx.component_meta["ai-kit-project-rules-agents"])
+        self.assertEqual(ctx.component_titles.get("ai-kit-project-rules"), "ai-kit-project-rules")
+        self.assertTrue(ctx.component_meta["ai-kit-project-rules"].strip())
+        self.assertNotIn("ai-kit-project-rules-agents", ctx.component_meta)
 
 
 CURSOR_PAYLOAD = os.path.join(FIXTURE_DIR, "cursor", "payload_synthetic.json")
@@ -7329,11 +7334,11 @@ class TestPreviewTitle(unittest.TestCase):
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _KIT_ITEMS = ("agents", "commands", "skills", "tools", "examples", "cursor-agents")
-_KIT_IGNORE = ("__pycache__",)
+_KIT_IGNORE = ("__pycache__", "dist_manifest.json")
 
 
 def _copy_kit(dest):
-    """A real kit copy holding only the top-level folders setup.py reads (plan 31-03)."""
+    """A legacy kit copy without the modern dist manifest or dist tree."""
     os.makedirs(dest)
     for name in _KIT_ITEMS:
         src = os.path.join(_REPO_ROOT, name)

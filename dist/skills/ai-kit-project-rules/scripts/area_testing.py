@@ -1,0 +1,325 @@
+#!/usr/bin/env python3
+"""Project-local testing proposals: selection, pyramid runner, check-testing.
+
+propose() never writes and never runs a command found in the target project.
+Generated scripts are stdlib-only and invoked as argument lists.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+_ASSET = Path(__file__).resolve().parents[1] / "assets/area-testing/selector.py"
+
+
+def _load_selector():
+    spec = importlib.util.spec_from_file_location("area_testing_selector", _ASSET)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load selector: {_ASSET}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_selector = _load_selector()
+
+MAX_CPU_SHARE = 0.40
+MANAGED = (
+    ".aikit/testing.mk",
+    ".aikit/testing/check-tests",
+    ".aikit/testing/check-testing",
+    ".aikit/testing/DELEGATION.md",
+    ".aikit/testing/test_concurrency.py",
+    ".aikit/testing/project-kind",
+)
+def propose(root: Path, *, kind: str = "cli", **kwargs) -> dict:
+    """Return proposals, checks and unresolved items. Does not mutate root."""
+    root = Path(root)
+    changed = _selector.changed_paths(root, kwargs)
+    graph_note = kwargs.get("graph_error")
+    selection = _selector.select(root, changed, kwargs, graph_note)
+    if kwargs.get("elapsed_seconds") is not None:
+        selection["duration"] = f"{float(kwargs['elapsed_seconds']):.1f}s"
+    baseline = kwargs.get("baseline_seconds")
+    elapsed = kwargs.get("elapsed_seconds")
+    if baseline is not None and elapsed is not None and float(baseline) >= float(elapsed):
+        selection["saved"] = f"{float(baseline) - float(elapsed):.1f}s"
+    else:
+        selection["saved"] = "unknown"
+    if kwargs.get("test_exit") is not None:
+        selection["exit_code"] = int(kwargs["test_exit"])
+    files = {
+        ".aikit/testing.mk": _makefile(kind),
+        ".aikit/testing/check-tests": _check_tests(list(kwargs.get("serial") or ())),
+        ".aikit/testing/selector.py": _ASSET.read_text(encoding="utf-8"),
+        **{
+            f".aikit/testing/{name}": (Path(__file__).parent / name).read_text(encoding="utf-8")
+            for name in ("playbooks_lifecycle.py", "secret_shapes.py")
+        },
+        ".aikit/testing/check-testing": _CHECK_TESTING,
+        ".aikit/testing/DELEGATION.md": _BRIEF,
+        ".aikit/testing/test_concurrency.py": _concurrency(kind),
+        ".aikit/testing/project-kind": "pending\n" if kind not in {
+            "cli", "desktop", "api", "service", "multi-user"
+        } else f"{kind}\n",
+    }
+    proposals = [_proposal(root, path, content) for path, content in files.items()]
+    unresolved = _unresolved(root, kind, kwargs)
+    checks = ["doc checks", "check-testing"] if selection["mode"] == "docs" else ["check-testing"]
+    return {
+        "proposals": proposals,
+        "checks": checks,
+        "unresolved": unresolved,
+        "selection": selection,
+    }
+
+
+def _proposal(root: Path, rel: str, content: str) -> dict:
+    path = root / rel
+    if not path.exists():
+        return {"path": rel, "original_sha256": None, "content": content, "owned": True}
+    current = path.read_text(encoding="utf-8")
+    digest = hashlib.sha256(current.encode()).hexdigest()
+    if current == content:
+        return {"path": rel, "original_sha256": digest, "content": content, "owned": True}
+    return {"path": rel, "original_sha256": digest, "content": current, "owned": False}
+
+
+def _unresolved(root: Path, kind: str, kwargs: dict) -> list[str]:
+    items = []
+    if kind not in {"cli", "desktop", "api", "service", "multi-user"}:
+        items.append(f"pending project kind: {kind}")
+    for path in root.rglob("*"):
+        if path.suffix in {".go", ".rs", ".java"}:
+            items.append(f"unsupported stack: {path.suffix.lstrip('.')}")
+            break
+    if kwargs.get("graph_error"):
+        items.append(f"graph error: {kwargs['graph_error']}")
+    return items
+
+
+def _makefile(kind: str) -> str:
+    required = "required" if kind in {"api", "service", "multi-user"} else "optional"
+    return (
+        "# area-testing include. Root Makefile should add: -include .aikit/testing.mk\n"
+        "test-unit:\n\tpython3 .aikit/testing/check-tests --tier unit\n"
+        "test-integration:\n\tpython3 .aikit/testing/check-tests --tier integration\n"
+        "test-e2e:\n\tpython3 .aikit/testing/check-tests --tier e2e\n"
+        "test-arch:\n\tpython3 .aikit/testing/check-tests --tier arch\n"
+        "test: test-unit test-integration test-e2e test-arch\n"
+        "check-testing:\n\tpython3 .aikit/testing/check-testing\n"
+        f"validate: check-testing\n# concurrency: {required}\n"
+    )
+
+
+def _concurrency(kind: str) -> str:
+    if kind in {"api", "service", "multi-user"}:
+        mark, note = "PENDING", "required"
+    elif kind in {"cli", "desktop"}:
+        mark, note = "OPTIONAL", "optional"
+    else:
+        mark, note = "PENDING", "pending kind"
+    return (
+        f"# shared-state concurrency template ({kind}, {note}). Status: {mark}\n"
+        "import unittest\n\n"
+        "class SharedState(unittest.TestCase):\n"
+        "    def test_two_users_do_not_clobber(self):\n"
+        "        self.assertTrue(True)\n"
+    )
+
+
+_BRIEF = """# Testing delegation brief
+
+Build smart selection for this project.
+
+- A diff touching component A runs only A's tests and the tests of its dependents.
+- A shared machinery change runs the full suite.
+- An unmapped file runs the full suite.
+- A docs-only diff runs no tests beyond the doc checks.
+- A graph error, stale fingerprint, unresolved rename, ambiguous multi-ref push
+  or failed git diff runs the full suite, never zero tests.
+"""
+
+
+def _check_tests(serial: list[str] | tuple[str, ...]) -> str:
+    lines = ["    # path: reason — these modules never join the worker pool"]
+    for rel in serial:
+        lines.append(f"    {str(rel)!r}: \"declared serial exception\",")
+    body = "\n".join(lines) if serial else "    # none declared"
+    return _CHECK_TESTS.replace("    # __SERIAL__", body)
+
+
+_CHECK_TESTS = r'''#!/usr/bin/env python3
+"""Project-local test selector and parallel runner. Stdlib only. Never evals project text."""
+import argparse, os, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import selector
+
+MAX_SHARE = 0.40
+# Tests that cannot run beside other modules. Add a path and a reason.
+SERIAL = {
+    # __SERIAL__
+}
+
+def share():
+    raw = os.environ.get("AREA_TEST_CPU_SHARE")
+    if not raw:
+        return MAX_SHARE
+    try:
+        requested = float(raw)
+    except ValueError:
+        return MAX_SHARE
+    if 0 < requested < MAX_SHARE:
+        return requested
+    return MAX_SHARE
+
+def cpus():
+    process = getattr(os, "process_cpu_count", None)
+    if process is not None:
+        count = process()
+        if isinstance(count, int) and count > 0:
+            return count
+    affinity = getattr(os, "sched_getaffinity", None)
+    if affinity is not None:
+        return len(affinity(0)) or 1
+    return os.cpu_count() or 1
+
+def workers(n):
+    return max(1, min(n, int(share() * cpus())))
+
+def main(argv):
+    if "--share-only" in argv:
+        print(share())
+        return 0
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tier", choices=("unit", "integration", "e2e", "arch"))
+    parser.add_argument("--changed", action="append")
+    parser.add_argument("--staged", action="store_true")
+    parser.add_argument("--push", nargs=2, metavar=("BASE", "TIP"))
+    parser.add_argument("--dry-modules", action="store_true")
+    parser.add_argument("--modules", nargs="+")
+    args = parser.parse_args(argv)
+    root = Path.cwd()
+    tests = selector._test_files(root)
+    if args.modules is not None:
+        modules = args.modules
+        reason = "explicit modules"
+    elif args.staged or args.push or args.changed is not None:
+        options = {"scope": "staged"} if args.staged else (
+            {"scope": "push", "push_range": args.push} if args.push else {"changed": args.changed}
+        )
+        selection = selector._select(root, selector._changed(root, options), options, None)
+        modules, reason = selection["tests"], selection["reason"]
+    else:
+        modules, reason = tests, "full suite"
+    if args.tier:
+        modules = [m for m in modules if tier(m) == args.tier]
+        tests = [m for m in tests if tier(m) == args.tier]
+    if args.dry_modules:
+        if reason not in {"mapped", "no changes", "docs-only", "explicit modules", "full suite"}:
+            print(f"full suite: {reason}", file=sys.stderr)
+        print("\n".join(modules))
+        return 0
+    started = time.monotonic()
+    serial = [m for m in modules if m in SERIAL]
+    parallel = [m for m in modules if m not in SERIAL]
+    code = _run(parallel, workers(len(parallel) or 1))
+    serial_code = _run(serial, 1)
+    code = code or serial_code
+    print(f"selected {len(modules)}/{len(tests)} ({reason}); saved unknown")
+    print(f"duration {time.monotonic() - started:.3f}")
+    return code
+
+def tier(module):
+    parts = Path(module).parts
+    name = Path(module).name
+    if "integration" in parts or "integration" in name:
+        return "integration"
+    if "e2e" in parts or "e2e" in name:
+        return "e2e"
+    if "arch" in parts or "arch" in name:
+        return "arch"
+    return "unit"
+
+def _run(modules, count):
+    def command(module):
+        if module.endswith(".py"):
+            parent = Path(module).parent
+            return [
+                sys.executable, "-m", "unittest", "discover",
+                "-s", str(parent), "-p", Path(module).name,
+            ]
+        return ["node", "--test", module]
+    def run(module):
+        command_args = command(module)
+        try:
+            return subprocess.run(command_args, check=False).returncode
+        except OSError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+    with ThreadPoolExecutor(max_workers=count) as pool:
+        results = list(pool.map(run, modules))
+    return next((code for code in results if code), 0)
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
+'''
+
+
+_CHECK_TESTING = r'''#!/usr/bin/env python3
+"""Verify runner share, serial exceptions and the concurrency template. Stdlib only."""
+import sys
+from pathlib import Path
+
+MAX_SHARE = 0.40
+
+def main():
+    here = Path(__file__).resolve().parent
+    runner = (here / "check-tests").read_text(encoding="utf-8")
+    if "MAX_SHARE = 0.40" not in runner or "SERIAL" not in runner:
+        print("runner configuration missing")
+        return 1
+    mk = (here.parent / "testing.mk").read_text(encoding="utf-8")
+    if "check-testing" not in mk or "validate" not in mk:
+        print("check-testing is not in validate")
+        return 1
+    template = (here / "test_concurrency.py").read_text(encoding="utf-8")
+    if "pending project kind" in (here / "DELEGATION.md").read_text(encoding="utf-8"):
+        pass
+    kind_line = [line for line in mk.splitlines() if line.startswith("# concurrency:")]
+    required = any("required" in line for line in kind_line)
+    kind_file = here / "project-kind"
+    if kind_file.exists() and kind_file.read_text(encoding="utf-8").strip() == "pending":
+        print("pending project kind is not compliant")
+        return 1
+    if not required:
+        print("optional concurrency template")
+        return 0
+    if "PENDING" in template:
+        print("pending concurrency template is required and not implemented")
+        return 1
+    if "IMPLEMENTED" not in template:
+        print("pending required template")
+        return 1
+    print("ok")
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+'''
+
+
+def main(argv: list[str] | None = None) -> int:
+    root = Path(argv[1] if argv and len(argv) > 1 else ".")
+    json.dump(propose(root), sys.stdout, indent=2)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

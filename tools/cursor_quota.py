@@ -5,14 +5,13 @@ Networking and credential imports are intentionally lazy so rendering stays chea
 # pyright: strict
 
 import argparse
-import contextlib
 import importlib
+import importlib.util
 import math
 import os
 import stat
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from collections.abc import Callable
@@ -364,28 +363,28 @@ def probe_read_cache(path: str) -> dict[str, object] | None:
 
 def probe_write_cache(path: str, cache: dict[str, object]) -> bool:
     """Atomically publish token-free cache JSON as a private file."""
-    json = importlib.import_module("json")
     directory = os.path.dirname(path)
-    temporary = None
     try:
         expected, _lock = probe_cache_paths(os.path.dirname(directory))
         if expected != path:
             return False
-        fd, temporary = tempfile.mkstemp(prefix=".usage-", dir=directory)
-        os.fchmod(fd, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(cache, handle, separators=(",", ":"), sort_keys=True)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, path)
-        temporary = None
+        source = os.path.dirname(os.path.realpath(__file__))
+        vendor = os.path.join(source, "atomic_json.py")
+        shared = vendor if os.path.isfile(vendor) else os.path.join(
+            source, "..", "skills", "_shared", "atomic_json.py")
+        spec = importlib.util.spec_from_file_location("_cursor_atomic_json", shared)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"cannot load {shared}")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.write_json(path, cache, options={
+            "follow_symlinks": False, "indent": None, "sort_keys": True,
+            "separators": (",", ":"), "newline": False, "prefix": ".usage-", "suffix": "",
+            "create_parents": False, "private_mode": True,
+        })
         return True
     except (OSError, ValueError, TypeError):
         return False
-    finally:
-        if temporary is not None:
-            with contextlib.suppress(OSError):
-                os.unlink(temporary)
 
 
 def probe_try_lock(lock_path: str) -> int | None:

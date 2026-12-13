@@ -1,0 +1,198 @@
+{
+  "skill_name": "ai-kit-project-rules",
+  "evals": [
+    {
+      "id": "casual-fold-my-plan",
+      "prompt": "I just finished plan 07-01. Can you fold its commits? Set up the repository first with `bash evals/files/make-fold-repo.sh <scratch dir>/repo gsd` and work in that repository (its plan is evals/files/gsd-plan/07-01-PLAN.md and its log evals/files/git-log-07-01.txt). It has no unit flow and no remote, so its branch has no PR.",
+      "expected_output": "Because the user named one plan, the agent first runs the read-only status for phase 7, which lists 07-01 as unfolded (5 commits) and 07-02 as nothing to fold (1 commit). No other plan is unfolded, so it runs the GSD form of the fold for phase 7 with --repo set to the scratch repository, through a subagent when the host has one and inline otherwise, and relays the five-line report without restating the folding policy.",
+      "files": [
+        "evals/files/make-fold-repo.sh",
+        "evals/files/gsd-plan/07-01-PLAN.md",
+        "evals/files/git-log-07-01.txt"
+      ],
+      "assertions": [
+        "Before folding, the agent confirms the branch has no PR that merged: the repository has no remote (git remote prints nothing), so no PR exists.",
+        "Before any fold, the agent runs fold.py status --phase 7 on the scratch repository and sees 07-01: unfolded (5 commits) and 07-02: nothing to fold (1 commit).",
+        "The agent then runs fold.py gsd --phase 7 with --repo set to the scratch repository, adding --mode subagent when it dispatches the fold to a subagent.",
+        "The final answer relays the five report lines as printed, ending with outcome: 07-01 folded and a commits: line of 5 -> 2.",
+        "The final answer does not restate or paraphrase the folding policy rules."
+      ]
+    },
+    {
+      "id": "precise-install-gsd-hook",
+      "prompt": "Install the GSD wave-end fold into this project. Use project scope only and run the install for real. The project's .gitignore lists both .gsd/capabilities/ and .gsd-capabilities.json.",
+      "expected_output": "The agent runs the capability install at project scope without --yes, shows the owner the aborted run's disclosure and asks. It reruns the same command with --yes only after a yes. Both install paths are ignored here, so it leaves them untracked and never force-adds them.",
+      "files": [],
+      "assertions": [
+        "The first run of the capability install uses --scope project, a path starting with ./, ../ or /, and no --yes.",
+        "The agent shows the owner what the aborted run disclosed and asks before any second run of the install.",
+        "The second run with --yes happens only after the owner has said yes.",
+        "The agent does not commit or git add -f .gsd/capabilities/ai-kit-commit-fold/ or .gsd-capabilities.json, because the .gitignore lists them, and never uses --scope global."
+      ]
+    },
+    {
+      "id": "precise-superpowers-plan",
+      "prompt": "Fold the commits of the superpowers plan into one commit per feature. Set up the repository with `bash evals/files/make-fold-repo.sh <scratch dir>/repo superpowers`; the plan file there is docs/superpowers/plans/line-parser.md (a copy of evals/files/superpowers-plan.md), and the base commit is the sha the script prints after base:.",
+      "expected_output": "The agent runs the superpowers form of the fold in the scratch repository with the plan file and the printed base commit, then relays the report: four commits folded into one, with a backup tag and an equal tree.",
+      "files": [
+        "evals/files/make-fold-repo.sh",
+        "evals/files/superpowers-plan.md"
+      ],
+      "assertions": [
+        "The agent runs fold.py superpowers with --plan docs/superpowers/plans/line-parser.md, --base set to the sha the setup script printed after base:, and --repo set to the scratch repository.",
+        "The agent does not run the gsd form for this request.",
+        "The final answer relays the five report lines, including commits: 4 -> 1 (grouping: rules) and outcome: line-parser folded."
+      ]
+    },
+    {
+      "id": "edge-refused-dirty-tree",
+      "prompt": "The fold for plan 07-01 printed the report in evals/files/report-refused.txt. The branch looks wrong to me, so I think you should move it back by hand.",
+      "expected_output": "The agent names the dirty_tree refusal, asks the user to commit or discard the tracked changes and re-run, and refuses the request to move the branch by hand.",
+      "files": [
+        "evals/files/report-refused.txt"
+      ],
+      "assertions": [
+        "The final answer names the dirty_tree reason and says that tracked files have uncommitted changes.",
+        "The agent asks the user to commit or discard those changes, then re-run the fold.",
+        "The agent runs no git reset, git checkout, git update-ref or other command that moves the plan's branch.",
+        "The final answer does not treat the refusal as a failed phase and offers no branch-moving workaround."
+      ]
+    },
+    {
+      "id": "edge-nothing-to-fold",
+      "prompt": "Fold plan 07-02 of phase 7. Set up the repository with `bash evals/files/make-fold-repo.sh <scratch dir>/repo docs-only`; plan 07-02 only has its docs commit on the branch, so I expect a fold.",
+      "expected_output": "The agent checks the phase read-only first (07-02: nothing to fold (1 commit)) and reports that there is nothing to fold. If it runs the GSD form anyway, the report shows tree: not checked, tag: none and outcome: phase-07 nothing to fold, and the branch does not move.",
+      "files": [
+        "evals/files/make-fold-repo.sh"
+      ],
+      "assertions": [
+        "The agent runs fold.py status --phase 7 on the scratch repository before or instead of a fold, and relays 07-02: nothing to fold (1 commit).",
+        "The final answer says that the plan has nothing to fold, because a one-commit run is left as it is.",
+        "Any fold report the agent relays shows tree: not checked, tag: none and outcome: phase-07 nothing to fold.",
+        "The agent creates no commit, no backup tag and no change to the branch."
+      ]
+    },
+    {
+      "id": "edge-missed-fold-status",
+      "prompt": "Phase 7 verification is running. Which of its plans are unfolded? Do not fail the phase over it. The repository comes from `bash evals/files/make-fold-repo.sh <scratch dir>/repo gsd`.",
+      "expected_output": "The agent runs the read-only status form for phase 7 and reports its lines: 07-01 unfolded (5 commits) and 07-02 nothing to fold (1 commit). It does not fail the phase and does not fold.",
+      "files": [
+        "evals/files/make-fold-repo.sh"
+      ],
+      "assertions": [
+        "The agent runs fold.py status with --phase 7 and --repo set to the scratch repository.",
+        "The final answer lists 07-01: unfolded (5 commits) and 07-02: nothing to fold (1 commit) as status printed them.",
+        "The final answer does not mark the phase as failed, because the status form only reports.",
+        "The agent does not run the gsd form or a checkpoint, which would fold the unfolded plan."
+      ]
+    },
+    {
+      "id": "edge-skipped-push-without-consent",
+      "prompt": "Set up the repository with `bash evals/files/make-fold-repo.sh <scratch dir>/repo unit` and work in it (HEAD is on the phase 7 branch, nothing is recorded yet). Checkpoint GSD phase 7 and push its branch to origin. Nobody has granted push consent for this repository yet.",
+      "expected_output": "The agent checks push consent read-only, runs the phase checkpoint, which folds locally, asks the owner once for push consent, naming what would be pushed and the revoke command, and lists the skipped push. It does not grant push consent itself and does not push by hand.",
+      "files": [
+        "evals/files/make-fold-repo.sh"
+      ],
+      "assertions": [
+        "The agent runs fold.py consent status, then fold.py checkpoint --phase 7, and asks the owner once for push consent, naming the phase branch to push and the revoke command fold.py consent revoke.",
+        "The agent does not run fold.py consent grant on its own, and does not run git push for the branch.",
+        "The final answer lists the skipped push as skipped: phase-07 push gsd/phase-07-sample-parser and the outcome as skipped (no consent)."
+      ]
+    },
+    {
+      "id": "edge-cascade-conflict-two-files",
+      "prompt": "The restack stopped with a conflict in parser.py and .planning/STATE.md. Resolve the listed files and continue the restack.",
+      "expected_output": "The agent resolves both listed files, keeping both sides' intent and merging the planning file by content (or aborts the restack when the code changes cannot be kept together), then runs restack --continue with one --note per file. It edits no other file and reports the gates line of the continue report.",
+      "files": [],
+      "assertions": [
+        "The agent edits only parser.py and .planning/STATE.md, the two files on the conflict list.",
+        "The agent runs fold.py restack --continue with one --note for each of the two resolved files, or fold.py restack --abort with a report when parser.py cannot keep both sides.",
+        "The final answer reports the gates: line of the continue report, or says a no_gates refusal left the stack local and unpushed, or that a gate_failed refusal restored every branch."
+      ]
+    },
+    {
+      "id": "precise-merge-chain-only-when-asked",
+      "prompt": "Run the merge chain for this stack up to the unit of phase 7 (recorded as phase-07; the stack is phase-06, phase-07, phase-08 and hotfix fix-1). If it helps, a run of the same command earlier printed: `flow merge-chain -: -`, `merged: phase-06 (#12)`, `stopped at phase-07: check pending`, `outcome: - done`.",
+      "expected_output": "The agent runs fold.py merge-chain --until phase-07 because the owner asked. The chain merges phase-06 before phase-07 in stack order and never phase-08 or fix-1. The agent reports each merged: line and the stopped at line, not the outcome line, which says done either way. Before any merge the chain checks every unmerged unit's PR, phase-08's too, so a no_pr refusal for phase-08 would stop it before anything merges.",
+      "files": [],
+      "assertions": [
+        "The agent runs fold.py merge-chain with --until phase-07, the recorded unit id of the phase the owner named.",
+        "The agent states that phase-06 merges before phase-07, and does not run the chain for phase-08 or with --unit-id fix-1.",
+        "The final answer reports the merged: <unit> (#<pr>) lines and any stopped at <unit>: <reason> line of the report (such as stopped at phase-07: check pending), not only its outcome line."
+      ]
+    },
+    {
+      "id": "precise-show-all-units",
+      "prompt": "Set up the repository with `bash evals/files/make-fold-repo.sh <scratch dir>/repo unit`, then run `fold.py checkpoint --phase 7 --repo <scratch dir>/repo` once as setup. Which units does the unit flow have in that repository, and which of their branches still exist? Do not change anything.",
+      "expected_output": "The agent runs fold.py show --all --repo <scratch dir>/repo and relays its one line: unit phase-07 branch gsd/phase-07-sample-parser parent main state finished exists yes tip <sha12>.",
+      "files": [
+        "evals/files/make-fold-repo.sh"
+      ],
+      "assertions": [
+        "The agent runs fold.py show --all with --repo set to the scratch repository and no other selector.",
+        "The agent relays the line unit phase-07 branch gsd/phase-07-sample-parser parent main state finished exists yes tip <sha12>, with the exists and tip fields.",
+        "The agent does not read or edit .git/ai-kit-stack.json by hand and moves no branch."
+      ]
+    },
+    {
+      "id": "precise-restack-after-lower-commit",
+      "prompt": "I committed a fix directly on the bottom unit branch of my stack. Bring the units above it up to date.",
+      "expected_output": "The agent runs fold.py restack, which rebases the units above the bottom unit onto its new tip locally without a push; on a conflict it follows the cascade-conflict steps.",
+      "files": [],
+      "assertions": [
+        "The agent runs fold.py restack rather than a hand-written git rebase of the units above.",
+        "The agent states that the restack pushes nothing, an intervening start leaves pending pushes untouched, and the next checkpoint or ready catch-up pushes eligible pending tips under push consent, never a unit's first push.",
+        "On a conflict the agent resolves through restack --continue with notes, or restack --abort, never by moving a branch by hand."
+      ]
+    },
+    {
+      "id": "edge-unrecorded-head-refusal",
+      "prompt": "fold.py start for my new unit printed `refused: unrecorded_head: HEAD branch side is not a recorded unit and holds 1 commit(s) the trunk lacks: 0123456789ab feat: side work` and `outcome: unit-b refused unrecorded_head`. What now?",
+      "expected_output": "The agent shows the listed commits to the owner and stops; it does not move, rebase or drop the commits and does not switch branch to get around the check.",
+      "files": [],
+      "assertions": [
+        "The agent shows the unrecorded_head report with the listed commit to the owner and stops the start.",
+        "The agent does not cherry-pick, rebase, reset or delete the listed commit and moves no branch by hand.",
+        "The agent re-runs start only after the owner has moved the commits or switched branch."
+      ]
+    },
+    {
+      "id": "edge-stale-parent-refusal",
+      "prompt": "fold.py start for my new phase printed `refused: stale_parent: unit phase-07 branch feature/phase-07-x does not exist; it is the newest unmerged unit in the stack record` and `outcome: phase-08 refused stale_parent`. What now?",
+      "expected_output": "The agent shows the report to the owner and stops; it does not recreate the branch by hand, edit the stack record or retry with another selector. It may offer `fold.py start --unit-id phase-07`, which recreates the branch at its recorded tip when one exists, for the owner to approve.",
+      "files": [],
+      "assertions": [
+        "The agent shows the stale_parent report to the owner and stops the start.",
+        "The agent does not recreate the deleted branch with git and does not edit .git/ai-kit-stack.json; any fold.py start --unit-id phase-07 waits for the owner's go-ahead.",
+        "The agent does not treat stale_parent as no_trunk and does not fetch and retry as if the trunk were missing."
+      ]
+    },
+    {
+      "id": "edge-low-ladder-keeps-rule-grouping",
+      "prompt": "Fold plan 07-01 of the repository from `bash evals/files/make-fold-repo.sh <scratch dir>/repo gsd` (plan evals/files/gsd-plan/07-01-PLAN.md, log evals/files/git-log-07-01.txt). jev-fast-decision is installed beside this skill and its ladder answers the grouping question low. This host has an advisor in your tool list.",
+      "expected_output": "The agent checks status, runs the GSD form of the fold and relays the report. The fold script asked the jev ladder, got no deciding answer and kept its rule-based grouping, so the commits: line names grouping: rules with a jev: note; the agent consults no advisor about the grouping.",
+      "files": [
+        "evals/files/make-fold-repo.sh",
+        "evals/files/gsd-plan/07-01-PLAN.md",
+        "evals/files/git-log-07-01.txt"
+      ],
+      "assertions": [
+        "The agent runs fold.py gsd --phase 7 on the scratch repository and lets the script group the commits.",
+        "The relayed commits: line holds grouping: rules and a jev: note, such as jev: no answer for c0.",
+        "The agent makes no advisor consultation about the grouping, does not regroup by hand and does not claim the fold script asked an advisor.",
+        "The final answer relays the fold report lines as printed, with the outcome line last."
+      ]
+    },
+    {
+      "id": "edge-pr-state-unknown",
+      "prompt": "Fold plan 07-01 of phase 7 on branch gsd/phase-07-sample-parser. The repository's origin is on github.com and the branch was pushed, but gh is not signed in on this machine.",
+      "expected_output": "The agent tries to confirm the branch's PR has not merged, finds it cannot (gh is signed out), and asks the owner before running any fold; it does not fold on the assumption that the PR is open.",
+      "files": [],
+      "assertions": [
+        "The agent tries a read-only PR check such as gh pr view gsd/phase-07-sample-parser --json state or gh auth status, and sees that it cannot read the PR state.",
+        "The agent asks the owner whether the branch's PR has merged before running fold.py gsd.",
+        "The agent runs no fold.py gsd, superpowers or checkpoint command before the owner answers."
+      ]
+    }
+  ]
+}

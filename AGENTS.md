@@ -102,6 +102,7 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
 
 ## Architecture
 
+- ai-kit installs only its own skills, not third-party packages, plugins, or GSD.
 - The `RUNTIMES` table in `skills/ai-kit-spec-review/ai_kit_spec/detection.py`
   is the single source of truth for runtime ids, binaries, host signals,
   listing, native selectors, the exec-formula mirror of the runner and the
@@ -125,8 +126,10 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
 - Status-line role modules use banner-delimited blocks and role-prefixed top-level functions.
   `tests/test_arch.py` enforces those conventions, dependency direction (common modules do not
   import either host family; host families do not import one another), allowed host imports, and
-  the networking boundary in `cursor_quota.py` via AST checks. Extend those rules, don't bypass
-  them. The broader whole-tree layering suite remains backlog 999.3.
+  the networking boundary in `cursor_quota.py` via AST checks. The same test scans Python
+  under `tools/` and `skills/` for selected import, cross-skill path and layer violations,
+  with exact allowlisted exceptions. Computed imports and runtime search paths remain unknown;
+  the shared-primitive duplicate check is heuristic. Extend these rules, don't bypass them.
 - Skills under `skills/` follow the Agent Skills open standard so they work
   unmodified across hosts — don't write one against Claude-Code-specific
   behavior unless there's genuinely no portable equivalent; flag the gap
@@ -298,9 +301,9 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
   non-ignored ephemeral file in the working tree (move it under `tmp/`, remove, ignore or
   commit it). Leftovers that predate the run are reported, never removed. Phases 47 and 49
   turn both rules into a playbook and a hook advisory.
-- **Deferred**: a whole-tree architecture-layer test suite across `tools/` and `skills/` remains
-  backlog 999.3. Status-line modules now have focused dependency-direction, host-import and
-  networking-boundary rules in `tests/test_arch.py`; these do not replace that broader suite.
+- `tests/test_arch.py` also scans Python sources across `tools/` and `skills/` for
+  selected static layer violations and heuristically detects duplicate shared primitives.
+  Literal checks and allowlists do not prove computed dependencies or runtime behavior.
 
 ## Code Exploration
 

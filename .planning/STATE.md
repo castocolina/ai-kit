@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Skill Refactor
-current_phase: 45
-current_phase_name: Project rules, one skill and AGENTS.md only
+current_phase: 54
+current_phase_name: Owner-attended live checks and consent items
 status: in_progress
-stopped_at: "Phase 45 in progress; phases 44.2–44.4 remain open"
+stopped_at: "Integration pending; phase 54-01 partial; phases 44.2–44.4 remain open"
 last_updated: "2026-12-13"
 last_activity: 2026-12-13
-last_activity_desc: Phase 44.4 integrated checks and additive installation recorded; parallel work continues
-state_head: ff71a42
+last_activity_desc: Reconciled integration state and phase 48–49 evidence
+state_head: 93be2df
 progress:
   total_phases: 45
   completed_phases: 29
-  tracked_plans: 373
-  plans_with_summaries: 373
+  tracked_plans: 387
+  plans_with_summaries: 386
   percent: 64
 ---
 
@@ -25,23 +25,25 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-02)
 
 **Core value:** ai-kit must never corrupt uz's AI-CLI configuration and must never claim more certainty than it has
-**Current focus:** Phase 45 — Project rules, one skill and AGENTS.md only
+**Current focus:** Integration of phases 45–54 and outstanding verification
 
 ## Current Position
 
-Phase 45 is in progress; parallel work on phases 45.1–53 is underway. Phases 44.2, 44.3 and 44.4 remain open.
+On `gsd/v2-integrated`, HEAD `93be2df` precedes the staged integration of phases 52–53 and Cursor FEAT-02. Phases 45–51, including 47.2, are implemented on the branch; no formal phase closures are claimed. Phase 54-01 is partial and remains open without a summary. The full suite and integration gate are pending.
 
 - Phase 44.2: gaps remain in the strict judge gate, single-candidate coverage and owner-attended/live verification. Owner decision D-14 accepts the recorded B grades for this phase, not as A; it does not close the gaps.
 - Phase 44.3: installed GSD capability executable matches the shipped version, but its installed manifest remains 0.3.1 with planner text stale against 0.3.2; refresh requires consent. Formal integration remains open.
 - Phase 44.4: integrated tests, dogfood, scratch dry run and additive installation are recorded in its plan summaries; staged pending formal closure, without an aggregate milestone pass.
 
-Roadmap progress: 29 of 45 phase checkboxes checked (64% rounded down). Tracked milestone artifacts: 373 plans have 373 matching summaries; a summary is not proof of plan or phase closure. These counts exclude backlog directories and do not infer plans on parallel branches.
+Roadmap progress: 29 of 45 v2.0 phase checkboxes checked (64% rounded down). The git index lists 387 non-backlog plans; 386 have matching summaries. Only 54-01 lacks one. A summary is not proof of plan or phase closure.
+
+Skill-judge grades and high findings remain as recorded in `.planning/judge/REJUDGE.md` and the associated correction records; corrections do not retroactively change the recorded grades or establish a fresh judge verdict. Owner rollout is blocked: the active primary checkout's `.gsd` capability is 0.3.1 and requires approval after disclosure before refresh. The primary checkout remains on 44.4; no live release has occurred.
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Tracked plan summaries: 373 of 373 tracked milestone plans (artifact count, not a closure verdict)
+- Matching plan summaries: 386 of 387 indexed non-backlog plans (artifact count, not a closure verdict)
 - Average duration: ~36 min
 - Total execution time: ~1h 59min
 
@@ -93,7 +95,7 @@ Roadmap progress: 29 of 45 phase checkboxes checked (64% rounded down). Tracked 
 **Recent Trend:**
 
 - v1.0–v1.3 are shipped with carried owner items; v2.0 is in progress.
-- Phase 45 and parallel phases 45.1–53 are underway; the preceding inserted phases remain open.
+- Phases 45–51 are implemented; phases 52–53 and partial Cursor work are in integration. Formal closures and integration gates remain open.
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -101,43 +103,7 @@ Roadmap progress: 29 of 45 phase checkboxes checked (64% rounded down). Tracked 
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | *Archived 2026-11-22 (phase 38 close), 2026-11-24 (phase 38.1), 2026-11-25 (phase 39), 2026-11-26 (phases 39.1, 39.2) and 2026-11-27 (phases 40, 41): the per-plan rows are in STATE-ARCHIVE.md* | - | - | - |
-| Phase 42 P01 | 6min | 1 tasks | 5 files |
-| Phase 42 P02 | 32min | 2 tasks | 10 files |
-| Phase 42 P03 | 21min | 2 tasks | 9 files |
-| Phase 42 P04 | 39min | 3 tasks | 7 files |
-| Phase 42 P05 | 27min | 3 tasks | 5 files |
-| Phase 42 P06 | 54min | 3 tasks | 8 files |
-| Phase 42 P07 | 26min | 2 tasks | 9 files |
-| Phase 42 P08 | 108min | 4 tasks | 10 files |
-| Phase 42 P09 | 55min | 3 tasks | 14 files |
-| Phase 42 P10 | 15min | 2 tasks | 15 files |
-| Phase 42 P11 | 30min | 2 tasks | 11 files |
-| Phase 42 P12 | 20min | 3 tasks | 2 files |
-| Phase 43 P01 | 15min | 2 tasks | 5 files |
-| Phase 43 P02 | 24min | 3 tasks | 4 files |
-| Phase 43 P03 | 25min | 3 tasks | 4 files |
-| Phase 43 P04 | 25min | 3 tasks | 5 files |
-| Phase 43 P05 | 20min | 3 tasks | 5 files |
-| Phase 43 P06 | 18min | 2 tasks | 5 files |
-| Phase 43 P07 | 28min | 2 tasks | 8 files |
-| Phase 43 P08 | 22min | 2 tasks | 7 files |
-| Phase 43 P09 | 40min | 2 tasks | 5 files |
-| Phase 44 P01 | 14min | 3 tasks | 7 files |
-| Phase 44 P02 | 23min | 3 tasks | 40 files |
-| Phase 44 P03 | 27min | 3 tasks | 32 files |
-| Phase 44 P04 | 16min | 2 tasks | 26 files |
-| Phase 44 P05 | 24min | 3 tasks | 26 files |
-| Phase 44 P06 | 18min | 3 tasks | 9 files |
-| Phase 44 P07 | 26min | 3 tasks | 5 files |
-| Phase 44 P08 | 20min | 3 tasks | 26 files |
-| Phase 44 P09 | 15min | 2 tasks | 1 files |
-| Phase 44 P10 | 30min | 2 tasks | 5 files |
-| Phase 44.1 P01 | 14min | 3 tasks | 7 files |
-| Phase 44.1 P02 | 17min | 3 tasks | 5 files |
-| Phase 44.1 P03 | 12min | 3 tasks | 5 files |
-| Phase 44.1 P04 | 12min | 3 tasks | 9 files |
-| Phase 44.1 P05 | 17min | 3 tasks | 18 files |
-| Phase 44.1 P06 | 105min | 2 tasks | 12 files |
+| *Phases 42–44.1: see [v2 performance history](milestones/v2-performance-history.md)* | - | - | - |
 
 ## Accumulated Context
 
@@ -290,10 +256,11 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 ## Session Continuity
 
 Last activity: 2026-12-13
-Position: Phase 45 in progress; parallel phases 45.1–53 underway. Phases 44.2–44.4 remain open.
+Position: `gsd/v2-integrated` at `93be2df`, with phases 52–53 and partial phase 54 work staged for integration; phases 44.2–44.4 remain open.
 Resume file: None
 
 ## Operator Next Steps
 
-- Continue phase 45 and parallel work without assuming open phases are closed.
-- Resolve phase 44.2's recorded verification gaps, address phase 44.3's installed manifest drift with the required consent, and complete formal closure of phase 44.4.
+- Review and finish the staged integration; run the full suite and integration gate before claiming completion. Resolve the phase 52 ownership conflict and phase 53 distribution and publication checks recorded in their summaries.
+- Keep 54-01 open; follow `54-VERIFICATION.md` for the remaining owner-attended checks and consent items, including live Cursor acceptance.
+- Resolve phase 44.2's recorded gaps and phase 44.3's manifest drift. Disclose the active primary `.gsd` capability 0.3.1 and obtain approval before refresh or owner rollout; complete formal closure of phase 44.4 and other phases only when their evidence supports it.

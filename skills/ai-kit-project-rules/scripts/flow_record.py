@@ -8,12 +8,12 @@ consent are `.aikit/flow.json` in the main worktree, never committed. Every writ
 
 import dataclasses
 import datetime
+import importlib.util
 import json
 import os
 import re
 import shlex
 import subprocess
-import tempfile
 from pathlib import Path
 
 CONTRACT_REQUIRED = ("schema", "id", "kind", "branch", "title")
@@ -110,21 +110,17 @@ def main_worktree(repo):
 
 
 def _atomic_write_json(path, data):
-    # copied from tools/setup.py _atomic_write_json; skills stay self-contained
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, temp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, indent=1, sort_keys=True)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temp, path)
-    except BaseException:
-        if os.path.exists(temp):
-            os.unlink(temp)
-        raise
+    source = Path(__file__).resolve().parent
+    vendor = source / "atomic_json.py"
+    shared = vendor if vendor.is_file() else source.parent.parent / "_shared" / "atomic_json.py"
+    spec = importlib.util.spec_from_file_location("_flow_atomic_json", shared)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {shared}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.write_json(path, data, options={
+        "follow_symlinks": False, "indent": 1, "sort_keys": True,
+    })
 
 
 def _read_json(path):

@@ -160,9 +160,11 @@ the 2026-11-02 live-checks todo):
 - Presenting opencode's "session retention" as a real, settable config value
   in config doctor — no such setting exists upstream; shown informational-only,
   never offered as an apply action.
-- Real dependency-direction/layering enforcement in `ai-kit-project-rules-arch`
-  — v1.2 scoped it to form/convention-only checks. It remains an explicitly
-  flagged known gap (Backlog 999.3).
+- General dependency-direction enforcement in `ai-kit-project-rules-arch` was
+  outside v1.2's form/convention-only scope. This repository's `tests/test_arch.py`
+  now scans Python under `tools/` and `skills/` for selected static layer and
+  cross-skill violations; computed imports and runtime search paths remain unknown,
+  and duplicate-primitive detection is heuristic.
 
 ## Context
 

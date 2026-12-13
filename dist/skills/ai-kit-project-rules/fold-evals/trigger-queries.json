@@ -1,0 +1,22 @@
+[
+  {"query": "ok phase 12 is done, can u clean up the wip commits on gsd/phase-12-auth before the pr goes up", "should_trigger": true},
+  {"query": "done with docs/superpowers/plans/auth.md, fold its task commits into feature commits pls", "should_trigger": true},
+  {"query": "Install the wave-end fold into this GSD project so each wave gets folded after its merge-back.", "should_trigger": true},
+  {"query": "Which plans of phase 7 are still unfolded, and which ones already have their feature commits?", "should_trigger": true},
+  {"query": "Start the unit branch for GSD phase 12 before its first commit, and record it in the stack.", "should_trigger": true},
+  {"query": "bottom branch of my stack got a hotfix commit, the 2 above it are stale now", "should_trigger": true},
+  {"query": "About to run gsd execute-phase 12 in this repo with the unit flow; do the branch check before it starts.", "should_trigger": true},
+  {"query": "The owner wants the stacked phase PRs merged in order, up to phase 9.", "should_trigger": true},
+  {"query": "which units r recorded here and did any of their branches get deleted?", "should_trigger": true},
+  {"query": "Push this checkpoint of the unit branch and open its draft PR, now that the owner agrees to pushes.", "should_trigger": true},
+  {"query": "Squash my feature branch into one commit so I can merge it cleanly into main.", "should_trigger": false},
+  {"query": "Start an interactive rebase so I can reword the messages of my last three commits.", "should_trigger": false},
+  {"query": "Push the phase branch to origin and set its upstream tracking reference.", "should_trigger": false},
+  {"query": "Open a pull request from this branch against main with a short description of the change.", "should_trigger": false},
+  {"query": "Write a conventional commit message for the staged changes in the authentication module.", "should_trigger": false},
+  {"query": "Cherry-pick the single hotfix commit from the release branch onto the main branch.", "should_trigger": false},
+  {"query": "Review the GSD plan for phase 7 and tell me what is missing from its task list.", "should_trigger": false},
+  {"query": "Squash-merge pull request 42 on GitHub with gh pr merge and delete its branch.", "should_trigger": false},
+  {"query": "Rebase my stacked branches onto main with git-town sync; this repo does not use the unit flow.", "should_trigger": false},
+  {"query": "Refresh the codebase-memory-mcp index and the graphify graph for this checkout, nothing else.", "should_trigger": false}
+]

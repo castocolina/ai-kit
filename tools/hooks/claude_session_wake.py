@@ -8,21 +8,10 @@ is left unchanged; this hook cannot arm or re-enable a wake.
 import importlib
 import json
 import os
-from pathlib import Path
 
 # Kept below the registered timeout for compatibility with the hook registry.
 HOOK_DEADLINE_S = 8.0
 HOOK_MIN_CHILD_S = 1.0
-
-
-def wake_skill_dir():
-    """Locate the wake skill relative to this hook."""
-    return Path(__file__).resolve().parents[2] / "skills" / "ai-kit-session-wake"
-
-
-def wake_module(name):
-    """Import a module from the wake skill."""
-    return importlib.import_module(f"ai_kit_session_wake.{name}")
 
 
 def enabled(raw, hook_id="session-wake"):

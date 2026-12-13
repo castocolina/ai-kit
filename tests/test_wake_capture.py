@@ -3,15 +3,32 @@
 import importlib.util
 import json
 import multiprocessing
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
-MODULE = Path(__file__).resolve().parents[1] / "tools/hooks/claude_wake_capture.py"
-spec = importlib.util.spec_from_file_location("claude_wake_capture", MODULE)
-assert spec is not None and spec.loader is not None
-capture = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(capture)
+HOOKS = Path(__file__).resolve().parents[1] / "tools/hooks"
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, HOOKS / f"{name}.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+shared = _load("wake_shared")
+wake = _load("claude_session_wake")
+start = _load("claude_session_start")
+settings = _load("hook_settings")
+with mock.patch.dict(sys.modules, {"wake_shared": shared, "claude_session_wake": wake}):
+    capture = _load("claude_wake_capture")
 
 
 def _attempt(directory, queue):
@@ -25,6 +42,28 @@ class CaptureTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.directory = Path(self.tmp.name)
+        modules = mock.patch.dict(
+            sys.modules, {"hook_settings": settings, "claude_session_start": start}
+        )
+        modules.start()
+        self.addCleanup(modules.stop)
+
+    def test_isolated_symlinked_hooks_run_without_skills(self):
+        root = self.directory / "hooks with 'quote"
+        root.mkdir()
+        for name in ("claude_wake_capture.py", "claude_session_wake.py", "wake_shared.py",
+                     "claude_session_start.py", "hook_settings.py"):
+            shutil.copyfile(HOOKS / name, root / name)
+        link = self.directory / "linked capture.py"
+        link.symlink_to(root / "claude_wake_capture.py")
+        env = {"HOME": str(self.directory), "XDG_STATE_HOME": str(self.directory / "state")}
+        for command in ("location", "enable", "revoke"):
+            result = subprocess.run([sys.executable, "-S", str(link), command], env=env,
+                                    capture_output=True, text=True, timeout=10, check=False)
+            self.assertEqual(0, result.returncode, result.stderr)
+            if command == "location":
+                self.assertEqual(str(capture.capture_location(env)), result.stdout.strip())
+        self.assertFalse((capture.capture_location(env) / "capture.enabled").exists())
 
     def test_consent_creates_private_location_and_revoke(self):
         env = {"XDG_STATE_HOME": str(self.directory / "state")}
@@ -45,10 +84,8 @@ class CaptureTests(unittest.TestCase):
     def test_control_commands_and_unknown_production_evidence(self):
         from unittest import mock
 
-        from ai_kit_session_wake.state import Seams
-
         env = {"XDG_STATE_HOME": str(self.directory / "state")}
-        seams = Seams(env=env, now=lambda: 100)
+        seams = SimpleNamespace(env=env, now=lambda: 100, quota_evidence=shared.quota_evidence)
         with mock.patch.object(capture, "default_seams", return_value=seams):
             self.assertEqual(capture.main(["enable"]), 0)
             self.assertEqual(capture.main([]), 0)
@@ -83,8 +120,6 @@ class CaptureTests(unittest.TestCase):
     def test_hook_requires_switch_and_one_shot_consent(self):
         from unittest import mock
 
-        from ai_kit_session_wake.state import Seams
-
         env = {"HOME": str(self.directory), "XDG_STATE_HOME": str(self.directory / "state")}
         config = self.directory / ".config/ai-kit/config.toml"
         config.parent.mkdir(parents=True)
@@ -92,7 +127,7 @@ class CaptureTests(unittest.TestCase):
         evidence = {"verified": True, "account_type": "personal", "window_type": "personal",
                     "source": "synthetic", "account_id": "a", "window_id": "w",
                     "window_account_id": "a", "observed_at": 90, "expires_at": 110}
-        seams = Seams(env=env, now=lambda: 100, quota_evidence=lambda: evidence)
+        seams = SimpleNamespace(env=env, now=lambda: 100, quota_evidence=lambda: evidence)
         path = capture.capture_location(env)
         with (mock.patch.dict("os.environ", env, clear=True),
               mock.patch.object(capture, "default_seams", return_value=seams),

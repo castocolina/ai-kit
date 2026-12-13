@@ -1,0 +1,37 @@
+#!/bin/sh
+# Managed by ai-kit playbooks; compose manually with existing hooks.
+set -u
+[ "$#" -eq 3 ] || exit 0
+old=$1
+flag=$3
+case "$old" in ''|*[!0]*) exit 0 ;; esac
+[ "$flag" = 1 ] || exit 0
+# Git may export a different checkout's environment while creating a worktree.
+unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE GIT_PREFIX
+git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null) || exit 0
+common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0
+[ "$git_dir" != "$common" ] || exit 0
+top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$top" || exit 0
+stamp=$git_dir/ai-kit-playbooks/initialized
+[ ! -f "$stamp" ] || exit 0
+if ! make setup-dev; then
+    echo "setup-dev failed; initialization will retry" >&2
+    exit 0
+fi
+if [ -f .planning/config.json ]; then
+    valid=false
+    for tools in gsd-core/bin/gsd-tools.cjs .claude/gsd-core/bin/gsd-tools.cjs .codex/gsd-core/bin/gsd-tools.cjs; do
+        [ -f "$tools" ] || continue
+        if timeout 12 node -e 'const r=require("child_process").spawnSync(process.execPath,[process.argv[1],"runtime-identity","--raw"],{timeout:10000,encoding:"utf8",maxBuffer:65536}); try { if(r.status!==0 || JSON.parse(r.stdout).packageName!=="@opengsd/gsd-core") process.exit(1) } catch { process.exit(1) }' "$tools" 2>/dev/null; then
+            valid=true
+            break
+        fi
+    done
+    if [ "$valid" != true ]; then
+        echo "Project-local OpenGSD unavailable; install @opengsd/gsd-core in this project." >&2
+        exit 0
+    fi
+fi
+mkdir -p "$git_dir/ai-kit-playbooks" || exit 0
+: > "$stamp"

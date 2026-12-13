@@ -110,7 +110,7 @@ def write_checkpoint(path, **fields):
 def isolated_fold(root):
     """Copy the skill into `root` and return the copied fold.py, so CLI runs see no other skill."""
     dest = pathlib.Path(root) / "skills" / "ai-kit-project-rules"
-    shutil.copytree(SKILL, dest)
+    shutil.copytree(ROOT / "dist" / "skills" / "ai-kit-project-rules", dest)
     return dest / "scripts" / "fold.py"
 
 

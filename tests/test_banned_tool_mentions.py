@@ -36,6 +36,8 @@ def is_exempt(path):
 def banned_mentions(paths, reader):
     """Return `path:line` for each non-exempt line naming rtk. `reader(path)` gives bytes."""
     hits = []
+    paths = list(paths)
+    tracked = set(paths)
     for path in paths:
         if is_exempt(path):
             continue
@@ -44,6 +46,14 @@ def banned_mentions(paths, reader):
         except FileNotFoundError:
             # git ls-files lists a path the working tree no longer has: skip it.
             continue
+        if path.startswith("dist/skills/"):
+            source = path.removeprefix("dist/")
+            if source in tracked and is_exempt(source):
+                try:
+                    if data == reader(source):
+                        continue
+                except FileNotFoundError:
+                    pass
         if b"\0" in data[:NUL_SNIFF_BYTES]:
             continue
         text = data.decode("utf-8", errors="replace")
@@ -113,6 +123,36 @@ class TestBannedToolMentionsNonVacuity(unittest.TestCase):
         paths = [".planning/a.md", "docs/prds/p.md", "skills/ai-kit-usage-metrics/k.py"]
         hits = banned_mentions(paths, self._reader({path: b"rtk\n" for path in paths}))
         self.assertEqual(hits, [])
+
+    def test_only_identical_copies_of_tracked_exempt_sources_are_exempt(self):
+        source = "skills/ai-kit-usage-metrics/example.py"
+        copy = f"dist/{source}"
+        files = {source: b"rtk\n", copy: b"rtk\n"}
+        self.assertEqual(banned_mentions([source, copy], self._reader(files)), [])
+        self.assertEqual(banned_mentions([copy], self._reader(files)), [f"{copy}:1"])
+
+        def missing_source(path):
+            if path == source:
+                raise FileNotFoundError(path)
+            return files[path]
+
+        self.assertEqual(banned_mentions([source, copy], missing_source), [f"{copy}:1"])
+
+    def test_changed_copy_and_nonexempt_source_are_reported(self):
+        source = "skills/ai-kit-usage-metrics/example.py"
+        copy = f"dist/{source}"
+        files = {source: b"rtk\n", copy: b"rtk\nchanged\n"}
+        self.assertEqual(banned_mentions([source, copy], self._reader(files)), [f"{copy}:1"])
+        files[copy] = b"rtk\nnew rtk\n"
+        self.assertEqual(
+            banned_mentions([source, copy], self._reader(files)), [f"{copy}:1", f"{copy}:2"]
+        )
+        source = "skills/other/example.py"
+        copy = f"dist/{source}"
+        files = {source: b"rtk\n", copy: b"rtk\n"}
+        self.assertEqual(
+            banned_mentions([source, copy], self._reader(files)), [f"{source}:1", f"{copy}:1"]
+        )
 
     def test_archived_fixtures_are_not_exempt(self):
         path = "tests/fixtures/archived/z.md"

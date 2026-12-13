@@ -326,7 +326,7 @@ class TestWatchNetwork(_Scratch):
             request_wake()
             return "stopped"
 
-        def fake_fire(host, session_id, fire_seams, expected_arm_id=None, cause_guard=None):
+        def fake_fire(host, session_id, _fire_seams, expected_arm_id=None, cause_guard=None):
             assert cause_guard is not None
             seen["fire"] = (host, session_id, expected_arm_id, cause_guard())
             return 0

@@ -13,7 +13,6 @@ import importlib.util
 import json
 import os
 import re
-import tempfile
 import urllib.parse
 
 PYPI_LATEST_URL = "https://pypi.org/pypi/laya/json"
@@ -80,17 +79,19 @@ def read_records(path):
 def write_json_atomic(path, data, prefix):
     """mkstemp in the target folder plus os.replace, so a reader never sees a half-written file.
     The 0600 mkstemp mode carries over to the file. Creates no folder."""
-    folder = os.path.dirname(path)
-    fd, tmp = tempfile.mkstemp(dir=folder, prefix=prefix)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, indent=2, sort_keys=True)
-            handle.write("\n")
-        os.replace(tmp, path)
-    except BaseException:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp)
-        raise
+    source = os.path.dirname(os.path.realpath(__file__))
+    vendor = os.path.join(source, "atomic_json.py")
+    shared = vendor if os.path.isfile(vendor) else os.path.join(
+        source, "..", "..", "_shared", "atomic_json.py")
+    spec = importlib.util.spec_from_file_location("_jev_atomic_json", shared)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {shared}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.write_json(path, data, options={
+        "follow_symlinks": False, "sort_keys": True, "prefix": prefix,
+        "suffix": "", "create_parents": False, "sync": False,
+    })
 
 
 def write_records(path, data):

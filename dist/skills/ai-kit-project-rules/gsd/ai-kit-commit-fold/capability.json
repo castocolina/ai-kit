@@ -1,0 +1,67 @@
+{
+  "id": "ai-kit-commit-fold",
+  "role": "feature",
+  "version": "0.3.2",
+  "title": "ai-kit commit fold",
+  "description": "Starts each unit and runs its boundary step, folds each finished plan after every wave, and points GSD's ship at the unit flow.",
+  "tier": "full",
+  "requires": [],
+  "engines": {"gsd": ">=1.6.0"},
+  "runtimeCompat": {"supported": ["*"], "unsupported": []},
+  "skills": [],
+  "agents": [],
+  "hooks": [],
+  "config": {},
+  "commands": [
+    {"family": "ai-kit-fold", "module": "ai-kit-fold.cjs", "router": "route"}
+  ],
+  "steps": [
+    {
+      "point": "discuss:pre",
+      "ref": {"command": "ai-kit-fold start"},
+      "produces": [],
+      "consumes": [],
+      "onError": "skip"
+    },
+    {
+      "point": "execute:wave:pre",
+      "ref": {"command": "ai-kit-fold boundary-wave"},
+      "produces": [],
+      "consumes": [],
+      "onError": "skip"
+    },
+    {
+      "point": "execute:wave:post",
+      "ref": {"command": "ai-kit-fold checkpoint"},
+      "produces": [],
+      "consumes": [],
+      "onError": "skip"
+    }
+  ],
+  "contributions": [
+    {
+      "point": "plan:pre",
+      "into": "planner",
+      "fragment": {
+        "inline": "ai-kit unit flow (boundary before planning): before anything else, run node .claude/gsd-core/bin/gsd-tools.cjs ai-kit-fold boundary-plan --phase <this phase's number> from the project root. It prepares .aikit/brief/SKILL.md without rebuilding indexes; recover missing or stale indexes when needed. Read that brief after the SPEC and CONTEXT; locked decisions win. If the command is missing or fails, continue and say so in your return. In every PLAN.md you write, put this line inside <objective>, because a cross-AI executor gets only the plan's objective and tasks: Unit brief: read .aikit/brief/SKILL.md after the SPEC and CONTEXT; if it is missing, says no brief, or names another unit, say so and continue."
+      },
+      "produces": [],
+      "consumes": [],
+      "onError": "skip"
+    }
+  ],
+  "gates": [
+    {
+      "point": "ship:pre",
+      "blocking": true,
+      "onError": "halt",
+      "check": {
+        "predicate": {
+          "kind": "command-exit-zero",
+          "command": "node .claude/gsd-core/bin/gsd-tools.cjs ai-kit-fold ship --phase ${PHASE_NUMBER}",
+          "timeout": 20
+        }
+      }
+    }
+  ]
+}

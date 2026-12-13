@@ -1,8 +1,4 @@
-"""Drift guard: skills/ai-kit-spec-review jsonc_read vs tools/config_doctor_readers (D-03).
-
-jsonc_read is a read-only copy of the doctor's JSONC scanner. On shared synthetic fixtures both
-must yield the same provider names; a non-vacuity case proves the comparison can fail.
-"""
+"""Verify the shared JSONC scanner and both readers on synthetic fixtures."""
 
 import importlib.util
 import json
@@ -72,6 +68,51 @@ class TestJsoncReadDrift(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_doctor_scanner_comes_from_the_skill(self):
+        skill_file = os.path.realpath(os.path.join(_REPO, "skills", "_shared", "jsonc_scan.py"))
+        for scanner in (config_doctor_readers.strip_jsonc_comments,
+                        config_doctor_readers.strip_trailing_commas):
+            self.assertEqual(os.path.realpath(scanner.__code__.co_filename), skill_file)
+
+    def test_bootstrap_preserves_formatting_and_vendored_scanners(self):
+        bootstrap_dir = os.path.join(_REPO, "skills", "ai-kit-project-rules", "scripts")
+        shared = os.path.join(_REPO, "skills", "_shared", "jsonc_scan.py")
+        text = '{\r\n  "é": "//,]", /* comment */\r\n  "instructions": ["old",],\r\n}'
+        expected = text.replace('"old",', '"old", "new",')
+        with tempfile.TemporaryDirectory() as root:
+            for source in (os.path.join(bootstrap_dir, "bootstrap_jsonc.py"),
+                           jsonc_read.__file__, shared):
+                shutil.copy(source, root)
+            for name in ("bootstrap_jsonc", "jsonc_read"):
+                spec = importlib.util.spec_from_file_location(
+                    name + "_vendored", os.path.join(root, name + ".py")
+                )
+                assert spec is not None and spec.loader is not None
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+                if name == "bootstrap_jsonc":
+                    self.assertEqual(module.insert_instructions(text, ["new"]), expected)
+                    self.assertEqual(len(module.clean_jsonc(text)), len(text))
+                else:
+                    self.assertEqual(json.loads(module.strip_trailing_commas(
+                        module.strip_jsonc_comments(text)))["é"], "//,]")
+
+    def test_bootstrap_clean_preserves_offsets_and_malformed_input(self):
+        scanner = jsonc_read._scanner
+        text = '{\r\n "é": "\\\"//,]", /* x\r\ny */ "a": [1, /* c */],\r\n}'
+        expected = '{\r\n "é": "\\\"//,]",     \r\n     "a": [1         ] \r\n}'
+        self.assertEqual(scanner.clean_jsonc(text), expected)
+        self.assertEqual(len(scanner.clean_jsonc(text)), len(text))
+        for malformed in ('{"a": 1} /* unfinished', '{"a": "unfinished //,]'):
+            with self.subTest(text=malformed), self.assertRaises(ValueError):
+                json.loads(scanner.clean_jsonc(malformed))
+        self.assertEqual(scanner.clean_jsonc('{"a": "unfinished //,]'),
+                         '{"a": "unfinished //,]')
+        self.assertEqual(scanner.clean_jsonc('{/*one*//*two*/"a": 1,}'),
+                         '{              "a": 1 }')
+        self.assertEqual(scanner.clean_jsonc('{"a": 1} /* unfinished'),
+                         '{"a": 1} /* unfinished')
 
     def test_each_fixture_matches_the_doctor_reader(self):
         for name, path in self.paths.items():

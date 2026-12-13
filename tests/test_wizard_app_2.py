@@ -278,14 +278,14 @@ class TestInUICommit(unittest.IsolatedAsyncioTestCase):
             accept=True)
         self.assertIs(snap["result"].state["claude"]["_commit_ok"], False)
         self.assertIn("incomplete", snap["title"])
-        self.assertIn("some settings could not be written", snap["next"])
+        self.assertIn("Some install operations could not complete", snap["next"])
         self.assertIn("worktree", snap["next"])         # the doctor reason, escaped
 
     async def test_hook_only_failure_done_wording(self):
         snap = await self._confirm(
             lambda s, st: {"ok": False, "adopt": False,
                            "log": "refused hooks.PreToolUse"}, accept=True)
-        self.assertIn("some settings could not be written", snap["next"])
+        self.assertIn("Some install operations could not complete", snap["next"])
         self.assertIn("PreToolUse", snap["next"])
         self.assertNotIn("status line could not", snap["next"] + snap["sub"])
 

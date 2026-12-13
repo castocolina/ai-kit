@@ -17,11 +17,10 @@ instead of hardcoded".
 
 from __future__ import annotations
 
-import contextlib
+import importlib.util
 import json
 import os
 import re
-import tempfile
 from datetime import UTC, datetime, timedelta
 
 STALE_AFTER_DAYS = 30
@@ -116,18 +115,18 @@ def write_stack_cache(stack: str, data: dict, cache_root: str) -> None:
         "stack": stack,
         "tooling": data,
     }
-    fd, tmp = tempfile.mkstemp(dir=dirname, suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, indent=2)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, path)
-    except OSError:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp)
-        raise
+    source = os.path.dirname(os.path.realpath(__file__))
+    vendor = os.path.join(source, "atomic_json.py")
+    shared = vendor if os.path.isfile(vendor) else os.path.join(
+        source, "..", "..", "_shared", "atomic_json.py")
+    spec = importlib.util.spec_from_file_location("_stack_atomic_json", shared)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {shared}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.write_json(path, payload, options={
+        "follow_symlinks": False, "prefix": "tmp", "suffix": ".tmp", "create_parents": False,
+    })
 
 
 def _pending(state: str) -> dict:

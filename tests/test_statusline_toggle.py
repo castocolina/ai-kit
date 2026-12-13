@@ -591,7 +591,7 @@ class TestOffEveryStartState(ToggleCase):
             state.update(foreign_choice="remove", foreign_ok=True, foreign_backup=backup)
         return state
 
-    def hook_rows_write(self, paths, *_args):
+    def hook_rows_write(self, paths, *_args, env=None):
         """Stands in for the component step: the hook rows rewrite settings.json."""
         if os.path.isfile(paths.settings):
             data = read_json(paths.settings)

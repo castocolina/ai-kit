@@ -29,6 +29,12 @@ import sys
 print("SETUP_RAN " + " ".join(sys.argv[1:]))
 PY
 
+# The wrapper's help explains fetch and replay even when setup supplies its own help.
+help_out="$(env -i HOME="$WORK" PATH="$PATH" AI_KIT_DIR="$FIXTURE" AI_KIT_SKIP_FETCH=1 \
+  bash "$INSTALL_SH" --help 2>&1)"
+check "help names dist and recorded replay" \
+  bash -c '[[ "$1" == *"dist/skills"* && "$1" == *"replay"* ]]' _ "$help_out"
+
 # --- 1. LOCAL mode (AI_KIT_SKIP_FETCH=1) skips fetch and execs setup.py ------
 out="$(env -i HOME="$WORK" PATH="$PATH" AI_KIT_DIR="$FIXTURE" AI_KIT_SKIP_FETCH=1 \
        bash "$INSTALL_SH" install --dry-run 2>/dev/null)"
@@ -59,6 +65,30 @@ check "LOCAL clone resolves+exports INSTALL_DIR from script location (no AI_KIT_
 # dry run of a non-git kit prints the fetch plan and fetches nothing.
 BOOT="$WORK/boot"; mkdir -p "$BOOT"
 cp "$INSTALL_SH" "$BOOT/install.sh"
+HELPBIN="$WORK/helpbin"; mkdir -p "$HELPBIN"
+cat > "$HELPBIN/git" <<'SH'
+#!/usr/bin/env bash
+printf 'called\n' >> "$HELP_LOG"
+exit 1
+SH
+chmod +x "$HELPBIN/git"
+help_rc=0
+help_boot="$(env -i HOME="$WORK" PATH="$HELPBIN:$PATH" HELP_LOG="$WORK/help-fetch.log" \
+  AI_KIT_DIR="$WORK/missing-checkout" bash "$BOOT/install.sh" --help 2>&1)" || help_rc=$?
+check "bootstrap help succeeds without checkout" test "$help_rc" -eq 0
+check "bootstrap help does not fetch" test ! -e "$WORK/help-fetch.log"
+check "bootstrap help lists independent selectors and replay scope" \
+  bash -c '[[ "$1" == *"--skill-hosts"* && "$1" == *"--with-statusline"* && \
+    "$1" == *"bare"* && "$1" == *"replay"* ]]' _ "$help_boot"
+check "local help reaches setup" bash -c '[[ "$1" == *"SETUP_RAN --help"* ]]' _ "$help_out"
+mkdir -p "$FIXTURE/.git"
+help_rc=0
+help_existing="$(env -i HOME="$WORK" PATH="$HELPBIN:$PATH" HELP_LOG="$WORK/existing-help-git.log" \
+  AI_KIT_DIR="$FIXTURE" bash "$BOOT/install.sh" --help 2>&1)" || help_rc=$?
+check "bootstrap help with checkout succeeds" test "$help_rc" -eq 0
+check "bootstrap help with checkout does not call git" test ! -e "$WORK/existing-help-git.log"
+check "bootstrap help with checkout reaches setup" \
+  bash -c '[[ "$1" == *"SETUP_RAN --help"* ]]' _ "$help_existing"
 KITREAL="$WORK/kitreal"; mkdir -p "$KITREAL/tools"
 cat > "$KITREAL/tools/setup.py" <<'PY'
 import os

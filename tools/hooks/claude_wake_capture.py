@@ -15,13 +15,18 @@ import secrets
 import stat
 import subprocess
 import sys
+import time
 from pathlib import Path
+from types import SimpleNamespace
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-_wake = importlib.import_module("claude_session_wake")
-sys.path.insert(0, str(_wake.wake_skill_dir()))
-_state = _wake.wake_module("state")
-default_seams, state_dir = _state.default_seams, _state.state_dir
+import claude_session_wake as _wake
+from wake_shared import eligible as _eligible
+from wake_shared import quota_evidence, state_dir
+
+
+def default_seams():
+    """Capture's environment, clock and fail-closed evidence adapter."""
+    return SimpleNamespace(env=dict(os.environ), now=time.time, quota_evidence=quota_evidence)
 
 _MAX_EVENT = 65536
 _FIELDS = {"error": "error_present", "error_details": "error_details_present"}
@@ -68,11 +73,6 @@ def _regular(directory, name):
         return stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid() and info.st_nlink == 1
     except FileNotFoundError:
         return False
-
-
-def _eligible(evidence, now):
-    policy = _wake.wake_module("quota_policy")
-    return policy.eligible(evidence, now)
 
 
 def enable(directory):
@@ -202,7 +202,6 @@ def main(argv=None):
             return 0 if revoke(path) else 1
         if args:
             return 1
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
         read_stdin = importlib.import_module("claude_session_start").read_stdin
         evidence = seams.quota_evidence()
         if not _eligible(evidence, int(seams.now())):

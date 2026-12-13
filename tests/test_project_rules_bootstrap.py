@@ -80,8 +80,9 @@ class BootstrapTest(unittest.TestCase):
     def test_standalone_copy_and_detected_opencode_preserve_comments(self):
         import shutil
 
-        scripts = self.root / "installed"
-        shutil.copytree(SCRIPT.parent, scripts)
+        installed = self.root / "installed" / "ai-kit-project-rules"
+        shutil.copytree(SCRIPT.parents[3] / "dist/skills/ai-kit-project-rules", installed)
+        scripts = installed / "scripts"
         project = self.root / "project"
         project.mkdir()
         config = project / "opencode.jsonc"

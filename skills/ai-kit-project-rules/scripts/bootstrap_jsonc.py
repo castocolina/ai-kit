@@ -2,30 +2,21 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
-import re
 import stat
 import tempfile
 from pathlib import Path
 
-TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|//[^\r\n]*|/\*[\s\S]*?\*/', re.MULTILINE)
-
-
-def clean_jsonc(text: str) -> str:
-    """Mask comments and trailing commas without changing character offsets."""
-    chars = list(text)
-    for match in TOKEN.finditer(text):
-        if not match.group().startswith('"'):
-            for i in range(match.start(), match.end()):
-                if text[i] not in "\r\n":
-                    chars[i] = " "
-    masked = "".join(chars)
-    strings = [(m.start(), m.end()) for m in TOKEN.finditer(masked) if m.group().startswith('"')]
-    for match in re.finditer(r",(?=\s*[}\]])", masked):
-        if not any(start <= match.start() < end for start, end in strings):
-            chars[match.start()] = " "
-    return "".join(chars)
+_source = Path(__file__).resolve().parent
+_vendor = _source / "jsonc_scan.py"
+_shared = _vendor if _vendor.is_file() else _source.parent.parent / "_shared" / "jsonc_scan.py"
+_spec = importlib.util.spec_from_file_location("_jsonc_scan", _shared)
+assert _spec is not None and _spec.loader is not None
+_scanner = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_scanner)
+clean_jsonc = _scanner.clean_jsonc
 
 
 def _unique(pairs):
