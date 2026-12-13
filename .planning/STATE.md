@@ -5,11 +5,11 @@ milestone_name: Skill Refactor
 current_phase: 54
 current_phase_name: Owner-attended live checks and consent items
 status: in_progress
-stopped_at: "Candidate clean-room passed; release verification and owner checks remain open"
+stopped_at: "Release pushed; recovery audit recorded; gaps remain open"
 last_updated: "2026-12-13"
 last_activity: 2026-12-13
-last_activity_desc: Recorded candidate clean-room results and release position
-state_head: 734d643
+last_activity_desc: Recorded audit checkpoint and parallel recovery handoff
+state_head: 93ca6c9
 progress:
   total_phases: 45
   completed_phases: 29
@@ -29,7 +29,11 @@ See: .planning/PROJECT.md (updated 2026-11-02)
 
 ## Current Position
 
-Primary checkout `release/v2-project-rules` is at candidate `734d643`. GitHub PRs #17, #18 and #20–#25 merged through phase 44.1 into main `dbcd4db`, the exact tree of `cbec212`. Historical phase 44.2 SHAs remain intact for judge and evidence links; newer changes are grouped by feature. Release preparation continues; no subsequent merge, push or phase closure is claimed. Phase 54-01 remains partial without a summary.
+As of 2026-12-13, local `main` is at audit checkpoint `93ca6c9`, one commit ahead of pushed `origin/main` at release `1242ec5`; local rollback tag `checkpoint/v2-recovery-93ca6c9` points to the checkpoint. The [milestone audit](v2.0-MILESTONE-AUDIT.md) records gaps against the release, not a completed milestone. Recovery resumes existing plans in parallel worktrees `recovery/rules` (45–47.1), `recovery/advisor` (48–49), `recovery/wake` (50–51), and `recovery/goal` (47.2), with prerequisites and integration sequenced in the [recovery goal](goals/2026-12-13-v2-recovery.md). Historical verification below belongs to its stated candidate; owner and platform checks remain open.
+
+### Historical candidate evidence
+
+At the earlier handoff, primary checkout `release/v2-project-rules` was at candidate `734d643`. GitHub PRs #17, #18 and #20–#25 merged through phase 44.1 into main `dbcd4db`, the exact tree of `cbec212`. Historical phase 44.2 SHAs remain intact for judge and evidence links; newer changes are grouped by feature. Release preparation continues; no subsequent merge, push or phase closure is claimed. Phase 54-01 remains partial without a summary.
 
 The [quick release summary](quick/261213-nbf-generate-the-commit-fold-adr-through-pro/261213-nbf-SUMMARY.md) records the generated ADR, installer migration, runner fixes and single native reviews (goal 96.0 A, one high; rules 94.4 A, two highs; fixes leave digests stale). Candidate clean-room verification passed: 251 unit, 3 unit-uv, 9 integration, 30 e2e and 3 arch modules, 57 installer shell tests, shellcheck and py-compile; the curated matrix took 182.5 seconds. The supplied SHA manifest matched changed code, tests, distribution, docs and AGENTS bytes here and in the image. Primary `make dist-check` and `make check-dogfood` passed, the latter with 3/3 no-write guards after project-local installation. [Phase 54 verification](phases/54-owner-attended-live-checks-and-consent-items/54-VERIFICATION.md) records partial FEAT-03 checks; strict closure, live tests and formal checkboxes remain open.
 
@@ -270,8 +274,8 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 ## Session Continuity
 
 Last activity: 2026-12-13
-Position: Primary `release/v2-project-rules` is at `d4192b9`; release preparation continues. Main is at `dbcd4db` through phase 44.1. The strict gate, owner checks, phases 44.2–44.4 and 54-01 remain open.
-Resume file: This state and `phases/54-owner-attended-live-checks-and-consent-items/54-ROADMAP-AUDIT.md`; not the superseded historical goal file.
+Position: Local `main` is at audit checkpoint `93ca6c9`; pushed `origin/main` is at release `1242ec5`. Recovery worktrees are based on the checkpoint; audit gaps, strict checks and owner/platform checks remain open.
+Resume file: `goals/2026-12-13-v2-recovery.md`, the milestone audit and the phase 54 roadmap audit; the earlier goal file is historical.
 
 ## Operator Next Steps
 
