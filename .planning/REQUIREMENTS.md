@@ -552,15 +552,14 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
   in the todo list or backlog in plain words; write trade-offs as one header per option with pros and cons bullets,
   never a markdown pipe table. The rules skill's own report leads each finding with its plain title, and a test
   fails on a report line that leads with a bare rule id.
-- [ ] **RULE-14**: The generated rules carry the run rules: a permissive run never ends a turn with a waiting
-  message and keeps doing independent work while a background agent runs; when jev is installed, the orchestrator
-  sends every decision point (gray areas, proceed-anyway gates, revision conflicts, checkpoints, review triage,
-  ambiguous quota routing) through the shared jev client as an advisory item, logs each call in the run ledger, and
-  decides itself when jev is absent or unsure. A fixture test pins both.
-  *(amended 2026-11-04, owner rules audit: jev comes first. Before spending reasoning on a classification or a
-  choice (is a failure real or environment noise, is a finding a real bug, which of two to four fixes, does a
-  deviation need the owner, re-run or move on), the agent asks jev, checks the answer with one cheap check, and
-  acts; a general rule, not ai-kit-only)*
+- [ ] **RULE-14**: The generated run rules require a permissive run never to end a turn with a waiting message and
+  to keep doing independent work while a background agent runs. `decisions-advisor` is the only advisory entry.
+  Call it when available for each gray area, proceed-anyway gate, revision conflict, checkpoint, review triage and
+  ambiguous quota routing decision. The advisor may use the optional classifier only with authorization and never
+  grants that authorization itself. Log each advisory call and outcome in the run ledger. Apply one cheap check
+  before acting on usable advice. Independently verify, decide and record the rationale when the advisor is missing,
+  unavailable or unsure. A fixture test pins the rendered rules, not downstream orchestration.
+  *(Amended 2026-12-13. The Phase 44.4 owner decision supersedes the 2026-11-04 jev-first amendment.)*
 - [ ] **RULE-15**: The generated never list forbids reading or copying real credential files in any run (synthetic
   fixtures prove behaviour), executing a command string read from project config (probe only known shapes), and
   scripts that assume the working directory (they resolve the repository root themselves and search hidden planning
