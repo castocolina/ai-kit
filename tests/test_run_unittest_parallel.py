@@ -351,6 +351,22 @@ class BaselineEnvTest(unittest.TestCase):
         for name in names:
             self.assertNotIn(name, env)
 
+    def test_claude_auth_overrides_are_dropped(self) -> None:
+        names = (
+            "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
+            "ANTHROPIC_CUSTOM_HEADERS", "ANTHROPIC_PROFILE", "ANTHROPIC_FEDERATION_RULE_ID",
+            "ANTHROPIC_BEDROCK_BASE_URL", "ANTHROPIC_VERTEX_BASE_URL",
+            "ANTHROPIC_FOUNDRY_BASE_URL", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK",
+            "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_REMOTE",
+            "CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDE_CODE_API_KEY_HELPER_TTL_MS",
+            "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD",
+            "CLAUDE_CODE_USE_MANTLE", "CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST",
+        )
+        env = self._env(**dict.fromkeys(names, "sentinel"))
+        for name in names:
+            with self.subTest(name=name):
+                self.assertNotIn(name, env)
+
     def test_status_line_prefix_overrides_and_credential_file_are_dropped(self) -> None:
         names = ("CC_AI_KIT_CONFIG_FILE", "CC_AI_KIT_EXTERNAL_DIR",
                  "AI_KIT_CURSOR_CONFIG_FILE", "JEV_API_KEY_FILE")
