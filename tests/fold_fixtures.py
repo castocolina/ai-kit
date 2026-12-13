@@ -11,7 +11,7 @@ from tests import index_fakes
 from tests.test_jev_fast_decision import closed_port_url
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SKILL = ROOT / "skills" / "ai-kit-commit-fold"
+SKILL = ROOT / "skills" / "ai-kit-project-rules"
 _SCRUBBED = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
 # Host config roots and the jev client override: a fold run must never reach a real install.
 HOST_CONFIG_VARS = ("CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME", "CURSOR_CONFIG_DIR",
@@ -109,7 +109,7 @@ def write_checkpoint(path, **fields):
 
 def isolated_fold(root):
     """Copy the skill into `root` and return the copied fold.py, so CLI runs see no other skill."""
-    dest = pathlib.Path(root) / "skills" / "ai-kit-commit-fold"
+    dest = pathlib.Path(root) / "skills" / "ai-kit-project-rules"
     shutil.copytree(SKILL, dest)
     return dest / "scripts" / "fold.py"
 

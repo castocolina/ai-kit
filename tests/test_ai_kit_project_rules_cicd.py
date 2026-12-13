@@ -30,7 +30,7 @@ import unittest
 
 sys.path.insert(
     0,
-    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules-cicd"),
+    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules"),
 )
 
 from ai_kit_project_rules_cicd import (
@@ -46,10 +46,10 @@ _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _MAKEFILE_PATH = os.path.join(_REPO, "Makefile")
 _PRECOMMIT_PATH = os.path.join(_REPO, ".pre-commit-config.yaml")
 _PYPROJECT_PATH = os.path.join(_REPO, "pyproject.toml")
-_CLI_PY_CANDIDATE = "skills/ai-kit-project-rules-cicd/ai_kit_project_rules_cicd/cli.py"
+_CLI_PY_CANDIDATE = "skills/ai-kit-project-rules/ai_kit_project_rules_cicd/cli.py"
 _ENTRYPOINT = [
     sys.executable,
-    os.path.join(_REPO, "skills", "ai-kit-project-rules-cicd", "ai-kit-project-rules-cicd.py"),
+    os.path.join(_REPO, "skills", "ai-kit-project-rules", "ai-kit-project-rules-cicd.py"),
 ]
 
 
@@ -774,7 +774,7 @@ class TestDegradation(unittest.TestCase):
     def test_shared_parser_really_raises_on_the_binary_fixture(self):
         # Pairs with `test_unreadable_binary_makefile_yields_no_findings`
         # above: this is what makes D-C10's wrap non-vacuous.
-        sys.path.insert(0, os.path.join(_REPO, "skills", "_shared"))
+        sys.path.insert(0, os.path.join(_REPO, "skills", "ai-kit-project-rules"))
         from ai_kit_rules_common.makefile_parse import parse_makefile_targets
 
         repo = tempfile.mkdtemp()
@@ -896,13 +896,13 @@ class TestGateRegistration(unittest.TestCase):
         with open(_PYPROJECT_PATH, "rb") as handle:
             data = tomllib.load(handle)
         include = data["tool"]["pyright"]["include"]
-        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules-cicd", include), include)
+        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules", include), include)
 
     def test_vulture_paths_contains_package_directory(self):
         with open(_PYPROJECT_PATH, "rb") as handle:
             data = tomllib.load(handle)
         paths = data["tool"]["vulture"]["paths"]
-        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules-cicd", paths), paths)
+        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules", paths), paths)
 
 
 _MK_RUFF_MYPY_TASK1 = "ruff:\n\tuv run ruff check .\n\nmypy:\n\tuv run mypy .\n"
@@ -1547,7 +1547,7 @@ class TestStatedLimitsGitHub(unittest.TestCase):
             os.path.join(
                 _REPO,
                 "skills",
-                "ai-kit-project-rules-cicd",
+                "ai-kit-project-rules",
                 "ai_kit_project_rules_cicd",
                 "ci_parse.py",
             ),

@@ -17,12 +17,13 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
 sys.path.insert(
     0,
-    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules-all"),
+    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules"),
 )
 
 from ai_kit_project_rules_all import aggregate, cli, dispatch
@@ -30,19 +31,25 @@ from ai_kit_project_rules_all import aggregate, cli, dispatch
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _ENTRYPOINT = [
     sys.executable,
-    os.path.join(_REPO, "skills", "ai-kit-project-rules-all", "ai-kit-project-rules-all.py"),
+    os.path.join(_REPO, "skills", "ai-kit-project-rules", "ai-kit-project-rules-all.py"),
 ]
 
 
+def _skill_doc(skill_name):
+    """The consolidated reference that holds the former skill's executable blocks."""
+    domain = skill_name.removeprefix("ai-kit-project-rules-")
+    return os.path.join(_REPO, "skills", "ai-kit-project-rules", "references", f"{domain}.md")
+
+
 def _skill_resolve_block(skill_name):
-    """The fenced bash block of `SKILL.md` that resolves the entrypoint."""
-    path = os.path.join(_REPO, "skills", skill_name, "SKILL.md")
+    """The fenced bash block of the domain reference that resolves the entrypoint."""
+    path = _skill_doc(skill_name)
     with open(path, encoding="utf-8") as handle:
         text = handle.read()
     for block in re.findall(r"```bash\n(.*?)```", text, re.DOTALL):
         if "SKILL_DIR=" in block and "for d in" in block:
             return block
-    raise AssertionError(f"{skill_name}/SKILL.md has no entrypoint resolve block")
+    raise AssertionError(f"{skill_name} reference has no entrypoint resolve block")
 
 
 def _run_block(block, root, skill_dir=None):
@@ -90,6 +97,40 @@ def _write_fixture_script(content: str) -> str:
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(content)
     return path
+
+
+class TestParallelDispatch(unittest.TestCase):
+    def test_checks_overlap(self):
+        barrier = threading.Barrier(len(dispatch.DOMAIN_ORDER), timeout=5)
+
+        def assess(domain, _root):
+            barrier.wait()
+            return {"name": domain}
+
+        with mock.patch.object(dispatch, "run_domain", side_effect=assess):
+            results = dispatch.dispatch_all(".")
+        self.assertEqual(list(results), list(dispatch.DOMAIN_ORDER))
+
+    def test_parallel_results_keep_domain_order(self):
+        with mock.patch.object(
+            dispatch, "run_domain", side_effect=lambda domain, _: {"name": domain}
+        ):
+            results = dispatch.dispatch_all(".")
+        self.assertEqual(list(results), list(dispatch.DOMAIN_ORDER))
+        names = [result["name"] for result in results.values()]
+        self.assertEqual(names, list(dispatch.DOMAIN_ORDER))
+
+    def test_executor_unavailable_falls_back_to_serial(self):
+        with (
+            mock.patch.object(dispatch, "ThreadPoolExecutor", side_effect=OSError("unavailable")),
+            mock.patch.object(
+                dispatch, "run_domain", side_effect=lambda domain, _: {"name": domain}
+            ),
+        ):
+            results = dispatch.dispatch_all(".")
+        self.assertEqual(list(results), list(dispatch.DOMAIN_ORDER))
+        names = [result["name"] for result in results.values()]
+        self.assertEqual(names, list(dispatch.DOMAIN_ORDER))
 
 
 class TestFailureIsolation(unittest.TestCase):
@@ -164,14 +205,14 @@ class TestFailureIsolation(unittest.TestCase):
 
 
 class TestResolveEntrypointAgentsShared(unittest.TestCase):
-    """The agents sibling needs `_shared/ai_kit_rules_common` beside its real dir."""
+    """The agents script needs `ai_kit_rules_common` in its own directory."""
 
     @staticmethod
     def _install(root: str, name: str, with_shared: bool) -> None:
         os.makedirs(os.path.join(root, "skills", name))
         open(os.path.join(root, "skills", name, f"{name}.py"), "w").close()
         if with_shared:
-            os.makedirs(os.path.join(root, "skills", "_shared", "ai_kit_rules_common"))
+            os.makedirs(os.path.join(root, "skills", name, "ai_kit_rules_common"))
 
     def test_candidate_without_shared_skipped_later_good_wins(self):
         name = dispatch.SKILL_NAMES["agents"]
@@ -184,7 +225,7 @@ class TestResolveEntrypointAgentsShared(unittest.TestCase):
             self._install(good, name, with_shared=True)
             # The checkout-sibling candidate is `bad` (plain copy); the plugin root is `good`.
             fake_file = os.path.join(
-                bad, "skills", "ai-kit-project-rules-all", "pkg", "dispatch.py"
+                bad, "skills", "ai-kit-project-rules", "pkg", "dispatch.py"
             )
             env = {"CLAUDE_PLUGIN_ROOT": good, "HOME": home, "XDG_CONFIG_HOME": home}
             with (
@@ -319,7 +360,7 @@ class TestSkillMdActions(unittest.TestCase):
     """The SKILL.md entrypoint block and the AGENTS.md links step run as written."""
 
     _SKILL = "ai-kit-project-rules-all"
-    _DIR = os.path.join(_REPO, "skills", _SKILL)
+    _DIR = os.path.join(_REPO, "skills", "ai-kit-project-rules")
 
     def test_block_with_skill_dir_prints_that_entrypoint(self):
         with tempfile.TemporaryDirectory() as root:
@@ -335,7 +376,7 @@ class TestSkillMdActions(unittest.TestCase):
         self.assertIn("SKILL_DIR", result.stderr)
 
     def _skill_text(self):
-        with open(os.path.join(self._DIR, "SKILL.md"), encoding="utf-8") as handle:
+        with open(_skill_doc(self._SKILL), encoding="utf-8") as handle:
             return handle.read()
 
     def _agents_block(self):
@@ -351,30 +392,28 @@ class TestSkillMdActions(unittest.TestCase):
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertEqual(
             os.path.realpath(result.stdout.strip()),
-            os.path.realpath(os.path.join(_REPO, "skills", agents, agents + ".py")),
+            os.path.realpath(os.path.join(self._DIR, agents + ".py")),
         )
 
     def test_agents_sibling_block_walks_installed_locations(self):
         agents = "ai-kit-project-rules-agents"
         with tempfile.TemporaryDirectory() as root:
-            lone = os.path.join(root, "lone", "ai-kit-project-rules-all")
+            lone = os.path.join(root, "lone", "ai-kit-project-rules")
             os.makedirs(lone)
             open(os.path.join(lone, "SKILL.md"), "w", encoding="utf-8").close()
-            installed = os.path.join(root, "home", ".claude", "skills", agents)
+            installed = os.path.join(root, "home", ".claude", "skills", "ai-kit-project-rules")
             os.makedirs(installed)
             open(os.path.join(installed, agents + ".py"), "w", encoding="utf-8").close()
-            # A plain copy without a sibling `_shared` cannot import: it is skipped.
+            # A plain copy without the shared library cannot import: it is skipped.
             result = _run_block(self._agents_block(), root, lone)
             self.assertEqual(result.stdout, "")
-            os.makedirs(
-                os.path.join(root, "home", ".claude", "skills", "_shared", "ai_kit_rules_common")
-            )
+            os.makedirs(os.path.join(installed, "ai_kit_rules_common"))
             result = _run_block(self._agents_block(), root, lone)
         self.assertEqual(result.stdout.strip(), os.path.join(installed, agents + ".py"))
 
     def test_agents_sibling_block_prints_nothing_when_not_installed(self):
         with tempfile.TemporaryDirectory() as root:
-            lone = os.path.join(root, "lone", "ai-kit-project-rules-all")
+            lone = os.path.join(root, "lone", "ai-kit-project-rules")
             os.makedirs(lone)
             open(os.path.join(lone, "SKILL.md"), "w", encoding="utf-8").close()
             result = _run_block(self._agents_block(), root, lone)
@@ -392,7 +431,7 @@ class TestSkillMdActions(unittest.TestCase):
         if match is None:
             self.fail("no links-step command in SKILL.md")
         agents = "ai-kit-project-rules-agents"
-        entry = os.path.join(_REPO, "skills", agents, agents + ".py")
+        entry = os.path.join(self._DIR, agents + ".py")
         with tempfile.TemporaryDirectory() as root:
             repo = os.path.join(root, "repo")
             os.makedirs(repo)

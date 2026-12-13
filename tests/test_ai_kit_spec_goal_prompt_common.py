@@ -60,8 +60,8 @@ def load_original(relpath):
 
 
 PHASE_RANGE = "skills/ai-kit-gsd-spec-discuss/scripts/phase_range.py"
-MAKEFILE_PARSE = "skills/_shared/ai_kit_rules_common/makefile_parse.py"
-PACKAGE_SCRIPTS = "skills/ai-kit-project-rules-cicd/ai_kit_project_rules_cicd/package_scripts.py"
+MAKEFILE_PARSE = "skills/ai-kit-project-rules/ai_kit_rules_common/makefile_parse.py"
+PACKAGE_SCRIPTS = "skills/ai-kit-project-rules/ai_kit_project_rules_cicd/package_scripts.py"
 
 
 class TestPhaseKeyParity(unittest.TestCase):

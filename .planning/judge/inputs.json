@@ -10,6 +10,11 @@
   "ai-kit-project-rules-precommit": "being replaced in Phases 45-47"
  },
  "skills": {
+  "ai-kit-project-rules": {
+   "batch": "45",
+   "last_v4": null,
+   "old_score": null
+  },
   "cst-refactor": {
    "batch": "32.1",
    "last_v4": null,

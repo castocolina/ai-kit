@@ -17,7 +17,7 @@ import unittest
 from unittest import mock
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_REPO / "skills" / "ai-kit-commit-fold" / "scripts"))
+sys.path.insert(0, str(_REPO / "skills" / "ai-kit-project-rules" / "scripts"))
 
 import flow_boundary
 import flow_brief
@@ -30,7 +30,7 @@ from flow_record import FlowError, Unit
 from tests import fold_fixtures as f
 from tests import index_fakes
 
-FOLD = _REPO / "skills" / "ai-kit-commit-fold" / "scripts" / "fold.py"
+FOLD = _REPO / "skills" / "ai-kit-project-rules" / "scripts" / "fold.py"
 
 _IDENT = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid"]
 _NOW = "2026-11-05T00:00:00Z"

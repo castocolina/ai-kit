@@ -23,16 +23,16 @@ SKILL_DIR="<Step 0 SKILL_DIR>"; CWD="<Step 1 CWD>"; PLAN_FILE="<Step 1 PLAN_FILE
 for n in SKILL_DIR CWD PLAN_FILE; do case "${!n}" in ""|"<"*)
   printf 'ERROR: %s is empty or a placeholder -- fill it from Step 0/Step 1\n' "$n"; exit 1 ;; esac; done
 FOLD_PY=""
-for d in "$(dirname "$SKILL_DIR")/ai-kit-commit-fold" \
-         "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ai-kit-commit-fold" \
-         "$HOME/.agents/skills/ai-kit-commit-fold" \
-         "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/ai-kit-commit-fold" \
-         "${CURSOR_CONFIG_DIR:-$HOME/.cursor}/skills/ai-kit-commit-fold" \
-         "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/ai-kit-commit-fold"; do
+for d in "$(dirname "$SKILL_DIR")/ai-kit-project-rules" \
+         "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ai-kit-project-rules" \
+         "$HOME/.agents/skills/ai-kit-project-rules" \
+         "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/ai-kit-project-rules" \
+         "${CURSOR_CONFIG_DIR:-$HOME/.cursor}/skills/ai-kit-project-rules" \
+         "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/ai-kit-project-rules"; do
   [ -f "$d/scripts/fold.py" ] && { FOLD_PY="$d/scripts/fold.py"; break; }
 done
 if [ -z "$FOLD_PY" ]; then
-  printf 'ERROR: ai-kit-commit-fold (scripts/fold.py) is not installed -- STOP and tell the user\n'; exit 1
+  printf 'ERROR: ai-kit-project-rules (scripts/fold.py) is not installed -- STOP and tell the user\n'; exit 1
 fi
 python3 "$FOLD_PY" start --plan "$PLAN_FILE" --repo "$CWD" || exit $?
 python3 "$FOLD_PY" boundary --plan "$PLAN_FILE" --point wave --repo "$CWD" || true

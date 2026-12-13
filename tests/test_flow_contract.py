@@ -18,7 +18,7 @@ import threading
 import unittest
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_REPO / "skills" / "ai-kit-commit-fold" / "scripts"))
+sys.path.insert(0, str(_REPO / "skills" / "ai-kit-project-rules" / "scripts"))
 sys.path.insert(0, str(_REPO / "tools"))
 sys.path.insert(0, str(_REPO))
 
@@ -33,7 +33,7 @@ from tests import (
     host_fakes,
 )
 
-FOLD = _REPO / "skills" / "ai-kit-commit-fold" / "scripts" / "fold.py"
+FOLD = _REPO / "skills" / "ai-kit-project-rules" / "scripts" / "fold.py"
 BRANCH = "demo/unit-a"
 
 # One synthetic sample per shared key shape, built at run time from a prefix and filler (no whole

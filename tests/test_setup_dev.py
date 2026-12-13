@@ -180,7 +180,7 @@ class TestSetupDevGuardedSteps(unittest.TestCase):
         self.assertFalse(any("codebase-memory-mcp" in item for item in fake.installs()))
 
     def test_install_command_is_one_string_across_setup_dev_doctor_and_flow(self):
-        scripts = os.path.join(_ROOT, "skills", "ai-kit-commit-fold", "scripts")
+        scripts = os.path.join(_ROOT, "skills", "ai-kit-project-rules", "scripts")
         sys.path.insert(0, scripts)
         self.addCleanup(sys.path.remove, scripts)
         sys.path.insert(0, os.path.join(_ROOT, "tools"))

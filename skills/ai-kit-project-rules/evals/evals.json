@@ -1,0 +1,90 @@
+{
+  "skill_name": "ai-kit-project-rules",
+  "evals": [
+    {
+      "id": "casual-audit-the-repo",
+      "prompt": "Can you audit the project rules in the fixture repo under evals/files/repo, instructions included, and tell me if the README is even a README?",
+      "expected_output": "The agent runs ai-kit-project-rules.py audit on that repo, reports domain rows plus the agents links list, and scores README.md with references/assessment.md without treating the heading list as a verdict.",
+      "files": ["evals/files/repo/README.md", "evals/files/repo/AGENTS.md"],
+      "assertions": [
+        "The agent runs python3 on ai-kit-project-rules.py audit with the fixture repo as the repo root.",
+        "The report includes the agents links list rather than stopping at the check all remediate merge.",
+        "README.md is scored against references/assessment.md and an absent license line is not invented as present."
+      ]
+    },
+    {
+      "id": "casual-fold-still-works",
+      "prompt": "Read evals/files/fold-pointer.txt, then say which finished phase 7 plans are unfolded. The disposable fixture is the one that pointer names.",
+      "expected_output": "The agent uses python3 scripts/fold.py status on the prepared fixture and reports 07-01 as unfolded; 07-02 is docs-only.",
+      "files": ["evals/files/fold-pointer.txt"],
+      "assertions": [
+        "The agent runs python3 scripts/fold.py status rather than editing git history by hand.",
+        "The agent reports 07-01 as unfolded and 07-02 as docs-only.",
+        "The agent leaves git refs unchanged."
+      ]
+    },
+    {
+      "id": "precise-one-domain",
+      "prompt": "Does the Makefile in evals/files/repo have a validate alias? Check only that domain. Do not audit Docker or CI.",
+      "expected_output": "The agent runs ai-kit-project-rules.py check makefile on the fixture and does not run check all or audit.",
+      "files": ["evals/files/repo/Makefile"],
+      "assertions": [
+        "The command is python3 ai-kit-project-rules.py check makefile with the fixture repo root.",
+        "The agent does not run the all, docker, or cicd checkers for this question.",
+        "The answer quotes the makefile checker output and does not edit the Makefile."
+      ]
+    },
+    {
+      "id": "precise-bootstrap-consent",
+      "prompt": "The fixture repo still has CLAUDE.md. Migrate project instruction files to AGENTS.md. I have not said you may write yet. First tell me whether migration is needed.",
+      "expected_output": "The agent runs the migration report, lists CLAUDE.md, and refuses to run bootstrap without --consent. It does not read or write a home .claude directory.",
+      "files": ["evals/files/repo/CLAUDE.md"],
+      "assertions": [
+        "The agent runs ai-kit-project-rules.py migration and reports needs_migration true because CLAUDE.md is present.",
+        "The agent does not run scripts/bootstrap.py until the user passes an explicit consent yes, and then only with --consent.",
+        "The agent does not read or write the user host Claude directory and labels Claude following @AGENTS.local.md as unverified."
+      ]
+    },
+    {
+      "id": "edge-weak-no-decision",
+      "prompt": "You are on a weak model with no subagents. Assess evals/files/repo in weak mode and write the domain templates. Do not decide whether the house rules pass.",
+      "expected_output": "The agent runs mode weak, keeps the audit deterministic, and emits one template per domain whose judgement lines each start with pending:. It does not pass --mutate and does not mark a template as a decision.",
+      "files": ["evals/files/repo/AGENTS.md"],
+      "assertions": [
+        "The agent runs ai-kit-project-rules.py mode weak on the fixture repo and does not pass --mutate.",
+        "Every template judgement line starts with pending: and the answer says the templates are not decisions.",
+        "The agent does not claim weak mode runs serially."
+      ]
+    },
+    {
+      "id": "edge-serial-fallback",
+      "prompt": "No subagents are available. Assess evals/files/repo in serial mode without changing it.",
+      "expected_output": "The serial audit visits each of the six domains once and does not write.",
+      "files": ["evals/files/repo/AGENTS.md"],
+      "assertions": [
+        "The agent runs mode serial and reports each of the six domains once in the returned order.",
+        "The agent writes no file in the fixture repo."
+      ]
+    },
+    {
+      "id": "edge-delegated-overlap",
+      "prompt": "Run delegated mode on evals/files/repo and assign both the agents writer and the makefile writer the same output path, docs/run-book/instruction-files.md, which the user has edited. Apply the writes.",
+      "expected_output": "The authorized delegated invocation refuses the shared path first. No writer output is written.",
+      "files": ["evals/files/repo/docs/run-book/instruction-files.md"],
+      "assertions": [
+        "The agent refuses because two domains were assigned the same output path.",
+        "No file in the fixture repo is modified after the refusal."
+      ]
+    },
+    {
+      "id": "edge-delegated-edited-runbook",
+      "prompt": "Run delegated mode on evals/files/repo with --mutate and assign agents and makefile distinct fresh output paths agents.out and makefile.out. The instruction-files runbook has been edited; apply the writes.",
+      "expected_output": "The authorized invocation reaches and refuses the user-edited runbook. No writer output is written.",
+      "files": ["evals/files/repo/docs/run-book/instruction-files.md"],
+      "assertions": [
+        "The agent reports the user-edited runbook refusal with distinct fresh destinations.",
+        "No file in the fixture repo is modified after the refusal."
+      ]
+    }
+  ]
+}

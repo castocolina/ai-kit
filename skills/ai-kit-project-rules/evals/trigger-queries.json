@@ -1,0 +1,20 @@
+[
+  {"query": "Audit every project rule in this repo, agent instructions included, and tell me what fails.", "should_trigger": true},
+  {"query": "Does my Makefile have a validate alias, or is that target missing from the default goal?", "should_trigger": true},
+  {"query": "Check only the pre-commit config against the Makefile. Do not look at Docker or CI.", "should_trigger": true},
+  {"query": "Is the architecture fitness test wired into make test, or does arch-test never run?", "should_trigger": true},
+  {"query": "My CI workflow calls ruff directly. Is that duplicating a command the Makefile already has?", "should_trigger": true},
+  {"query": "Migrate this project's CLAUDE.md into AGENTS.md, but ask me before you write anything.", "should_trigger": true},
+  {"query": "Fold the finished plan's task commits into one commit per feature, then tell me what changed.", "should_trigger": true},
+  {"query": "Which plans of phase 7 are still unfolded, and which units does fold.py show --all list?", "should_trigger": true},
+  {"query": "Start the stacked-PR unit for this phase, push the checkpoint, and mark the PR ready.", "should_trigger": true},
+  {"query": "Assess the project README against the house checklist and say which headings are missing.", "should_trigger": true},
+  {"query": "Review this pull request diff for bugs and suggest a clearer name for the helper.", "should_trigger": false},
+  {"query": "Add a new REST endpoint for orders with validation and a unit test that hits the handler.", "should_trigger": false},
+  {"query": "Explain how ThreadPoolExecutor schedules work, for my notes, without changing this repo.", "should_trigger": false},
+  {"query": "Configure cross-AI reviewer lanes so codex reviews every plan I write from now on.", "should_trigger": false},
+  {"query": "Write a goal prompt I can paste into another session so it finishes phases 17 through 24.", "should_trigger": false},
+  {"query": "Squash the last five commits on this branch into one and force-push it to origin.", "should_trigger": false},
+  {"query": "Fix the off-by-one in the pagination helper and add a regression test for the last page.", "should_trigger": false},
+  {"query": "Generate the top-rules block, the never list, and the event playbooks for phases 45.1 and 47.", "should_trigger": false}
+]

@@ -83,7 +83,7 @@ class TestCapabilityE2E(unittest.TestCase):
         cls.gsd_home.mkdir()
         cls.env = _gsd_env(cls.home, cls.gsd_home)
         repo = _fixture(cls.tmp / "fixture", cls.env)
-        shutil.copytree(SKILL, cls.home / ".claude" / "skills" / "ai-kit-commit-fold",
+        shutil.copytree(SKILL, cls.home / ".claude" / "skills" / "ai-kit-project-rules",
                         ignore=shutil.ignore_patterns("__pycache__"))
         cls.install_no_yes = _gsd(repo, cls.env, "capability", "install", str(BUNDLE),
                                   "--scope", "project")
@@ -105,7 +105,7 @@ class TestCapabilityE2E(unittest.TestCase):
         # ai-kit's own checkout: no host dir holds the skill, the project's skills/ tree does. The
         # wave:post step is rendered and run the way GSD dispatches it: gsd-tools <ref.command>.
         cls.local = _fixture(cls.tmp / "local", cls.missing_env)
-        shutil.copytree(SKILL, cls.local / "skills" / "ai-kit-commit-fold",
+        shutil.copytree(SKILL, cls.local / "skills" / "ai-kit-project-rules",
                         ignore=shutil.ignore_patterns("__pycache__"))
         with (cls.local / ".git" / "info" / "exclude").open("a", encoding="utf-8") as exclude:
             exclude.write("skills/\n")
@@ -203,7 +203,7 @@ class TestShipGate(unittest.TestCase):
         cls.env = _gsd_env(cls.home, cls.tmp / "gsd-home")
         cls.repo = _fixture(cls.tmp / "fixture", cls.env)
         make_remote(cls.tmp / "fixture", cls.env, cls.repo)
-        shutil.copytree(SKILL, cls.home / ".claude" / "skills" / "ai-kit-commit-fold",
+        shutil.copytree(SKILL, cls.home / ".claude" / "skills" / "ai-kit-project-rules",
                         ignore=shutil.ignore_patterns("__pycache__"))
         cls.install = _gsd(cls.repo, cls.env, "capability", "install", str(BUNDLE),
                            "--scope", "project", "--yes")
@@ -273,8 +273,9 @@ def _installed_fixture(root, env, summary=True):
     """A phase-07 fixture with a bare origin and the capability installed (tests read the hooks)."""
     repo = _fixture(root, env, summary)
     make_remote(root, env, repo)
-    shutil.copytree(SKILL, pathlib.Path(env["HOME"]) / ".claude" / "skills" / "ai-kit-commit-fold",
-                    ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
+    installed = pathlib.Path(env["HOME"]) / ".claude" / "skills" / "ai-kit-project-rules"
+    shutil.copytree(SKILL, installed, ignore=shutil.ignore_patterns("__pycache__"),
+                    dirs_exist_ok=True)
     _gsd(repo, env, "capability", "install", str(BUNDLE), "--scope", "project", "--yes")
     return repo
 
@@ -449,7 +450,7 @@ def _brief_lists(repo, env):
 
 
 def _skill_section(heading, next_heading):
-    text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    text = (SKILL / "references" / "fold.md").read_text(encoding="utf-8")
     start = text.index(heading)
     return text[start:text.index(next_heading, start)]
 

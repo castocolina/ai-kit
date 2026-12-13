@@ -16,8 +16,8 @@ CHECKOUT_ROOT = Path(__file__).resolve().parents[1]
 # Make the two packages importable from the checkout regardless of how the
 # test runner was invoked.
 for _p in (
-    CHECKOUT_ROOT / "skills" / "ai-kit-project-rules-all",
-    CHECKOUT_ROOT / "skills" / "_shared",
+    CHECKOUT_ROOT / "skills" / "ai-kit-project-rules",
+    CHECKOUT_ROOT / "skills" / "ai-kit-project-rules",
     CHECKOUT_ROOT / "skills" / "ai-kit-gsd-curated-config",
 ):
     if str(_p) not in sys.path:
@@ -147,9 +147,7 @@ class TestRulesAllSiblingFirst(unittest.TestCase):
                 },
             ):
                 result = dispatch.resolve_entrypoint(name)
-            expected = (
-                CHECKOUT_ROOT / "skills" / name / f"{name}.py"
-            )
+            expected = CHECKOUT_ROOT / "skills" / "ai-kit-project-rules" / f"{name}.py"
             self.assertEqual(
                 os.path.realpath(str(result)), os.path.realpath(str(expected))
             )

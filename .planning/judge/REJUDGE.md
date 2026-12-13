@@ -31,6 +31,7 @@ Rubric: loop 44.1: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 Rubric: loop 44.2: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 Rubric: loop 44.3: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 Rubric: loop 44.4: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
+Rubric: loop 45: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 
 ## Judged skills
 | Skill | Batch | Loop | Round | Rounds | Judges | Why this many | Worst percent | Worst grade | Critical | High | Refuted | Bar | Spread | Digest |
@@ -53,6 +54,7 @@ Rubric: loop 44.4: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-commit-fold | 39.2 | 44.3 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 92.0 | A | 0 | 3 | 0 | met: grade B or better; lowest percent 92.0, loop 44.2 base 85.6 | - | 098937805712 |
 | decisions-advisor | 44.4 | 44.4 | 1 | 1 | 1 (second judge unavailable) | 2: no rubric-v4 verdict | 92.8 | A | 0 | 2 | 0 | met: grade B or better | - | 9a6a76e967eb |
 | decisions-classifier | 44.4 | 44.4 | 1 | 1 | 1 (second judge unavailable) | 2: no rubric-v4 verdict | 88.0 | B | 0 | 3 | 0 | met: grade B or better | - | 58d5d8b30426 |
+| ai-kit-project-rules | 45 | 45 | 2 | 2 | 1 (second judge unavailable) | 2: no rubric-v4 verdict | 87.2 | B | 0 | 3 | 0 | met: grade B or better | - | fa98b26ef1f2 |
 
 ## Verdicts
 | Skill | Loop | Round | Judge | Lane status | Substitute | Score | Percent | Grade | Critical | High |
@@ -91,6 +93,7 @@ Rubric: loop 44.4: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-commit-fold | 44.3 | 1 | native:gpt-6.2-sol-medium | Independent Codex gpt-6.2-sol medium native subagent | - | 115/125 | 92.0 | A | 0 | 3 |
 | decisions-advisor | 44.4 | 1 | native:gpt-6.2-sol-medium | Native Codex gpt-6.2-sol medium, independent subagent, requested model and effort | - | 116/125 | 92.8 | A | 0 | 2 |
 | decisions-classifier | 44.4 | 1 | native:gpt-6.2-sol-medium | Native Codex gpt-6.2-sol medium, independent subagent, requested model and effort | - | 110/125 | 88.0 | B | 0 | 3 |
+| ai-kit-project-rules | 45 | 2 | native:gpt-6.2-sol-medium | Independent Codex gpt-6.2-sol medium native subagent | - | 109/125 | 87.2 | B | 0 | 3 |
 
 ## Judge count inputs
 | Skill | Loop | Last v4 percent | Critical | High | Base commit | Source | jev | Count | Reasons |
@@ -113,6 +116,7 @@ Rubric: loop 44.4: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-commit-fold | 44.3 | 85.6 | 0 | 3 | 4cd6928f33b7b0229e7315ead8edbd69369ab622 | verdicts/44.2/ai-kit-commit-fold/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 |
 | decisions-advisor | 44.4 | - | - | - | - | - | not asked (deterministic two) | 2 | no rubric-v4 verdict |
 | decisions-classifier | 44.4 | - | - | - | - | - | not asked (deterministic two) | 2 | no rubric-v4 verdict |
+| ai-kit-project-rules | 45 | - | - | - | - | - | not asked (deterministic two) | 2 | no rubric-v4 verdict |
 
 ## Evals and tests
 | Skill | evals.json | Trigger queries | Near-misses | Test modules | Brought to the bar by |
@@ -132,9 +136,10 @@ Rubric: loop 44.4: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-gsd-curated-config | 12 evals | 21 | 10 | 42 | - |
 | ai-kit-gsd-spec-discuss | 24 evals | 21 | 11 | 14 | - |
 | ai-kit-spec-goal-prompt | 16 evals | 20 | 10 | 53 | - |
-| ai-kit-commit-fold | 15 evals | 20 | 10 | 37 | - |
+| ai-kit-commit-fold | none | none | none | 31 | not named |
 | decisions-advisor | 17 evals | 16 | 8 | 12 | - |
 | decisions-classifier | 12 evals | 20 | 10 | 13 | - |
+| ai-kit-project-rules | 8 evals | 18 | 8 | 53 | - |
 
 - ai-kit-spec-review-fixer: tests/test_ai_kit_spec_review_checklist.py, tests/test_ai_kit_spec_review_fixer.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_skill_text_history.py, tests/test_wizard_pty.py
 - ai-kit-usage-metrics: tests/test_ai_kit_usage_metrics.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_banned_tool_mentions.py, tests/test_gate_scope.py, tests/test_skill_text_history.py
@@ -151,9 +156,10 @@ Rubric: loop 44.4: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 - ai-kit-gsd-curated-config: tests/test_ai_kit_gsd_curated_config.py, tests/test_ai_kit_gsd_curated_config_matrix.py, tests/test_ai_kit_gsd_spec_discuss.py, tests/test_ai_kit_spec.py, tests/test_ai_kit_spec_runtimes_table.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_check_dogfood.py, tests/test_cross_ai_docs_text.py, tests/test_cross_ai_render_sync.py, tests/test_cross_ai_runner_e2e.py, tests/test_cross_ai_settings_text.py, tests/test_cross_ai_skill_text.py, tests/test_curated_config_apply.py, tests/test_curated_config_apply_e2e.py, tests/test_curated_config_cascade.py, tests/test_curated_config_changelog.py, tests/test_curated_config_cross_ai.py, tests/test_curated_config_defaults.py, tests/test_curated_config_docs.py, tests/test_curated_config_e2e.py, tests/test_curated_config_effort_jev.py, tests/test_curated_config_flow_text.py, tests/test_curated_config_followups.py, tests/test_curated_config_golden.py, tests/test_curated_config_gsd_docs_cli.py, tests/test_curated_config_inventory.py, tests/test_curated_config_plan_edit.py, tests/test_curated_config_recommend.py, tests/test_curated_config_script.py, tests/test_curated_config_skills.py, tests/test_curated_config_v1_records.py, tests/test_gate_scope.py, tests/test_gsd_curated_eval.py, tests/test_jev_fast_decision.py, tests/test_pi_live_tools.py, tests/test_quota_policy_text.py, tests/test_runner_flags.py, tests/test_runtime_list_drift.py, tests/test_sibling_resolution.py, tests/test_skill_text_history.py
 - ai-kit-gsd-spec-discuss: tests/test_ai_kit_caller_text.py, tests/test_ai_kit_gsd_spec_discuss.py, tests/test_ai_kit_gsd_spec_discuss_e2e.py, tests/test_ai_kit_spec_goal_prompt_common.py, tests/test_ai_kit_spec_goal_prompt_golden.py, tests/test_ai_kit_spec_gsd_tools.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_check_dogfood.py, tests/test_flow_docs.py, tests/test_gate_scope.py, tests/test_jev_fast_decision.py, tests/test_skill_text_history.py
 - ai-kit-spec-goal-prompt: tests/test_ai_kit_caller_text.py, tests/test_ai_kit_commit_fold.py, tests/test_ai_kit_commit_fold_adapters.py, tests/test_ai_kit_commit_fold_e2e.py, tests/test_ai_kit_gsd_spec_discuss_e2e.py, tests/test_ai_kit_spec.py, tests/test_ai_kit_spec_goal_prompt_cli.py, tests/test_ai_kit_spec_goal_prompt_common.py, tests/test_ai_kit_spec_goal_prompt_e2e.py, tests/test_ai_kit_spec_goal_prompt_evals.py, tests/test_ai_kit_spec_goal_prompt_golden.py, tests/test_ai_kit_spec_goal_prompt_host.py, tests/test_ai_kit_spec_goal_prompt_matrix.py, tests/test_ai_kit_spec_goal_prompt_objective.py, tests/test_ai_kit_spec_goal_prompt_pointer.py, tests/test_ai_kit_spec_goal_prompt_render.py, tests/test_ai_kit_spec_goal_prompt_scope.py, tests/test_ai_kit_spec_goal_prompt_signals.py, tests/test_ai_kit_spec_goal_prompt_skilltext.py, tests/test_ai_kit_spec_goal_prompt_strategies.py, tests/test_ai_kit_spec_goal_prompt_variants.py, tests/test_ai_kit_spec_runtimes_table.py, tests/test_ai_kit_spec_superpowers.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_cbm_detection.py, tests/test_config_doctor.py, tests/test_flow_boundary.py, tests/test_flow_brief.py, tests/test_flow_checkpoint.py, tests/test_flow_checkpoint_2.py, tests/test_flow_contract.py, tests/test_flow_contract_2.py, tests/test_flow_contract_3.py, tests/test_flow_docs.py, tests/test_flow_index.py, tests/test_flow_index_e2e.py, tests/test_flow_show_all.py, tests/test_flow_stack.py, tests/test_flow_stack_2.py, tests/test_flow_stack_3.py, tests/test_flow_stack_4.py, tests/test_flow_unit_refusals.py, tests/test_gsd_curated_eval.py, tests/test_jev_config.py, tests/test_jev_fast_decision.py, tests/test_quota_policy_text.py, tests/test_run_unittest_parallel.py, tests/test_runtime_list_drift.py, tests/test_secret_shapes_copy_install.py, tests/test_skill_text_history.py, tests/test_spec_discuss_branch_flow.py
-- ai-kit-commit-fold: tests/test_ai_kit_caller_text.py, tests/test_ai_kit_commit_fold.py, tests/test_ai_kit_commit_fold_adapters.py, tests/test_ai_kit_commit_fold_e2e.py, tests/test_ai_kit_gsd_spec_discuss.py, tests/test_ai_kit_gsd_spec_discuss_e2e.py, tests/test_ai_kit_spec_superpowers.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_check_dogfood.py, tests/test_config_design_record.py, tests/test_flow_boundary.py, tests/test_flow_brief.py, tests/test_flow_checkpoint.py, tests/test_flow_checkpoint_2.py, tests/test_flow_contract.py, tests/test_flow_contract_2.py, tests/test_flow_contract_3.py, tests/test_flow_docs.py, tests/test_flow_index.py, tests/test_flow_index_e2e.py, tests/test_flow_show_all.py, tests/test_flow_stack.py, tests/test_flow_stack_2.py, tests/test_flow_stack_3.py, tests/test_flow_stack_4.py, tests/test_flow_unit_refusals.py, tests/test_fold_check.py, tests/test_jev_config.py, tests/test_jev_fast_decision.py, tests/test_lane_failure_text.py, tests/test_secret_shapes_copy_install.py, tests/test_setup.py, tests/test_setup_dev.py, tests/test_skill_text_history.py, tests/test_spec_discuss_branch_flow.py
+- ai-kit-commit-fold: tests/test_ai_kit_commit_fold.py, tests/test_ai_kit_commit_fold_adapters.py, tests/test_ai_kit_commit_fold_e2e.py, tests/test_ai_kit_gsd_spec_discuss.py, tests/test_ai_kit_gsd_spec_discuss_e2e.py, tests/test_ai_kit_project_rules_consolidation.py, tests/test_ai_kit_spec_superpowers.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_check_dogfood.py, tests/test_flow_boundary.py, tests/test_flow_checkpoint.py, tests/test_flow_checkpoint_2.py, tests/test_flow_contract.py, tests/test_flow_contract_2.py, tests/test_flow_contract_3.py, tests/test_flow_index.py, tests/test_flow_index_e2e.py, tests/test_flow_show_all.py, tests/test_flow_stack.py, tests/test_flow_stack_2.py, tests/test_flow_stack_3.py, tests/test_flow_stack_4.py, tests/test_flow_unit_refusals.py, tests/test_fold_check.py, tests/test_fold_migration.py, tests/test_jev_config.py, tests/test_lane_failure_text.py, tests/test_skill_text_history.py, tests/test_spec_discuss_branch_flow.py
 - decisions-advisor: tests/test_ai_kit_gsd_spec_discuss.py, tests/test_ai_kit_spec_goal_prompt_render.py, tests/test_ai_kit_spec_goal_prompt_variants.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_check_dogfood.py, tests/test_cross_ai_settings_text.py, tests/test_cross_ai_skill_text.py, tests/test_curated_config_skills.py, tests/test_jev_fast_decision.py, tests/test_setup.py, tests/test_skill_text_history.py
 - decisions-classifier: tests/test_ai_kit_caller_text.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_catalog_jev_names.py, tests/test_curated_config_flow_text.py, tests/test_curated_config_skills.py, tests/test_decisions_classifier.py, tests/test_jev_fast_decision.py, tests/test_jev_fast_decision_guard.py, tests/test_jev_learn.py, tests/test_setup.py, tests/test_skill_text_history.py
+- ai-kit-project-rules: tests/test_agents_md_links.py, tests/test_ai_kit_caller_text.py, tests/test_ai_kit_commit_fold.py, tests/test_ai_kit_commit_fold_adapters.py, tests/test_ai_kit_commit_fold_e2e.py, tests/test_ai_kit_gsd_spec_discuss.py, tests/test_ai_kit_gsd_spec_discuss_e2e.py, tests/test_ai_kit_project_rules_agents.py, tests/test_ai_kit_project_rules_all.py, tests/test_ai_kit_project_rules_all_e2e.py, tests/test_ai_kit_project_rules_arch.py, tests/test_ai_kit_project_rules_cicd.py, tests/test_ai_kit_project_rules_consolidation.py, tests/test_ai_kit_project_rules_docker.py, tests/test_ai_kit_project_rules_makefile.py, tests/test_ai_kit_project_rules_precommit.py, tests/test_ai_kit_rules_common.py, tests/test_ai_kit_spec_goal_prompt_common.py, tests/test_ai_kit_spec_goal_prompt_golden.py, tests/test_ai_kit_spec_goal_prompt_skilltext.py, tests/test_ai_kit_spec_superpowers.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_config_design_record.py, tests/test_flow_boundary.py, tests/test_flow_brief.py, tests/test_flow_checkpoint.py, tests/test_flow_checkpoint_2.py, tests/test_flow_contract.py, tests/test_flow_contract_2.py, tests/test_flow_contract_3.py, tests/test_flow_docs.py, tests/test_flow_index.py, tests/test_flow_index_e2e.py, tests/test_flow_show_all.py, tests/test_flow_stack.py, tests/test_flow_stack_2.py, tests/test_flow_stack_3.py, tests/test_flow_stack_4.py, tests/test_flow_unit_refusals.py, tests/test_fold_migration.py, tests/test_gate_scope.py, tests/test_jev_fast_decision.py, tests/test_project_rules_bootstrap.py, tests/test_rules_docs.py, tests/test_secret_shapes_copy_install.py, tests/test_setup.py, tests/test_setup_dev.py, tests/test_sibling_resolution.py, tests/test_skill_text_history.py, tests/test_spec_discuss_branch_flow.py, tests/test_tool_advisor_core.py
 
 ## Judge pool
 
@@ -425,6 +431,14 @@ Substitutes: native:gpt-6.2-sol-medium: judge list empty
 Members: native:gpt-6.2-sol-medium
 Substitutes: native:gpt-6.2-sol-medium: judge list empty
 
+### Loop 45
+
+| Judge | Probe | Status line | Reason |
+|---|---|---|---|
+
+Members: native:gpt-6.2-sol-medium
+Substitutes: native:gpt-6.2-sol-medium: judge list empty
+
 ## Excluded skills
 | Skill | Reason |
 |---|---|
@@ -460,6 +474,7 @@ The 120-point rubric is retired; these results are history only and enter no gra
 | ai-kit-commit-fold | none: excluded until Phase 39.2 | .planning/phases/39.2-spec-discuss-branch-strategy-for-stacked-units/39.2-SPEC.md |
 | decisions-advisor | none on record | - |
 | decisions-classifier | none on record | - |
+| ai-kit-project-rules | none on record | - |
 
 ## Refuted findings
 | Loop | Skill | Round | Judge | Finding | Location | Command | Observed output | Counted |

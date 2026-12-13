@@ -23,7 +23,7 @@ SKILL_MD = SKILL / "SKILL.md"
 GOLDEN = REPO / "tests" / "fixtures" / "goal_prompt" / "golden" / "opengsd-recommended.md"
 GOLDEN_POINTER = REPO / "tests" / "fixtures" / "goal_prompt" / "golden" / "opengsd-goal-pointer.md"
 sys.path.insert(0, str(SCRIPTS))
-for shared in (REPO / "skills" / "_shared", REPO / "skills" / "ai-kit-project-rules-agents"):
+for shared in (REPO / "skills" / "ai-kit-project-rules", REPO / "skills" / "ai-kit-project-rules"):
     sys.path.insert(0, str(shared))
 
 import goal_prompt

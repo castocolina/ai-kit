@@ -4381,7 +4381,7 @@ ADVISOR_RX = re.compile(r"advisor", re.IGNORECASE)
 # (the installer, which names the tool-substitution hook) and gp_sections.py (agent-run rail
 # text) are not listed.
 SCRIPTED_CALLERS = (
-    "skills/ai-kit-commit-fold/scripts/fold_group.py",
+    "skills/ai-kit-project-rules/scripts/fold_group.py",
     "skills/ai-kit-spec-goal-prompt/scripts/goal_prompt.py",
     "skills/ai-kit-spec-goal-prompt/scripts/gp_host.py",
     "tools/hooks/precompact_core.py",

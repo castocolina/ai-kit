@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(
     0,
-    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules-agents"),
+    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules"),
 )
 
 from ai_kit_project_rules_agents import rules

@@ -22,14 +22,14 @@ sys.path.insert(0, str(_SPEC_SCRIPTS))
 import branch_preflight
 
 _FOLD_SCRIPTS = (Path(__file__).resolve().parent.parent
-                 / "skills" / "ai-kit-commit-fold" / "scripts")
+                 / "skills" / "ai-kit-project-rules" / "scripts")
 sys.path.insert(0, str(_FOLD_SCRIPTS))
 import fold_adapters
 
 GSD_TOOLS = (Path(__file__).resolve().parent.parent
              / ".claude" / "gsd-core" / "bin" / "gsd-tools.cjs")
 FOLD_PY = (Path(__file__).resolve().parent.parent
-           / "skills" / "ai-kit-commit-fold" / "scripts" / "fold.py")
+           / "skills" / "ai-kit-project-rules" / "scripts" / "fold.py")
 
 # The floor this fixture's two requirements produce on the checkout-local engine (WR-07).
 # An empty `items` list used to satisfy a subset check and hide a silent engine.

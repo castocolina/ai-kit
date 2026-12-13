@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_REPO / "skills" / "ai-kit-commit-fold" / "scripts"))
+sys.path.insert(0, str(_REPO / "skills" / "ai-kit-project-rules" / "scripts"))
 sys.path.insert(0, str(_REPO / "tools"))
 sys.path.insert(0, str(_REPO))
 

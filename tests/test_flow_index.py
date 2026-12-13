@@ -21,7 +21,7 @@ import unittest
 from unittest import mock
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
-_SCRIPTS = _REPO / "skills" / "ai-kit-commit-fold" / "scripts"
+_SCRIPTS = _REPO / "skills" / "ai-kit-project-rules" / "scripts"
 sys.path.insert(0, str(_SCRIPTS))
 sys.path.insert(0, str(_REPO))
 
@@ -569,7 +569,7 @@ class WorktreeQueueTests(_Base):
         text = (_REPO / ".pre-commit-config.yaml").read_text(encoding="utf-8")
         self.assertIn("default_install_hook_types: [pre-commit, pre-push, post-checkout]", text)
         self.assertIn("default_stages: [pre-commit, pre-push]", text)
-        self.assertIn("entry: python3 skills/ai-kit-commit-fold/scripts/fold.py index --detach",
+        self.assertIn("entry: python3 skills/ai-kit-project-rules/scripts/fold.py index --detach",
                       text)
         self.assertEqual(text.count("post-checkout"), 3)
 

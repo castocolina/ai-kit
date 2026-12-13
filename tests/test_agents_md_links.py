@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO / "skills" / "ai-kit-project-rules-agents"))
+sys.path.insert(0, str(REPO / "skills" / "ai-kit-project-rules"))
 
 from ai_kit_project_rules_agents.cli import (
     _LINK_RE,

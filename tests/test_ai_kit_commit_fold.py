@@ -23,7 +23,7 @@ from tests.fold_fixtures import (
 )
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SCRIPTS = ROOT / "skills" / "ai-kit-commit-fold" / "scripts"
+SCRIPTS = ROOT / "skills" / "ai-kit-project-rules" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import fold_engine
 import fold_group
@@ -929,7 +929,7 @@ class TestFoldSkillText(unittest.TestCase):
     """SPEC R1 (the skill points to the policy and never restates it) and R6 (dispatch to a
     subagent, with a named inline fallback), pinned in the skill text itself."""
 
-    SKILL_TEXT = SCRIPTS.parent / "SKILL.md"
+    SKILL_TEXT = SCRIPTS.parent / "references" / "fold.md"
     POLICY_TEXT = SCRIPTS.parent / "references" / "folding-policy.md"
 
     @classmethod

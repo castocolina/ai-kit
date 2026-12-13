@@ -18,7 +18,7 @@ import unittest
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
 _GSD_TOOLS = _REPO / ".claude" / "gsd-core" / "bin" / "gsd-tools.cjs"
-_SCRIPTS = _REPO / "skills" / "ai-kit-commit-fold" / "scripts"
+_SCRIPTS = _REPO / "skills" / "ai-kit-project-rules" / "scripts"
 FOLD = _SCRIPTS / "fold.py"
 sys.path.insert(0, str(_REPO))
 sys.path.insert(0, str(_SCRIPTS))
@@ -88,7 +88,7 @@ class TestWorktreeHook(unittest.TestCase):
 
     def install_hook(self):
         # no __pycache__: a committed .pyc that the runner rewrites fails pre-commit's diff check
-        shutil.copytree(_SCRIPTS.parent, self.repo / "skills" / "ai-kit-commit-fold",
+        shutil.copytree(_SCRIPTS.parent, self.repo / "skills" / "ai-kit-project-rules",
                         ignore=shutil.ignore_patterns("__pycache__"))
         real = (_REPO / ".pre-commit-config.yaml").read_text(encoding="utf-8")
         block = real[real.index(HOOK_BLOCK_START):]
@@ -96,7 +96,7 @@ class TestWorktreeHook(unittest.TestCase):
                   "default_stages: [pre-commit, pre-push]\n"
                   "repos:\n  - repo: local\n    hooks:\n" + block)
         (self.repo / ".pre-commit-config.yaml").write_text(config, encoding="utf-8")
-        run_git(self.repo, self.env, "add", "--", "skills/ai-kit-commit-fold",
+        run_git(self.repo, self.env, "add", "--", "skills/ai-kit-project-rules",
                 ".pre-commit-config.yaml")
         run_git(self.repo, self.env, "commit", "-q", "-m", "chore: install index hook fixture")
         subprocess.run([sys.executable, "-m", "pre_commit", "install", "-t", "post-checkout"],

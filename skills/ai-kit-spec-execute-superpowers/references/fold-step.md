@@ -27,16 +27,16 @@ if [ -z "$CR_TREE" ] || [ "$CR_TREE" != "$(git -C "$CWD" rev-parse 'HEAD^{tree}'
 fi
 python3 "$SHIM" close-transports --transport-record "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-transport.json" > "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-close-transports.json" 2>&1 || printf 'WARNING: close-transports exited %s; the runner sweep closes leftovers at its next start\n' "$?" >&2
 FOLD_PY=""
-for d in "$(dirname "$SKILL_DIR")/ai-kit-commit-fold" \
-         "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ai-kit-commit-fold" \
-         "$HOME/.agents/skills/ai-kit-commit-fold" \
-         "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/ai-kit-commit-fold" \
-         "${CURSOR_CONFIG_DIR:-$HOME/.cursor}/skills/ai-kit-commit-fold" \
-         "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/ai-kit-commit-fold"; do
+for d in "$(dirname "$SKILL_DIR")/ai-kit-project-rules" \
+         "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ai-kit-project-rules" \
+         "$HOME/.agents/skills/ai-kit-project-rules" \
+         "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/ai-kit-project-rules" \
+         "${CURSOR_CONFIG_DIR:-$HOME/.cursor}/skills/ai-kit-project-rules" \
+         "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/ai-kit-project-rules"; do
   [ -f "$d/scripts/fold.py" ] && { FOLD_PY="$d/scripts/fold.py"; break; }
 done
 if [ -z "$FOLD_PY" ]; then
-  printf 'ERROR: ai-kit-commit-fold (scripts/fold.py) is not installed -- STOP and tell the user\n'
+  printf 'ERROR: ai-kit-project-rules (scripts/fold.py) is not installed -- STOP and tell the user\n'
   exit 1
 fi
 if [ "${UNIT_FLOW:-1}" = 0 ]; then  # Step 1 ran without the unit flow: fold only, no push, no PR

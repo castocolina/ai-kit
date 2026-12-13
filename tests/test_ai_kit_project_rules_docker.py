@@ -29,7 +29,7 @@ import unittest
 
 sys.path.insert(
     0,
-    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules-docker"),
+    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules"),
 )
 
 from ai_kit_project_rules_docker import cli, compose_parse, docker_checker, healthcheck, hot_reload
@@ -39,7 +39,7 @@ _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _MAKEFILE_PATH = os.path.join(_REPO, "Makefile")
 _PRECOMMIT_PATH = os.path.join(_REPO, ".pre-commit-config.yaml")
 _PYPROJECT_PATH = os.path.join(_REPO, "pyproject.toml")
-_CLI_PY_CANDIDATE = "skills/ai-kit-project-rules-docker/ai_kit_project_rules_docker/cli.py"
+_CLI_PY_CANDIDATE = "skills/ai-kit-project-rules/ai_kit_project_rules_docker/cli.py"
 
 
 def _write(path, content):
@@ -560,13 +560,13 @@ class TestGateRegistration(unittest.TestCase):
         with open(_PYPROJECT_PATH, "rb") as handle:
             data = tomllib.load(handle)
         include = data["tool"]["pyright"]["include"]
-        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules-docker", include), include)
+        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules", include), include)
 
     def test_vulture_paths_contains_package_directory(self):
         with open(_PYPROJECT_PATH, "rb") as handle:
             data = tomllib.load(handle)
         paths = data["tool"]["vulture"]["paths"]
-        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules-docker", paths), paths)
+        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules", paths), paths)
 
 
 # --------------------------------------------------------------------------- #

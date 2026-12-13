@@ -610,19 +610,6 @@
    ]
   },
   {
-   "path": "skills/_shared/ai_kit_rules_common/tool_catalog.py",
-   "cleaned_by": "backlog",
-   "hits": [
-    "seedrow code-smell-detector",
-    "seedrow dead-code",
-    "seedrow dead-code-detector",
-    "seedrow duplicate-code",
-    "seedrow duplicate-code-detector",
-    "seedrow security-scanner",
-    "seedrow type-checking"
-   ]
-  },
-  {
    "path": "skills/ai-kit-gsd-curated-config/evals/01-claude-rigorous-cross-ai.md",
    "cleaned_by": "backlog",
    "hits": [
@@ -646,7 +633,7 @@
    ]
   },
   {
-   "path": "skills/ai-kit-project-rules-makefile/SKILL.md",
+   "path": "skills/ai-kit-project-rules/ai_kit_project_rules_makefile/makefile_checker.py",
    "cleaned_by": "backlog",
    "hits": [
     "seedrow code-smell-detector",
@@ -661,13 +648,9 @@
    ]
   },
   {
-   "path": "skills/ai-kit-project-rules-makefile/ai_kit_project_rules_makefile/makefile_checker.py",
+   "path": "skills/ai-kit-project-rules/ai_kit_project_rules_precommit/parity_checker.py",
    "cleaned_by": "backlog",
    "hits": [
-    "seedrow code-smell-detector",
-    "seedrow dead-code-detector",
-    "seedrow duplicate-code-detector",
-    "seedrow security-scanner",
     "seedrow validate-dead",
     "seedrow validate-duplicate",
     "seedrow validate-format",
@@ -676,9 +659,26 @@
    ]
   },
   {
-   "path": "skills/ai-kit-project-rules-precommit/ai_kit_project_rules_precommit/parity_checker.py",
+   "path": "skills/ai-kit-project-rules/ai_kit_rules_common/tool_catalog.py",
    "cleaned_by": "backlog",
    "hits": [
+    "seedrow code-smell-detector",
+    "seedrow dead-code",
+    "seedrow dead-code-detector",
+    "seedrow duplicate-code",
+    "seedrow duplicate-code-detector",
+    "seedrow security-scanner",
+    "seedrow type-checking"
+   ]
+  },
+  {
+   "path": "skills/ai-kit-project-rules/references/makefile.md",
+   "cleaned_by": "backlog",
+   "hits": [
+    "seedrow code-smell-detector",
+    "seedrow dead-code-detector",
+    "seedrow duplicate-code-detector",
+    "seedrow security-scanner",
     "seedrow validate-dead",
     "seedrow validate-duplicate",
     "seedrow validate-format",

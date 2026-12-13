@@ -2,7 +2,8 @@
 
 Each kept skill's SKILL.md main flow (everything above its trailing `## Evidence`
 section) holds no ISO date, no "as of" phrase, no run log and no tool version outside a
-conditional or constraint. The seven `ai-kit-project-rules-*` skills are exempt by name.
+conditional or constraint. A `ai-kit-project-rules-*` skill that still ships a SKILL.md
+is exempt by name.
 It also guards shipped skill Python: no string literal or comment in a tracked skills/**/*.py
 names a phase file or a phase folder (the Markdown check's own patterns).
 """
@@ -287,7 +288,7 @@ class TestKeptSkillsCarryNoHistory(unittest.TestCase):
             for folder in SKILLS.iterdir()
             if folder.name.startswith(RULES_PREFIX) and (folder / "SKILL.md").is_file()
         }
-        self.assertEqual(set(EXEMPT), folders)
+        self.assertEqual(folders, set(EXEMPT) & folders)
         self.assertTrue(EXEMPT_REASON)
 
 

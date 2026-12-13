@@ -788,7 +788,7 @@ def check_no_shell_true(tree):
 # SPEC R1 / D-11: the one folding policy. Each rule is pinned by a stable phrase, not by Markdown
 # layout, so re-wrapping, reordering and a list turned into a paragraph keep the check green, while
 # a removed rule is named.
-_FOLD_SKILL = "skills/ai-kit-commit-fold"
+_FOLD_SKILL = "skills/ai-kit-project-rules"
 _FOLD_POLICY = os.path.join(_REPO_ROOT, _FOLD_SKILL, "references", "folding-policy.md")
 POLICY_RULES = {
     "FOLD-1": r"one commit per logical feature",
@@ -1594,6 +1594,10 @@ def cross_skill_hits():
 # checked against, and an entry leaves both when its reference goes away.
 CROSS_SKILL_ALLOWLIST: dict[tuple[str, str], str] = {
     (
+        "skills/ai-kit-project-rules/ai_kit_rules_common/gsd_identity.py",
+        "ai-kit-gsd-curated-config",
+    ): "reuses the curated config GSD catalog (backlog 999.19)",
+    (
         "skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/cli.py",
         "ai-kit-spec-review",
     ): "imports ai_kit_spec from the spec-review package (backlog 999.19)",
@@ -1658,6 +1662,10 @@ CROSS_SKILL_ALLOWLIST: dict[tuple[str, str], str] = {
 # vacuous. A key added to the allowlist and missing here fails cross_skill_allowlist_problems.
 _CROSS_SKILL_FROZEN = frozenset(
     {
+        (
+            "skills/ai-kit-project-rules/ai_kit_rules_common/gsd_identity.py",
+            "ai-kit-gsd-curated-config",
+        ),
         ("skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/cli.py", "ai-kit-spec-review"),
         (
             "skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/cross_ai_build.py",
@@ -1716,11 +1724,11 @@ def cross_skill_allowlist_problems(allowlist):
 # a second copy.
 LOOKUP_COPIES = (
     "skills/decisions-classifier/scripts/jev_ladder.py",
-    "skills/ai-kit-commit-fold/scripts/fold_group.py",
+    "skills/ai-kit-project-rules/scripts/fold_group.py",
     "skills/ai-kit-spec-goal-prompt/scripts/gp_host.py",
     "tools/hooks/precompact_core.py",
     "tools/judge_loop.py",
-    "skills/ai-kit-commit-fold/gsd/ai-kit-commit-fold/ai-kit-fold.cjs",
+    "skills/ai-kit-project-rules/gsd/ai-kit-commit-fold/ai-kit-fold.cjs",
     "skills/ai-kit-spec-execute-superpowers/references/fold-step.md",
     "skills/ai-kit-usage-metrics/SKILL.md",
     "skills/ai-kit-spec-review/ai_kit_spec/jev_names.py",
@@ -1730,8 +1738,8 @@ _DOC_ROOT_BRACED = re.compile(r"^\$\{(\w+):-\$HOME/([^}]+)\}/(.+)$")
 _DOC_ROOT_PLAIN = re.compile(r"^\$HOME/(.+)$")
 _JS_SKILLS_ROOTS = re.compile(r"^const SKILLS_ROOTS = (\[.*\]);$", re.MULTILINE)
 _SHELL_ROOT = re.compile(
-    r'\$\{(\w+):-\$HOME/([^}]+)\}/([^"\s]+?)/ai-kit-(?:commit-fold|usage-metrics)'
-    r'|"\$HOME/([^"$/]+)/([^"\s]+?)/ai-kit-(?:commit-fold|usage-metrics)"'
+    r'\$\{(\w+):-\$HOME/([^}]+)\}/([^"\s]+?)/ai-kit-(?:project-rules|usage-metrics)'
+    r'|"\$HOME/([^"$/]+)/([^"\s]+?)/ai-kit-(?:project-rules|usage-metrics)"'
 )
 
 
@@ -1778,7 +1786,7 @@ def js_roots(text):
 
 def shell_roots(text):
     """The host roots of a shell block, in order: each `${VAR:-$HOME/<fallback>}/<suffix>` or
-    `"$HOME/<fallback>/<suffix>"` in front of `/ai-kit-commit-fold` or `/ai-kit-usage-metrics`."""
+    `"$HOME/<fallback>/<suffix>"` in front of `/ai-kit-project-rules` or `/ai-kit-usage-metrics`."""
     roots = []
     for match in _SHELL_ROOT.finditer(text):
         if match.group(1):
@@ -1846,7 +1854,7 @@ SHAPES_CANONICAL = "skills/ai-kit-spec-review/ai_kit_spec/secret_shapes.py"
 SHAPE_COPIES = (
     "skills/ai-kit-spec-goal-prompt/scripts/secret_shapes.py",
     "skills/decisions-classifier/scripts/secret_shapes.py",
-    "skills/ai-kit-commit-fold/scripts/secret_shapes.py",
+    "skills/ai-kit-project-rules/scripts/secret_shapes.py",
     "skills/ai-kit-gsd-spec-discuss/scripts/secret_shapes.py",
     "skills/ai-kit-session-wake/ai_kit_session_wake/secret_shapes.py",
 )
@@ -2092,7 +2100,7 @@ _BROAD_EXCEPT_BACKSTOPS = frozenset(
         ("tools/run_unittest_parallel.py", "_pushed_modules"),
         # (queue-checkout) the post-checkout seed hook is arbitrary code; its failure only logs,
         # and the outer detach suppresses everything, so a git worktree add never fails (30-01).
-        ("skills/ai-kit-commit-fold/scripts/flow_index.py", "_queue_checkout"),
+        ("skills/ai-kit-project-rules/scripts/flow_index.py", "_queue_checkout"),
         # (hook knob) the project config can come from a cloned repo: any failure of loading or
         # running the client's own reader (RecursionError included) means an unusable reader,
         # so the child keeps its own knob instead of the hook parent crashing (34 IN-502).
@@ -2182,7 +2190,7 @@ _START_NEW_SESSION_ALLOWED = frozenset(
         # the index job runner (30-01) is detached from the git hook that starts it, so it must
         # outlive that hook's process group; it runs index jobs, not a cross-AI run, and it is
         # the only other start_new_session caller.
-        "skills/ai-kit-commit-fold/scripts/flow_index.py",
+        "skills/ai-kit-project-rules/scripts/flow_index.py",
     }
 )
 _SUPERVISOR_OWNER = "skills/ai-kit-spec-review/ai_kit_spec/runner_dispatch.py"
@@ -2306,7 +2314,7 @@ class TestArchitecture(unittest.TestCase):
         skills_root = os.path.join(repo_root, "skills")
         violations = []
         for skill_dir in sorted(os.listdir(skills_root)):
-            if not (skill_dir.startswith("ai-kit-spec-") or skill_dir == "ai-kit-commit-fold"):
+            if not (skill_dir.startswith("ai-kit-spec-") or skill_dir == "ai-kit-project-rules"):
                 continue
             for dirpath, _dirnames, filenames in os.walk(os.path.join(skills_root, skill_dir)):
                 for filename in filenames:
@@ -2946,7 +2954,7 @@ class TestArchNonVacuity(unittest.TestCase):
         self.assertEqual([], check_no_reset_hard("skills/x.py", argv, ast.parse(argv)))
 
     def test_flow_force_flags_each_form(self):
-        path = "skills/ai-kit-commit-fold/scripts/flow_git.py"
+        path = "skills/ai-kit-project-rules/scripts/flow_git.py"
         for source in (
             'flag = "--force"\n',
             'flag = "-f"\n',
@@ -2960,16 +2968,16 @@ class TestArchNonVacuity(unittest.TestCase):
         self.assertEqual([], check_flow_force(path, compliant, ast.parse(compliant)))
 
     def test_flow_push_site_flags_outside_flow_git(self):
-        path = "skills/ai-kit-commit-fold/scripts/flow_stack.py"
+        path = "skills/ai-kit-project-rules/scripts/flow_stack.py"
         for source in ('argv = ["git", "push", remote, ref]\n', 'verb = "push"\n'):
             with self.subTest(source=source):
                 self.assertNotEqual([], check_flow_push_site(path, source, ast.parse(source)))
         self.assertEqual([], check_flow_push_site(
-            "skills/ai-kit-commit-fold/scripts/flow_git.py", 'verb = "push"\n',
+            "skills/ai-kit-project-rules/scripts/flow_git.py", 'verb = "push"\n',
             ast.parse('verb = "push"\n')))
 
     def test_flow_remote_flags_literal_origin(self):
-        path = "skills/ai-kit-commit-fold/scripts/flow_stack.py"
+        path = "skills/ai-kit-project-rules/scripts/flow_stack.py"
         for source in ('remote = "origin"\n', 'argv = ["git", "push", "backup", ref]\n'):
             with self.subTest(source=source):
                 self.assertNotEqual([], check_flow_remote(path, source, ast.parse(source)))
@@ -2977,7 +2985,7 @@ class TestArchNonVacuity(unittest.TestCase):
         self.assertEqual([], check_flow_remote(path, compliant, ast.parse(compliant)))
 
     def test_flow_merge_method_flags_each_flag(self):
-        path = "skills/ai-kit-commit-fold/scripts/flow_merge.py"
+        path = "skills/ai-kit-project-rules/scripts/flow_merge.py"
         for flag in ("--squash", "--rebase", "--auto"):
             with self.subTest(flag=flag):
                 source = f'argv = ["gh", "pr", "merge", "{flag}"]\n'
@@ -2986,7 +2994,7 @@ class TestArchNonVacuity(unittest.TestCase):
         self.assertEqual([], check_flow_merge_method(path, compliant, ast.parse(compliant)))
 
     def test_flow_framework_names_flags_each_name(self):
-        path = "skills/ai-kit-commit-fold/scripts/flow_unit.py"
+        path = "skills/ai-kit-project-rules/scripts/flow_unit.py"
         for source in ("# GSD phase\n", 'label = "superpowers plan"\n', "x = 1  # SuperPowers\n"):
             with self.subTest(source=source):
                 self.assertNotEqual([], check_flow_framework_names(path, source))
@@ -3562,16 +3570,16 @@ class TestArchNonVacuity(unittest.TestCase):
         js_text = "const SKILLS_ROOTS = " + json.dumps([list(r) for r in rows]) + ";"
         self.assertEqual(rows, js_roots(js_text))
         shell_text = (
-            '  "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ai-kit-commit-fold" \\\n'
-            '  "$HOME/.agents/skills/ai-kit-commit-fold" \\\n'
-            '  "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/ai-kit-commit-fold" \\\n'
-            '  "${CURSOR_CONFIG_DIR:-$HOME/.cursor}/skills/ai-kit-commit-fold" \\\n'
-            '  "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/ai-kit-commit-fold"; do\n'
+            '  "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ai-kit-project-rules" \\\n'
+            '  "$HOME/.agents/skills/ai-kit-project-rules" \\\n'
+            '  "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/ai-kit-project-rules" \\\n'
+            '  "${CURSOR_CONFIG_DIR:-$HOME/.cursor}/skills/ai-kit-project-rules" \\\n'
+            '  "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/ai-kit-project-rules"; do\n'
         )
         self.assertEqual(rows, shell_roots(shell_text))
-        usage_text = shell_text.replace("ai-kit-commit-fold", "ai-kit-usage-metrics")
+        usage_text = shell_text.replace("ai-kit-project-rules", "ai-kit-usage-metrics")
         self.assertEqual(rows, shell_roots(usage_text))
-        other_text = shell_text.replace("ai-kit-commit-fold", "ai-kit-other")
+        other_text = shell_text.replace("ai-kit-project-rules", "ai-kit-other")
         self.assertEqual([], shell_roots(other_text))
         doc = (
             "## Installed-skill lookup\n\n| Order | Skills root |\n| --- | --- |\n"

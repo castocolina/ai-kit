@@ -29,7 +29,7 @@ from tests.test_ai_kit_commit_fold import write_fake_jev
 from tests.test_jev_fast_decision import closed_port_url
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SCRIPTS = ROOT / "skills" / "ai-kit-commit-fold" / "scripts"
+SCRIPTS = ROOT / "skills" / "ai-kit-project-rules" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import fold_adapters
 from fold_engine import Candidate
@@ -92,7 +92,7 @@ class CliCase(unittest.TestCase):
         return root, root / "repo"
 
     def run_cli(self, root, repo, *args):
-        fold_py = pathlib.Path(root) / "skills" / "ai-kit-commit-fold" / "scripts" / "fold.py"
+        fold_py = pathlib.Path(root) / "skills" / "ai-kit-project-rules" / "scripts" / "fold.py"
         if not fold_py.exists():
             fold_py = isolated_fold(root)
         return subprocess.run(
@@ -333,7 +333,7 @@ class TestGsdAdapter(CliCase):
 class TestEvalRepoScript(CliCase):
     """evals/files/make-fold-repo.sh builds the repositories the skill's evals run the fold on."""
 
-    SCRIPT = ROOT / "skills" / "ai-kit-commit-fold" / "evals" / "files" / "make-fold-repo.sh"
+    SCRIPT = ROOT / "skills" / "ai-kit-project-rules" / "fold-evals" / "files" / "make-fold-repo.sh"
 
     def build(self, kind):
         root = pathlib.Path(tempfile.mkdtemp(dir=self.tmp))

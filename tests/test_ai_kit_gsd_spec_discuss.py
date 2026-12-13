@@ -31,7 +31,7 @@ import edge_floor
 import phase_range
 
 _FOLD_SCRIPTS = (Path(__file__).resolve().parent.parent / "skills"
-                 / "ai-kit-commit-fold" / "scripts")
+                 / "ai-kit-project-rules" / "scripts")
 sys.path.insert(0, str(_FOLD_SCRIPTS))
 import fold_adapters
 

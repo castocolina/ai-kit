@@ -14,7 +14,7 @@ import tempfile
 import unittest
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_REPO / "skills" / "ai-kit-commit-fold" / "scripts"))
+sys.path.insert(0, str(_REPO / "skills" / "ai-kit-project-rules" / "scripts"))
 
 
 class TestFlowScriptsImport(unittest.TestCase):
@@ -31,7 +31,7 @@ class TestFlowScriptsImport(unittest.TestCase):
         self.assertEqual(args.unit_file, "-")
 
 
-_REFS = _REPO / "skills" / "ai-kit-commit-fold" / "references"
+_REFS = _REPO / "skills" / "ai-kit-project-rules" / "references"
 _SYSTEM_WORDS = ("gsd", "superpowers", "grill-me", "spec-kit")
 
 
@@ -100,7 +100,7 @@ class TestUnitContractDoc(unittest.TestCase):
         self.assertIn("plan_not_carried", text)
 
 
-_SKILL = _REPO / "skills" / "ai-kit-commit-fold" / "SKILL.md"
+_SKILL = _REPO / "skills" / "ai-kit-project-rules" / "references" / "fold.md"
 _RETIRED_LINES = (
     "Never push, force-push or open a PR",
     "pushing or opening PRs",
@@ -118,7 +118,7 @@ class TestJudgeFixPins(unittest.TestCase):
         skill = " ".join(_read(_SKILL).split())
         contract = " ".join(_read(_REFS / "unit-contract.md").split())
         adapter = " ".join(_read(_REFS / "adapter-guide.md").split())
-        readme = " ".join(_read(_SKILL.parent / "README.md").split())
+        readme = " ".join(_read(_SKILL.parent.parent / "fold-README.md").split())
         self.assertIn("does not sync, fetch or push other units", skill)
         self.assertNotIn("its sync may have moved other units", skill)
         for text in (adapter, readme):
@@ -149,7 +149,7 @@ class TestJudgeFixPins(unittest.TestCase):
         skill = " ".join(_read(_SKILL).split())
         self.assertIn("setup requests", skill)
         self.assertIn("explicit unit-operation requests", skill)
-        data = json.loads(_read(_SKILL.parent / "evals" / "evals.json"))
+        data = json.loads(_read(_SKILL.parent.parent / "fold-evals" / "evals.json"))
         case = next(item for item in data["evals"]
                     if item["id"] == "precise-restack-after-lower-commit")
         assertions = " ".join(case["assertions"])
@@ -532,7 +532,7 @@ class TestAdapterSkillText(unittest.TestCase):
         lines = dict(line.split("=", 1) for line in proc.stdout.splitlines())
         self.assertEqual(lines["S"], str(_SPEC_DISCUSS.parent / "scripts"), proc.stderr)
         self.assertEqual(lines["FOLD_PY"],
-                         str(_REPO / "skills" / "ai-kit-commit-fold" / "scripts" / "fold.py"))
+                         str(_REPO / "skills" / "ai-kit-project-rules" / "scripts" / "fold.py"))
         self.assertEqual(lines["GOAL_MD"],
                          str(_REPO / "skills" / "ai-kit-spec-goal-prompt" / "SKILL.md"))
         self.assertEqual(os.path.realpath(lines["REPO"]), want_repo)

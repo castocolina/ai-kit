@@ -27,7 +27,10 @@ LONG_OBJECTIVE = (
     "reversible, and leave a short note per phase on what changed and why. "
 ) * 8
 sys.path.insert(0, str(SCRIPTS))
-for rules_dir in (REPO / "skills" / "_shared", REPO / "skills" / "ai-kit-project-rules-agents"):
+for rules_dir in (
+    REPO / "skills" / "ai-kit-project-rules",
+    REPO / "skills" / "ai-kit-project-rules",
+):
     sys.path.insert(0, str(rules_dir))
 
 import goal_prompt

@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills",
 from tests import fold_fixtures, index_fakes, session_wake_fakes
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills",
-                                 "ai-kit-commit-fold", "scripts"))
+                                 "ai-kit-project-rules", "scripts"))
 import fold_adapters
 
 
@@ -3181,14 +3181,14 @@ class TestFoldStep(unittest.TestCase):
         self.assertEqual(before, self._git("rev-parse", "HEAD"))
 
     def test_block_stops_with_an_error_when_no_fold_script_is_installed(self):
-        shutil.rmtree(self.root / "skills" / "ai-kit-commit-fold")
+        shutil.rmtree(self.root / "skills" / "ai-kit-project-rules")
         isolated = dict(self.env)
         for key in ("CLAUDE_CONFIG_DIR", "CURSOR_CONFIG_DIR", "PI_CODING_AGENT_DIR",
                     "XDG_CONFIG_HOME"):
             isolated[key] = str(self.root / "no-host" / key.lower())
         proc = self._run(env=isolated)
         self.assertEqual(1, proc.returncode, proc.stdout)
-        self.assertIn("ai-kit-commit-fold (scripts/fold.py) is not installed", proc.stdout)
+        self.assertIn("ai-kit-project-rules (scripts/fold.py) is not installed", proc.stdout)
 
     def test_fold_step_never_resets_hard_and_keeps_the_unit_out_of_the_finishing_step(self):
         text = " ".join((_SUPER_SKILL.parent / "references" / "fold-step.md")

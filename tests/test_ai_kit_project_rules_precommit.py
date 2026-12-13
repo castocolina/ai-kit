@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(
     0,
-    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules-precommit"),
+    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules"),
 )
 
 from ai_kit_project_rules_precommit import (
@@ -27,7 +27,7 @@ _MAKEFILE_PATH = os.path.join(_REPO, "Makefile")
 _PRECOMMIT_PATH = os.path.join(_REPO, ".pre-commit-config.yaml")
 _PYPROJECT_PATH = os.path.join(_REPO, "pyproject.toml")
 _CLI_PY_CANDIDATE = (
-    "skills/ai-kit-project-rules-precommit/ai_kit_project_rules_precommit/cli.py"
+    "skills/ai-kit-project-rules/ai_kit_project_rules_precommit/cli.py"
 )
 
 
@@ -896,7 +896,7 @@ class TestGateRegistration(unittest.TestCase):
             data = tomllib.load(handle)
         include = data["tool"]["pyright"]["include"]
         self.assertTrue(
-            _tool_roots_cover("skills/ai-kit-project-rules-precommit", include),
+            _tool_roots_cover("skills/ai-kit-project-rules", include),
             include,
         )
 
@@ -904,7 +904,7 @@ class TestGateRegistration(unittest.TestCase):
         with open(_PYPROJECT_PATH, "rb") as handle:
             data = tomllib.load(handle)
         paths = data["tool"]["vulture"]["paths"]
-        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules-precommit", paths), paths)
+        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules", paths), paths)
 
 
 def _enable_everything(repo_root):

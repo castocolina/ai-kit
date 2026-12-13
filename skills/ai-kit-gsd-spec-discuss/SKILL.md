@@ -32,7 +32,7 @@ decided provisionally and shown at the end.
      for c in "$d/scripts" "$d/ai-kit-gsd-spec-discuss/scripts"; do
        [ -f "$c/phase_range.py" ] && { printf 'S=%s\n' "$c"; break 2; }; done; done
    FOLD_PY=""; for d in "${ROOTS[@]}"; do
-     [ -f "$d/ai-kit-commit-fold/scripts/fold.py" ] && { FOLD_PY="$d/ai-kit-commit-fold/scripts/fold.py"; break; }; done
+     [ -f "$d/ai-kit-project-rules/scripts/fold.py" ] && { FOLD_PY="$d/ai-kit-project-rules/scripts/fold.py"; break; }; done
    GOAL_MD=""; for d in "${ROOTS[@]}"; do
      [ -f "$d/ai-kit-spec-goal-prompt/SKILL.md" ] && { GOAL_MD="$d/ai-kit-spec-goal-prompt/SKILL.md"; break; }; done
    printf 'FOLD_PY=%s\nGOAL_MD=%s\nREPO=%s\n' "$FOLD_PY" "$GOAL_MD" "$(git rev-parse --show-toplevel)"

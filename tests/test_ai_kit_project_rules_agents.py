@@ -11,11 +11,11 @@ from unittest import mock
 
 sys.path.insert(
     0,
-    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules-agents"),
+    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules"),
 )
 sys.path.insert(
     0,
-    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules-all"),
+    os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-project-rules"),
 )
 
 from ai_kit_project_rules_agents import (
@@ -36,7 +36,7 @@ _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _MAKEFILE_PATH = os.path.join(_REPO, "Makefile")
 _PRECOMMIT_PATH = os.path.join(_REPO, ".pre-commit-config.yaml")
 _PYPROJECT_PATH = os.path.join(_REPO, "pyproject.toml")
-_CLI_PY_CANDIDATE = "skills/ai-kit-project-rules-agents/ai_kit_project_rules_agents/cli.py"
+_CLI_PY_CANDIDATE = "skills/ai-kit-project-rules/ai_kit_project_rules_agents/cli.py"
 
 
 def _write(path, content):
@@ -45,15 +45,21 @@ def _write(path, content):
         handle.write(content)
 
 
+def _skill_doc(skill_name):
+    """The consolidated reference that holds the former skill's executable blocks."""
+    domain = skill_name.removeprefix("ai-kit-project-rules-")
+    return os.path.join(_REPO, "skills", "ai-kit-project-rules", "references", f"{domain}.md")
+
+
 def _skill_resolve_block(skill_name):
-    """The fenced bash block of `SKILL.md` that resolves the entrypoint."""
-    path = os.path.join(_REPO, "skills", skill_name, "SKILL.md")
+    """The fenced bash block of the domain reference that resolves the entrypoint."""
+    path = _skill_doc(skill_name)
     with open(path, encoding="utf-8") as handle:
         text = handle.read()
     for block in re.findall(r"```bash\n(.*?)```", text, re.DOTALL):
         if "SKILL_DIR=" in block and "for d in" in block:
             return block
-    raise AssertionError(f"{skill_name}/SKILL.md has no entrypoint resolve block")
+    raise AssertionError(f"{skill_name} reference has no entrypoint resolve block")
 
 
 def _run_block(block, root, skill_dir=None, cwd=None):
@@ -585,7 +591,9 @@ class TestGateRegistration(unittest.TestCase):
                 f"{_CLI_PY_CANDIDATE} did not match {hook_id} files: {regex}",
             )
             self.assertIsNotNone(
-                re.match(regex, "skills/_shared/ai_kit_rules_common/classification.py"),
+                re.match(
+                    regex, "skills/ai-kit-project-rules/ai_kit_rules_common/classification.py"
+                ),
                 f"shared package did not match {hook_id} files: {regex}",
             )
         entry_block = _precommit_hook_block("unittest")
@@ -599,15 +607,19 @@ class TestGateRegistration(unittest.TestCase):
         with open(_PYPROJECT_PATH, "rb") as handle:
             data = tomllib.load(handle)
         include = data["tool"]["pyright"]["include"]
-        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules-agents", include), include)
-        self.assertTrue(_tool_roots_cover("skills/_shared/ai_kit_rules_common", include), include)
+        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules", include), include)
+        self.assertTrue(
+            _tool_roots_cover("skills/ai-kit-project-rules/ai_kit_rules_common", include), include
+        )
 
     def test_vulture_paths_contains_package_directory(self):
         with open(_PYPROJECT_PATH, "rb") as handle:
             data = tomllib.load(handle)
         paths = data["tool"]["vulture"]["paths"]
-        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules-agents", paths), paths)
-        self.assertTrue(_tool_roots_cover("skills/_shared/ai_kit_rules_common", paths), paths)
+        self.assertTrue(_tool_roots_cover("skills/ai-kit-project-rules", paths), paths)
+        self.assertTrue(
+            _tool_roots_cover("skills/ai-kit-project-rules/ai_kit_rules_common", paths), paths
+        )
 
     def test_validate_covers_every_precommit_hook(self):
         with open(_PRECOMMIT_PATH, encoding="utf-8") as handle:
@@ -674,6 +686,7 @@ class TestOpenGsdRules(unittest.TestCase):
 
     def _env(self, root, bin_dir):
         env = scoped_env(bin_dir, os.path.join(root, "home"))
+        env["AI_KIT_TRUST_GSD_PROBE"] = "1"
         return env
 
     @staticmethod
@@ -935,7 +948,7 @@ class TestEntrypointResolveBlock(unittest.TestCase):
     _SKILL = "ai-kit-project-rules-agents"
 
     def _skill_dir(self):
-        return os.path.join(_REPO, "skills", self._SKILL)
+        return os.path.join(_REPO, "skills", "ai-kit-project-rules")
 
     def test_block_with_skill_dir_prints_that_entrypoint(self):
         with tempfile.TemporaryDirectory() as root:
@@ -949,7 +962,7 @@ class TestEntrypointResolveBlock(unittest.TestCase):
     def test_relative_skill_dir_prints_an_absolute_entrypoint(self):
         with tempfile.TemporaryDirectory() as root:
             result = _run_block(
-                _skill_resolve_block(self._SKILL), root, self._SKILL,
+                _skill_resolve_block(self._SKILL), root, "ai-kit-project-rules",
                 cwd=os.path.join(_REPO, "skills"),
             )
         self.assertEqual(result.returncode, 0, msg=result.stderr)
@@ -966,17 +979,20 @@ class TestEntrypointResolveBlock(unittest.TestCase):
 
     def test_plain_copy_without_shared_is_skipped(self):
         with tempfile.TemporaryDirectory() as root:
-            copy = os.path.join(root, "copy", self._SKILL)
-            shutil.copytree(self._skill_dir(), copy, ignore=shutil.ignore_patterns("__pycache__"))
+            copy = os.path.join(root, "copy", "ai-kit-project-rules")
+            shutil.copytree(
+                self._skill_dir(), copy,
+                ignore=shutil.ignore_patterns("__pycache__", "ai_kit_rules_common"),
+            )
             result = _run_block(_skill_resolve_block(self._SKILL), root, copy)
         self.assertEqual(result.stdout, "")
 
     def test_skill_md_paths_to_rules_and_classification_exist(self):
-        with open(os.path.join(self._skill_dir(), "SKILL.md"), encoding="utf-8") as handle:
+        with open(_skill_doc(self._SKILL), encoding="utf-8") as handle:
             text = handle.read()
         for rel in (
             "ai_kit_project_rules_agents/rules.py",
-            "../_shared/ai_kit_rules_common/classification.py",
+            "ai_kit_rules_common/classification.py",
         ):
             self.assertIn(rel, text)
             self.assertTrue(os.path.isfile(os.path.join(self._skill_dir(), rel)), rel)
@@ -988,7 +1004,7 @@ class TestRefactorSafetyPreflight(unittest.TestCase):
     _SKILL = "ai-kit-project-rules-agents"
 
     def _text(self):
-        path = os.path.join(_REPO, "skills", self._SKILL, "SKILL.md")
+        path = _skill_doc(self._SKILL)
         with open(path, encoding="utf-8") as handle:
             return handle.read()
 
@@ -1117,8 +1133,8 @@ class TestRefactorSafetyPreflight(unittest.TestCase):
 
     def test_trust_gate_and_external_refactor_text(self):
         text = self._text()
-        self.assertIn("the probe is the only step that executes anything from the repo", text)
-        self.assertIn("without running a binary", text)
+        self.assertIn("probe is skipped by default", text)
+        self.assertIn("AI_KIT_TRUST_GSD_PROBE=1", text)
         self.assertIn("is an external, optional skill", text)
         self.assertIn("name a phase only after reading that file", text)
         self.assertNotIn("Phase 2", text)
@@ -1156,11 +1172,11 @@ class TestRefactorSafetyPreflight(unittest.TestCase):
 
 
 _COUNT_FILES = (
-    "skills/ai-kit-project-rules-agents/ai_kit_project_rules_agents/rules.py",
-    "skills/ai-kit-project-rules-agents/ai_kit_project_rules_agents/rule_checker.py",
-    "skills/ai-kit-project-rules-agents/SKILL.md",
+    "skills/ai-kit-project-rules/ai_kit_project_rules_agents/rules.py",
+    "skills/ai-kit-project-rules/ai_kit_project_rules_agents/rule_checker.py",
+    "skills/ai-kit-project-rules/references/agents.md",
     "README.md",
-    "skills/ai-kit-project-rules-makefile/SKILL.md",
+    "skills/ai-kit-project-rules/references/makefile.md",
 )
 _COUNT_RE = re.compile(r"\b(\d+)(-rule| house rules| rules\b)")
 
