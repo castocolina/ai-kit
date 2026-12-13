@@ -174,7 +174,7 @@ class SetupProposalTests(unittest.TestCase):
         self.assertIn("manual:", run.stdout)
         self.assertIn("unverified", run.stdout)
         self.assertIn("python3 unavailable", run.stdout)
-        env["PATH"] = os.defpath
+        (self.root / "python3").symlink_to(sys.executable)
         run = subprocess.run(["/bin/bash", "scripts/check-setup"], cwd=self.root,
                              env=env, capture_output=True, text=True, check=False)
         self.assertEqual(run.returncode, 0)
