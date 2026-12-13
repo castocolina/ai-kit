@@ -159,6 +159,14 @@ cap the lists are trimmed path by path, ending with a `(+N more)` line. On
 opencode the pre-summary is one extra `output.context` string and the
 compaction prompt stays opencode's own.
 
+With precompact personally enabled and allowed by the project, a successful pi
+compaction also persists `ai-kit-compaction-metrics` as a custom session entry,
+which pi excludes from LLM context. It contains only the known context-window
+size and `inferred_hook_elapsed_ms`, the inferred time between the before and
+success hooks, including pre-summary work. Unknown windows, failures and
+cancellations produce no entry. An offline smoke test exercised the metric on
+installed Pi 1.9.0 using a synthetic session and a classifier stub.
+
 ## Non-goals
 
 No ai-kit hook approves, denies, blocks or rewrites a tool call or its output.

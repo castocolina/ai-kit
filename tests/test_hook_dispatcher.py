@@ -202,6 +202,23 @@ class DispatcherTests(unittest.TestCase):
               mock.patch.object(hook_settings, "enabled", return_value=True)):
             self.assertFalse(dispatcher.personal_precompact_enabled())
 
+    def test_compaction_structured_metrics_validate_both_fields(self):
+        import dispatcher
+
+        with mock.patch.object(dispatcher, "personal_precompact_enabled", return_value=True):
+            for window, duration in ((0, 1), (1.5, 1), (True, 1), (100, -1),
+                                     (100, float("nan")), (100, float("inf"))):
+                with self.subTest(window=window, duration=duration):
+                    result = dispatcher.dispatch(
+                        {"window_size": window, "inferred_hook_elapsed_ms": duration},
+                        {}, "compact")
+                    self.assertNotIn("metrics", result)
+            result = dispatcher.dispatch({"window_size": 100, "inferred_hook_elapsed_ms": 1.5,
+                                          "session_id": "private", "cwd": "/private"},
+                                         {}, "compact")
+            self.assertEqual(
+                result["metrics"], {"window_size": 100, "inferred_hook_elapsed_ms": 1.5})
+
     def test_compaction_uses_only_supplied_metrics(self):
         import dispatcher
 

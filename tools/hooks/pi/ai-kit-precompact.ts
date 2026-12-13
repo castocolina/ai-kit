@@ -130,11 +130,23 @@ function runCore(core: string, entry: string, input: string, signal?: AbortSigna
   });
 }
 
-// The default export pi's extension loader calls; it registers exactly one
-// event handler and never raises.
+// Metrics remain in memory until a successful compaction in the same session.
 export default function (pi: any) {
+  let pending: { session: string; window: number; started: number; signal: AbortSignal } | undefined;
+  let generation = 0;
+  const clear = () => { pending = undefined; generation += 1; };
   pi.on("session_before_compact", async (event: any, ctx: any) => {
+    clear();
+    const current = generation;
+    const started = performance.now();
+    let window: number | undefined;
     try {
+      window = ctx?.getContextUsage?.()?.contextWindow;
+    } catch {
+      // Unknown window must not disable the pre-summary.
+    }
+    try {
+      const session = ctx?.sessionManager?.getSessionId?.();
       const core = corePath();
       if (!core) {
         return undefined;
@@ -145,8 +157,16 @@ export default function (pi: any) {
       const cwd = manager?.getCwd?.();
       const gate = await runCore(join(dirname(core), "dispatcher.py"), "opencode",
                                  JSON.stringify({ cwd }), event?.signal, TIMEOUT_MS);
-      if (gate?.enabled !== true) {
+      if (gate?.enabled !== true || event?.signal?.aborted || current !== generation) {
         return undefined;
+      }
+      if (typeof session === "string" && session && typeof window === "number" &&
+          Number.isSafeInteger(window) && window > 0
+          && event?.signal) {
+        pending = { session, window, started, signal: event.signal };
+        event.signal.addEventListener("abort", () => {
+          if (pending?.signal === event.signal) clear();
+        }, { once: true });
       }
       const input = JSON.stringify({
         preparation: {
@@ -175,6 +195,29 @@ export default function (pi: any) {
       return undefined;
     } catch {
       return undefined;
+    }
+  });
+  pi.on("session_compact_failed", clear);
+  pi.on("session_shutdown", clear);
+  pi.on("session_compact", async (_event: any, ctx: any) => {
+    const record = pending;
+    clear();
+    const current = generation;
+    try {
+      if (!record || record.signal.aborted || record.session !== ctx?.sessionManager?.getSessionId?.()) return;
+      const core = corePath();
+      if (!core) return;
+      const result = await runCore(join(dirname(core), "dispatcher.py"), "opencode", JSON.stringify({
+        cwd: ctx?.sessionManager?.getCwd?.(),
+        window_size: record.window,
+        inferred_hook_elapsed_ms: performance.now() - record.started,
+      }));
+      if (current === generation && !record.signal.aborted &&
+          record.session === ctx?.sessionManager?.getSessionId?.() && result?.metrics) {
+        pi.appendEntry("ai-kit-compaction-metrics", result.metrics);
+      }
+    } catch {
+      // Metrics must not affect compaction.
     }
   });
 }

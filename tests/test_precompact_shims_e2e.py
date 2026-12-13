@@ -355,6 +355,43 @@ class TestShimsE2E(ShimHarnessMixin, unittest.TestCase):
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 self.assertIsNotNone(json.loads(proc.stdout))
 
+    def test_pi_metrics_success_and_cleanup(self):
+        for mode, window, expected in (("metrics", 200000, 1),
+                                       ("metrics", None, 0),
+                                       ("metrics", -1, 0),
+                                       ("metrics", 1.5, 0),
+                                       ("metrics", True, 0),
+                                       ("metrics-abort", 200000, 0),
+                                       ("metrics-failed", 200000, 0),
+                                       ("metrics-shutdown", 200000, 0),
+                                       ("metrics-other-session", 200000, 0)):
+            with self.subTest(mode=mode, window=window):
+                base = self._make_base()
+                fixture = self._pi_fixture(messagesToSummarize=[])
+                fixture["ctx"]["contextWindow"] = window
+                proc, _ = self._run_harness("pi", PI_SHIM, fixture, base, mode=mode)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                entries = json.loads(proc.stdout)["entries"]
+                self.assertEqual(len(entries), expected)
+                if entries:
+                    self.assertEqual(entries[0]["type"], "ai-kit-compaction-metrics")
+                    data = entries[0]["data"]
+                    self.assertEqual(set(data), {"window_size", "inferred_hook_elapsed_ms"})
+                    self.assertEqual(data["window_size"], 200000)
+                    self.assertIsInstance(data["inferred_hook_elapsed_ms"], (int, float))
+                    self.assertGreaterEqual(data["inferred_hook_elapsed_ms"], 0)
+
+    def test_pi_metrics_disabled(self):
+        base = self._make_base()
+        env = self._harness_env(base)
+        config = Path(env["XDG_CONFIG_HOME"]) / "ai-kit" / "config.toml"
+        config.write_text("[hooks.enabled]\nprecompact = false\n", encoding="utf-8")
+        fixture = self._pi_fixture()
+        fixture["ctx"]["contextWindow"] = 200000
+        proc, _ = self._run_harness("pi", PI_SHIM, fixture, base, mode="metrics")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["entries"], [])
+
     def test_pi_abort_returns_nothing(self):
         base = self._make_base()
         proc, _env = self._run_harness("pi", PI_SHIM, PI_FIXTURE, base, mode="abort",

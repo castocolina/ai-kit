@@ -1,6 +1,7 @@
 """Fail-open, advisory-only dispatcher for existing hook adapters."""
 
 import json
+import math
 import os
 import re
 import subprocess
@@ -97,6 +98,22 @@ def fold_advice(payload):
     return None
 
 
+def compact_metrics(payload, lines):
+    """Add existing advice and return validated numeric-only Pi metrics."""
+    metrics = [f"{key}: {payload[key]}" for key in ("window_size", "duration")
+               if isinstance(payload.get(key), (int, float))
+               and not isinstance(payload[key], bool)]
+    if metrics:
+        lines.append("ai-kit compaction: " + ", ".join(metrics))
+    window, elapsed = payload.get("window_size"), payload.get("inferred_hook_elapsed_ms")
+    if not isinstance(window, int) or isinstance(window, bool) or window <= 0:
+        return {}
+    if (not isinstance(elapsed, (int, float)) or isinstance(elapsed, bool)
+            or not math.isfinite(elapsed) or elapsed < 0):
+        return {}
+    return {"metrics": {"window_size": window, "inferred_hook_elapsed_ms": elapsed}}
+
+
 def dispatch(payload, env, event):
     """Return advice and run personally approved agentless commands only."""
     payload = payload if isinstance(payload, dict) else {}
@@ -125,14 +142,10 @@ def dispatch(payload, env, event):
             lines.append(f"ai-kit: rerun this check with make {target} (RULE-28).")
     if event == "stop" and enabled("session-briefing", cwd=cwd, env=env):
         lines.append("ai-kit: load the Phase 47 end-of-unit leftover cleanup playbook (RULE-29).")
-    if event == "compact" and personal_precompact_enabled(payload, env):
-        metrics = [f"{key}: {payload[key]}" for key in ("window_size", "duration")
-                   if isinstance(payload.get(key), (int, float))
-                   and not isinstance(payload[key], bool)]
-        if metrics:
-            lines.append("ai-kit compaction: " + ", ".join(metrics))
+    structured = (compact_metrics(payload, lines)
+                  if event == "compact" and personal_precompact_enabled(payload, env) else {})
     return {"mode": mode, "mode_source": source, "lines": lines,
-            "action": "advise" if lines else "none", "message": "\n".join(lines)}
+            "action": "advise" if lines else "none", "message": "\n".join(lines), **structured}
 
 
 def claude_failed_check(payload):
