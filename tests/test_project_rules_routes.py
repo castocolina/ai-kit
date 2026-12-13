@@ -17,6 +17,48 @@ class ProjectRulesRoutes(unittest.TestCase):
             capture_output=True, text=True, check=False,
         )
 
+    def test_audit_and_migration_project_match_positional_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "README.md").write_text("# Synthetic project\n\n## Getting started\n")
+            (root / "CLAUDE.md").write_text("# Project instructions\n")
+            for command in ("audit", "migration"):
+                with self.subTest(command=command):
+                    flagged = self.run_cli(command, "--project", root)
+                    positional = self.run_cli(command, root)
+                    self.assertEqual(flagged.returncode, 0, flagged.stderr)
+                    self.assertEqual(positional.returncode, 0, positional.stderr)
+                    report = json.loads(flagged.stdout)
+                    self.assertEqual(report, json.loads(positional.stdout))
+                    if command == "audit":
+                        self.assertEqual(report["readme"]["status"], "present")
+                        self.assertTrue(report["readme"]["has_title"])
+                        self.assertEqual(report["readme"]["headings"], ["Getting started"])
+                    else:
+                        self.assertTrue(report["needs_migration"])
+                        self.assertEqual(report["files"], ["CLAUDE.md"])
+            self.assertEqual({path.name for path in root.iterdir()}, {"README.md", "CLAUDE.md"})
+
+    def test_audit_and_migration_reject_invalid_project_arguments(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cases = (
+                ("--project",),
+                ("--project", root / "missing"),
+                ("--project", root, "extra"),
+                (root, "extra"),
+                (root, "--project", root),
+                ("--project", root, "--project", root),
+                ("--project", root, "--unknown"),
+            )
+            for command in ("audit", "migration"):
+                for args in cases:
+                    with self.subTest(command=command, args=args):
+                        result = self.run_cli(command, *args)
+                        self.assertEqual(result.returncode, 2, result.stderr)
+                        self.assertIn("error:", result.stderr)
+                        self.assertEqual(result.stdout, "")
+
     def test_areas_preview_and_hook_consent(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

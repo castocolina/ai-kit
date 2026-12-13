@@ -206,7 +206,18 @@ def _print(payload):
 
 
 def _repo(args):
-    return args[1] if len(args) > 1 else "."
+    parser = argparse.ArgumentParser(prog=args[0], allow_abbrev=False)
+    parser.add_argument("repo_root", nargs="?")
+    parser.add_argument("--project", action="append", metavar="DIR")
+    options = parser.parse_args(args[1:])
+    if options.project and (options.repo_root is not None or len(options.project) != 1):
+        parser.error("specify the repository once, as repo_root or --project DIR")
+    root = options.project[0] if options.project else options.repo_root
+    if root is None:
+        root = "."
+    if not root or not Path(root).is_dir():
+        parser.error(f"repository is not a directory: {root!r}")
+    return root
 
 
 def _mode_command(args):
@@ -253,8 +264,8 @@ def _check_command(args):
 def _usage() -> None:
     print(
         "usage: ai-kit-project-rules.py check|remediate [domain|all] [repo_root]\n"
-        "       ai-kit-project-rules.py audit [repo_root]\n"
-        "       ai-kit-project-rules.py migration [repo_root]\n"
+        "       ai-kit-project-rules.py audit [repo_root | --project DIR]\n"
+        "       ai-kit-project-rules.py migration [repo_root | --project DIR]\n"
         "       ai-kit-project-rules.py bootstrap --project DIR "
         "--consent|--audit [--host NAME]\n"
         "       ai-kit-project-rules.py generate --project DIR "
