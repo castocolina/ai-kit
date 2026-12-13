@@ -534,7 +534,7 @@
    "queries": 20
   },
   "decisions-advisor": {
-   "evals": 17,
+   "evals": 18,
    "modules": [
     "tests/test_ai_kit_gsd_spec_discuss.py",
     "tests/test_ai_kit_spec_goal_prompt_render.py",
