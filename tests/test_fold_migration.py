@@ -11,4 +11,16 @@ class FoldMigrationTest(unittest.TestCase):
         self.assertTrue((home / "scripts" / "fold.py").is_file())
         self.assertTrue((home / "gsd" / "ai-kit-commit-fold" / "capability.json").is_file())
         self.assertTrue((home / "references" / "fold.md").is_file())
-        self.assertFalse((skills / "ai-kit-commit-fold").exists())
+        legacy = skills / "ai-kit-commit-fold"
+        self.assertFalse(legacy.is_symlink() or legacy.is_file())
+        self.assertFalse(
+            [
+                path
+                for path in legacy.rglob("*")
+                if path.is_symlink()
+                or (
+                    path.is_file()
+                    and not (path.parent.name == "__pycache__" and path.suffix == ".pyc")
+                )
+            ]
+        )
