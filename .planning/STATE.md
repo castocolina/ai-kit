@@ -5,11 +5,11 @@ milestone_name: Skill Refactor
 current_phase: 54
 current_phase_name: Owner-attended live checks and consent items
 status: in_progress
-stopped_at: "Current candidate automated gate passed; dogfood, strict gate and owner checks remain open"
+stopped_at: "Release preparation in progress; strict gate and owner checks remain open"
 last_updated: "2026-12-13"
 last_activity: 2026-12-13
-last_activity_desc: Recorded current candidate and offline follow-up evidence
-state_head: 1391a0d
+last_activity_desc: Recorded release preparation and current authorization
+state_head: d4192b9
 progress:
   total_phases: 45
   completed_phases: 29
@@ -29,21 +29,27 @@ See: .planning/PROJECT.md (updated 2026-11-02)
 
 ## Current Position
 
-On `gsd/v2-integrated`, code candidate `1391a0d` integrates the work through phases 52–53 and Cursor FEAT-02. Phases 45–51, including 47.2, are implemented; no formal closures are claimed, and 54-01 remains partial without a summary. The current `make e2e-docker` clean-room run passed (`tmp/accepted.log`): 251 unit, 3 unit-uv, 9 integration, 30 e2e and 3 arch modules (296 total), 57 shell installer tests, plus shellcheck and py-compile; the curated matrix took 214.7 seconds. The supplied `tmp/accepted.sha` matches all changed tracked source, tests, dist, docs and AGENTS files in the container. `make dist-check`, Pyright and Vulture passed, including the test-only Git fixture fix `a35bf60`. Historical passes at `c47ed5e` and `55231a3` are separate, not evidence for this candidate.
+Primary checkout `release/v2-project-rules` is at `d4192b9`, which reconciled installed decision backports without changing the `bd10d22` tree. GitHub PRs #17, #18 and #20–#25 merged through phase 44.1 into main `dbcd4db`, the exact tree of `cbec212`. Release preparation continues; no subsequent push or phase closure is claimed. Phase 54-01 remains partial without a summary.
 
-`make check-dogfood` (`tmp/actual-dogfood.log`) executed all 3/3 no-write guards but failed because project-local `ai-kit-commit-fold` is missing; no live config writes were made. The focused judge grade check passes with stale-digest warnings, but the strict gate is not green. `tmp/capability-preview.log` aborted because its executable module is unpinned; explicit owner consent is required before installation. No overall release pass is claimed.
+The owner authorized autonomous conflict resolution, dependency sequencing, merging tested work into main and pushing origin for this run. Earlier leave-main and no-push instructions in `2026-12-13-v2-0-verification.md` are superseded for this run; that historical file is not the next handoff. This grants no standing authority for future projects or unrelated real account access.
+
+Both worktrees have project-scope `ai-kit-commit-fold` 0.3.2 installed under delegated authorization after disclosure. The reviewed CJS executable differences were the consolidated skill path and unavailable message; live GSD lists it active and `cmp` matches the shipped files. Nine retired links were backed up and migrated to consolidated Claude/Pi links; a synthetic dry run and install verified both. See `docs/adr/ai-kit-commit-fold.md` for the upcoming ADR.
+
+Historical candidate `1391a0d` integrated work through phases 52–53 and Cursor FEAT-02. Its `make e2e-docker` clean-room run passed (`tmp/accepted.log`): 251 unit, 3 unit-uv, 9 integration, 30 e2e and 3 arch modules (296 total), 57 shell installer tests, plus shellcheck and py-compile; the curated matrix took 214.7 seconds. The supplied `tmp/accepted.sha` matches all changed tracked source, tests, dist, docs and AGENTS files in the container. `make dist-check`, Pyright and Vulture passed, including test-only Git fixture fix `a35bf60`. Passes at `c47ed5e` and `55231a3` are separate.
+
+Historically, `make check-dogfood` (`tmp/actual-dogfood.log`) ran 3/3 no-write guards but failed for the missing capability; `tmp/capability-preview.log` aborted on the unpinned module. After installation, dogfood passed with 3/3 guards in the integrated worktree; rerun it before push. The focused judge grade check passed with stale-digest warnings; the strict gate and owner checks remain open. No overall release pass is claimed.
 
 - Phase 44.2: [successor coverage](phases/44.2-worked-skills-reach-grade-a/44.2-SUCCESSOR-COVERAGE.md) statically compares 22 retired cases: 14 assertion lists match by ID, 7 complete objects match after fixture path updates, and 2 IDs are absent. The historical 110 selected cases plus 17 earlier worlds, triggers and owner live HV requirements remain unresolved. [Judge reconciliation](phases/44.2-worked-skills-reach-grade-a/44.2-JUDGE-RECONCILIATION.md) records historical strict failures; D-14 accepts recorded B grades, not an A or strict-gate waiver.
-- Phase 44.3: `a52bbce` removes synchronous startup brief discovery while retaining local branch guards and hotfix identity; planning and first wave prepare the brief, and the optional initializer is inactive. The commit hook passed 113 modules. A separate focused run passed 660 tests across 11 modules. The previously verified installed capability executable matched the shipped version, but its manifest remained 0.3.1 with planner text stale against 0.3.2; refresh requires consent. Formal integration remains open.
-- Phase 44.4: `5df0671` follows advisor r3's native Sol medium A 94.4 with zero highs; corrections leave its digest stale. The [behavioral eval](phases/44.4-decisions/44.4-ADVISOR-EVAL.md) recorded 16/18 primary cases and 5/5 boundary repetitions; both missed targeted conditions were corrected in three repeats each, not an unconditional or live pass. Classifier's prior B 88 remains unchanged. Primary `cf7437b` passed dogfood and contains two advisor backports; all six installed SKILL and reference links match the decision instructions, not an integrated installation. Primary and `gsd/v2-integrated` have separate local histories; no merge or push.
+- Phase 44.3: `a52bbce` removes synchronous startup brief discovery while retaining local branch guards and hotfix identity; planning and first wave prepare the brief, and the optional initializer is inactive. The commit hook passed 113 modules. A separate focused run passed 660 tests across 11 modules. The earlier 0.3.1 manifest and planner drift is historical; both worktrees now have project-scope 0.3.2 installed after disclosure and delegated authorization. Formal integration remains open.
+- Phase 44.4: `5df0671` follows advisor r3's native Sol medium A 94.4 with zero highs; corrections leave its digest stale. The [behavioral eval](phases/44.4-decisions/44.4-ADVISOR-EVAL.md) recorded 16/18 primary cases and 5/5 boundary repetitions; both missed targeted conditions were corrected in three repeats each, not an unconditional or live pass. Classifier's prior B 88 remains unchanged. Historically, primary `cf7437b` passed dogfood and contained two advisor backports; all six installed SKILL and reference links matched the decision instructions, not an integrated installation. Primary `d4192b9` reconciled the installed decision backports without changing the `bd10d22` tree.
 - Phase 45: [integration evidence](phases/45-project-rules/45-INTEGRATION.md) records zero parity findings and host-level integration with two separate native proposal workers; the CLI validates assignments and the host launches workers, with no live target mutation. Project rules r2 scored A 92.0; one high was corrected, including unreadable README and path fixes, leaving the [digest stale](judge/verdicts/47.1/ai-kit-project-rules/r2/fixes.md). The architecture `no_parse_call` advisory, eight unclassified hooks and unverified GSD checks remain.
-- Phase 47.2: `b40e6d4` / R18 requires a verified personal subscription, matching window and known reset only after a stop, with no periodic preflight. The [goal pointer and full goal](goals/2026-12-13-v2-0-verification.md) include seven sanitized handoff rails and a manual fallback; Codex slash support is unverified. `6169d30` checks notification availability before composition.
+- Phase 47.2: `b40e6d4` / R18 requires a verified personal subscription, matching window and known reset only after a stop, with no periodic preflight. The historical [goal pointer and full goal](goals/2026-12-13-v2-0-verification.md) include seven sanitized handoff rails and a manual fallback; its leave-main and no-push instructions are superseded for this run and it is not the next handoff. Codex slash support is unverified. `6169d30` checks notification availability before composition.
 - Phase 52: the [inventory](phases/52-script-ownership-and-dist/52-SCRIPT-INVENTORY.md) lists 357 script paths, not a dead-code verdict. The scratchpad is retained; its deletion requirement remains unresolved.
 - Phase 53: the [offline host matrix](phases/53-install-and-readme/53-HOST-MATRIX.md) records the fresh selected Pi root fix and RPC discovery of all eight eligible skills and the empty selection. When Pi is unselected it can still discover shared skills; other host discovery and public transport remain open.
 
 Roadmap progress: 29 of 45 v2.0 phase checkboxes checked (64% rounded down). The git index lists 387 non-backlog plans; 386 have matching summaries. Only 54-01 lacks one. A summary is not proof of plan or phase closure.
 
-Skill-judge grades and findings remain as recorded in `.planning/judge/REJUDGE.md` and the correction records; corrections do not retroactively change grades or establish fresh verdicts. Owner rollout is blocked: the primary checkout's `.gsd` capability is 0.3.1 and requires approval after disclosure before refresh. No live release has occurred.
+Skill-judge grades and findings remain as recorded in `.planning/judge/REJUDGE.md` and the correction records; corrections do not retroactively change grades or establish fresh verdicts. Owner rollout and remaining live checks are open; the previously required capability refresh is complete. No overall live release is claimed.
 
 ## Performance Metrics
 
@@ -101,7 +107,7 @@ Skill-judge grades and findings remain as recorded in `.planning/judge/REJUDGE.m
 **Recent Trend:**
 
 - v1.0–v1.3 are shipped with carried owner items; v2.0 is in progress.
-- Phases 45–53 and partial Cursor work are in `1391a0d`; its clean-room automated gate passed. Dogfood, the strict gate, owner checks and formal closures remain open.
+- Phases 45–53 and partial Cursor work were in historical candidate `1391a0d`, whose clean-room automated gate passed. Dogfood later passed in the integrated worktree after capability installation; rerun it before push. The strict gate, owner checks and formal closures remain open.
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -262,11 +268,11 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 ## Session Continuity
 
 Last activity: 2026-12-13
-Position: `gsd/v2-integrated` candidate `1391a0d` has an automated clean-room pass; dogfood is blocked, the strict gate and owner checks remain open, and phases 44.2–44.4 and 54-01 remain open.
-Resume file: None
+Position: Primary `release/v2-project-rules` is at `d4192b9`; release preparation continues. Main is at `dbcd4db` through phase 44.1. The strict gate, owner checks, phases 44.2–44.4 and 54-01 remain open.
+Resume file: This state and `phases/54-owner-attended-live-checks-and-consent-items/54-ROADMAP-AUDIT.md`; not the superseded historical goal file.
 
 ## Operator Next Steps
 
-- Obtain explicit consent before installing the unpinned `ai-kit-commit-fold` capability, then rerun dogfood; reconcile strict judge/eval gates on one candidate. Resolve the phase 52 scratchpad requirement and phase 53 publication and host-discovery checks before claiming completion.
+- Rerun `make check-dogfood` before push; reconcile strict judge/eval gates on one candidate. Resolve the phase 52 scratchpad requirement and phase 53 publication and host-discovery checks before claiming completion.
 - Keep 54-01 open; follow `54-VERIFICATION.md` for the remaining owner-attended checks and consent items, including live Cursor acceptance.
-- Resolve phase 44.2's recorded gaps and phase 44.3's manifest drift. Disclose the active primary `.gsd` capability 0.3.1 and obtain approval before refresh or owner rollout; complete formal closure of phase 44.4 and other phases only when their evidence supports it.
+- Resolve phase 44.2's recorded gaps and complete formal closure of phase 44.3, phase 44.4 and other phases only when their evidence supports it. The capability refresh no longer needs approval; unrelated real account access and future projects remain outside this run's authorization.
