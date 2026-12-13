@@ -35,5 +35,5 @@ fi
 
 mkdir -p tmp/p29/judge/skills
 rm -rf tmp/p29/judge/skills/skill-judge
-cp -rL "$SJ" tmp/p29/judge/skills/skill-judge
+cp -RL "$SJ" tmp/p29/judge/skills/skill-judge
 echo "prepare: base $BASE, skill-judge copied from $SJ"
