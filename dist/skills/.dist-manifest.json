@@ -1586,7 +1586,7 @@
   },
   "ai-kit-spec-goal-prompt/SKILL.md": {
     "mode": 420,
-    "sha256": "7c9b7f6e49728fe8e9665950a2143575dac3bbcc12e47b14bd9f9cf1b68e57fa",
+    "sha256": "535b7828b76114f26ce9d7ca4afab12db0896d11ac6cb138fd7d575402f4627d",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/assets": {
@@ -1624,12 +1624,12 @@
   },
   "ai-kit-spec-goal-prompt/references/strategy-matrix.md": {
     "mode": 420,
-    "sha256": "c174c11918e02b9b811ecbacbeba3d173a4d2725caef618de0a0d4304a1bb6c7",
+    "sha256": "1bc6ddf2e01c5087155213e4c0e8839c6a0e9ef5ebdc72c9d0c348d92e2c5e8f",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/references/worked-example.md": {
     "mode": 420,
-    "sha256": "09feaef51765d24286f0b5e3e1994d4c8df06a4e701d91ca03e68ab65983a5bf",
+    "sha256": "9aee7e2b2811b658fe9fc1a141e11bcdfdc57af98486f7f5227db2a34bd92b4b",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/scripts": {
@@ -1678,7 +1678,7 @@
   },
   "ai-kit-spec-goal-prompt/scripts/gp_sections.py": {
     "mode": 420,
-    "sha256": "742c6471277cded34aff976e61ef394ab18bd6873d000677062610f991fb0763",
+    "sha256": "381c4475a959332249d365032688b6ff18b1719cd3312e0efadd05cf94fabede",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/scripts/secret_shapes.py": {

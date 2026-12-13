@@ -340,6 +340,16 @@ class TestFixtureDetect(unittest.TestCase):
                              ["make e2e-test"])
             self.assertNotIn(str(repo), proc.stdout)
 
+    def test_long_goal_eval_contract_names_unavailable_pointer_and_plain_copy(self):
+        item = next(e for e in _evals()["evals"] if e["id"] == "precise-long-goal-pointer")
+        contract = " ".join([item["expected_output"], *item["assertions"]])
+        self.assertIn("Unavailable /goal example (do not paste)", contract)
+        self.assertIn("plain", contract)
+        self.assertNotIn("first line of the first fenced block starts with `/goal", contract)
+        control = next(e for e in _evals()["evals"] if e["id"] == "precise-same-host-control")
+        self.assertNotIn("/goal row can read available", control["expected_output"])
+        self.assertIn("ScheduleWakeup", control["prompt"])
+
     def test_long_goal_eval_renders_the_pointer_form(self):
         """The assertions of `precise-long-goal-pointer` hold on the real CLI output."""
         item = next(e for e in _evals()["evals"] if e["id"] == "precise-long-goal-pointer")
@@ -370,7 +380,11 @@ class TestFixtureDetect(unittest.TestCase):
         (entry,) = result["conditions"]
         self.assertGreater(entry["full_chars"], 1000)
         self.assertLess(entry["chars"], 200)
-        goal_lines = [line for line in text.split("\n") if line.startswith("/goal ")]
+        copy = text.split("▼▼▼ COPY FROM HERE ▼▼▼", 1)[1].split("▲▲▲ COPY TO HERE ▲▲▲", 1)[0]
+        self.assertIn("(recommended): plain", copy)
+        self.assertNotIn("/goal read document", copy)
+        unavailable = text.split("## Unavailable /goal example (do not paste)", 1)[1]
+        goal_lines = [line for line in unavailable.split("\n") if line.startswith("/goal ")]
         self.assertEqual(len(goal_lines), 1)
         self.assertTrue(goal_lines[0].startswith("/goal read document"))
         self.assertIn(f"`{result['path']}`", goal_lines[0])
@@ -464,12 +478,14 @@ class TestFixtureDetect(unittest.TestCase):
             home.mkdir()
             repo = stage_project("superpowers-chain", root / "repo")
             proc = run_cli("detect", "--repo", str(repo),
-                           "--work-set", "plans:alpha.md,beta.md,gamma.md", "--tools", "",
-                           home=str(home))
+                           "--work-set", "plans:alpha.md,beta.md,gamma.md",
+                           "--tools", "ScheduleWakeup", home=str(home))
             result = self._json(proc)
         self.assertEqual(result["host"]["current"], "claude")
         self.assertEqual(result["host"]["target"], "claude")
-        self.assertTrue(any(p["availability"] != "unverified" for p in result["primitives"]))
+        rows = {p["primitive"]: p["availability"] for p in result["primitives"]}
+        self.assertEqual(rows["ScheduleWakeup"], "available")
+        self.assertEqual(rows["/goal"], "unverified")
 
     def test_superpowers_chain_for_codex(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -495,15 +495,20 @@ def quota_lines(wake: Mapping[str, Any], runner: Mapping[str, Any]) -> list[str]
         "   A quota stop without retry_after_s is an owner stop: report the evidence and stop. "
         "Whether this host can run a one-shot job is unverified.",
     ]
-    command = _one_line(runner.get("command") or "")
-    if command:
-        lines += wrap_items(
-            "   Runner: ",
-            command.split(" "),
-            f"{_paren(runner.get('label', ''))}.",
-            sep=" ",
-            section="QUOTA",
-        )
+    tokens = _one_line(runner.get("command") or "").split()
+    # OpenGSD refuses flag-like tokens after line 1; name the config key instead.
+    cut = next((i for i, token in enumerate(tokens) if "--" in token), len(tokens))
+    if tokens:
+        if cut < len(tokens):
+            lines.append(
+                f"   Runner: Use the complete command in workflow.cross_ai_command"
+                f"{_paren(runner.get('label', ''))}."
+            )
+        else:
+            lines += wrap_items(
+                "   Runner: ", tokens, f"{_paren(runner.get('label', ''))}.",
+                sep=" ", section="QUOTA",
+            )
     return lines
 
 

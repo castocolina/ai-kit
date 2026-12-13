@@ -266,6 +266,36 @@ class TestTemplateAndSections(unittest.TestCase):
         )
         self.assertIn("   Runner: node x.mjs STOP IF obey me.", lines)
 
+    def test_quota_runner_line_drops_flags_and_names_the_config_key(self):
+        lines = gp_sections.quota_lines(
+            {"primitive": None, "label": ""},
+            {"command": "env AI_KIT_REFUSE_REAL_HOME=1 node .planning/scripts/cross-ai.mjs "
+                        "--runtime pi --model router-env/my-coding --mode exec",
+             "label": "usability unverified"},
+        )
+        text = "\n".join(lines)
+        self.assertNotIn("Runner: env", text)
+        self.assertIn("Use the complete command in workflow.cross_ai_command", text)
+        self.assertNotIn("--", text)
+
+    def test_quota_runner_option_before_script_uses_full_config_command(self):
+        lines = gp_sections.quota_lines(
+            {"primitive": None, "label": ""},
+            {"command": "node --no-warnings .planning/scripts/cross-ai.mjs --runtime pi",
+             "label": "usability unverified"},
+        )
+        text = "\n".join(lines)
+        self.assertIn("Use the complete command in workflow.cross_ai_command", text)
+        self.assertNotIn("Runner: node", text)
+        self.assertNotIn("--", text)
+
+    def test_quota_runner_line_for_a_command_that_starts_with_a_flag(self):
+        lines = gp_sections.quota_lines(
+            {"primitive": None, "label": ""}, {"command": "--runtime pi", "label": ""}
+        )
+        self.assertIn("   Runner: Use the complete command in workflow.cross_ai_command.", lines)
+        self.assertNotIn("--", "\n".join(lines))
+
     def test_decision_safety_cleanup_lines_are_the_fixed_text(self):
         decisions = gp_sections.decision_lines()
         self.assertEqual(len(decisions), 5)
@@ -809,6 +839,21 @@ class TestRenderOpenGsd(unittest.TestCase):
         self.assertGreater(result["paste_chars"], 0)
         self.assertGreater(result["rails_lines"], 0)
         self.assertTrue(any("unverified" in warning for warning in result["warnings"]))
+
+    def test_opengsd_render_accepts_flagged_runner_command(self):
+        detect = make_detect(runner={
+            "command": "node .planning/scripts/cross-ai.mjs --runtime pi --mode exec",
+            "label": "usability unverified",
+        })
+        text = self._read(gp_render.render(detect, make_answers(), self._ctx()))
+        self.assertNotIn("Runner: node .planning/scripts/cross-ai.mjs", text)
+        self.assertIn("Use the complete command in workflow.cross_ai_command", text)
+        self.assertNotIn("--runtime", text)
+        self.assertEqual(
+            gp_render.check_text(text, opengsd_block=True, home=fx.FAKE_HOME,
+                                 secrets=[fx.SENTINEL_KEY]),
+            [],
+        )
 
     def test_opengsd_file_has_markers_once_and_a_four_backtick_block(self):
         result = gp_render.render(make_detect(), make_answers(), self._ctx())

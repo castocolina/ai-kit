@@ -129,9 +129,9 @@ Render exits 2, writes nothing, and names the cap, section or field. Besides the
 SKILL.md §3:
 
 - A flag-like token (`--x`) after the first line of a `/gsd-autonomous` block, named by its
-  section: reword the owner text (objective, phase-end step, lens) without `--`. A workflow
-  `cross_ai_command` with flags trips it in QUOTA; no answers field fixes that: report it and
-  offer a `goal` or `loop` strategy, whose blocks do not carry the rails inline.
+  section: reword the owner text (objective, phase-end step, lens) without `--`. The QUOTA
+  Runner line omits tokens from flagged commands and directs the run to use the complete command in
+  `workflow.cross_ai_command`. Any displayed executable prefix is descriptive, not runnable.
 - The skip-hook flag anywhere, a sentence that skips a test tier, or jev in DONE WHEN or STOP IF,
   or named without "advisory": these come only from owner text; reword it.
 - A secret or a home path in the text: remove it from the answers.
