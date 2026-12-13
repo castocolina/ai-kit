@@ -305,6 +305,14 @@ class TestFallbackRules(unittest.TestCase):
             with self.subTest(statement=rule):
                 self.assertIn(rule, flat)
 
+    def test_explicit_archetype_overrides_fallback_glob(self):
+        for path in (SKILL_MD, DOC_PATHS_MD):
+            with self.subTest(path=path):
+                self.assertIn(
+                    "assigns an archetype only to documents without an explicit archetype",
+                    _flat(path.read_text(encoding="utf-8")),
+                )
+
     def test_no_question_to_the_user(self):
         self.assertNotIn(ASK_SENTENCE, _flat(self.text))
 

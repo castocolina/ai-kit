@@ -44,9 +44,11 @@ budget rules, tool-preference rule and legacy-tool-usage finding apply to the wh
      from the profile's `doc_types`, then by content shape.
    - **No `FRAMEWORK_PROFILE_PATH` (fallback)**: first match the document's own path against
      `references/doc-paths.md` (every profile's `doc_types` globs, counted only for a profile
-     whose markers below match the path or the codebase root); a match picks the profile
-     and the archetype. Otherwise pick the framework by the path markers in the table below and
-     classify the archetype by content shape (below); a document showing the tells of two or
+     whose markers below match the path or the codebase root); a match picks the profile and
+     assigns an archetype only to documents without an explicit archetype. Otherwise pick the
+     framework by the path markers in the table below and, only without an explicit archetype,
+     classify by content shape (below). An explicit `ARCHETYPE` always wins over a glob or
+     content inference, per document. A document showing the tells of two or
      more archetypes (say, numbered requirements plus `- [ ]` tasks) is fused: apply each
      matched checklist and list them all. Read the chosen seed profile at
      `references/frameworks/<id>.md` **resolved against this skill's own directory** (the seeds

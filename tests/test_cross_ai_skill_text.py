@@ -220,6 +220,23 @@ def policy_clauses(waits, every, cap, margin) -> list[str]:
             f"time plus {margin} s"]
 
 
+class ReplayBoundaries(unittest.TestCase):
+    def test_replay_restores_outer_context_and_fails_closed(self):
+        for path in (SKILL, LAUNCH):
+            text = " ".join(path.read_text(encoding="utf-8").split())
+            for phrase in ("sandbox wrapper", "nonsecret", "protected pointer",
+                           "same launch gates", "fresh lane", "never execute a raw command",
+                           "cannot be restored"):
+                self.assertIn(phrase, text, msg=str(path))
+
+    def test_final_reply_templates_are_explicit(self):
+        text = _section(SKILL.read_text(encoding="utf-8"), "## Required final replies")
+        for phrase in ("no config key", "headless", "argv", "exit code", "host` setting line",
+                       "denied resume", "GSD", "original prompt", "paragraph",
+                       "no unrequested launch"):
+            self.assertIn(phrase, text)
+
+
 class SkillShape(unittest.TestCase):
     def test_no_write_stop_discloses_why_containment_is_needed(self):
         launch = _section(SKILL.read_text(encoding="utf-8"), "## 2. Launch")
@@ -549,7 +566,7 @@ class LaunchAndWait(unittest.TestCase):
                       " ".join(_section(text, "## opencode").split()))
 
 
-LAUNCH_BLOCK_RE = re.compile(r"```bash\n(L=\"\$\(mktemp -d\)\".*?)```", re.DOTALL)
+LAUNCH_BLOCK_RE = re.compile(r"```bash\n(L=\"\$\(mktemp -d .*?)```", re.DOTALL)
 
 
 class LaunchBlock(unittest.TestCase):
@@ -581,7 +598,8 @@ class LaunchBlock(unittest.TestCase):
         scratch.mkdir()
         env = {"PATH": f"{bindir}{os.pathsep}{os.environ.get('PATH', '')}", "RUNTIME": "opencode",
                "MODEL": "fake/ok", "ROLE": "review", "RUNNER": "cross-ai.mjs",
-               "TMPDIR": str(scratch), "NODE_RAN": str(root / "node-ran"), "HOME": str(root)}
+               "TMPDIR": str(work), "SCRATCH_PARENT": str(scratch),
+               "NODE_RAN": str(root / "node-ran"), "HOME": str(root)}
         return subprocess.run(["bash", "-c", errexit + self.blocks[0]], cwd=work, env=env,
                               capture_output=True, text=True, timeout=30, check=False)
 
@@ -591,6 +609,7 @@ class LaunchBlock(unittest.TestCase):
                 done = self._run(pathlib.Path(tmp), errexit, fake_mktemp=False)
                 self.assertEqual(0, done.returncode, done.stderr)
                 lane = pathlib.Path(done.stdout.split("lane dir: ", 1)[1].strip())
+                self.assertEqual(pathlib.Path(tmp) / "scratch", lane.parent)
                 self.assertEqual("75", (lane / "lane.rc").read_text(encoding="utf-8").strip())
                 self.assertIn("cross-ai.mjs", (lane / "launch.txt").read_text(encoding="utf-8"))
 

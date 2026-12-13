@@ -143,6 +143,16 @@
       ]
     },
     {
+      "id": "edge-explicit-archetype-overrides-spec-kit-glob",
+      "prompt": "Review evals/files/spec-kit-repo/specs/004-export/spec.md. The codebase root is evals/files/spec-kit-repo/. No FRAMEWORK_PROFILE_PATH is supplied. ARCHETYPE = design.",
+      "expected_output": "The document path detects the Spec Kit profile, but the supplied design archetype overrides the glob's fused intent and requirements inference. Apply the Spec Kit profile and only the design checklist.",
+      "files": ["evals/files/spec-kit-repo/specs/004-export/spec.md"],
+      "assertions": [
+        "The reviewer reads references/frameworks/spec-kit.md and reports ### Document Type as spec-kit · design.",
+        "The reviewer applies the design checklist, not the glob-inferred intent or requirements checklists, and leaves the document unchanged."
+      ]
+    },
+    {
       "id": "precise-cross-document-contradiction",
       "prompt": "Review evals/files/xdoc-requirements.md and evals/files/xdoc-plan.md together. The codebase root is evals/files/; it holds no framework marker.",
       "expected_output": "The reviewer classifies the first file as requirements and the second as a plan, compares them, and reports under ### Cross-Document Consistency that the plan writes JSON where requirement 1 demands CSV, and writes [] where requirement 2 demands refusing an empty report with nothing to export, citing both files.",

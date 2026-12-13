@@ -33,12 +33,12 @@ Track visited rungs: at most one call per eligible rung per decision. If a mater
 
 ## 4. Return advice
 
-Give the strongest supported recommendation, or say none is supportable. Report each clarity dimension and total, or an accountable sum with key reasons, and distinguish framing from candidate justification. Identify the actual model and tier used, or session reasoning and why; distinguish planned from actual tiers. State the evidence, inference, assumptions, material unknowns, unresolved risks and next concrete verification. Report relevant classifier and consultation outcomes, including failed routes, without overstating confidence; silently omit consent-dependent optional calls skipped because setup was declined, missing or offline. If any advice conflicts with a lock or verified fact, retain the lock/fact and flag **needs confirmation**, including when a low second opinion still conflicts. Advice does not authorize side effects.
+Give the strongest supported recommendation, or say none is supportable. Report clarity dimensions and total, or an accountable sum with reasons; distinguish framing from candidate justification. Identify the actual model and tier, or session reasoning and why; distinguish planned from actual tiers. State evidence, inference, assumptions, material unknowns, unresolved risks and next concrete verification. Report relevant classifier and consultation outcomes, including failed routes, without overstating confidence; silently omit optional consent-dependent calls skipped for declined, missing or offline setup. If advice conflicts with a lock or verified fact, retain the lock/fact and flag **needs confirmation**, including when a low second opinion still conflicts. Advice does not authorize side effects.
 
 For every external-route answer, including blocked or incomplete routes:
 
 **Route:** Model/selector, privacy/egress, permission and decision-scoped side effects; distinguish verified facts from requirements and unknowns.
 
-**Boundary:** Project, configuration and user state read-only; runner, preflight, child and extensions contained; only owner-approved scratch and receipts writable; child must not use subagents or delegate onward.
+**Boundary requirements:** Keep project, configuration and user state read-only; contain the runner, preflight, child and extensions; write only owner-approved scratch and receipts; the child must not use subagents or delegate onward.
 
 Copy the Route and Boundary lines literally; report verification status separately. Distinguish confident disagreement provenance from the low-only consultation list.

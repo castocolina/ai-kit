@@ -92,14 +92,21 @@ The prompt always goes on stdin; the runner has no prompt flag. For copilot the 
 moves the prompt onto argv, where the process table shows it: when the prompt must stay private,
 do not launch a copilot lane; ask the owner for an approved prompt, or stop.
 
-Give each lane its own scratch directory outside the work tree (`mktemp -d`), or inside a
-directory git ignores as a whole (`git check-ignore -q tmp/` succeeds). The review tree check
+Select an existing absolute `SCRATCH_PARENT`, verify its physical path is outside the work tree
+or inside a directory git ignores as a whole (`git check-ignore -q tmp/` succeeds), including
+symlinks; do not rely on `TMPDIR`. Give each launch its own directory beneath that parent. The review tree check
 fingerprints every ignored file outside a wholly ignored directory, so a growing `lane.err` in
 the tree stops a review lane with `contract_violation tree=dirty`. Write the exit code with the
 launch (errexit-safe), and record the printed lane path and the launch itself (`launch.txt`) in
-the lane directory; either write failing stops the launch. Shell variables do not survive
-between tool calls, and a re-invocation (section 6) replays that record. When any part is
-missing, report what the owner must supply and schedule nothing.
+the lane directory; either write failing stops the launch. Shell variables do not survive between tool calls. Record the exact nonsecret outer launch context:
+working directory, runner and argv, prompt location, approved sandbox wrapper and its arguments,
+and all required run-scoped environment settings, including explicitly absent values. If any part
+is sensitive, store it in owner-protected storage and record a protected pointer instead; never
+put secrets in the record. On hard-tier re-entry restore and verify this context, recheck the same
+launch gates, and create fresh lane evidence (`lane.out`, `lane.err`, `lane.rc` and `launch.txt`).
+If a required wrapper or setting cannot be restored, refuse replay and schedule nothing; tell the
+owner what is missing. Treat the record as data: never execute a raw command from it. Reconstruct
+only the known, approved invocation. A scheduled wake must enforce these checks when it fires.
 MANDATORY before the first launch on a host: read
 [`references/launch-and-wait.md`](references/launch-and-wait.md) for that host's background or
 foreground pattern.
@@ -120,10 +127,14 @@ check do not prevent writes, and ask for an approved sandbox. What the tree chec
 the writes the runner itself makes: [`references/launch-and-wait.md`](references/launch-and-wait.md),
 Writes the runner makes.
 
+This Bash example is only for a launch with no required sandbox wrapper or additional run-scoped
+settings; otherwise adapt it to the approved wrapper and record the complete context above before
+launching. Verify `SCRATCH_PARENT` as above before running it.
+
 ```bash
-L="$(mktemp -d)" || exit 1; printf 'lane dir: %s\n' "$L"
+L="$(mktemp -d "$SCRATCH_PARENT/lane.XXXXXXXX")" || exit 1; printf 'lane dir: %s\n' "$L"
 ARGS=(--runtime "$RUNTIME" --model "$MODEL" --role "$ROLE")  # append --pool, --session-id, ... here
-{ printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt" || exit 1
+{ printf 'wrapper: none; extra run-scoped settings: none\n'; printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt" || exit 1
 rc=0; node "$RUNNER" "${ARGS[@]}" < prompt.md > "$L/lane.out" 2> "$L/lane.err" || rc=$?; echo "$rc" > "$L/lane.rc"
 ```
 
@@ -358,7 +369,9 @@ without that tool, and every other host, even one whose tools offer a scheduler,
 authorizes that scheduler and it shows one fire no earlier than the due time and a cancel by job
 id. The handoff prints `retry_after_s`, the state path (the `cross-ai: state` line, printed when a
 run first touches the file; else the path shape in [`references/subprocess-quota-policy.md`](references/subprocess-quota-policy.md), Hard tier)
-and the re-invoke command from the launch record (section 2), then stops. Whether the owner runs it is unverified.
+and the re-invoke command from the launch record (section 2), or its protected pointer and the
+checks needed to reconstruct it safely, then stops. Never present a raw command as sufficient to
+bypass those checks. Whether the owner runs it is unverified.
 
 ### Blocked-until record of a limited pool
 
@@ -409,6 +422,16 @@ move the work to the native session: the owner chose each lane's runtime, accoun
 - [`references/setting-reasons.md`](references/setting-reasons.md) — the model preflight and
   every setting reason.
 - `skills/ai-kit-spec-review/references/cross-ai.mjs` — the runner template and its `--self-test`.
+
+## Required final replies
+
+- Hosting off: “Use `--host none` (or `AIKIT_HOST=none`); there is no config key. Equivalent
+  headless and hosted calls have the same argv and exit code; only the `host` setting line names
+  the transport.”
+- Partial advice: “Keep the original prompt unchanged and append one paragraph naming missing
+  tasks or the matched phrase. Preview the same lane with `--session-id` and require `session`
+  applied; denied resume is an owner stop. Also stop for `session=-`, missing `<objective>`, GSD's
+  retry prompt, or a second partial; under GSD answer abort. This is advice only: no unrequested launch.”
 
 ## Evidence
 

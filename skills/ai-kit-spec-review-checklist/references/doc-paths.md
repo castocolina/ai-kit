@@ -6,8 +6,10 @@ glob assigns. Match the document's path relative to the codebase root the caller
 none, the current working directory), and count a row only when one of that profile's markers
 (SKILL.md's marker table, its `detection_signals`) matches the path or exists under the root:
 the globs are broader than the markers (`specs/*/spec.md`, `docs/architecture.md`), so a generic
-repository's `docs/architecture.md` stays generic. A counted match picks that profile and that
-archetype and beats every other marker; inside a row the first matching glob wins (a BMad
+repository's `docs/architecture.md` stays generic. A counted match picks that profile and
+assigns an archetype only to documents without an explicit archetype. An explicit `ARCHETYPE`
+wins over the glob, per document. The match beats every other marker; inside a row the first
+matching glob wins (a BMad
 `story-*-plan.md` is a plan, not a story); when globs of two counted profiles match, the earlier
 row wins (the same order as the marker table). `constitution` and `state` documents are
 context, never review targets.

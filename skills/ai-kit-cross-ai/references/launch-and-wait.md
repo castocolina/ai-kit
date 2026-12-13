@@ -6,13 +6,21 @@ owner's `$RUNTIME` and `$MODEL` unchanged, the runner path `$RUNNER` section 2 r
 review, `execute` only for an authorized change; unresolved means stop before launching). Pick the pattern by what the host can do: a host whose
 background primitive posts a completion notice uses it; any other host uses the foreground wait.
 
-Every lane writes into its own scratch directory, per section 2 of [`../SKILL.md`](../SKILL.md)
-(`mktemp -d`, or a directory git ignores as a whole). A lane's files are:
+Every launch writes into its own scratch directory beneath an explicitly selected absolute
+`SCRATCH_PARENT`, whose physical path is verified outside the work tree or in a directory git
+ignores as a whole, per section 2 of [`../SKILL.md`](../SKILL.md). Do not rely on `TMPDIR`.
+A lane's files are:
 - `lane.out`: the answer (stdout);
 - `lane.err`: the evidence (stderr), whose last line is the `AIKIT-XAI` status line;
 - `lane.rc`: the exit code, written by the launch itself.
-- `launch.txt`: the working directory, then the exact launch command, shell-quoted from the same
-  `ARGS` array the launch uses (SKILL.md section 2), which a re-invocation or a handoff replays.
+- `launch.txt`: the exact nonsecret outer context: working directory, runner argv, prompt location,
+  approved sandbox wrapper and arguments, and required run-scoped environment settings including
+  absent values; for sensitive parts, use a protected pointer to owner-protected storage instead.
+
+For a hard-tier replay restore and verify that context, recheck the same launch gates, and create
+fresh lane evidence in a new directory. If any required wrapper or setting cannot be restored,
+refuse replay and scheduling and tell the owner what is missing. The record is data: never execute a raw command
+from it; reconstruct only the known, approved invocation. A scheduled wake must recheck at fire time.
 
 The exit code is also the `exit=` field of that last line. Stop a lane only through its own
 launch: its background task, or the foreground command you started.
@@ -40,6 +48,10 @@ them nor sees paths outside the checkout: the snapshot is `git add -A` and `git 
 work tree (nested checkouts included), so a write outside it never changes `tree=`. `tree=clean`
 is HEAD and that snapshot unchanged; `tree=unknown` is no git work tree, or git that failed.
 
+The Bash examples below apply only when no sandbox wrapper or additional run-scoped settings are
+required; otherwise adapt the launch and record its full approved context as above. Verify
+`SCRATCH_PARENT` before running them.
+
 ## Claude Code
 
 Claude Code's background Bash runs one command and posts a completion notice when that command
@@ -48,9 +60,9 @@ description for `run_in_background`). Make the runner itself that command: no tr
 notice fires while the lane still runs. Read the lane's files only after the notice arrives.
 
 ```bash
-L="$(mktemp -d)" || exit 1; printf 'lane dir: %s\n' "$L"
+L="$(mktemp -d "$SCRATCH_PARENT/lane.XXXXXXXX")" || exit 1; printf 'lane dir: %s\n' "$L"
 ARGS=(--runtime "$RUNTIME" --model "$MODEL" --role "$ROLE")  # append --pool, --session-id, ... here
-{ printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt" || exit 1
+{ printf 'wrapper: none; extra run-scoped settings: none\n'; printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt" || exit 1
 rc=0; node "$RUNNER" "${ARGS[@]}" < prompt.md > "$L/lane.out" 2> "$L/lane.err" || rc=$?; echo "$rc" > "$L/lane.rc"
 ```
 
@@ -114,8 +126,8 @@ Then read `lane.rc` and `lane.err`. Print `retry_after_s`, the state path and th
 command (print-and-stop; section 6's owner-authorized scheduler is the one exception).
 
 ```bash
-L="$(mktemp -d)" || exit 1; printf 'lane dir: %s\n' "$L"
+L="$(mktemp -d "$SCRATCH_PARENT/lane.XXXXXXXX")" || exit 1; printf 'lane dir: %s\n' "$L"
 ARGS=(--runtime "$RUNTIME" --model "$MODEL" --role "$ROLE")  # append --pool, --session-id, ... here
-{ printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt" || exit 1
+{ printf 'wrapper: none; extra run-scoped settings: none\n'; printf '%q\n' "$PWD"; printf '%q ' node "$RUNNER" "${ARGS[@]}"; printf '< %q\n' prompt.md; } > "$L/launch.txt" || exit 1
 rc=0; node "$RUNNER" "${ARGS[@]}" < prompt.md > "$L/lane.out" 2> "$L/lane.err" || rc=$?; echo "$rc" > "$L/lane.rc"
 ```
