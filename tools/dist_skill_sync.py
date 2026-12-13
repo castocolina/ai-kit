@@ -256,7 +256,8 @@ def _pi_plan(ctx, selected, data, roots, desired):
     if not path.parent.is_dir():
         if owned and owned["entries"]:
             raise ValueError(f"previous Pi settings directory missing: {path.parent}")
-        return None
+        if "pi" not in selected:
+            return None
     before = _read_bytes(path)
     try:
         settings = {} if before is None else json.loads(before)
@@ -412,13 +413,18 @@ class _SyncTransaction:
         pi_plan = _pi_plan(self.ctx, self.selected, data, roots, desired)
         return _SyncSnapshot(data, roots, desired, actions, pi_plan)
 
+    def _ensure_dir(self, path):
+        if path.is_dir():
+            return
+        self._ensure_dir(path.parent)
+        path.mkdir()
+        self.publication.created_roots.append(path)
+
     def _publish_one(self, root, name, hosts, expected):
         if hosts and (root, name) not in self.publication.copies:
             return
         target = Path(root) / name
-        if not target.parent.exists():
-            target.parent.mkdir(parents=True)
-            self.publication.created_roots.append(target.parent)
+        self._ensure_dir(target.parent)
         _roots(self.ctx)
         work = Path(tempfile.mkdtemp(prefix=".skills-sync-", dir=target.parent.parent))
         self.publication.workdirs.append(work)
@@ -452,6 +458,7 @@ class _SyncTransaction:
                 self.restores.updated["pi_exclusions"] = {
                     "path": str(pi_path), "entries": pi_entries}
             if pi_changed:
+                self._ensure_dir(pi_path.parent)
                 _roots(self.ctx)
                 if _read_bytes(pi_path) != pi_before:
                     raise OSError(f"Pi settings changed during sync: {pi_path}")

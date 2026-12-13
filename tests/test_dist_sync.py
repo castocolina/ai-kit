@@ -386,6 +386,114 @@ class DistTransactionTest(unittest.TestCase):
                 self.assertEqual(self.calls, [])
                 self.assertFalse(self.paths.config_dir.exists())
 
+    def test_fresh_explicit_pi_directory_gets_shared_skill_exclusion(self):
+        self.paths.pi_dir = Path(self.tmp.name) / "custom" / "pi-agent"
+        settings = self.paths.pi_dir / "settings.json"
+        shared = self.home / ".agents" / "skills" / "beta" / "SKILL.md"
+        pi_copy = self.paths.pi_dir / "skills" / "alpha" / "SKILL.md"
+        ledger = self.paths.config_dir / "skills-sync.json"
+        exclusion = f"-{shared}"
+        selection = {"pi": ["alpha"], "codex": ["beta"]}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertTrue(self.sync(selection, dry=True))
+        self.assertIn(f"Pi exclude add {exclusion}", out.getvalue())
+        self.assertFalse(self.paths.pi_dir.exists())
+        self.assertFalse(self.home.exists())
+        self.assertEqual(self.calls, [])
+
+        self.sync(selection)
+        self.assertEqual(pi_copy.read_bytes(), (self.skills / "alpha" / "SKILL.md").read_bytes())
+        self.assertEqual(shared.read_bytes(), (self.skills / "beta" / "SKILL.md").read_bytes())
+        self.assertEqual(json.loads(settings.read_text()), {"skills": [exclusion]})
+        data = json.loads(ledger.read_text())
+        self.assertEqual(data["pi_exclusions"], {"path": str(settings), "entries": [exclusion]})
+        self.assertIn("alpha", data["entries"][str(pi_copy.parent.parent)])
+        self.assertIn("beta", data["entries"][str(shared.parent.parent)])
+        before = settings.read_bytes(), ledger.read_bytes()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.sync(selection)
+        self.assertNotIn("Pi exclude add", out.getvalue())
+        self.assertEqual((settings.read_bytes(), ledger.read_bytes()), before)
+
+    def test_fresh_pi_settings_and_copies_roll_back_on_ledger_failure(self):
+        self.paths.pi_dir = Path(self.tmp.name) / "custom" / "pi-agent"
+        settings = self.paths.pi_dir / "settings.json"
+        ledger = self.paths.config_dir / "skills-sync.json"
+        pi_copy = self.paths.pi_dir / "skills" / "alpha"
+        shared_copy = self.home / ".agents" / "skills" / "beta"
+        def fail_ledger(path, data):
+            if path == ledger:
+                self.assertTrue(settings.is_file())
+                self.assertTrue(pi_copy.is_dir())
+                self.assertTrue(shared_copy.is_dir())
+                raise OSError("forced ledger failure")
+            setup._atomic_write_json(path, data)
+        self.ctx = self.engine.SyncContext(
+            self.paths, self.home, lambda host: self.inventory, self.stage, fail_ledger)
+        with self.assertRaisesRegex(OSError, "forced ledger failure"):
+            self.sync({"pi": ["alpha"], "codex": ["beta"]})
+        for path in (settings, ledger, pi_copy, shared_copy,
+                     self.paths.config_dir / "skills-sync.recovery"):
+            self.assertFalse(path.exists(), str(path))
+        self.assertFalse(self.paths.pi_dir.parent.exists())
+        self.assertEqual(list(Path(self.tmp.name).rglob(".skills-sync-*")), [])
+
+    def test_fresh_pi_empty_selection_and_unselected_pi(self):
+        self.paths.pi_dir = Path(self.tmp.name) / "custom" / "pi-agent"
+        settings = self.paths.pi_dir / "settings.json"
+        shared = self.home / ".agents" / "skills" / "beta" / "SKILL.md"
+        selection = setup._dist_selection(["beta"], ["pi", "codex"])
+        self.assertEqual(selection, {"pi": [], "codex": ["beta"]})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertTrue(self.sync(selection, dry=True))
+        self.assertIn(f"Pi exclude add -{shared}", out.getvalue())
+        self.assertFalse(self.paths.pi_dir.parent.exists())
+        self.assertFalse(self.home.exists())
+        self.assertEqual(self.calls, [])
+
+        self.sync({"codex": ["beta"]})
+        self.assertFalse(self.paths.pi_dir.parent.exists())
+        self.sync(selection)
+        self.assertEqual(json.loads(settings.read_text()), {"skills": [f"-{shared}"]})
+        self.assertEqual(shared.read_bytes(), (self.skills / "beta" / "SKILL.md").read_bytes())
+        self.assertFalse((self.paths.pi_dir / "skills").exists())
+        ledger = json.loads((self.paths.config_dir / "skills-sync.json").read_text())
+        self.assertEqual(
+            ledger["pi_exclusions"], {"path": str(settings), "entries": [f"-{shared}"]}
+        )
+
+    def test_fresh_empty_pi_settings_roll_back_on_ledger_failure(self):
+        self.paths.pi_dir = Path(self.tmp.name) / "custom" / "pi-agent"
+        settings = self.paths.pi_dir / "settings.json"
+        ledger = self.paths.config_dir / "skills-sync.json"
+        shared = self.home / ".agents" / "skills" / "beta"
+        def fail_ledger(path, data):
+            if path == ledger:
+                self.assertTrue(settings.is_file())
+                self.assertTrue(shared.is_dir())
+                raise OSError("forced ledger failure")
+            setup._atomic_write_json(path, data)
+        self.ctx = self.engine.SyncContext(
+            self.paths, self.home, lambda host: self.inventory, self.stage, fail_ledger)
+        with self.assertRaisesRegex(OSError, "forced ledger failure"):
+            self.sync({"pi": [], "codex": ["beta"]})
+        self.assertFalse(self.paths.pi_dir.parent.exists())
+        self.assertFalse(shared.exists())
+        self.assertFalse(ledger.exists())
+        self.assertFalse((self.paths.config_dir / "skills-sync.recovery").exists())
+        self.assertEqual(list(Path(self.tmp.name).rglob(".skills-sync-*")), [])
+
+    def test_missing_pi_directory_with_owned_exclusions_is_an_error(self):
+        self.paths.pi_dir = Path(self.tmp.name) / "custom" / "pi-agent"
+        self.sync({"pi": [], "codex": ["beta"]})
+        shutil.rmtree(self.paths.pi_dir)
+        with self.assertRaisesRegex(ValueError, "previous Pi settings directory missing"):
+            self.sync({"pi": [], "codex": ["beta"]}, dry=True)
+        self.assertFalse(self.paths.pi_dir.exists())
+
     def test_pi_preserves_foreign_exact_exclusion_and_settings(self):
         self.paths.pi_dir.mkdir(parents=True)
         settings = self.paths.pi_dir / "settings.json"
