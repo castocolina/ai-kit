@@ -201,10 +201,17 @@ switch_branch() {
   git -C "$INSTALL_DIR" ls-remote --exit-code --heads origin "$REPO_BRANCH" >/dev/null \
     || die "branch not found on origin: $REPO_BRANCH"
   # set-branches only when the refspec is not already listed (idempotent rerun,
-  # RUN-11); the match is exact-line (-Fxq), never a partial/refspec-prefix hit.
+  # RUN-11); the match is exact-line, never a partial/refspec-prefix hit.
+  # Read git's status before matching: under pipefail, grep -q can SIGPIPE git
+  # and hide a real config failure as "not listed" (SC2337).
   local refspec="+refs/heads/$REPO_BRANCH:refs/remotes/origin/$REPO_BRANCH" added=0
-  if ! git -C "$INSTALL_DIR" config --get-all remote.origin.fetch 2>/dev/null \
-    | grep -Fxq -- "$refspec"; then
+  local fetches=""
+  if fetches="$(git -C "$INSTALL_DIR" config --get-all remote.origin.fetch 2>/dev/null)"; then
+    :
+  elif [ "$?" -ne 1 ]; then
+    die "could not read fetch refspecs in $INSTALL_DIR"
+  fi
+  if [[ $'\n'"$fetches"$'\n' != *$'\n'"$refspec"$'\n'* ]]; then
     git -C "$INSTALL_DIR" remote set-branches --add origin "$REPO_BRANCH"
     added=1
   fi

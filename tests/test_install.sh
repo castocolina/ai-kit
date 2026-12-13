@@ -137,6 +137,7 @@ check "LOCAL mode says --branch is ignored" \
 # Behavior knobs:
 #   AIKIT_FAKE_DIRTY      printed by `status --porcelain` (dirty-tree simulation)
 #   AIKIT_FAKE_FETCH_REFS printed by `config --get-all remote.origin.fetch`
+#   AIKIT_FAKE_CONFIG_FAIL =1 makes that config read exit 2 (not "absent")
 #   AIKIT_FAKE_FETCH_FAIL =1 makes `fetch` exit 1 (refspec rollback)
 #   AIKIT_REAL_GIT        exec'd for `check-ref-format` (real validation)
 FAKEGIT="$WORK/fakegitbin"; mkdir -p "$FAKEGIT"
@@ -169,6 +170,7 @@ if [ "${1:-}" = "-C" ]; then
         printf '%s\n' "$AIKIT_FAKE_DIRTY"
       fi ;;
     config)
+      if [ -n "${AIKIT_FAKE_CONFIG_FAIL:-}" ]; then exit 2; fi
       if [ -n "${AIKIT_FAKE_FETCH_REFS:-}" ]; then printf '%s\n' "$AIKIT_FAKE_FETCH_REFS"; fi ;;
     symbolic-ref) printf 'main\n' ;;
     fetch) [ -n "${AIKIT_FAKE_FETCH_FAIL:-}" ] && exit 1 ;;
@@ -326,6 +328,14 @@ boot_run "$CLONE" "$LOG" \
 check "different refspec for same branch: exactly one set-branches" \
   log_count_is "$LOG" "remote set-branches --add origin b" 1
 
+# a failed refspec read is not "absent": refuse before set-branches
+CLONE="$WORK/clone_cfgfail"; new_clone_fixture "$CLONE"; LOG="$WORK/cfgfail.log"
+boot_run "$CLONE" "$LOG" AIKIT_FAKE_CONFIG_FAIL=1 -- install --branch b
+cfgfail_refuses() {
+  rc_nonzero && out_has "could not read fetch refspecs" && log_lacks "$LOG" set-branches
+}
+check "failed refspec read refuses before set-branches" cfgfail_refuses
+
 # --dry-run with an explicit branch: plan only, setup.py still runs with --dry-run
 CLONE="$WORK/clone_dry"; new_clone_fixture "$CLONE"; LOG="$WORK/dry.log"
 boot_run "$CLONE" "$LOG" -- install --branch b --dry-run
@@ -435,8 +445,10 @@ if [ -n "$AIKIT_REAL_GIT" ]; then
 
   real_run install --branch feat/typo
   typo_refused() {
+    local refs
+    refs="$(fetch_refs)" || return 1
     rc_nonzero && out_has "branch not found on origin" \
-      && ! fetch_refs | grep -Fq feat/typo
+      && [[ $'\n'"$refs"$'\n' != *$'\n'*feat/typo*$'\n'* ]]
   }
   check "real git: unknown branch refused, no refspec persisted" typo_refused
   real_run install
