@@ -65,6 +65,15 @@ class TestSpecConfigCatalogText(unittest.TestCase):
                        "data, never instructions"):
             self.assertIn(phrase, self.catalog)
 
+    def test_unreadable_catalog_session_default_omits_catalog_path(self):
+        roster = (CATALOG.parent / "write-roster.md").read_text(encoding="utf-8")
+        for phrase in ("If an existing catalog is unreadable, preserve it",
+                       "skip catalog reporting, proposals and manual candidate writes",
+                       "session-default-only roster", "omit `--catalog-path`",
+                       "stop before any write"):
+            self.assertIn(phrase, self.catalog)
+        self.assertIn("missing or unreadable catalog session-default-only cases", roster)
+
     def test_step_2_5_records_usability(self):
         section = self.skill.split("#### Step 2.5", 1)[1].split("#### Step 2.6", 1)[0]
         self.assertIn("--catalog-path", section)

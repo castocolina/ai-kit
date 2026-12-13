@@ -22,7 +22,7 @@ run for each confirmed role (a "stop" at Step 2.1's gate ends the run before the
 the confirmed roles were not written)
 
 ```bash
-python3 "$TOOLS_PY" confirm-skill-role --name <skill> --role <role> --cwd <project root>
+python3 "$TOOLS_PY" confirm-skill-role --name "<skill>" --role "<role>" --cwd "<project root>"
 ```
 
 with `--global` in place of `--cwd <project root>` when the target is the user file. `--global`

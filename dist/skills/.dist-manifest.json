@@ -1372,7 +1372,7 @@
   },
   "ai-kit-spec-config/SKILL.md": {
     "mode": 420,
-    "sha256": "ded072e7c5772da8e74850042f952698771f15321157efe068378fa96fb581b5",
+    "sha256": "0faf194747eca2b9749db52bd82d7bbd682f464d67d1687c38106f4b42b95a95",
     "type": "file"
   },
   "ai-kit-spec-config/references": {
@@ -1381,7 +1381,7 @@
   },
   "ai-kit-spec-config/references/catalog.md": {
     "mode": 420,
-    "sha256": "671154c2acf6aea9020b7d55e58ba89f60917074acad77b475be6b7a0b1b8bfd",
+    "sha256": "caadee3c50a39154f18d6de729af7a1d5ce2151162c5b96cf3e35e1df85207d0",
     "type": "file"
   },
   "ai-kit-spec-config/references/check-only.md": {
@@ -1391,7 +1391,7 @@
   },
   "ai-kit-spec-config/references/cli-model-selection.md": {
     "mode": 420,
-    "sha256": "722321107bc0bd0eb5e3c2b72f657233b6549945f325153146e5d96151224ccb",
+    "sha256": "3c97ab5bb40149c3c9229685c81c64b3fb1a253a910f9986ecdbba97f4c86af6",
     "type": "file"
   },
   "ai-kit-spec-config/references/config-file.md": {
@@ -1401,7 +1401,7 @@
   },
   "ai-kit-spec-config/references/free-lanes.md": {
     "mode": 420,
-    "sha256": "ecb0bb4506c4c110ffc6d6adabca9dea31e436802a5d5bba68add5e964b214c3",
+    "sha256": "8a84a0e973466329bda3271b099ab9dc327360d1ba1a7d1cf030a24d33576794",
     "type": "file"
   },
   "ai-kit-spec-config/references/headless.md": {
@@ -1411,7 +1411,7 @@
   },
   "ai-kit-spec-config/references/runtime-ids.md": {
     "mode": 420,
-    "sha256": "d20145fe6e72a687de2d48638ac7085d0363695275dcd796d1f587e81040e441",
+    "sha256": "a7b64de8cd01bc56de4f99278f896a67c724c575dee83d9e1db02c6912716e88",
     "type": "file"
   },
   "ai-kit-spec-config/references/session-default.md": {
@@ -1421,7 +1421,7 @@
   },
   "ai-kit-spec-config/references/skill-role-sorting.md": {
     "mode": 420,
-    "sha256": "c1948d327f6dff3b0976df6360afeb2e0ef8273673b61a7ef4aab9dab1c87cb1",
+    "sha256": "112d83960ccbf8f233684149e94ab6c9fcb646531616cf1f7c556a2c6648f282",
     "type": "file"
   },
   "ai-kit-spec-config/references/test-call.md": {
@@ -1431,12 +1431,12 @@
   },
   "ai-kit-spec-config/references/trust-flow.md": {
     "mode": 420,
-    "sha256": "80d346e53ef7a0feb4c8941904958e9c901dbaab3edb26a0643ea2bdec632a2c",
+    "sha256": "22af9ef74d38d96d31a99dbe9256af5bed92b68dcd1e5f3ca9d06b6f8d0f8031",
     "type": "file"
   },
   "ai-kit-spec-config/references/wizard-flow.md": {
     "mode": 420,
-    "sha256": "bfa4552632a69827a5e3040c31405dbd9c4dc9700aea1e9a5e91d07ab50b11f0",
+    "sha256": "db1c3223abc3e5e442e1c4cf42410b1d5ce88336841a137afe287d79d12ca2aa",
     "type": "file"
   },
   "ai-kit-spec-config/references/write-confirmation.md": {
@@ -1451,7 +1451,7 @@
   },
   "ai-kit-spec-config/references/write-roster.md": {
     "mode": 420,
-    "sha256": "1af979c0f6f11a4cf7667c10bad422145730f0a574e4eced28842dad221105a1",
+    "sha256": "cc3ff8c278ef49f212e5823a26e157810ea9dd29196e43fd2f60041e414615af",
     "type": "file"
   },
   "ai-kit-spec-config/references/write-target.md": {
@@ -2419,7 +2419,7 @@
   },
   "decisions-classifier/SKILL.md": {
     "mode": 420,
-    "sha256": "2fbc84968d32f8b32310be48e4f79c29c2c6e1e5890e9d6099e9e06ab90a9d38",
+    "sha256": "f44419820f41693378cdbe1d4f4191f4ea129564b23440faf2bcf4034733c3aa",
     "type": "file"
   },
   "decisions-classifier/backends": {
@@ -2438,7 +2438,7 @@
   },
   "decisions-classifier/reference.md": {
     "mode": 420,
-    "sha256": "01de344aa9880e72dc74e362763c6c76b3b8d6596cd2713309773461eef35de1",
+    "sha256": "e58239e61bbbfff7912b33263bbddb9c9f79112584e3d7f8e1cfa78d99c353d2",
     "type": "file"
   },
   "decisions-classifier/scripts": {

@@ -34,7 +34,7 @@ Say in one line: "A usage-limited lane's fallback is the first lane of the same 
 
 For each usage-limited lane that has no fallback by that rule, run once, with `--avoid-pool` set to that lane's own pool only (a fallback must lie outside that lane's pool, not outside every flagged pool), `--purpose execute` for an execute lane and one `--skip` per lane already in the role. Two usage-limited lanes in two different pools mean two runs, each avoiding only its own pool:
 
-- Run: `propose-lanes --purpose review --catalog-path <catalog> --detect --jev --runtime <runtime-id> --avoid-pool <pool-key> --skip <runtime-id>:<catalog-key>`
+- Run: `propose-lanes --purpose review --catalog-path "<catalog>" --detect --jev --runtime "<runtime-id>" --avoid-pool "<pool-key>" --skip "<runtime-id>:<catalog-key>"`
 
 Show the printed `alternative` row (when it is null, say there is no candidate outside those pools). The owner adds it (it goes through `wizard-flow.md` steps 4 to 6 like any chosen lane; that explicit add confirms it for the role's purpose), names another candidate, or says explicitly that there is none. An added lane, the printed row or one the owner named, counts as the fallback only once it passes the whole rule of section d: kept through those steps in the same role, not usage-limited itself, and outside the original lane's pool (its `pool` differs, or it has none); when it fails any of these, ask again (another candidate or an explicit none). Write the role only after one of those answers. On an explicit none the role is written as it is, and `render-toml` prints a warning line for it on this write and on every later read; show it at Step 4. Nothing refuses the role.
 

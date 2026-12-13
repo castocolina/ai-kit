@@ -29,8 +29,8 @@ For `cursor` specifically, fast and context are encoded in the model id itself, 
 ask the user for either, then:
 
 ```bash
-python3 "$TOOLS_PY" build-model-id --runtime cursor --base-model <id> \
-  [--fast true|false] [--context <c>]
+python3 "$TOOLS_PY" build-model-id --runtime cursor --base-model "<id>" \
+  [--fast "<true-or-false>"] [--context "<c>"]
 ```
 
 and use the printed id as this entry's `model` field (unchanged from the plain id when no overrides

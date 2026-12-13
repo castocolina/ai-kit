@@ -42,7 +42,7 @@ variable.
    ```bash
    python3 "$TOOLS_PY" fetch-model-catalog --runtimes-json "$RUNTIMES_JSON" \
      --catalog-path "$CATALOG_JSON" --cwd "<project root>" --if-stale --jev \
-     [--extra-candidate <cli>:<model-id> ...] > "$SCRATCH/fetch-model-catalog-result.json"
+     [--extra-candidate "<cli>:<model-id>" ...] > "$SCRATCH/fetch-model-catalog-result.json"
    ```
    On the keep form of `catalog.md`'s "Pending old roster" section, prefix it with
    `AI_KIT_KEEP_MIGRATION_BACKUP=1`, as every fetch; when that section ruled fetching out, skip
@@ -70,7 +70,7 @@ variable.
    entry in the captured JSON's `unmatched` list (a candidate that matched neither models.dev
    nor Artificial Analysis and has no prior catalog entry — each entry already carries its own
    locally-inferred `is_router`/`batch_mode`/`fallback_quota`, computed by `fetch-model-catalog`
-   itself even though the candidate isn't in the catalog yet): show the owner the candidate with its labels, ask the owner to confirm or correct each uncertain field, and write nothing before that answer. A key the catalog already holds takes one correction per field with `confirm-model --catalog-path <catalog> --model-id <key> --field <field> --value <value>`; `confirm-model` refuses a key the catalog lacks (`unknown catalog key`), so a genuinely new candidate is written once with `confirm-catalog-entry --catalog-path <catalog> --entry-json <file>` (keeping any effort data the runtime reported as that runtime's `efforts` list), which rejects an invalid entry. Check the command's result before proposing the candidate. Web names come only through `web-query`'s fixed query and `record-web-names`. Never write a catalog entry by hand and never auto-persist an unmatched candidate.
+   itself even though the candidate isn't in the catalog yet): show the owner the candidate with its labels, ask the owner to confirm or correct each uncertain field, and write nothing before that answer. A key the catalog already holds takes one correction per field with `confirm-model --catalog-path "<catalog>" --model-id "<key>" --field "<field>" --value "<value>"`; `confirm-model` refuses a key the catalog lacks (`unknown catalog key`), so a genuinely new candidate is written once with `confirm-catalog-entry --catalog-path "<catalog>" --entry-json "<file>"` (keeping any effort data the runtime reported as that runtime's `efforts` list), which rejects an invalid entry. Check the command's result before proposing the candidate. Web names come only through `web-query`'s fixed query and `record-web-names`. Never write a catalog entry by hand and never auto-persist an unmatched candidate.
 
    The `<file>` (written under `$SCRATCH`) holds the canonical key `<provider>/<bare model id>` and the five fields the validator requires (`provider`, a non-empty `runtimes` map from each runtime id to that runtime's own `model_id`, `source` as an object, `confidence` of `high`, `medium` or `low`, and `last_verified` as `YYYY-MM-DD`), plus the heuristic fields the owner confirmed. This shape, with invented placeholders and today's date in `last_verified`, passes `confirm-catalog-entry` against a scratch catalog:
 
@@ -93,7 +93,7 @@ variable.
    passing its command's binary name as `--runtime` (a binary that is a table runtime prints null
    too); a session-default lane has no model and skips it. Run:
    ```bash
-   python3 "$TOOLS_PY" check-code-index-alternative --runtime <id> --model <model-id> \
+   python3 "$TOOLS_PY" check-code-index-alternative --runtime "<id>" --model "<model-id>" \
      --runtimes-json "$RUNTIMES_JSON"
    ```
    When `alternative_cli` is non-null, tell the user in one line before they finalize: `"<model>

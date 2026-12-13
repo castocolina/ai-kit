@@ -1,6 +1,6 @@
 ---
 title: Align classifier examples with safe shell usage
-status: in_progress
+status: complete
 ---
 
 1. Replace both classifier heredocs with fenced JSON and explicit, quoted private-scratch-file client commands; preserve payloads, consent, and the 575-word limit.

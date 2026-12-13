@@ -276,6 +276,14 @@ class TestSkillSkeleton(unittest.TestCase):
         self.skill = SKILL.read_text(encoding="utf-8")
         self.headless = HEADLESS.read_text(encoding="utf-8")
 
+    def test_standalone_config_questions_stop_before_workflow(self):
+        intro = between(self.skill, '## Your task', '## NEVER')
+        self.assertIn('config location, tables, layers or trust', intro)
+        self.assertIn('answer from that section and stop before Step 0', intro)
+        self.assertIn('also requests setup or an availability check', intro)
+        self.assertIn("migrate-only request still follows Step 1's dedicated report", intro)
+        self.assertLess(intro.index('stop before Step 0'), intro.index('Run the steps in order'))
+
     def test_headless_stop_comes_right_after_detection(self):
         markers = ('python3 "$TOOLS_PY" detect-tools',
                    'If the host has no structured-question tool',

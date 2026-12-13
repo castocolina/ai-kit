@@ -32,8 +32,8 @@ OPENCODE = re.compile(r"opencode", re.I)
 # Host-folder lines that may name opencode (skills folder, hosts list, a near-miss query).
 OPENCODE_ALLOWED = (
     "opencode/skills",
-    "Claude Code and opencode",
-    "opencode, pi and Cursor",
+    "--skill-hosts=claude,opencode,codex,cursor,pi",
+    "OpenCode, Codex and Cursor:** shared `~/.agents/skills`",
     "codex and opencode both review",
 )
 INSTALLER = re.compile(r"tools-installer", re.I)
@@ -223,6 +223,7 @@ class TestJevGuard(unittest.TestCase):
     def test_guard_flags_each_violation(self):
         self.assertTrue(text_problems("x.md", "Fall back to OpenCode Zen when Laya is down."))
         self.assertTrue(text_problems("x.md", "Use the opencode backend for long items."))
+        self.assertTrue(text_problems("x.md", "Use the opencode backend with skill-hosts enabled."))
         self.assertTrue(text_problems("x.md", "Ask tools-installer to set it up."))
         self.assertTrue(text_problems("x.md", "Run the Laya upgrade from the llm-env repo."))
         self.assertTrue(code_problems(
@@ -249,6 +250,8 @@ class TestJevGuard(unittest.TestCase):
     def test_allowed_lines_pass(self):
         for line in (
             "| 4 | `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills` |",
+            "Select hosts with `--skill-hosts=claude,opencode,codex,cursor,pi`.",
+            "- **OpenCode, Codex and Cursor:** shared `~/.agents/skills`.",
             "This skill never installs, upgrades or restarts Laya.",
             "This skill never installs or upgrades Laya from another repository.",
             "Laya is never upgraded from another repository by this skill.",

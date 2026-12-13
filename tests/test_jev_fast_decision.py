@@ -2561,17 +2561,35 @@ class TestDocs(unittest.TestCase):
     def test_doc_probe_command(self):
         # The kill switch is the session override in reference.md, not a prefix on each command
         # (Resolved Open Question 1): jev is on by default, so the command carries no assignment.
-        self.assertIn("If disabled or unavailable, use your own reasoning", self.body)
+        self.assertIn("if disabled or unavailable, use your own reasoning", self.body)
         self.assertNotIn("GSD_PATH_JEV=", self.body)
 
     def test_doc_probe_runs_from_the_project_root(self):
         line = next(line for line in self.body.splitlines() if "--probe" in line)
         for needle in (
             "From the project root",
-            "python3 -B <skill-dir>/scripts/jev_review.py --probe",
+            'python3 -B "<skill-dir>/scripts/jev_review.py" --probe',
             "Do not change directory",
         ):
             self.assertIn(needle, line)
+
+    def test_doc_consent_precedes_unavailable_fallback(self):
+        section = _section(self.body, "## Classify")
+        consent = section.index("Route status `consent_required_for_remote`")
+        self.assertIn("unavailable reason ending in `:consent_required_for_remote`", section)
+        self.assertLess(
+            consent, section.index("if disabled or unavailable, use your own reasoning")
+        )
+        self.assertIn("**Consent and safety** before generic fallback", section)
+        safety = _section(self.body, "## Consent and safety")
+        self.assertIn("**Red Flags (full text)**", safety)
+        self.assertIn(
+            "For status `consent_required_for_remote`, an unavailable reason ending in "
+            "`:consent_required_for_remote`, or non-empty `remote_available`, when remote "
+            "classification is needed and a question is appropriate, ask once", safety
+        )
+        self.assertIn('python3 -B "<skill-dir>/scripts/jev_review.py" consent grant', safety)
+        self.assertLess(section.index("`<skill-dir>` is"), section.index("--probe"))
 
     def test_doc_limit_sentence_in_skill_and_laya_backend(self):
         self.assertIn("not proven accurate", self.body)
@@ -2715,11 +2733,18 @@ class TestDocs(unittest.TestCase):
             self.assertTrue(path.is_file(), path)
 
     def test_doc_hosts(self):
-        self.assertIn("documented gap", self.reference_text)
-        self.assertIn("learn.chatgpt.com/docs/build-skills", self.reference_text)
-        self.assertIn("cursor.com/docs/context/skills", self.reference_text)
-        self.assertIn("~/.claude/skills", self.reference_text)
-        self.assertIn("not live-verified", self.reference_text)
+        section = _section(self.reference_text, "## Hosts")
+        for needle in ("--skill-hosts=claude,opencode,codex,cursor,pi", "AI_KIT_SKILL_HOSTS",
+                       "owned copies", "dist/skills", "Claude is selected", "Pi when",
+                       "${CLAUDE_CONFIG_DIR:-~/.claude}/skills", "~/.agents/skills",
+                       "${PI_CODING_AGENT_DIR:-~/.pi/agent}/skills",
+                       "OpenCode, Codex and Cursor", "Legacy setup linked",
+                       "not proof of host discovery",
+                       "learn.chatgpt.com/docs/build-skills", "cursor.com/docs/context/skills",
+                       "not live-verified"):
+            self.assertIn(needle, section)
+        self.assertNotIn("documented gap", section)
+        self.assertNotIn("Nothing is linked", section)
 
     def test_doc_settings_section(self):
         # D-03 and Resolved Open Question 5: the keys, the order and the first-run answer.

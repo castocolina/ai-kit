@@ -253,12 +253,13 @@ Every cell is `verified-live`, `documented`, `unsupported` or `unverified`, with
 
 ## Hosts
 
-These are ai-kit setup's links (its own behaviour). The codex and cursor read paths carry their dated citations; the other read paths are the folders ai-kit setup links into, not re-checked against host docs: check the host's skills folder when a link does not show up.
+Current dist setup syncs owned copies, not links, from verified `dist/skills`. Select hosts with `--skill-hosts=claude,opencode,codex,cursor,pi` or `AI_KIT_SKILL_HOSTS`; the flag wins. Without either, Claude is selected, plus Pi when its agent directory exists. Status-line host selection is independent. Re-run setup after checkout updates; copies do not update themselves.
 
-- **Claude Code and opencode** read `~/.claude/skills` — both reach this skill through ai-kit setup's primary link.
-- **pi** reads `${PI_CODING_AGENT_DIR:-~/.pi/agent}/skills` — ai-kit setup links it there too.
-- **codex** is a documented gap: its only user dir is `~/.agents/skills`, which opencode, pi and Cursor also read, so a link there would duplicate the name (learn.chatgpt.com/docs/build-skills, cited 2026-10-18; not live-verified). Nothing is linked.
-- **cursor** is reached through its compatibility read of `~/.claude/skills` (cursor.com/docs/context/skills, cited 2026-10-18; not live-verified). Nothing extra is linked.
+- **Claude Code:** `${CLAUDE_CONFIG_DIR:-~/.claude}/skills`.
+- **OpenCode, Codex and Cursor:** shared `~/.agents/skills`.
+- **Pi:** `${PI_CODING_AGENT_DIR:-~/.pi/agent}/skills`, subject to Pi's selected skill inventory.
+
+These are installer destinations, not proof of host discovery. Codex discovery remains unverified here; see https://learn.chatgpt.com/docs/build-skills (not live-verified). Cursor's compatibility path `~/.claude/skills` was cited at https://cursor.com/docs/context/skills on 2026-10-18 (not live-verified). Legacy setup linked source skills into Claude's root and, when applicable, Pi's root; those historical links are distinct from current dist copies. Setup can migrate exact recognized legacy links.
 
 ## Installed-skill lookup
 

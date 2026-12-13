@@ -211,7 +211,7 @@ class SpecConfigAndConfigDocs(unittest.TestCase):
     def test_step_four_runs_config_status(self):
         sec = section_text(SPEC_CONFIG_SKILL.read_text(encoding="utf-8"),
                            "### Step 4 — Report", stop=("## ", "### "))
-        for value in ("config-status --cwd <project root>",
+        for value in ('config-status --cwd "<project root>"',
                       "capability <runtime>/<model> <role>: <summary>", "pending",
                       "non-zero exit", "an earlier confirm stays written"):
             self.assertIn(value, sec)

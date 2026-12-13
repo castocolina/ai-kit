@@ -13,7 +13,7 @@ file is trusted, its whole project `[lanes]` table stays inactive for cross-AI r
    pending global roster after a local write, for example), run neither `trust-local` form: the
    file stays written but untrusted; say that `--show` would migrate that roster and give the owner
    the command to run once the owner agrees to that migration. Stop here.
-2. **Preview.** Run `python3 "$TOOLS_PY" trust-local --cwd <project root> --show`. It prints one
+2. **Preview.** Run `python3 "$TOOLS_PY" trust-local --cwd "<project root>" --show`. It prints one
    JSON line per project entry that runs as a subprocess (an entry with a `runtime` or a `command`,
    so more entries than the command-bearing ones): `{"key", "argv", "trusted", "path"}`, where
    `argv` is the argument list a review dispatch would run (already merged with the global config
@@ -37,7 +37,7 @@ file is trusted, its whole project `[lanes]` table stays inactive for cross-AI r
    line once it is saved under its own key (a new run of this skill), and stop. Otherwise, once
    every command-bearing entry has its own line, show those lines and ask whether to trust the
    file. Without an explicit yes, run no trusting call.
-6. **Trust.** Run `python3 "$TOOLS_PY" trust-local --cwd <project root>`. It prints one JSON line
+6. **Trust.** Run `python3 "$TOOLS_PY" trust-local --cwd "<project root>"`. It prints one JSON line
    per entry for the bytes it trusts, then `trusted <path> sha256=<digest>` (or `nothing to trust:`
    for a file with no command-bearing entry).
 7. **Confirm the trusted bytes are the approved ones.** First require exit 0 and the final
@@ -47,7 +47,7 @@ file is trusted, its whole project `[lanes]` table stays inactive for cross-AI r
    compare them by their shared fields only: `key` with `argv`, or `key` with `error`. The trusting
    call omits `--show`'s `trusted` and `path` fields, and the final `trusted ...` line is a status
    line, not an entry; neither counts as a difference. When an entry differs, is added or is
-   missing (the file changed in between), run `trust-local --cwd <project root> --revoke` at once,
+   missing (the file changed in between), run `trust-local --cwd "<project root>" --revoke` at once,
    show the new lines and go back to step 3. The argv lines alone do not cover fields that change
    no argv (a `vendor`, a `purpose`), so then read the file (and the user config, for an inherited
    command) again and check that every field of every command-bearing entry is unchanged since step 3
@@ -59,5 +59,5 @@ file is trusted, its whole project `[lanes]` table stays inactive for cross-AI r
 
 Trust covers the file's command-bearing lane entries: editing another table, comments or spacing
 keeps it; changing a command-bearing entry needs a new trust; a file with no command-bearing entry
-needs none. `trust-local --cwd <project root> --revoke` withdraws it, and still works after the
+needs none. `trust-local --cwd "<project root>" --revoke` withdraws it, and still works after the
 file was deleted or moved.

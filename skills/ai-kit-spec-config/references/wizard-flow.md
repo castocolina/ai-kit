@@ -6,7 +6,7 @@ Skipping the flow reproduces landmines this wizard already hit: guessing a codex
 
 ## 1. Preferred runtimes per purpose
 
-Ask two questions, each `multiSelect: true` over the runtimes Step 1 found installed: which runtimes may hold review lanes, and which may hold execute lanes. Every later list is limited to the runtimes chosen for its purpose; a purpose with no runtime gets no proposal (a session-default lane can still serve it, step 7). A pair on the host's own runtime is a real option: routing runs it as a subprocess whenever the host cannot select that model per call. Claude Code's four aliases on a Claude Code host are step 7's session-default question, not this list. When the owner wants a review CLI outside the runtime table, add it with `detect-runtimes --runtime <binary> --save <runtimes.json>` ([`catalog.md`](catalog.md), Discover) and take it as a custom entry: the owner gives its exact model id and command template ([`runtime-ids.md`](runtime-ids.md)); it is confirmed in the review set at step 3 like a named model, goes through steps 5 and 6 for review only and through Step 4's trust flow, and is never offered for execute.
+Ask two questions, each `multiSelect: true` over the runtimes Step 1 found installed: which runtimes may hold review lanes, and which may hold execute lanes. Every later list is limited to the runtimes chosen for its purpose; a purpose with no runtime gets no proposal (a session-default lane can still serve it, step 7). A pair on the host's own runtime is a real option: routing runs it as a subprocess whenever the host cannot select that model per call. Claude Code's four aliases on a Claude Code host are step 7's session-default question, not this list. When the owner wants a review CLI outside the runtime table, add it with `detect-runtimes --runtime "<binary>" --save "<runtimes.json>"` ([`catalog.md`](catalog.md), Discover) and take it as a custom entry: the owner gives its exact model id and command template ([`runtime-ids.md`](runtime-ids.md)); it is confirmed in the review set at step 3 like a named model, goes through steps 5 and 6 for review only and through Step 4's trust flow, and is never offered for execute.
 
 ## 2. Catalog inputs
 
@@ -14,8 +14,8 @@ When a preferred runtime has no `models` list in Step 1's output, first run the 
 
 ## 3. Proposal per purpose
 
-- Run: `propose-lanes --purpose review --catalog-path <catalog> --detect --jev --runtime <runtime-id>`
-- Run: `propose-lanes --purpose execute --catalog-path <catalog> --detect --jev --runtime <runtime-id>`
+- Run: `propose-lanes --purpose review --catalog-path "<catalog>" --detect --jev --runtime "<runtime-id>"`
+- Run: `propose-lanes --purpose execute --catalog-path "<catalog>" --detect --jev --runtime "<runtime-id>"`
 
 Repeat `--runtime` once per runtime chosen for that purpose at step 1. Each command prints one JSON object and writes nothing; run each once and slice its output, so "show more" never reorders anything. For each purpose, show the rows as printed:
 
@@ -43,7 +43,7 @@ For each chosen lane, resolve its vendor (Step 2.3), store the pair and its knob
 - Every listed level refused (`efforts` is empty and `efforts_source` is set): name each `efforts_refused` pair with its reason, ask nothing and store no effort.
 - Unknown support (the row's `efforts` is empty and its `efforts_source` is null, or the lane is an alias row or a model the owner named; any table runtime, never a custom entry): ask whether to test one level the owner names. Ask Step 2.5's write-risk question first when it applies, once for this lane and naming both its calls (this effort test and step 6's pair test); a skip skips both, writes no effort and saves the lane untested. For a zero-price lane, say in one line before the call: "This test call spends part of the lane's allowance." Then:
 
-- Run: `check-reviewer --key <lane-key> --model <model-id> --vendor <vendor> --runtime <runtime-id> --effort <level> [--extra-json '<json>']` (no `--vendor` for a lane saved without a vendor; `--extra-json` carries the lane's other chosen knobs, such as codex's `service_tier` or cursor's `cursor_mode`, exactly as Step 2.5's pair test passes them, so the level is tested with the settings the lane will be saved with)
+- Run: `check-reviewer --key "<lane-key>" --model "<model-id>" --vendor "<vendor>" --runtime "<runtime-id>" --effort "<level>" [--extra-json '<json>']` (no `--vendor` for a lane saved without a vendor; `--extra-json` carries the lane's other chosen knobs, such as codex's `service_tier` or cursor's `cursor_mode`, exactly as Step 2.5's pair test passes them, so the level is tested with the settings the lane will be saved with)
 
   Read `effort_probe` from the printed JSON. `accepted`: write `effort` and `effort_source` set to its `label` (`accepted by a call on <YYYY-MM-DD>`; an answer shows that the call accepted the level, not its effect). `rejected`: write no effort and show its `error` line as printed. `inconclusive`: write no effort and show its `reason` as printed (the call did not show acceptance, or did not run). `ignored`: write no effort and show its `reason`. Never add `--catalog-path` to this call: an effort test says nothing about the pair's usability, and the command refuses the two flags together. The usability record comes from step 6's own call, which carries `--catalog-path` and no `--effort`, so one lane takes two separate calls when its effort is tested.
 
@@ -57,7 +57,7 @@ Then run Step 2.5's write-risk question (unless step 5 already asked it for this
 
 Then, for each kept custom lane, run the code-index alternative check of [`cli-model-selection.md`](cli-model-selection.md) item 6 before step 7 (a table-runtime lane always prints null, so it skips the check):
 
-- Run: `check-code-index-alternative --runtime <binary-name> --model <model-id> --runtimes-json <runtimes.json>`
+- Run: `check-code-index-alternative --runtime "<binary-name>" --model "<model-id>" --runtimes-json "<runtimes.json>"`
 
   `<binary-name>` is the program the custom command launches. When `alternative_cli` is not null, tell the owner in one line, as item 6 says; the owner still decides, and nothing is replaced or dropped.
 
