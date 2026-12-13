@@ -70,7 +70,7 @@ export default function (pi: any) {
   pi.on("tool_result", async (event: any, ctx: any) => {
     try {
       const toolName = typeof event?.toolName === "string" ? event.toolName.toLowerCase() : "";
-      if (toolName !== "bash" && toolName !== "read") return undefined;
+      if (!["bash", "read", "grep", "write", "edit"].includes(toolName)) return undefined;
       const core = corePath();
       if (!core) return undefined;
       const content = Array.isArray(event.content) ? event.content : [];

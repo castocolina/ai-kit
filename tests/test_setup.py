@@ -2902,7 +2902,8 @@ class TestHeadlessInstall(unittest.TestCase):
         with open(os.path.join(self.claude_dir, "settings.json"), encoding="utf-8") as f:
             data = json.load(f)
         events = data["hooks"]
-        self.assertEqual(set(events), {"SessionStart", "PreToolUse", "PostToolUse"})
+        self.assertEqual(set(events), {"SessionStart", "PreToolUse", "PostToolUse",
+                                       "PostToolUseFailure", "Stop", "SubagentStop"})
         self.assertFalse(any(entry.get("matcher") == "startup" for entry in
                              events["SessionStart"]))
         with open(os.path.join(self.tmp, ".cursor", "hooks.json"), encoding="utf-8") as f:

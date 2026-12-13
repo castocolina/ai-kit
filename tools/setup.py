@@ -2104,7 +2104,8 @@ HOOK_SUMMARIES = {
     "decision-probe": "Reports whether jev-fast-decision backends are usable; off by default.",
     "precompact": "PreCompact pre-summary (local Laya).",
     "session-wake": (
-        "StopFailure wake refresh is unavailable without trusted quota evidence; off by default."
+        "Opt-in StopFailure wake refresh only updates an existing, "
+        "separately enrolled personal wake."
     ),
     "wake-capture": "Optional one-shot structural rate-limit capture; off by default.",
 }
@@ -2119,7 +2120,8 @@ HOOK_REGISTRY = (
         matcher=None, script="tools/hooks/cursor_session_start.py",
         default=True, experimental=False, verdict=None, timeout=None),
     HookRow(
-        id="tool-advisor", host="claude", event="PreToolUse", matcher="Bash|Read|Grep|Glob",
+        id="tool-advisor", host="claude", event="PreToolUse",
+        matcher="Bash|Read|Grep|Glob|Edit|Write",
         script="tools/hooks/claude_tool_advisor.py", default=True,
         experimental=False, verdict=None, timeout=3),
     HookRow(
@@ -2134,6 +2136,18 @@ HOOK_REGISTRY = (
         id="tool-reminder", host="pi", event="tool_result", matcher=None,
         script="tools/hooks/pi/ai-kit-tool-reminder.ts", default=True,
         experimental=False, verdict=None, timeout=None),
+    HookRow(
+        id="tool-reminder", host="claude", event="PostToolUseFailure", matcher="Bash",
+        script="tools/hooks/dispatcher.py", default=True,
+        experimental=False, verdict=None, timeout=3),
+    HookRow(
+        id="session-briefing", host="claude", event="Stop", matcher="",
+        script="tools/hooks/dispatcher.py", default=True,
+        experimental=False, verdict=None, timeout=3),
+    HookRow(
+        id="session-briefing", host="claude", event="SubagentStop", matcher="",
+        script="tools/hooks/dispatcher.py", default=True,
+        experimental=False, verdict=None, timeout=3),
     HookRow(
         id="decision-probe", host="claude", event="SessionStart", matcher="startup",
         script="tools/hooks/claude_decision_probe.py", default=False,

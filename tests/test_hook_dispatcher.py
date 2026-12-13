@@ -117,6 +117,47 @@ class DispatcherTests(unittest.TestCase):
         self.assertIn("RULE-29", stopped["message"])
         self.assertNotIn("decision", stopped)
 
+    def test_claude_failure_and_stop_adapter(self):
+        with tempfile.TemporaryDirectory() as root:
+            env = dict(os.environ, HOME=root, XDG_CONFIG_HOME=root, PATH="")
+            def invoke(payload):
+                result = subprocess.run([sys.executable, str(HOOKS / "dispatcher.py"), "claude"],
+                                        input=json.dumps(payload), text=True, capture_output=True,
+                                        cwd=root, env=env, check=True, timeout=10)
+                return json.loads(result.stdout)
+
+            failure = {"cwd": root, "hook_event_name": "PostToolUseFailure",
+                       "tool_name": "Bash", "tool_input": {"command": "git -C repo commit -m test"},
+                       "error": "Exit code 1\n- hook id: pyright\n- hook id: ruff"}
+            output = invoke(failure)
+            self.assertIn("make pyright", output["hookSpecificOutput"]["additionalContext"])
+            self.assertNotIn("make ruff", str(output))
+            for change in (
+                {"is_interrupt": True}, {"tool_name": "Read"},
+                {"tool_input": {"command": "echo git commit"}},
+                {"tool_input": {"command": "git log --grep=commit"}},
+                {"tool_input": {"command": "git commit && false"}},
+                {"tool_input": {"command": "git commit |"}},
+                {"tool_input": {"command": "git commit -m 'test' " + "x" * 17000}},
+                {"tool_input": {"command": "git -C repo status commit"}},
+                {"error": "Exit code 0\n- hook id: pyright"},
+                {"error": "other error\n- hook id: pyright"},
+                {"error": "Exit code 1\ntext - hook id: pyright"},
+                {"error": "Exit code 1\n- hook id: unknown"},
+            ):
+                with self.subTest(change=change):
+                    self.assertEqual(invoke({**failure, **change}), {})
+            for event in ("Stop", "SubagentStop"):
+                output = invoke({"cwd": root, "hook_event_name": event})
+                self.assertEqual(set(output), {"systemMessage"})
+                self.assertIn("leftover", output["systemMessage"])
+            config = Path(root) / "ai-kit"
+            config.mkdir()
+            (config / "config.toml").write_text(
+                '[hooks.enabled]\nsession-briefing = false\ntool-reminder = false\n')
+            self.assertEqual(invoke(failure), {})
+            self.assertEqual(invoke({"cwd": root, "hook_event_name": "Stop"}), {})
+
     def test_untrusted_agentless_configuration_never_runs(self):
         import dispatcher
 

@@ -114,7 +114,7 @@ class HookRegistryE2E(unittest.TestCase):
         self.assertIn("tool-advisor [PreToolUse]: off", proc.stdout)
         self.assertIn("tool-reminder [PostToolUse]: unknown", proc.stdout)
         with open(settings, "w", encoding="utf-8") as handle:
-            json.dump({"hooks": {"PreToolUse": [{"matcher": "Bash|Read|Grep|Glob",
+            json.dump({"hooks": {"PreToolUse": [{"matcher": "Bash|Read|Grep|Glob|Edit|Write",
                 "hooks": [{"type": "command", "command": "echo " + shlex.quote(script)}]}]}},
                 handle)
         link = os.path.join(self.pi, "extensions", "ai-kit-tool-advisor.ts")
@@ -156,7 +156,7 @@ class HookRegistryE2E(unittest.TestCase):
         self.assertEqual(set(data["hooks"]), {"PreToolUse"})
         entries = data["hooks"]["PreToolUse"]
         self.assertEqual(len(entries), 1)
-        self.assertEqual(entries[0]["matcher"], "Bash|Read|Grep|Glob")
+        self.assertEqual(entries[0]["matcher"], "Bash|Read|Grep|Glob|Edit|Write")
         command = "python3 -S " + shlex.quote(os.path.join(
             link, "tools", "hooks", "claude_tool_advisor.py"))
         self.assertEqual(entries[0]["hooks"], [{"type": "command", "command": command,
@@ -184,6 +184,27 @@ class HookRegistryE2E(unittest.TestCase):
         output = result["hookSpecificOutput"]
         self.assertEqual(output["hookEventName"], "PreToolUse")
         self.assertIn("rg -n", output["additionalContext"])
+
+    def test_installed_failure_and_stop_commands(self):
+        os.makedirs(self.claude)
+        proc = self.run_setup("install", "--headless",
+                              "--with-hooks=tool-reminder:claude,session-briefing:claude")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        hooks = self.read_settings()["hooks"]
+        for event in ("PostToolUseFailure", "Stop", "SubagentStop"):
+            entry = hooks[event][0]
+            self.assertEqual(entry["matcher"], "Bash" if event == "PostToolUseFailure" else "")
+            command = shlex.split(entry["hooks"][0]["command"])
+            payload = {"cwd": self.root, "hook_event_name": event, "tool_name": "Bash",
+                       "tool_input": {"command": "git push"},
+                       "error": "Exit code 1\n- hook id: pyright"}
+            result = subprocess.run(command, input=json.dumps(payload), text=True,
+                                    capture_output=True, env=self.env, timeout=10, check=True)
+            output = json.loads(result.stdout)
+            if event == "PostToolUseFailure":
+                self.assertIn("make pyright", output["hookSpecificOutput"]["additionalContext"])
+            else:
+                self.assertEqual(set(output), {"systemMessage"})
 
     def test_tracer_with_hooks_precompact_wires_two_claude_entries(self):
         os.makedirs(self.claude)

@@ -854,8 +854,8 @@ class TestPhase2E2E(unittest.TestCase):
         for description in ("SessionStart briefing names", "PreToolUse advisor:",
                             "After grep/cat/sed/find", "Reports whether jev-fast-decision",
                             "PreCompact pre-summary",
-                            "StopFailure wake refresh is unavailable "
-                            "without trusted quota evidence",
+                            "Opt-in StopFailure wake refresh only updates an existing, "
+                            "separately enrolled",
                             "Optional one-shot structural rate-limit capture; off by default."):
             self.assertIn(description, all_output,
                           msg=f"Choose: missing hook description {description!r}")

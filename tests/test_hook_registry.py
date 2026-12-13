@@ -88,7 +88,14 @@ class TestRegistryShape(unittest.TestCase):
                                 for row in rows))
             self.assertEqual(all(row.default for row in rows), hook_id != "decision-probe")
         claude = {row.id: row for row in setup.HOOK_REGISTRY
-                  if row.host == "claude" and row.verdict is None}
+                  if row.host == "claude" and row.verdict is None
+                  and row.event not in ("Stop", "SubagentStop", "PostToolUseFailure")}
+        self.assertEqual(
+            {(row.id, row.event, row.matcher) for row in setup.HOOK_REGISTRY
+             if row.host == "claude"
+             and row.event in ("Stop", "SubagentStop", "PostToolUseFailure")},
+            {("session-briefing", "Stop", ""), ("session-briefing", "SubagentStop", ""),
+             ("tool-reminder", "PostToolUseFailure", "Bash")})
         self.assertEqual((claude["session-briefing"].event,
                           claude["session-briefing"].matcher,
                           claude["session-briefing"].timeout),
@@ -96,7 +103,7 @@ class TestRegistryShape(unittest.TestCase):
         self.assertEqual((claude["tool-advisor"].event,
                           claude["tool-advisor"].matcher,
                           claude["tool-advisor"].timeout),
-                         ("PreToolUse", "Bash|Read|Grep|Glob", 3))
+                         ("PreToolUse", "Bash|Read|Grep|Glob|Edit|Write", 3))
         self.assertEqual((claude["tool-reminder"].event,
                           claude["tool-reminder"].matcher,
                           claude["tool-reminder"].timeout),
