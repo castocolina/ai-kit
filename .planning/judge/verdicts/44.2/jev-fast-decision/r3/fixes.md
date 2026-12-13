@@ -38,3 +38,11 @@ The four R1 FAILs in `tmp/evals-44.2-R1/coord/results_head.md` were skill-text g
 - edge-second-opinion-session-consent A4: a low second opinion that still disagrees with a locked decision or verified evidence is flagged "needs confirmation", and the locked decision or the evidence stays. The flag was previously only on the no-consent and no-remote-row branch, and on an advisor conflict.
 
 Pinned by `TestDocs.test_doc_low_answers_section` and `TestEntryPointDocs.test_skill_md_names_the_entry_point_forms`. `tests/test_jev_fast_decision.py` passes (257 tests). The digest stays stale by design until the next judge loop.
+
+## Recheck follow-up (44.2-12, this commit)
+
+- Before a second opinion or consent question, disclose the conflict, provenance, reported top when present and exact locked value; offer supported session and lasting consent in one question.
+- For invalid advisor fallback, report the probe's exact problem and each affected item's own reasoning; distinguish user and project config repairs.
+- Give non-skill callers an ordered lookup and explicit per-id result retention, no-backend fallback and installer recovery.
+
+The judged digest remains stale by design until the next judge loop. These instructions are pinned by documentation-contract tests; they do not establish agent behavior.

@@ -2521,6 +2521,25 @@ class TestDocs(unittest.TestCase):
         self.assertIn("`decided_by_agent`", receipts)
         self.assertIn("reusing a receipt reuses jev's answers only", receipts)
 
+    def test_recheck_procedures_are_at_the_action_points(self):
+        second = _section(self.reference_text, "## Second opinion")
+        for requirement in ("Before asking for consent or calling for a second opinion",
+                            "conflicting value", "provenance", "reported `top`",
+                            "exact locked value", "ask once", "session and lasting"):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, second)
+        low = _section(self.reference_text, "\n## Low answers and the host advisor tool\n")
+        for requirement in ("report the exact `problem` from the probe",
+                            "state your own reasoning for every affected item",
+                            "user `config.toml`", "project `./.aikit/config.toml`"):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, low)
+        lookup = _section(self.reference_text, "## Installed-skill lookup")
+        for requirement in ("in table order", "retain each result by id", "`decided_by`",
+                            "no backend", "re-run the ai-kit installer"):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, lookup)
+
     def test_doc_deciders_table(self):
         rows = parse_deciders(self.reference_text)
         self.assertEqual(tuple(name for name, _cell in rows), DECIDER_NAMES)
