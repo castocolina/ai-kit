@@ -1151,7 +1151,7 @@
   },
   "ai-kit-project-rules/scripts/flow_unit.py": {
     "mode": 420,
-    "sha256": "6bdca3b38e9c0a18b0c0513f52da7750907e861b7ceb207a5c5fb68a8dd85b51",
+    "sha256": "5a54b8dd0a5e4df2dc5a6e12775ef6c9baf498fd37cf8347fb8c4652a94a696d",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/fold.py": {

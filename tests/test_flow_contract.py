@@ -16,6 +16,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 
 _REPO = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO / "skills" / "ai-kit-project-rules" / "scripts"))
@@ -766,6 +767,74 @@ class TestRemainingBehaviours(_FlowCase):
 
 
 class TestStartBoundaryReport(_FlowCase):
+    def test_linked_start_seeds_missing_brief_once_without_indexing(self):
+        unit = self.unit()
+        link = self.dest / "linked"
+        f.run_git(self.repo, self.env, "-c", "core.hooksPath=/dev/null", "worktree", "add",
+                  "--detach", str(link), "HEAD")
+        primary = self.repo
+        self.repo = link
+        brief = link / ".aikit" / "brief" / "SKILL.md"
+        self.assertFalse(brief.exists())
+        code, text = self.fold("start", "--unit", unit)
+        self.assertEqual(code, 0, text)
+        self.assertIn("no brief:", brief.read_text(encoding="utf-8"))
+        ignored = subprocess.run(["git", "-C", str(link), "check-ignore", "-q", "--", ".aikit"],
+                                 env=self.env, check=False)
+        self.assertEqual(ignored.returncode, 0)
+        brief.write_text("existing brief\n", encoding="utf-8")
+        code, text = self.fold("start", "--unit", unit)
+        self.assertEqual(code, 0, text)
+        self.assertEqual("existing brief\n", brief.read_text(encoding="utf-8"))
+        self.assertFalse((primary / ".aikit" / "brief" / "SKILL.md").exists())
+        calls = index_fakes.index_calls(index_fakes.fakes_dir(self.home) / "calls.log")
+        self.assertEqual([], calls)
+
+    def test_linked_start_copies_same_head_brief(self):
+        unit = self.unit()
+        source = self.repo / ".aikit" / "brief" / "SKILL.md"
+        source.parent.mkdir(parents=True)
+        source.write_text("same head brief\n", encoding="utf-8")
+        link = self.dest / "linked"
+        f.run_git(self.repo, self.env, "-c", "core.hooksPath=/dev/null", "worktree", "add",
+                  "--detach", str(link), "HEAD")
+        self.repo = link
+        code, text = self.fold("start", "--unit", unit)
+        self.assertEqual(code, 0, text)
+        self.assertEqual("same head brief\n", (link / ".aikit" / "brief" / "SKILL.md").read_text(
+            encoding="utf-8"))
+
+    def test_linked_start_refuses_seed_failure(self):
+        import flow_unit
+
+        link = self.dest / "linked"
+        f.run_git(self.repo, self.env, "-c", "core.hooksPath=/dev/null", "worktree", "add",
+                  "--detach", str(link), "HEAD")
+        with (mock.patch.object(flow_unit.flow_brief, "seed_worktree",
+                                side_effect=OSError("denied")),
+              self.assertRaises(FlowError) as raised):
+            flow_unit._ensure_linked_brief(link)
+        self.assertEqual(raised.exception.reason, "brief_error")
+
+    def test_linked_start_refuses_symlink_before_mutation(self):
+        unit = self.unit()
+        link = self.dest / "linked"
+        f.run_git(self.repo, self.env, "-c", "core.hooksPath=/dev/null", "worktree", "add",
+                  "--detach", str(link), "HEAD")
+        external = self.dest / "external"
+        external.mkdir()
+        (link / ".aikit").symlink_to(external, target_is_directory=True)
+        before = self.ref_sha("HEAD")
+        self.repo = link
+        code, text = self.fold("start", "--unit", unit)
+        self.assertNotEqual(code, 0, text)
+        self.assertIn("symlink", text.lower())
+        self.assertEqual(before, self.ref_sha("HEAD"))
+        self.assertFalse((external / "brief").exists())
+        record = flow_record.read_record(link)
+        self.assertNotIn("unit-a", [entry["id"] for entry in record["units"]])
+        self.assertFalse(flow_git.rev(link, f"refs/heads/{BRANCH}"))
+
     def test_repeated_start_does_not_prepare_a_brief(self):
         unit = self.unit()
         for _ in range(2):

@@ -6,6 +6,9 @@ Each command takes the argparse namespace from fold.py. `args.unit` is a flow_re
 flow_record.render: first line `flow <command> <unit>: <branch>`, last `outcome: ...`.
 """
 
+from pathlib import Path
+
+import flow_brief
 import flow_git
 import flow_mvp
 import flow_pr
@@ -262,6 +265,27 @@ def _refuse_before_sync(repo, settings, record, unit, plan_paths):
         raise FlowError("unrecorded_head", _unrecorded_detail(repo, head, left))
 
 
+def _ensure_linked_brief(repo):
+    """Seed only a missing brief in a linked checkout, without running a boundary."""
+    git_dir, common, checkout = flow_git.run_git(
+        repo, "rev-parse", "--path-format=absolute", "--absolute-git-dir", "--git-common-dir",
+        "--show-toplevel").splitlines()
+    if Path(git_dir).resolve() == Path(common).resolve():
+        return
+    top = Path(checkout)
+    path = top / flow_brief.BRIEF_REL
+    try:
+        for part in (top / ".aikit", path.parent, path):
+            if part.is_symlink():
+                raise FlowError("unsafe_brief", f"brief path is a symlink: {part}")
+        if path.exists() and not path.is_file():
+            raise FlowError("unsafe_brief", f"brief path is not a regular file: {path}")
+        if not path.exists():
+            flow_brief.seed_worktree(top)
+    except OSError as exc:
+        raise FlowError("brief_error", f"cannot prepare brief: {exc}") from exc
+
+
 def _start(args, unit):
     repo = args.repo
     if unit is None:
@@ -275,9 +299,12 @@ def _start(args, unit):
     joined = next((item for item in record["units"]
                    if item["kind"] == "hotfix" and item["branch"] == head), None)
     if joined is not None and find_entry(record, unit.id) is None:
+        _ensure_linked_brief(repo)
         return [*lines, f"joins hotfix unit {joined['id']}"], "done"
     existing = find_entry(record, unit.id)
     if existing is not None:
+        if existing["state"] != "merged":
+            _ensure_linked_brief(repo)
         return [*lines, *_reuse(repo, existing, head)], "nothing to do"
     parent, parent_tip = flow_git.start_point(repo, settings, record, unit.target)
     if parent_tip is None:
@@ -294,6 +321,7 @@ def _start(args, unit):
             "wrong_parent",
             f"branch {unit.branch} exists and is not on {parent} "
             f"(expected {parent_tip[:12]}, forks from {fork[:12] or 'nothing'})")
+    _ensure_linked_brief(repo)
     carried_lines, carried = _carry(repo, record, unit, (parent, parent_tip),
                                     getattr(args, "plan_paths", ()))
     record["units"].append({
