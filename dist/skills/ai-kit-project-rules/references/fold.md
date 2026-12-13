@@ -1,12 +1,15 @@
----
-name: ai-kit-commit-fold
-description: "Folds a finished GSD or superpowers plan's task commits into one commit per logical feature, reports which plans are still unfolded, and runs ai-kit's stacked-PR unit flow (start, guard, checkpoint push, ready, restack, hotfix unit, merge chain, unit list, GSD hook install). Use when a plan's commits should become feature commits, when asked which plans are unfolded or which units and branches exist, before GSD plan-phase or execute-phase in a unit-flow repo, when a hotfix needs its own unit, or when a phase or plan branch or its stacked PR needs starting, pushing, readying, restacking or merging, even without the word fold. Not for squashing a branch, interactive rebases, a plain git push or gh pr create outside a recorded unit, a bare index refresh, or an ordinary hotfix commit."
----
+# Commit folding procedures
 
-# ai-kit-commit-fold
+This internal project-rules reference supports the generated commit folding ADR at
+`docs/adr/ai-kit-commit-fold.md`. It covers folding finished GSD or superpowers plans into
+logical feature commits, reporting unfolded plans and units, and managing the stacked-PR unit flow:
+start, guard, checkpoint push, ready, restack, hotfix units, merge chain, unit list and GSD hook
+install. Use it for those operations, including before GSD planning or execution in a unit-flow
+repository. It does not cover routine branch squashes, interactive rebases, a plain push or PR
+creation outside a recorded unit, a bare index refresh, or an ordinary hotfix commit.
 
 `fold.py` means
-`python3 <this skill's folder>/scripts/fold.py`, run in the project checkout or with `--repo DIR`
+`python3 <project-rules skill folder>/scripts/fold.py`, run in the project checkout or with `--repo DIR`
 (`fold.py --help` lists examples and exit codes); the folding rules live in
 `references/folding-policy.md`, read to explain a grouping, never to fold by hand. Load the other
 references only when needed:
