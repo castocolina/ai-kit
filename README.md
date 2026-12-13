@@ -644,6 +644,19 @@ explicitly requested:
   ids (comma-separated, with optional `:host` selectors). Claude Code settings
   are wired per event; pi extensions and opencode plugins use symlinks. Absent
   hosts are skipped. The pre-summary fails open without blocking compaction.
+
+  Run `python3 tools/setup.py hooks status` to inspect configured ai-kit rows for
+  each registered host. This reads global installer-managed configuration only;
+  it does not establish project configuration, host trust or actual firing.
+  Installed legacy Cursor CLI bundle evidence points to `$HOME/.cursor/hooks.json`
+  for user hooks and `.cursor/hooks.json` for project hooks. Desktop locations
+  are documented only, and desktop runtime behavior is untested. CLI config may
+  use `CURSOR_CONFIG_DIR` or `XDG_CONFIG_HOME`. If you relied on an old override
+  hook file, create `$HOME/.cursor` if needed and run
+  `python3 tools/setup.py install --headless --with-hooks=session-briefing:cursor`.
+  The old override file and project configuration are left untouched. See the
+  [Phase 48 spike record](.planning/phases/48-host-hooks-spikes-and-status/48-SPIKE.md)
+  for evidence and pending checks.
 - `--with-global-rules` — replaces a leftover codegraph block (`<!-- CODEGRAPH_START -->`, from before codebase-memory-mcp replaced codegraph)
   with ai-kit's codebase-memory-mcp block in the four global instruction files (Claude `CLAUDE.md`,
   Codex `AGENTS.md`, Gemini `GEMINI.md`, opencode `AGENTS.md`). A file that already holds a

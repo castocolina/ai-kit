@@ -63,6 +63,9 @@ class HookCaseMixin(unittest.TestCase):
         for path in paths.values():
             os.makedirs(path, exist_ok=True)
         os.chmod(paths["XDG_RUNTIME_DIR"], 0o700)
+        config = Path(paths["XDG_CONFIG_HOME"]) / "ai-kit" / "config.toml"
+        config.parent.mkdir()
+        config.write_text("[hooks.enabled]\nprecompact = true\n", encoding="utf-8")
         env = dict(paths)
         env["AI_KIT_PRECOMPACT_CLIENT"] = str(STUB_PATH)
         env.update(extra)
@@ -565,6 +568,21 @@ class TestHookSafety(HookCaseMixin, unittest.TestCase):
     """Session-id validation and the never-block sweep (SPEC R5, prohibitions)."""
 
     UNSAFE_IDS = ("../x", "a*b", "a[b", "", "x" * 129)
+
+    def test_missing_personal_opt_in_is_noop(self):
+        env = self.make_env()
+        (Path(env["XDG_CONFIG_HOME"]) / "ai-kit" / "config.toml").unlink()
+        directory = core.private_dir(env)
+        core.write_presummary(
+            core.HEADER_FIRST_LINE + "\nsession_id: sess-n\n---\nbody\n",
+            "sess-n", "proj", directory)
+        path = os.path.join(directory, "sess-n-proj-compact.md")
+        payload = {"hook_event_name": "SessionStart", "source": "compact",
+                   "session_id": "sess-n"}
+        proc = self.run_hook(payload, env)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout, "{}")
+        self.assertTrue(os.path.exists(path))
 
     def test_session_id_rejects_unsafe(self):
         base = tempfile.mkdtemp()

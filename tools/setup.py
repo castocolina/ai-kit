@@ -112,9 +112,8 @@ def resolve_paths(env):
     CLI's own layout — non-blank CURSOR_CONFIG_DIR, then non-blank
     $XDG_CONFIG_HOME/cursor, then ~/.cursor — resolved ONLY through
     `config_doctor_checks.resolve_runtime_config_paths()`, never duplicated here.
-    `cursor_dir` stays the hooks' separate, older two-step rule (backlog 999.2),
-    so the two can legitimately disagree when XDG_CONFIG_HOME is set without
-    CURSOR_CONFIG_DIR."""
+    `cursor_dir` retains its existing two-step rule; Cursor hooks separately use
+    the home directory, irrespective of either CLI config override."""
     home = env.get("HOME", "")
     install_dir = (env.get("AI_KIT_DIR")
                    or os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
@@ -143,7 +142,7 @@ def resolve_paths(env):
         statusline_doctor=os.path.join(install_dir, "tools", "statusline-doctor.py"),
         segments_dir=os.path.join(config_dir, "segments"),
         cursor_dir=cursor_dir,
-        cursor_hooks=os.path.join(cursor_dir, "hooks.json"),
+        cursor_hooks=os.path.join(home, ".cursor", "hooks.json"),
         opencode_dir=opencode_dir,
         cursor_config_dir=cursor_config_dir,
         cursor_cli_config=cursor_cli_config,
@@ -3043,6 +3042,92 @@ def hook_installed_hosts(paths, hook_id):
     return installed
 
 
+def hook_row_status(paths, row):
+    """Report installer wiring, not whether a host will execute it.
+
+    `on` means the installer entry is present. A settings toggle that turned the
+    hook off reports `wired, disabled` instead of claiming the hook is active.
+    """
+    target = os.path.join(paths.install_dir, *row.script.split("/"))
+    if row.host in ("pi", "opencode"):
+        link = hook_link_path(paths, row)
+        wired = bool(link and os.path.islink(link) and os.path.isfile(link)
+                     and os.path.realpath(link) == os.path.realpath(target))
+        return "off" if not wired else _hook_enabled_label(paths, row)
+    path = paths.settings if row.host == "claude" else paths.cursor_hooks
+    state, data = _read_json_checked(path)
+    if state == JSON_STATE_ABSENT:
+        return "unknown" if os.path.lexists(path) else "off"
+    nested = row.host == "claude"
+    if (state == JSON_STATE_UNREADABLE or data is None
+            or _hook_container_reason(data, row.event, nested)):
+        return "unknown"
+    if not os.path.isfile(target):
+        return "off"
+    expected = "python3 -S " + shlex.quote(target)
+    entries = data.get("hooks", {}).get(row.event, [])
+    for entry in entries:
+        if nested:
+            if entry.get("matcher") != row.matcher:
+                continue
+            members = entry.get("hooks", [])
+        else:
+            members = [entry]
+        if any(member.get("type") == "command" and member.get("command") == expected
+               for member in members):
+            return _hook_enabled_label(paths, row)
+    return "off"
+
+
+def _hook_enabled_label(_paths, row):
+    """`on` when the setting is enabled, else the entry is wired but not active.
+
+    The project layer is the process cwd, the same directory the dispatcher reads.
+    """
+    if _hook_setting_enabled(row.id, row.default, paths=_paths):
+        return "on"
+    return "wired, disabled"
+
+
+def _hook_setting_enabled(hook_id, default, cwd=None, paths=None):
+    """The layered `[hooks].enabled` boolean, or the registry default when unreadable.
+
+    Status is read-only. A project file stays data: nothing it names is executed.
+    The project layer is `cwd` when given, else the process cwd.
+    """
+    try:
+        env = None if paths is None else (
+            {"XDG_CONFIG_HOME": os.path.dirname(paths.config_dir)} if paths.config_dir else {})
+        settings = _sibling("hooks.hook_settings")
+        if (hook_id in ("precompact", "decision-probe")
+                and not settings.personal_enabled(hook_id, os.environ if env is None else env)):
+            return False
+        return settings.enabled(hook_id, default=default,
+                                cwd=os.getcwd() if cwd is None else cwd, env=env)
+    except (OSError, ValueError):
+        return default
+
+
+def cmd_hooks_status(env):
+    """Show every registered global installer-managed hook row.
+
+    `on` is wired and enabled. `wired, disabled` is the installer entry with the
+    setting off. Neither claims the host fired the hook.
+    """
+    paths = resolve_paths(env)
+    print("Configured ai-kit hooks (global installer-managed configuration)")
+    print("wired is the installer entry; enabled is the ai-kit setting. "
+          "Does not inspect host trust or whether hooks actually fire.")
+    for host in dict.fromkeys(row.host for row in HOOK_REGISTRY):
+        print(f"{host}:")
+        for row in HOOK_REGISTRY:
+            if row.host == host:
+                print(f"  {row.id} [{row.event}]: {hook_row_status(paths, row)}")
+    print("guard capability: Claude and Cursor decision encodings documented-only; "
+          "live enforcement unverified. pi and opencode fallback to advice.")
+    return 0
+
+
 def hook_description(hook_id):
     """Compact, registry-driven one-line description capped at 200 chars."""
     rows = [row for row in HOOK_REGISTRY if row.id == hook_id]
@@ -3642,17 +3727,22 @@ def _engine_ns(paths, host, sample_json):
 
 
 def _hook_selection_items(paths):
-    """Return the hooks category rows and installed-state baseline."""
+    """Return the hooks category rows and the enabled-state baseline.
+
+    The checkbox is the layered setting, not the installer entry. A wired hook
+    that the setting turned off reopens unchecked. With no settings file yet,
+    a default-on hook is pre-checked only for a host directory that exists.
+    """
     items = []
     initial = {}
     for hook_id in HOOK_IDS:
-        installed = bool(hook_installed_hosts(paths, hook_id))
-        on = installed or any(
-            row.default and hook_host_present(paths, row.host)
-            for row in hook_rows([(hook_id, None)])
-        )
+        rows = hook_rows([(hook_id, None)])
+        present = any(hook_host_present(paths, row.host) for row in rows)
+        # No host directory means nothing to pre-check, even for a default-on id.
+        on = False if not present else _hook_setting_enabled(
+            hook_id, any(row.default for row in rows), paths=paths)
         items.append(("hooks", hook_id, on))
-        initial[("hooks", hook_id)] = installed
+        initial[("hooks", hook_id)] = on
     return items, initial
 
 
@@ -3858,36 +3948,81 @@ def _build_wizard_context(  # pylint: disable=too-many-locals,too-many-arguments
     )
 
 
+def _hook_settings_target(paths, settings):
+    """The config.toml a toggle writes: the project file when one exists, else the user file.
+
+    A project path whose real file leaves `.aikit/` is not a target (D-02). The user
+    file is `paths.config_dir`, which resolve_paths already chose from XDG or HOME.
+    """
+    project = settings.project_config_path(os.getcwd())
+    if os.path.isfile(project) and settings.project_config_trusted(project):
+        return project
+    if not paths.config_dir:
+        return ""
+    return os.path.join(paths.config_dir, "config.toml")
+
+
+def _toggle_hook_setting(paths, hook_id, on, dry):
+    """Write `[hooks].enabled.<id>` only. Host configs are not touched (D-04)."""
+    settings = _sibling("hooks.hook_settings")
+    target = _hook_settings_target(paths, settings)
+    if not target:
+        print("hooks: no config.toml to toggle (no absolute home)", file=sys.stderr)
+        return False
+    state = "true" if on else "false"
+    if dry:
+        print(f"hooks: would set {hook_id} = {state} in {target}")
+        if on and hook_id in ("precompact", "decision-probe") and paths.config_dir:
+            print(f"hooks: would record personal opt-in in {paths.config_dir}/config.toml")
+        return True
+    if on and hook_id in ("precompact", "decision-probe"):
+        personal = os.path.join(paths.config_dir, "config.toml") if paths.config_dir else ""
+        if not personal or (personal != target
+                            and not settings.write_enabled(personal, hook_id, True)):
+            print(f"warn: hooks: could not record personal opt-in for {hook_id}", file=sys.stderr)
+            return False
+    if not settings.write_enabled(target, hook_id, on):
+        print(f"warn: hooks: could not update {target}", file=sys.stderr)
+        return False
+    print(f"hooks: set {hook_id} = {state} in {target}")
+    return True
+
+
+def _hook_entry_absent(paths, row):
+    """True when this row has no installer entry and no foreign file in its place."""
+    if row.host in ("claude", "cursor"):
+        return row.host not in hook_installed_hosts(paths, row.id)
+    link = hook_link_path(paths, row)
+    return link is not None and not os.path.lexists(link)
+
+
+def _hook_hosts_to_wire(paths, hook_id):
+    """Present hosts whose row is absent. An existing file is a later toggle, not a rewrite."""
+    return {
+        row.host for row in hook_rows([(hook_id, None)])
+        if hook_host_present(paths, row.host) and _hook_entry_absent(paths, row)
+    }
+
+
 def apply_hook_selection(paths, checked, dry, counts):
-    """Apply the wizard's checked hook ids per D-12: installed hosts plus
-    present default-on hosts; an empty set means all present hosts. Unchecked
-    ids remove the hook from every host where it is currently installed."""
+    """Record checked hook ids and wire a host only on the first install (D-04).
+
+    A later toggle writes `[hooks].enabled.<id>` and leaves the host entry in
+    place. The first time a checked id has no entry, present host directories
+    get the dispatcher once. Unchecking never calls the host writers.
+    """
     ok = True
     checked_ids = set(checked)
     for hook_id in HOOK_IDS:
-        if hook_id in checked_ids:
-            installed = hook_installed_hosts(paths, hook_id)
-            selected_hosts = installed | {
-                row.host for row in hook_rows([(hook_id, None)])
-                if row.default and hook_host_present(paths, row.host)
-            }
-            if not selected_hosts:
-                selected_hosts = {
-                    row.host for row in hook_rows([(hook_id, None)])
-                    if hook_host_present(paths, row.host)
-                }
-            rows = [row for row in hook_rows([(hook_id, None)])
-                    if row.host in selected_hosts]
-            result = wire_hook_rows(paths, rows, dry, counts)
-            host_list = ", ".join(sorted(selected_hosts)) or "no present hosts"
-            print(f"hooks: wired {hook_id} on {host_list}")
-        else:
-            hosts = hook_installed_hosts(paths, hook_id)
-            rows = [row for row in hook_rows([(hook_id, None)]) if row.host in hosts]
-            result = unwire_hook_rows(paths, rows, dry, counts)
-            host_list = ", ".join(sorted(hosts)) or "no installed hosts"
-            print(f"hooks: removed {hook_id} from {host_list}")
-        if not result:
+        on = hook_id in checked_ids
+        if on:
+            hosts = _hook_hosts_to_wire(paths, hook_id)
+            if hosts:
+                rows = [row for row in hook_rows([(hook_id, None)]) if row.host in hosts]
+                if not wire_hook_rows(paths, rows, dry, counts):
+                    ok = False
+                print(f"hooks: wired {hook_id} on {', '.join(sorted(hosts))}")
+        if not _toggle_hook_setting(paths, hook_id, on, dry):
             ok = False
     return ok
 
@@ -4690,7 +4825,7 @@ def _statusline_request(with_statusline):
 
 def hook_host_present(paths, host):
     """Whether the host's config directory already exists (never create it)."""
-    host_dirs = {"claude": paths.claude_dir, "cursor": paths.cursor_dir,
+    host_dirs = {"claude": paths.claude_dir, "cursor": os.path.dirname(paths.cursor_hooks),
                  "pi": paths.pi_dir, "opencode": paths.opencode_dir}
     return os.path.isdir(host_dirs[host])
 
@@ -5202,7 +5337,22 @@ def _refuses_real_home(env):
 def main(argv=None):  # pylint: disable=too-many-return-statements,too-many-branches,too-many-statements
     """Parse the subcommand and dispatch. Default subcommand is install."""
     argv = list(sys.argv[1:] if argv is None else argv)
-    parser = argparse.ArgumentParser(prog="setup.py", add_help=True)
+    if argv and argv[0] == "hooks":
+        hooks_parser = argparse.ArgumentParser(prog="setup.py hooks")
+        hooks_parser.add_argument("action", choices=["status"])
+        hooks_parser.parse_args(argv[1:])
+        env = os.environ
+        if not env.get("HOME"):
+            print("error: HOME is unset or empty; set HOME to your home directory", file=sys.stderr)
+            return 2
+        if _refuses_real_home(env):
+            print("error: AI_KIT_REFUSE_REAL_HOME is set; refusing to read real home",
+                  file=sys.stderr)
+            return 2
+        return cmd_hooks_status(env)
+    parser = argparse.ArgumentParser(
+        prog="setup.py", add_help=True,
+        epilog="Read configured ai-kit hooks: python3 tools/setup.py hooks status")
     parser.add_argument(
         "subcommand",
         nargs="?",
@@ -5236,7 +5386,8 @@ def main(argv=None):  # pylint: disable=too-many-return-statements,too-many-bran
                              "installed: error before any write).")
     parser.add_argument("--with-hooks", nargs="?", const=True, default=False,
                         metavar="<id[:host],...>",
-                        help="(--headless only) bare wires rows marked on below; "
+                        help="(--headless only) wiring only; does not enable settings. "
+                             "bare wires rows marked on below; "
                              "=<id[:host],...> wires exactly those rows additively: "
                              + "; ".join(hook_description(i) for i in HOOK_IDS))
     parser.add_argument(

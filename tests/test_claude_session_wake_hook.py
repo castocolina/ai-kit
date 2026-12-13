@@ -68,6 +68,10 @@ class _HookScratch(unittest.TestCase):
         self.bin_dir = os.path.join(self.root, "bin")
         os.makedirs(self.bin_dir)
         self.env = fakes.scoped_env(self.root)
+        config = os.path.join(self.env["XDG_CONFIG_HOME"], "ai-kit", "config.toml")
+        os.makedirs(os.path.dirname(config), exist_ok=True)
+        with open(config, "w", encoding="utf-8") as handle:
+            handle.write("[hooks.enabled]\nsession-wake = true\n")
         fakes.fake_systemctl(self.bin_dir)
         fakes.fake_loginctl(self.bin_dir)
         fakes.fake_host(self.bin_dir, "claude")
@@ -117,8 +121,24 @@ class TestStopFailureHook(_HookScratch):
     """A StopFailure payload with the reset text refreshes only an armed session."""
 
     def _payload(self, sid: str, **fields) -> bytes:
-        body = {"session_id": sid, "error": "rate_limit", **fields}
+        body = {"session_id": sid, "cwd": self.root, "error": "rate_limit", **fields}
         return json.dumps(body).encode("utf-8")
+
+    def test_personal_switch_stops_an_armed_refresh(self):
+        sid = uuid.uuid4().hex
+        env = self._armed_env(sid)
+        self._arm(env)
+        calls_before = len(self._systemctl_calls())
+        config = os.path.join(env["XDG_CONFIG_HOME"], "ai-kit", "config.toml")
+        with open(config, "w", encoding="utf-8") as handle:
+            handle.write("[hooks.enabled]\nsession-wake = false\n")
+
+        result = self._run_hook(
+            self._payload(sid, last_assistant_message=_limit_text()), env
+        )
+
+        self.assertEqual((0, b""), (result.returncode, result.stdout))
+        self.assertEqual(calls_before, len(self._systemctl_calls()))
 
     def test_armed_session_moves_to_the_reset_and_writes_nothing_to_stdout(self):
         sid = uuid.uuid4().hex
@@ -277,7 +297,7 @@ class TestHookDeadline(_HookScratch):
         super().setUp()
         hooks_dir = os.path.join(self.root, "tools", "hooks")
         os.makedirs(hooks_dir)
-        for name in ("claude_session_wake.py", "claude_session_start.py"):
+        for name in ("claude_session_wake.py", "claude_session_start.py", "hook_settings.py"):
             shutil.copyfile(
                 os.path.join(_REPO, "tools", "hooks", name), os.path.join(hooks_dir, name)
             )

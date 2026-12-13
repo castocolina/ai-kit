@@ -1473,7 +1473,7 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. The spike results are recorded: reset time in Claude's stop-failure event, pi's briefing, opencode child sessions, codex trust under `codex exec`, copilot running `.claude` hooks, background rewake (the owner runs any spike that needs an interactive login).
   2. `setup.py hooks status` on this machine shows which ai-kit hooks are on for each host.
-  3. Cursor hooks respect `CURSOR_CONFIG_DIR` as re-verified against current Cursor docs, shown in a scratch-home test; the `cursor-agents` destination is checked against the same split.
+  3. Cursor user hooks use `$HOME/.cursor/hooks.json`, independent of `CURSOR_CONFIG_DIR` and `XDG_CONFIG_HOME`; CLI config retains its separate override precedence. A scratch-home test covers the split, and legacy `cursor-agent` subagents remain manually linked per file into project `.cursor/agents`. Source: [Cursor hooks docs](https://cursor.com/docs/hooks) and [subagents docs](https://cursor.com/docs/subagents) (redirecting current docs); installed Cursor CLI 2026.11.13-eacade1 release-code inspection.
   4. The guard spike is recorded per host: which command shapes still stop the flow and why (`cd` first, including into the project folder, then chains, pipes, heredocs and subshells), whether a hook's `ask` prompts under `bypassPermissions` on Claude, and how each guard action compares in stopped-flow count, plus the equivalent (or its absence) on opencode, pi and Cursor.
 
 **Plans**: TBD

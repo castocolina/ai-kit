@@ -20,7 +20,7 @@ function corePath(): string | undefined {
   }
   if (here === undefined) return undefined;
   try {
-    return join(dirname(realpathSync(here)), "..", "advisor_core.py");
+    return join(dirname(realpathSync(here)), "..", "dispatcher.py");
   } catch {
     return undefined;
   }
@@ -84,9 +84,11 @@ export default function (pi: any) {
         details: event.details, text,
       });
       const result = await runCore(core, payload);
-      if (typeof result?.text !== "string" || !result.text) return undefined;
+      const lines = Array.isArray(result?.lines) ? result.lines.filter((line: unknown) =>
+        typeof line === "string" && line) : [];
+      if (!lines.length) return undefined;
       return {
-        content: [...content, { type: "text", text: result.text }],
+        content: [...content, { type: "text", text: lines.join("\n") }],
         ...(event.structuredContent !== undefined &&
           { structuredContent: event.structuredContent }),
       };

@@ -3,6 +3,7 @@ import importlib.util
 import json
 import math
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -221,11 +222,38 @@ for index in range(50):
         self.assertEqual(lines, 2)
         self.assertEqual(math.ceil(chars / 4), 1)
 
+    def test_installed_reminder_envelope(self):
+        claude = Path(self.env["HOME"]) / ".claude"
+        claude.mkdir()
+        bin_dir = Path(self.base) / "bin"
+        bin_dir.mkdir()
+        for tool in TOOLS:
+            path = bin_dir / tool
+            path.write_text("#!/bin/sh\nexit 0\n")
+            path.chmod(0o700)
+        env = dict(self.env, PATH=str(bin_dir) + os.pathsep + os.defpath,
+                   AI_KIT_DIR=str(ROOT), AI_KIT_SKIP_FETCH="1")
+        proc = subprocess.run(["bash", str(ROOT / "tools/install.sh"), "install", "--headless",
+                               "--with-hooks=tool-reminder:claude"], env=env,
+                              capture_output=True, text=True, timeout=30)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        settings = json.loads((claude / "settings.json").read_text())
+        command = settings["hooks"]["PostToolUse"][0]["hooks"][0]["command"]
+        payload = {"tool_name": "Bash", "tool_input": {"command": "grep x ."},
+                   "tool_response": {"stdout": "x\n" * 500}, "tool_use_id": "installed-id",
+                   "session_id": "installed-session"}
+        proc = subprocess.run(shlex.split(command), input=json.dumps(payload), text=True,
+                              capture_output=True, env=env, timeout=10)
+        self.assertEqual((proc.returncode, proc.stderr), (0, ""))
+        self.assertIn("printed 500 lines", json.loads(proc.stdout)["hookSpecificOutput"]
+                      ["additionalContext"])
+
     def test_reminder_script_envelope(self):
         install = Path(self.base) / "install" / "tools" / "hooks"
         install.mkdir(parents=True)
         for filename in ("claude_tool_reminder.py", "claude_session_start.py",
-                         "advisor_core.py", "detect.py", "precompact_core.py"):
+                         "advisor_core.py", "detect.py", "precompact_core.py",
+                         "dispatcher.py", "session_advice.py", "hook_settings.py"):
             shutil.copy(HOOKS / filename, install / filename)
         bin_dir = Path(self.base) / "bin"
         bin_dir.mkdir()

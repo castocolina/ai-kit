@@ -101,9 +101,18 @@ def main():
     """Detect, compose, emit. Failures reach ``_fail_open``."""
     sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
     detect = importlib.import_module("detect")
-    _drain_stdin()
-    detection = detect.detect_substitutions()
-    user_line, context = detect.compose_message(detection)
+    dispatcher = importlib.import_module("dispatcher")
+    try:
+        payload = json.loads(read_stdin())
+    except (ValueError, UnicodeDecodeError):
+        payload = {}
+    if not dispatcher.enabled("session-briefing", cwd=dispatcher.payload_cwd(payload),
+                              env=os.environ):
+        emit(None)
+        return 0
+    user_line, context = detect.compose_message(detect.detect_substitutions())
+    advice = dispatcher.dispatch(payload, os.environ, "session")
+    context = "\n".join(filter(None, [context, *advice["lines"]]))
     emit(context, user_line)
     return 0
 

@@ -25,7 +25,7 @@ function corePath(): string | undefined {
   }
 }
 
-function runCore(core: string, input: string): Promise<Record<string, unknown> | undefined> {
+function runCore(core: string, input: string, timeoutMs = TIMEOUT_MS): Promise<Record<string, unknown> | undefined> {
   return new Promise((resolve) => {
     let child;
     let stdout = "";
@@ -46,7 +46,7 @@ function runCore(core: string, input: string): Promise<Record<string, unknown> |
     }
     timer = setTimeout(() => {
       try { child.kill("SIGKILL"); } catch { /* already exited */ }
-    }, TIMEOUT_MS);
+    }, timeoutMs);
     child.on("error", () => finish(undefined));
     child.stdout?.setEncoding("utf8");
     child.stdout?.on("data", (chunk: string) => {
@@ -83,7 +83,7 @@ export default function (pi: any) {
         sessionId: manager?.getSessionId?.(), cwd: manager?.getCwd?.(),
         details: event.details, text,
       });
-      const result = await runCore(core, payload);
+      const result = await runCore(join(dirname(core), "dispatcher.py"), payload);
       if (typeof result?.text !== "string" || !result.text) return undefined;
       return {
         content: [...content, { type: "text", text: result.text }],

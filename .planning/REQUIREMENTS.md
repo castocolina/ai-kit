@@ -722,8 +722,11 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
   doc paths are install-relative and reach the model context as well as the user line (where a long path is cut),
   tested from a scratch `XDG_DATA_HOME/ai-kit` install; and compaction metrics are recorded as window size and
   compaction duration, with inferred numbers flagged.
-- [ ] **HOOK-04**: Cursor hooks respect `CURSOR_CONFIG_DIR`, re-verified against current Cursor docs; the
-  `cursor-agents` destination is checked against the same config-dir split.
+- [ ] **HOOK-04**: Cursor user hooks use `$HOME/.cursor/hooks.json` regardless of `CURSOR_CONFIG_DIR` or
+  `XDG_CONFIG_HOME`; CLI config keeps its separate override precedence. Legacy `cursor-agent` subagents use
+  manual per-file links in project `.cursor/agents`. Sources: [Cursor hooks](https://cursor.com/docs/hooks),
+  [subagents](https://cursor.com/docs/subagents) (current redirected docs), and installed Cursor CLI
+  2026.11.13-eacade1 release-code inspection.
 - [ ] **HOOK-05**: The host-hook spikes (reset time in Claude's stop-failure event, pi's briefing, opencode child
   sessions, codex trust under `codex exec`, copilot running `.claude` hooks, background rewake) are recorded before
   the event catalogue is built.

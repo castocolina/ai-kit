@@ -106,10 +106,26 @@ def _wait_or_kill(proc, timeout):
             proc.communicate(timeout=1)
 
 
+def _enabled(raw):
+    """Read the layered switch from the payload's absolute cwd, failing closed when unreadable."""
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return False
+    settings = importlib.import_module("hook_settings")
+    cwd = payload.get("cwd") if isinstance(payload, dict) else None
+    if not isinstance(cwd, str) or not os.path.isabs(cwd):
+        return settings.personal_enabled("session-wake", os.environ)
+    return settings.enabled("session-wake", default=False, cwd=cwd, env=os.environ)
+
+
 def main():
     """Read one StopFailure event; refresh an armed wake or do nothing."""
     started = time.monotonic()
-    parsed = _payload(read_stdin(1024 * 1024))
+    raw = read_stdin(1024 * 1024)
+    if not _enabled(raw):
+        return 0
+    parsed = _payload(raw)
     if parsed is None:
         return 0
     sid, text = parsed

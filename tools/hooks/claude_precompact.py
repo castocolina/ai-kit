@@ -17,6 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 # pylint: disable=wrong-import-position
+import dispatcher
 import precompact_core
 from claude_session_start import _fail_open, emit, read_stdin
 
@@ -95,6 +96,9 @@ def main():
     """Branch on the event: PreCompact prepares, compact SessionStart injects."""
     payload = _read_payload()
     if payload is None:
+        _print_empty()
+        return 0
+    if not dispatcher.personal_precompact_enabled():
         _print_empty()
         return 0
     event = payload.get("hook_event_name")

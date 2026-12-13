@@ -2106,6 +2106,8 @@ _BROAD_EXCEPT_BACKSTOPS = frozenset(
         # so the child keeps its own knob instead of the hook parent crashing (34 IN-502).
         ("tools/hooks/precompact_core.py", "_config_module"),
         ("tools/hooks/precompact_core.py", "knob_off"),
+        # The subprocess adapter must return an empty response and succeed on unexpected errors.
+        ("tools/hooks/dispatcher.py", "main"),
     }
 )
 

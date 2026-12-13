@@ -139,8 +139,15 @@ export default function (pi: any) {
       if (!core) {
         return undefined;
       }
+      const deadline = Date.now() + TIMEOUT_MS;
       const preparation = event?.preparation ?? {};
       const manager = ctx?.sessionManager;
+      const cwd = manager?.getCwd?.();
+      const gate = await runCore(join(dirname(core), "dispatcher.py"), "opencode",
+                                 JSON.stringify({ cwd }), event?.signal, TIMEOUT_MS);
+      if (gate?.enabled !== true) {
+        return undefined;
+      }
       const input = JSON.stringify({
         preparation: {
           messagesToSummarize: preparation.messagesToSummarize,
@@ -150,9 +157,11 @@ export default function (pi: any) {
         },
         sessionId: manager?.getSessionId?.(),
         sessionName: manager?.getSessionName?.(),
-        cwd: manager?.getCwd?.() ?? process.cwd(),
+        cwd,
       }, replacer);
-      const result = await runCore(core, "pi", input, event?.signal);
+      const remaining = deadline - Date.now();
+      if (remaining <= 0 || event?.signal?.aborted) return undefined;
+      const result = await runCore(core, "pi", input, event?.signal, remaining);
       if (result && typeof result.summary === "string" && result.summary) {
         return {
           compaction: {

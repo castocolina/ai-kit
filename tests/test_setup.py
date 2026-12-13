@@ -2896,7 +2896,7 @@ class TestHeadlessInstall(unittest.TestCase):
 
     def test_headless_bare_with_hooks_wires_the_defaults(self):
         os.makedirs(self.claude_dir, exist_ok=True)
-        os.makedirs(self.cursor_dir, exist_ok=True)
+        os.makedirs(os.path.join(self.tmp, ".cursor"), exist_ok=True)
         rc = setup.cmd_install_headless(self.env, False, None, False, True)
         self.assertEqual(rc, 0)
         with open(os.path.join(self.claude_dir, "settings.json"), encoding="utf-8") as f:
@@ -2905,7 +2905,7 @@ class TestHeadlessInstall(unittest.TestCase):
         self.assertEqual(set(events), {"SessionStart", "PreToolUse", "PostToolUse"})
         self.assertFalse(any(entry.get("matcher") == "startup" for entry in
                              events["SessionStart"]))
-        with open(os.path.join(self.cursor_dir, "hooks.json"), encoding="utf-8") as f:
+        with open(os.path.join(self.tmp, ".cursor", "hooks.json"), encoding="utf-8") as f:
             cdata = json.load(f)
         self.assertEqual(len(cdata["hooks"]["sessionStart"]), 1)
         pi = setup.resolve_paths(self.env).pi_dir
@@ -5642,7 +5642,7 @@ class TestCursorConfigPathResolver(unittest.TestCase):
     These rows pin the EXPECTED precedence (what the Cursor CLI itself does), not
     parity between two implementations: `Paths.cursor_config_dir` comes from
     `config_doctor_checks.resolve_runtime_config_paths()` and nothing else, while
-    the hooks' separate `cursor_dir` keeps its older two-step rule (backlog 999.2).
+    `cursor_dir` keeps its older two-step rule and hooks use the home directory.
     """
 
     def test_shared_resolver_nonblank_precedence(self):
@@ -5674,16 +5674,14 @@ class TestCursorConfigPathResolver(unittest.TestCase):
         self.assertEqual(paths.cursor_sample, "/kit/tools/cursor-statusline.toml.sample")
 
     def test_hooks_cursor_dir_is_unchanged_by_xdg(self):
-        # The hooks path deliberately ignores XDG_CONFIG_HOME (backlog 999.2):
-        # changing it would move Phase 21's hook gate, so the two resolvers may
-        # legitimately disagree here.
+        # Hooks use HOME while CLI config follows its own override precedence.
         paths = setup.resolve_paths({"HOME": "/h", "XDG_CONFIG_HOME": "/xd"})
         self.assertEqual(paths.cursor_dir, "/h/.cursor")
         self.assertEqual(paths.cursor_hooks, "/h/.cursor/hooks.json")
         self.assertEqual(paths.cursor_config_dir, "/xd/cursor")
         with_home = setup.resolve_paths({"HOME": "/h", "CURSOR_CONFIG_DIR": "/cc"})
         self.assertEqual(with_home.cursor_dir, "/cc")
-        self.assertEqual(with_home.cursor_hooks, "/cc/hooks.json")
+        self.assertEqual(with_home.cursor_hooks, "/h/.cursor/hooks.json")
 
 
 class TestHeadlessCursorStatusline(unittest.TestCase):
