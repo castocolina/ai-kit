@@ -32,7 +32,7 @@ class SyncPaths(Protocol):
 
 HOSTS = ("claude", "opencode", "codex", "cursor", "pi")
 RETIRED = frozenset({
-    "ai-kit-spec-execute-gsd", "ai-kit-opencode-providers", "mermaid-audit",
+    "ai-kit-spec-execute-gsd", "ai-kit-opencode-providers", "ai-kit-commit-fold", "mermaid-audit",
     "jev-fast-decision", *(f"ai-kit-project-rules-{name}" for name in (
         "agents", "all", "arch", "cicd", "docker", "makefile", "precommit")),
 })

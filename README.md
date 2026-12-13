@@ -136,9 +136,10 @@ and Cursor share `~/.agents/skills`; Pi uses
 host discovers; Codex discovery and release-host separation remain unverified.
 [Skills agents](https://github.com/vercel-labs/skills/blob/v1.9.0/docs/agents.md)
 
-Pi's eligible roots are `ai-kit-cross-ai`, `ai-kit-session-wake` and
-`ai-kit-commit-fold` when present in dist, plus their required distribution
-providers. The legacy `jev-fast-decision` is eligible only if present. For
+Pi's selectable roots, when present in dist, are `ai-kit-cross-ai`,
+`ai-kit-session-wake`, `ai-kit-project-rules`, `decisions-advisor`,
+`decisions-classifier` and legacy `jev-fast-decision`. Their required distribution
+providers are also eligible. For
 selected Pi, setup plans exact negative paths to shared ai-kit skills in Pi's
 `settings.json`, not a blanket exclusion; it preserves unrelated settings and
 preexisting exclusions and reconciles only entries it recorded as its own. The
