@@ -2,11 +2,15 @@
 
 import importlib.util
 import json
+import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "ai-kit-project-rules"
@@ -253,9 +257,12 @@ class ConsolidationTest(unittest.TestCase):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         guide = (SKILL / "references" / "all.md").read_text(encoding="utf-8")
         self.assertIn("Run user-selected `weak` mode even without subagents", skill)
-        self.assertIn("agents.md#wrap-mechanism", guide)
-        self.assertIn("concurrently with fixed result order", guide)
-        self.assertIn("AI_KIT_TRUST_GSD_PROBE=1 python3 <ENTRYPOINT> check <repo_root>", guide)
+        self.assertIn("host launches read-only domain assessments in parallel", guide)
+        self.assertIn("CLI does not launch workers", guide)
+        self.assertIn("finish outstanding domains serially", guide)
+        self.assertIn("Weak mode stays pending", guide)
+        self.assertIn("exclusively creates only that report", guide)
+        self.assertIn("parent reviews reports, owns shared files", guide)
         evals = json.loads((SKILL / "evals" / "evals.json").read_text(encoding="utf-8"))
         cases = {case["id"]: case for case in evals["evals"]}
         self.assertIn("edge-delegated-edited-runbook", cases)
@@ -265,6 +272,75 @@ class ConsolidationTest(unittest.TestCase):
         self.assertIn("07-01", fold)
         self.assertIn("ref", fold)
         self.assertNotIn("capability id", fold)
+
+    def test_active_guides_are_subordinate_and_links_resolve(self):
+        domains = ("agents", "makefile", "precommit", "arch", "docker", "cicd", "all")
+        skill_text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        for domain in domains:
+            guide = SKILL / "references" / f"{domain}.md"
+            text = guide.read_text(encoding="utf-8")
+            with self.subTest(domain=domain):
+                self.assertIn(f"references/{domain}.md", skill_text)
+                self.assertFalse(text.startswith("---"))
+                for retired in domains:
+                    self.assertNotIn(f"ai-kit-project-rules-{retired}", text)
+                self.assertNotIn("SKILL_DIR=", text)
+                self.assertNotIn("for d in", text)
+        link_count = 0
+        for source in [SKILL / "SKILL.md", *(SKILL / "references" / f"{d}.md" for d in domains)]:
+            text = source.read_text(encoding="utf-8")
+            links = re.findall(r"(?<!!)\[[^]]+\]\(([^)]+)\)", text)
+            link_count += len(links)
+            for link in links:
+                parsed = urlsplit(link.split()[0])
+                if parsed.scheme or not parsed.path or parsed.path.startswith("/"):
+                    continue
+                target = (source.parent / unquote(parsed.path)).resolve()
+                self.assertTrue(target.exists(), f"{source}: {link}")
+                if parsed.fragment and target.suffix == ".md":
+                    headings = re.findall(r"^#+\s+(.+)$", target.read_text(encoding="utf-8"), re.M)
+                    slugs = [re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings]
+                    self.assertIn(parsed.fragment, slugs, f"{source}: {link}")
+        self.assertGreaterEqual(link_count, 7)
+
+    def test_documented_unified_route_reports_broken_agents_link_with_spaces(self):
+        skill_text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("python3 <skill>/ai-kit-project-rules.py check <domain> <repo>", skill_text)
+        with tempfile.TemporaryDirectory() as root:
+            skill = Path(root, "skill with spaces")
+            shutil.copytree(SKILL, skill, ignore=shutil.ignore_patterns("__pycache__"))
+            repo = Path(root, "repository with spaces")
+            repo.mkdir()
+            (repo / "AGENTS.md").write_text("[missing](docs/nope.md)\n", encoding="utf-8")
+            env = dict(os.environ, AI_KIT_SKIP_GSD_PROBE="1")
+            result = subprocess.run(
+                [
+                    sys.executable, str(skill / "ai-kit-project-rules.py"),
+                    "check", "agents", str(repo),
+                ],
+                capture_output=True, text=True, check=False, env=env, timeout=30,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["links"], [{
+            "kind": "link", "status": "broken", "target": "docs/nope.md", "source": "AGENTS.md",
+        }])
+
+    def test_guidance_preserves_approved_edits_and_trust_boundaries(self):
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        guide = (SKILL / "references" / "agents.md").read_text(encoding="utf-8")
+        for phrase in ("obtain explicit trust", "AI_KIT_SKIP_GSD_PROBE=1", "always overrides trust",
+                       "Do not treat permission to inspect or write as trust"):
+            self.assertIn(phrase, skill)
+        for phrase in ("get approval for the actual changes", "Confirm near-misses individually",
+                       "preserve the original bytes of every affected root or directly linked file",
+                       "dirty, ignored and untracked", "protect against changes since review",
+                       "Review every changed file against its original", "rerun `check agents`",
+                       "Verify accepted findings and links",
+                       "report declined, unresolved and unverified"):
+            self.assertIn(phrase, guide)
+        for phrase in ("Every judgement line starts with `pending:`", "Templates are not decisions",
+                       "No subagents are launched by this CLI", "Run user-selected `weak` mode"):
+            self.assertIn(phrase, skill)
 
     def test_evals_cover_modes_and_keep_fold_evals(self):
         data = json.loads((SKILL / "evals" / "evals.json").read_text(encoding="utf-8"))

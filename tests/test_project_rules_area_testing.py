@@ -324,6 +324,38 @@ class AreaTestingTest(unittest.TestCase):
         self.assertGreaterEqual(time_from(serial), 0.4)
         self.assertTrue(started.exists())
 
+    def test_generated_concurrency_template_skips_with_kind_specific_reason(self):
+        """A placeholder must never appear as a passing shared-state test."""
+        for kind, status, reason in (
+            ("api", "PENDING", "required"),
+            ("service", "PENDING", "required"),
+            ("multi-user", "PENDING", "required"),
+            ("cli", "OPTIONAL", "optional"),
+            ("desktop", "OPTIONAL", "optional"),
+            ("pending", "PENDING", "pending"),
+        ):
+            with self.subTest(kind=kind):
+                root = self.root / kind
+                root.mkdir()
+                result = area_testing.propose(root, kind=kind)
+                saved = self.root
+                self.root = root
+                try:
+                    files = self._write_proposals(result)
+                finally:
+                    self.root = saved
+                template = files[".aikit/testing/test_concurrency.py"]
+                self.assertIn(status, template.read_text(encoding="utf-8"))
+                proc = subprocess.run(
+                    [sys.executable, "-m", "unittest", "discover", "-v", "-s",
+                     str(template.parent), "-p", template.name],
+                    cwd=root, env=self.env, capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertIn("skipped=1", proc.stderr)
+                self.assertIn(reason, proc.stderr.lower())
+                self.assertIn("shared-state", proc.stderr.lower())
+
     def test_check_testing_fails_a_pending_template_and_passes_an_implemented_one(self):
         """A required template that never runs would let a multi-user project look compliant."""
         self._python_app()
@@ -495,7 +527,14 @@ class AreaTestingTest(unittest.TestCase):
         self._python_app()
         result = self._propose(kind="api")
         brief = self._proposal_content(result, "DELEGATION.md")
-        for needle in ("component A", "shared", "unmapped", "docs-only", "dependents"):
+        for needle in (
+            "component A", "shared", "unmapped", "docs-only", "dependents",
+            "existing runner", "pre-commit", "pre-push", "staged index", "base-to-tip range",
+            "Python import graph", "JavaScript/TypeScript module graph", "full suite",
+            "architecture tests", "end-to-end", "CI jobs", "selected and total",
+            "measured duration", "comparable measured full-suite baseline", "unknown",
+            "shared-state concurrency test", "simultaneous", "optional",
+        ):
             self.assertIn(needle, brief)
         tree = ast.parse(self._proposal_content(result, "check-tests"))
         self.assertTrue(any(isinstance(node, ast.FunctionDef) for node in tree.body))

@@ -672,21 +672,6 @@
    ]
   },
   {
-   "path": "skills/ai-kit-project-rules/references/makefile.md",
-   "cleaned_by": "backlog",
-   "hits": [
-    "seedrow code-smell-detector",
-    "seedrow dead-code-detector",
-    "seedrow duplicate-code-detector",
-    "seedrow security-scanner",
-    "seedrow validate-dead",
-    "seedrow validate-duplicate",
-    "seedrow validate-format",
-    "seedrow validate-lint",
-    "seedrow validate-security"
-   ]
-  },
-  {
    "path": "skills/ai-kit-spec-goal-prompt/evals/files/opengsd-mixed/project/planning/config.json",
    "cleaned_by": "backlog",
    "hits": [

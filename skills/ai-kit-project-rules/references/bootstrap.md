@@ -1,11 +1,13 @@
 # Instruction-file bootstrap
 
-Run the script with its packaged `bootstrap_jsonc.py` helper, substituting the project path:
+Use the public wrapper, resolving `<skill>` to this skill directory and substituting the project path:
 
 ```sh
-python3 skills/ai-kit-project-rules/scripts/bootstrap.py --project ../project --consent
-python3 skills/ai-kit-project-rules/scripts/bootstrap.py --project ../project --audit
+python3 <skill>/ai-kit-project-rules.py bootstrap --project <repo> --consent
+python3 <skill>/ai-kit-project-rules.py bootstrap --project <repo> --audit
 ```
+
+The wrapper dispatches to `scripts/bootstrap.py` and its packaged `bootstrap_jsonc.py` helper.
 
 Without `--consent`, bootstrap refuses to write. When no `--host` is supplied, project-local `opencode.json` or `opencode.jsonc` detects opencode. Supply `--host opencode` explicitly to wire it without an existing config; repeat `--host` for other detected hosts. Only opencode has a verified additive project-config route. Other named hosts are reported as unwired and unverified. The script does not read host-global configuration.
 
