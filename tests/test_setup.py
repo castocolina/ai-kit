@@ -3628,6 +3628,7 @@ class TestExternalSegmentToggle(unittest.TestCase):
         xdg = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, home, ignore_errors=True)
         self.addCleanup(shutil.rmtree, xdg, ignore_errors=True)
+        self.enterContext(contextlib.chdir(home))
         return setup.resolve_paths(
             {"HOME": home, "AI_KIT_DIR": self._REPO, "XDG_CONFIG_HOME": xdg})
 
@@ -4574,6 +4575,7 @@ class TestWizardHousekeeping(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.enterContext(contextlib.chdir(self.tmp))
         self.install = os.path.join(self.tmp, "ai-kit")
         self.old = os.path.join(self.tmp, "uz-kit")
         self.claude = os.path.join(self.tmp, ".claude")
@@ -6649,7 +6651,8 @@ class TestWizardCommitPerHost(unittest.TestCase):
                                            {cat: [] for cat in setup.CATEGORIES},
                                            dry=False, counts=setup.new_counts())
         buf = io.StringIO()
-        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+        with contextlib.chdir(self.tmp), contextlib.redirect_stdout(buf), \
+                contextlib.redirect_stderr(buf):
             return commit(setup.Selection([]), states)
 
     @staticmethod

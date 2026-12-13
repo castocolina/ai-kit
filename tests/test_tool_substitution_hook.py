@@ -259,6 +259,7 @@ class TestWiring(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.enterContext(contextlib.chdir(self.tmp))
         self.claude = os.path.join(self.tmp, ".claude")
         os.makedirs(self.claude)
         self.settings = os.path.join(self.claude, "settings.json")
@@ -483,6 +484,7 @@ class TestCursorWiring(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.enterContext(contextlib.chdir(self.tmp))
         self.cursor = os.path.join(self.tmp, ".cursor")
         os.makedirs(self.cursor)
         self.hooks_json = os.path.join(self.cursor, "hooks.json")

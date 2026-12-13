@@ -438,7 +438,8 @@ class TestExistingBriefing(unittest.TestCase):
         paths = setup.resolve_paths({"HOME": tmp, "AI_KIT_DIR": install,
                                      "CLAUDE_CONFIG_DIR": claude})
         self.assertIn("claude", setup.hook_installed_hosts(paths, "session-briefing"))
-        items, initial = setup._hook_selection_items(paths)
+        with contextlib.chdir(tmp):
+            items, initial = setup._hook_selection_items(paths)
         self.assertIn(("hooks", "session-briefing", True), items)
         self.assertTrue(initial[("hooks", "session-briefing")])
         with open(settings, "rb") as handle:
@@ -626,6 +627,7 @@ class TestWizardHookRouting(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.enterContext(contextlib.chdir(self.tmp))
         self.env = {"HOME": self.tmp, "AI_KIT_DIR": _REPO,
                     "CLAUDE_CONFIG_DIR": os.path.join(self.tmp, "claude"),
                     "CURSOR_CONFIG_DIR": os.path.join(self.tmp, "cursor"),

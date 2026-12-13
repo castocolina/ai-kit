@@ -224,12 +224,14 @@ def spawn_pty(args, env):
     On ``execvpe`` failure the child calls ``os._exit(127)`` — bypassing
     atexit handlers — to avoid corrupting the parent's stdio.
     """
+    cwd = env["CLAUDE_CONFIG_DIR"]
     pid, master_fd = pty.fork()
     if pid == 0:
         # Child: replace this process image.  contextlib.suppress absorbs the
         # OSError from execvpe on success (never reached) and on the unlikely
         # failure path we fall through to os._exit.
         with contextlib.suppress(OSError):
+            os.chdir(cwd)
             os.execvpe(args[0], args, env)
         os._exit(127)
     # Size the PTY before the child queries it (master+slave share the winsize),
@@ -257,6 +259,7 @@ def spawn_pty_piped_stdin(args, env, pipe_data=b"# leftover script bytes\n"):
 
     Returns ``(pid, master_fd)``.
     """
+    cwd = env["CLAUDE_CONFIG_DIR"]
     r, w = os.pipe()
     pid, master_fd = pty.fork()
     if pid == 0:
@@ -264,6 +267,7 @@ def spawn_pty_piped_stdin(args, env, pipe_data=b"# leftover script bytes\n"):
         os.dup2(r, 0)        # stdin ← pipe (NOT the PTY); fds 1/2 stay the PTY
         os.close(r)
         with contextlib.suppress(OSError):
+            os.chdir(cwd)
             os.execvpe(args[0], args, env)
         os._exit(127)
     os.close(r)

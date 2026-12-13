@@ -123,6 +123,8 @@ def _run_wizard_install(argv, env, timeout=45):
             os.dup2(slave_fd, 2)
             if slave_fd > 2:
                 os.close(slave_fd)
+            # The wizard writes project hook settings relative to its cwd.
+            os.chdir(env["HOME"])
             os.execvpe(argv[0], argv, env)
         except Exception:  # pylint: disable=broad-exception-caught
             os._exit(127)
