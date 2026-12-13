@@ -1042,7 +1042,7 @@
   },
   "ai-kit-project-rules/references/gsd-install.md": {
     "mode": 420,
-    "sha256": "5e70f7717e2d9e1f57179c2640639c86585dec5ab3702b0bd89157621c7e39be",
+    "sha256": "8f441f322d4eba566dd9c5a6dc77c6adb7ceda3efa2365b1f84b8daf2113da3d",
     "type": "file"
   },
   "ai-kit-project-rules/references/makefile.md": {
@@ -1581,12 +1581,12 @@
   },
   "ai-kit-spec-goal-prompt/README.md": {
     "mode": 420,
-    "sha256": "af4746f4661caf26940e36854851d99637b31620c5d7d8a9bb736c86a3abd777",
+    "sha256": "5cb32c6163dfd074808def4d84461e302caf24491bfb894a74697fbdfd21aa35",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/SKILL.md": {
     "mode": 420,
-    "sha256": "bdbaf2ff8e035f1918c7edab542303e8c390927e10c29ed9c0ffa19ef3c290bb",
+    "sha256": "94d2359b19a3852c3a269a9618914833ae6fc9d389d1db641e16f9eeb0ee7da1",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/assets": {
@@ -1614,7 +1614,7 @@
   },
   "ai-kit-spec-goal-prompt/references/host-primitives.md": {
     "mode": 420,
-    "sha256": "7df57f0e5542995d7af12f53787081006804d1c53c51a0d137402e85207f891e",
+    "sha256": "3a391158fadf1aecd9dba6381a98cf5ffbab9972973812c0a15d0600417e27ad",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/references/owner-run-rules.md": {
@@ -1624,7 +1624,7 @@
   },
   "ai-kit-spec-goal-prompt/references/strategy-matrix.md": {
     "mode": 420,
-    "sha256": "1bc6ddf2e01c5087155213e4c0e8839c6a0e9ef5ebdc72c9d0c348d92e2c5e8f",
+    "sha256": "7f97f2eb0e2eea638525fdbd24b7140b16df0e8b84249f6048e7cee44e911705",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/references/worked-example.md": {
@@ -1638,7 +1638,7 @@
   },
   "ai-kit-spec-goal-prompt/scripts/goal_prompt.py": {
     "mode": 420,
-    "sha256": "d9ac86f8374f4445c4b56a8106b4b8593b6e622ac9f07419a8c76febeb1c192c",
+    "sha256": "cecc891695e479101a645853673885f438fceb0c6ea78d986c9bad68a0757921",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/scripts/gp_common.py": {
@@ -1663,7 +1663,7 @@
   },
   "ai-kit-spec-goal-prompt/scripts/gp_matrix.py": {
     "mode": 420,
-    "sha256": "809cc080c757fb1e434a6bc43f445a1f7327b3bcb21fea088945704247f028c6",
+    "sha256": "4be1e98dc4b20d2c8de2d229e71ffd71f6f8d080c7e8aed61004b6b652f3286e",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/scripts/gp_render.py": {

@@ -1,6 +1,6 @@
 # ai-kit-spec-goal-prompt
 
-Builds one Markdown file that holds a ready-to-paste prompt for a SEPARATE agent session. You name a set of GSD or OpenGSD phases, superpowers plans, or a free-text task; the skill detects the host's goal, loop and schedule primitives, picks one to three strategies (`/goal`, a loop block that types `/loop` when the host has that row and otherwise names a schedule tool or an OS timer, `/gsd-autonomous --converge`, or a plain block) and writes the prompt with rails, quota directives and a definition of done that needs real end-to-end evidence. The goals folders are committable; a free-text file goes to `tmp/` by default and is scratch (`committable` false). It never runs the prompt.
+Builds one Markdown file that holds a ready-to-paste prompt for a SEPARATE agent session. You name a set of GSD or OpenGSD phases, superpowers plans, or a free-text task; the skill detects the host's goal, loop and schedule primitives, picks one to three strategies (`/goal`, a loop block using the first available `/loop`, schedule/wake tool or OS timer, in that order, `/gsd-autonomous --converge`, or a plain block) and writes the prompt with rails, quota directives and a definition of done that needs real end-to-end evidence. The goals folders are committable; a free-text file goes to `tmp/` by default and is scratch (`committable` false). It never runs the prompt.
 
 ## What it is
 
@@ -37,6 +37,8 @@ python3 skills/ai-kit-spec-goal-prompt/scripts/goal_prompt.py render --repo . --
 ```
 
 `tmp/answers.json` holds `{"work_set": {"kind": "phases", "numbers": ["16", "17", "18"]}, "target_host": "claude", "native_execution": false, "mockups": [], "strategy": null, "objective": "one plain sentence", "output_dir": null}`. A caller may still send `goal_style`. Every known value writes the pointer; an unknown value is refused.
+
+For the current Claude or Codex workspace, `detect --confirm-native-goal` records an explicit attestation that the exact native `/goal` is enabled and usable there. A version, bare name, config, plugin, disabled command or another host is not confirmation. Omit the flag when unsure; it does not probe the command. All primitive evidence remains in detect's output, including unverified rows.
 
 The answers file may also carry seven optional owner run-rule fields: `push_after_fold`, `leave_main`, `turn_cap`, `models`, `review_lens`, `phase_end` and `report_language` ([references/owner-run-rules.md](references/owner-run-rules.md)). Each one set changes its rails lines; an absent one leaves the default wording. Long lists and commands wrap onto continuation lines instead of being refused for length; the 60-line and 7,000-character caps still apply, and a render over them is refused rather than shortened by dropping an owner rule. `render` also prints `derived`, the must-outlive and provable flags it selected the strategies with (detect counts no mockups).
 

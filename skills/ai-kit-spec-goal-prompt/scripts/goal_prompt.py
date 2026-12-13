@@ -130,6 +130,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="host whose primitives are judged; any other host is unverified")
     detect.add_argument("--tools", default="",
                         help="comma-separated tool names seen on this machine (default: none)")
+    detect.add_argument("--confirm-native-goal", action="store_true",
+                        help="attest exact native /goal is enabled in this current workspace")
     detect.add_argument("--roadmap",
                         help="captured gsd-tools roadmap.analyze JSON file (default: none)")
     detect.add_argument("--identity",
@@ -434,6 +436,12 @@ def _host_part(seams: CliSeams, args: argparse.Namespace, tools: list[str]) -> d
         )
         source = "session-wake"
     known = current in gp_host.HOST_BINARY and target == current and source == "session-wake"
+    if (known and current in ("claude", "codex") and getattr(args, "confirm_native_goal", False)
+            and os.path.samefile(args.repo, os.getcwd())):
+        for primitive in primitives:
+            if primitive["primitive"] == "/goal" and primitive["kind"] == "goal":
+                primitive["availability"] = "available"
+                primitive["note"] += "; native command confirmed in current workspace"
     if known and "/gsd-autonomous" in tools:
         primitives.append({
             "host": target,

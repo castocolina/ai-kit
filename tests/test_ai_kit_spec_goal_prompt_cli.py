@@ -168,6 +168,70 @@ class TestCli(unittest.TestCase):
             "--answers", str(answers_path), *extra,
         )
 
+    def shipped_rows(self):
+        rows, reason = gp_host.read_matrix(gp_host.real_seams(), str(REPO / WAKE_REL.replace(
+            "ai-kit-session-wake/", "skills/ai-kit-session-wake/")))
+        self.assertEqual(reason, "session-wake")
+        return rows
+
+    def test_explicit_native_goal_confirmation_is_scoped_to_current_workspace(self):
+        self.host_run = FakeRun(host_routes(rows=self.shipped_rows()))
+        self.seams = cli_seams(self.host_run, str(self.skills))
+        with mock.patch("os.getcwd", return_value=str(self.repo)):
+            result = self.detect("--work-set", "free:finish task", "--confirm-native-goal")
+        goal = next(p for p in result["primitives"] if p["primitive"] == "/goal")
+        self.assertEqual(goal["availability"], "available")
+        code, out, err = self.render(result, answers(
+            work_set={"kind": "free", "text": "finish task"}, strategy="goal", output_dir="goals"))
+        self.assertEqual(code, 0, err)
+        text = (self.repo / json.loads(out)["path"]).read_text(encoding="utf-8")
+        self.assertIn("/goal read document", text.split("## Unavailable /goal example")[0])
+        with mock.patch("os.getcwd", return_value=str(self.root)):
+            other = self.detect("--work-set", "free:finish task", "--confirm-native-goal")
+        self.assertEqual(next(p for p in other["primitives"] if p["primitive"] == "/goal")
+                         ["availability"], "unverified")
+        with mock.patch("os.getcwd", return_value=str(self.repo)):
+            remote = self.detect("--work-set", "free:finish task", "--target-host", "codex",
+                                 "--confirm-native-goal")
+        self.assertEqual(next(p for p in remote["primitives"] if p["primitive"] == "/goal")
+                         ["availability"], "unverified")
+
+    def test_goal_confirmation_requires_current_known_host_matrix_and_not_bare_name(self):
+        rows = self.shipped_rows()
+        for current, target, flags, expected in (
+            ("claude", "claude", ["--tools", "/goal"], "unverified"),
+            ("codex", "codex", ["--confirm-native-goal"], "available"),
+            ("unknown", "codex", ["--confirm-native-goal"], "unverified"),
+            ("claude", "codex", ["--confirm-native-goal"], "unverified"),
+        ):
+            with self.subTest(current=current, target=target, flags=flags):
+                self.host_run = FakeRun(host_routes(rows=rows, current=current))
+                self.seams = cli_seams(self.host_run, str(self.skills))
+                with mock.patch("os.getcwd", return_value=str(self.repo)):
+                    result = self.detect("--work-set", "free:task", "--target-host", target,
+                                         "--no-runner-probe", *flags)
+                goal = next(p for p in result["primitives"] if p["primitive"] == "/goal")
+                self.assertEqual(goal["availability"], expected)
+        self.host_run = FakeRun(host_routes(rows=rows))
+        self.seams = cli_seams(self.host_run, str(self.skills))
+        with mock.patch("os.getcwd", return_value=str(self.repo)):
+            result = self.detect("--work-set", "free:task", "--confirm-native-goal",
+                                 "--wake-cli", str(self.root / "missing"))
+        self.assertTrue(all(p["availability"] == "unverified" for p in result["primitives"]))
+
+    def test_shipped_matrix_uses_available_wake_before_unverified_loop(self):
+        self.host_run = FakeRun(host_routes(rows=self.shipped_rows()))
+        self.seams = cli_seams(self.host_run, str(self.skills))
+        result = self.detect("--work-set", "free:finish task", "--tools", "ScheduleWakeup")
+        code, out, err = self.render(result, answers(
+            work_set={"kind": "free", "text": "finish task"}, strategy="loop", output_dir="goals"))
+        self.assertEqual(code, 0, err)
+        rendered = json.loads(out)
+        self.assertEqual(rendered["strategies"][0]["id"], "loop")
+        self.assertIn("ScheduleWakeup", rendered["strategies"][0]["reason"])
+        self.assertEqual(next(p for p in result["primitives"] if p["primitive"] == "/loop")
+                         ["availability"], "unverified")
+
     # ─── detect: scope kinds ──────────────────────────────────────────────────
 
     def test_opengsd_mixed_phases_detect_as_opengsd(self):

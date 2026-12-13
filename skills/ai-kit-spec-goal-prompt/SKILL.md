@@ -88,8 +88,8 @@ python3 "$S/goal_prompt.py" detect --repo . --target-host <host> --tools "<names
   needs --roadmap or --gsd-cmd" (observed).
 - Exit 2 prints a JSON `error` on stderr. Relay the message, fix the input, rerun. Never guess.
 
-**MANDATORY: read [references/host-primitives.md](references/host-primitives.md) once per run, before relaying the primitive labels.**
-**MANDATORY: read [references/strategy-matrix.md](references/strategy-matrix.md) before overriding or explaining a strategy.**
+**MANDATORY: read [references/host-primitives.md](references/host-primitives.md) before relaying labels.**
+**MANDATORY: read [references/strategy-matrix.md](references/strategy-matrix.md) before explaining or overriding a strategy.**
 **MANDATORY: read [references/e2e-and-evidence.md](references/e2e-and-evidence.md) before reporting any e2e fact.**
 
 Read the result back in four lines:
@@ -150,9 +150,11 @@ Write `<run dir>/answers.json`. Use repository-relative paths only:
   pointer text after `/goal `, and `full_chars` is the length of the rails under `## Full goal`.
   Whether a host follows the pointer stays unverified.
 - A runnable `/goal` block sits between the copy markers only when detect shows a goal primitive
-  with `availability` `available`. Claude's version is only candidate evidence; workspace trust and
-  effective hook settings can block it, so runtime availability must be confirmed in that workspace.
-  Detect does not read host config and cannot confirm it. Otherwise the pointer is under
+  with `availability` `available`. For the current Claude or Codex workspace only, pass
+  `--confirm-native-goal` to detect after confirming the exact native `/goal` command is enabled
+  and usable there; a bare name, version, config, plugin, disabled command or another host is not
+  confirmation. The flag is an attestation, not an automatic probe; omit it if unsure. Detect does
+  not read host config. Otherwise the pointer is under
   `## Unavailable /goal example (do not paste)`, after the markers. Paste the recommended surviving
   block, which can be autonomous without an explicit request; render inserts a plain fallback only
   when no candidate survives. A real `/gsd-autonomous` block also needs verified OpenGSD, the current
@@ -223,7 +225,9 @@ withhold any old handoff, rerun detect for the new target, then render. Render w
   root. Name the recommended strategy from render's `strategies`, call the others alternatives,
   and say to paste only the chosen one. Name any strategy labelled `unverified`. A heading
   `## Unavailable /goal example (do not paste)` is never pasteable: relay the recommended
-  surviving block, whether autonomous, loop or plain. Plain is inserted when no candidate survives.
+  surviving block, whether autonomous, loop or plain. A loop block selects the first available
+  `/loop`, schedule/wake tool, then OS timer; relay all primitive labels, including unverified rows.
+  Plain is inserted when no candidate survives.
   The file must stay at its printed path (a `tmp/` file exists only in this checkout).
   Add that the host following the pointer is `unverified`. A `/gsd-autonomous` first line keeps
   its ASCII `--`, never a typographic dash.
@@ -240,7 +244,6 @@ withhold any old handoff, rerun detect for the new target, then render. Render w
 - Stop. Never run the prompt and never start the phases yourself.
 
 ## NEVER
-
 - Never run the generated prompt — this skill ends at the file; the run belongs to a session the user starts.
 - Never ask a fifth question — the four-input batch is the agreed interface, and more questions stall the run; a calling skill's answers replace the batch, and owner fields come only from a stated source.
 - Never put an absolute path or a secret into `answers.json` — render refuses machine paths in `output_dir` and `work_set.files`, and the file may be committed.
@@ -258,11 +261,8 @@ withhold any old handoff, rerun detect for the new target, then render. Render w
 - The host's documented `/goal` limit is 4,000 characters. The saved `/goal` line is a short
   pointer, not the full condition, so that limit applies to the pointer text
   ([evidence](references/evidence.md)).
-- Render never overwrites: a second render writes a `-2` file (NEVER). The QUOTA Runner line omits
-  `cross_ai_command` flags and points to the config key (strategy matrix). Output under `tmp/`
-  needs `tmp/` git-ignored (§3). `not seen` is not `absent` (§0). Detect's `provable` ignores mockups
-  (§2). Plan order follows only the first `**Depends on:**` line (§2). A typographic dash is no
-  flag on the `/gsd-autonomous` line (§4).
+- The QUOTA Runner line omits `cross_ai_command` flags and points to the config key (strategy matrix).
+- Output paths and overwrites: §3. `not seen`: §0. Mockups and plan dependencies: §2. ASCII flags: §4.
 
 ## Do NOT load
 
@@ -284,7 +284,6 @@ Each item stays `unverified` until observed; the linked reference says why.
 - Whether the rendered wording changes with `native_execution` in a live run.
 
 ## Evidence and limits
-
 Load [references/evidence.md](references/evidence.md) when a rule looks arbitrary or you must re-verify a claim.
 
 ## When something is missing

@@ -1,0 +1,223 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent gpt-6.2-sol medium, successful native lane ping",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-project-rules\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":13,\"D5\":13,\"D6\":15,\"D7\":13,\"D8\":11},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":115,\"max_total\":125,\"percent\":92,\"grade\":\"A\",\"findings\":[{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":3,\"evidence\":\"“manage recorded stacked-PR units” is the only activation cue for several distinct operations, including starting an unrecorded unit, preparing the unit brief, and checkpointing completed work.\",\"fix\":\"Audit project rules for AGENTS.md, Makefiles, pre-commit, architecture tests, Docker Compose and CI. Use when asked to assess a project README, migrate CLAUDE.md, generate project rules, preview area scaffolding or set up event playbooks. Use for GSD or superpowers work when asked to fold completed task commits into feature commits, list unfolded plans or units, or start, checkpoint, ready, restack, or merge an ai-kit stacked-PR unit, even when the user asks only to finish or advance the recorded work. Ordinary branch squashes, standalone pull requests and general code reviews are outside this workflow.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/references/fold.md\",\"line\":8,\"evidence\":\"The main skill routes every fold or unit request to one 361-line guide, so a read-only inventory loads push consent, conflict resolution, GSD installation and merge procedures before reaching its own task.\",\"fix\":\"Put the exact read-only status and inventory commands and their output caveats in the top-level routing section. Gate the existing fold guide on a history rewrite, unit operation, or installation. Keep the existing detailed procedures in the fold guide and its specific references.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/ai-kit-project-rules.py\",\"line\":252,\"evidence\":\"The wrapper forwards positional arguments to the domain command. `check makefile --help` returned a full check payload using `--help` as the repository, and `audit-generated --help` failed with `generate: missing --project`. The root help and subprocess tests otherwise provide strong coverage.\",\"fix\":\"Handle help before interpreting positionals for those subcommands and add a subprocess assertion that help exits successfully with usage and never runs the corresponding check.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/evals/evals.json\",\"line\":8,\"evidence\":\"The full audit case declares only README.md and AGENTS.md as inputs even though the named fixture also includes a Makefile and CLAUDE.md. A runner staging the declared files alone silently changes what the audit can assess.\",\"fix\":\"Declare all intended synthetic audit inputs in this case or supply a self-contained fixture archive so the staged audit is reproducible.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-project-rules/references/gsd-install.md\",\"line\":7,\"evidence\":\"The first `capability install ... --scope project` is presented as the pre-approval disclosure, while SKILL.md says no writes precede authorization. The cited v1.22.0 router calls capRunReconcile before testing `--yes`. Its recovery code can delete a stale ledger entry and revoke a project consent record.\",\"fix\":\"Keep the later approval for executable capability installation. Disclose the pre-install reconciliation side effects and obtain authorization for that recovery-capable first call, or give a verified read-only disclosure route before invoking the installer.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/references/adapter-guide.md\",\"line\":59,\"evidence\":\"The claim that GSD 1.22.0 dispatches a plan:pre command step and the execute workflow ordering at line 69 are version-sensitive. Line 18 gives a version and date but no official source location for either behavior.\",\"fix\":\"Link each claim to the applicable upstream workflow at the pinned GSD revision or tell the agent which installed workflow file to inspect before relying on its ordering.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":73,\"evidence\":\"“Inspect output and report actual results” overstates what successful generate output reveals. The generator prints block status and advice, and its writer prints drift only. Successful runbook writes are silent and an I/O failure can happen after the block or first runbook changes.\",\"fix\":\"Tell the operator to compare the approved destinations before and after apply, including a nonzero exit, or return explicit per-file outcomes for both runbooks.\"}]}"
+  }
+ ],
+ "digest": "792e6e6480e335e26ad1010885c1c7340b0d7a15bb3c52d2a598cf98070e48c8",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "54.1",
+ "modules": [
+  "tests/test_agents_md_links.py",
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_project_rules_agents.py",
+  "tests/test_ai_kit_project_rules_all.py",
+  "tests/test_ai_kit_project_rules_all_e2e.py",
+  "tests/test_ai_kit_project_rules_arch.py",
+  "tests/test_ai_kit_project_rules_cicd.py",
+  "tests/test_ai_kit_project_rules_consolidation.py",
+  "tests/test_ai_kit_project_rules_docker.py",
+  "tests/test_ai_kit_project_rules_makefile.py",
+  "tests/test_ai_kit_project_rules_precommit.py",
+  "tests/test_ai_kit_rules_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_skilltext.py",
+  "tests/test_ai_kit_spec_jsonc_read.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_atomic_json_shared.py",
+  "tests/test_config_design_record.py",
+  "tests/test_dist_closure.py",
+  "tests/test_flow_boundary.py",
+  "tests/test_flow_brief.py",
+  "tests/test_flow_checkpoint.py",
+  "tests/test_flow_checkpoint_2.py",
+  "tests/test_flow_contract.py",
+  "tests/test_flow_contract_2.py",
+  "tests/test_flow_contract_3.py",
+  "tests/test_flow_docs.py",
+  "tests/test_flow_index.py",
+  "tests/test_flow_index_e2e.py",
+  "tests/test_flow_show_all.py",
+  "tests/test_flow_stack.py",
+  "tests/test_flow_stack_2.py",
+  "tests/test_flow_stack_3.py",
+  "tests/test_flow_stack_4.py",
+  "tests/test_flow_unit_refusals.py",
+  "tests/test_fold_migration.py",
+  "tests/test_gate_scope.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_project_rules_area_ci.py",
+  "tests/test_project_rules_area_container.py",
+  "tests/test_project_rules_area_setup.py",
+  "tests/test_project_rules_area_testing.py",
+  "tests/test_project_rules_areas.py",
+  "tests/test_project_rules_bootstrap.py",
+  "tests/test_project_rules_content.py",
+  "tests/test_project_rules_generated.py",
+  "tests/test_project_rules_generated_cli.py",
+  "tests/test_project_rules_playbooks.py",
+  "tests/test_project_rules_playbooks_close.py",
+  "tests/test_project_rules_playbooks_lifecycle.py",
+  "tests/test_project_rules_policy.py",
+  "tests/test_project_rules_routes.py",
+  "tests/test_rules_docs.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_setup_dev.py",
+  "tests/test_sibling_resolution.py",
+  "tests/test_skill_evals_shape.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_discuss_branch_flow.py",
+  "tests/test_tool_advisor_core.py"
+ ],
+ "prompt_sha256": "54b05914db0bf76333e172a17b6ebf434812181a7854d23db168dca996e2172a",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-project-rules",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D4",
+    "evidence": "“manage recorded stacked-PR units” is the only activation cue for several distinct operations, including starting an unrecorded unit, preparing the unit brief, and checkpointing completed work.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Audit project rules for AGENTS.md, Makefiles, pre-commit, architecture tests, Docker Compose and CI. Use when asked to assess a project README, migrate CLAUDE.md, generate project rules, preview area scaffolding or set up event playbooks. Use for GSD or superpowers work when asked to fold completed task commits into feature commits, list unfolded plans or units, or start, checkpoint, ready, restack, or merge an ai-kit stacked-PR unit, even when the user asks only to finish or advance the recorded work. Ordinary branch squashes, standalone pull requests and general code reviews are outside this workflow.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "The main skill routes every fold or unit request to one 361-line guide, so a read-only inventory loads push consent, conflict resolution, GSD installation and merge procedures before reaching its own task.",
+    "file": "skills/ai-kit-project-rules/references/fold.md",
+    "fix": "Put the exact read-only status and inventory commands and their output caveats in the top-level routing section. Gate the existing fold guide on a history rewrite, unit operation, or installation. Keep the existing detailed procedures in the fold guide and its specific references.",
+    "id": "D5-1",
+    "line": 8,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The wrapper forwards positional arguments to the domain command. `check makefile --help` returned a full check payload using `--help` as the repository, and `audit-generated --help` failed with `generate: missing --project`. The root help and subprocess tests otherwise provide strong coverage.",
+    "file": "skills/ai-kit-project-rules/ai-kit-project-rules.py",
+    "fix": "Handle help before interpreting positionals for those subcommands and add a subprocess assertion that help exits successfully with usage and never runs the corresponding check.",
+    "id": "D7-1",
+    "line": 252,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The full audit case declares only README.md and AGENTS.md as inputs even though the named fixture also includes a Makefile and CLAUDE.md. A runner staging the declared files alone silently changes what the audit can assess.",
+    "file": "skills/ai-kit-project-rules/evals/evals.json",
+    "fix": "Declare all intended synthetic audit inputs in this case or supply a self-contained fixture archive so the staged audit is reproducible.",
+    "id": "D7-2",
+    "line": 8,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The first `capability install ... --scope project` is presented as the pre-approval disclosure, while SKILL.md says no writes precede authorization. The cited v1.22.0 router calls capRunReconcile before testing `--yes`. Its recovery code can delete a stale ledger entry and revoke a project consent record.",
+    "file": "skills/ai-kit-project-rules/references/gsd-install.md",
+    "fix": "Keep the later approval for executable capability installation. Disclose the pre-install reconciliation side effects and obtain authorization for that recovery-capable first call, or give a verified read-only disclosure route before invoking the installer.",
+    "id": "D8-1",
+    "line": 7,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The claim that GSD 1.22.0 dispatches a plan:pre command step and the execute workflow ordering at line 69 are version-sensitive. Line 18 gives a version and date but no official source location for either behavior.",
+    "file": "skills/ai-kit-project-rules/references/adapter-guide.md",
+    "fix": "Link each claim to the applicable upstream workflow at the pinned GSD revision or tell the agent which installed workflow file to inspect before relying on its ordering.",
+    "id": "D8-2",
+    "line": 59,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Inspect output and report actual results” overstates what successful generate output reveals. The generator prints block status and advice, and its writer prints drift only. Successful runbook writes are silent and an I/O failure can happen after the block or first runbook changes.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Tell the operator to compare the approved destinations before and after apply, including a nonzero exit, or return explicit per-file outcomes for both runbooks.",
+    "id": "D8-3",
+    "line": 73,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 92,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 13,
+   "D5": 13,
+   "D6": 15,
+   "D7": 13,
+   "D8": 11
+  },
+  "skill": "ai-kit-project-rules",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 115
+ }
+}

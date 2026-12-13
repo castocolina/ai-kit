@@ -228,10 +228,13 @@ def _loop_primitive(primitives: list[dict[str, Any]]) -> dict[str, Any] | None:
     """The loop block's primitive: the `/loop` row first, then a schedule or wake tool, then an
     OS timer. Ranking all loop kinds by survival alone would always pick the OS timer, so the
     `/loop` command could never be typed."""
-    for kinds in (("loop",), ("schedule", "wake"), ("os-timer",)):
-        prim = _best(primitives, kinds)
-        if prim is not None:
-            return prim
+    for available_only in (True, False):
+        candidates = [p for p in primitives
+                      if not available_only or p.get("availability") == "available"]
+        for kinds in (("loop",), ("schedule", "wake"), ("os-timer",)):
+            prim = _best(candidates, kinds)
+            if prim is not None:
+                return prim
     return None
 
 

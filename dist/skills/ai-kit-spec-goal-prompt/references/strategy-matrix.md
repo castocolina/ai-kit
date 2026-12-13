@@ -110,8 +110,8 @@ plain blocks do not replace those segments.
 
 ## The loop block
 
-A `loop` strategy takes the host's `/loop` row first, then a schedule or wake tool, then an OS
-timer, each when not `absent` (ranking them all by survival would always pick the OS timer).
+A `loop` strategy takes the first available `/loop` row, schedule or wake tool, then OS timer.
+When none is available, it keeps the first non-absent row as unverified evidence.
 Only the `/loop` row is typed as `/loop 30m ...`; its label is that row's own availability.
 Stopping the work or pressing Esc does not cancel a fixed-interval
 loop: Claude cancels it on request, and the host expires a recurring task on its own 30 days after

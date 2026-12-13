@@ -975,6 +975,14 @@ class TestFoldSkillText(unittest.TestCase):
         # aborted run's disclosure (precise-install-gsd-hook).
         install = " ".join((SCRIPTS.parent / "references" / "gsd-install.md")
                            .read_text(encoding="utf-8").split())
+        permission = "Ask the owner for permission to run this recovery-capable call"
+        self.assertLess(
+            install.index(permission), install.index("1. `gsd-tools capability install")
+        )
+        self.assertIn(
+            "delete stale ledger entries and revoke existing project capability authorization",
+            install,
+        )
         sentence = ("A request to install, even one that says to run it for real, is not that yes")
         self.assertIn(sentence, install)
         self.assertLess(install.index("Show that to the owner and ask"), install.index(sentence))

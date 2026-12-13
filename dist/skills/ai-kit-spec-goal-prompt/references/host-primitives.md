@@ -11,8 +11,9 @@ Every primitive row in detect's `primitives` carries two labels.
 
 - `availability`:
   - `available`: the current host meets the row's version floor, or a tool row's name was in the
-    `--tools` list. Only the current host can produce `available`. Claude `/goal` is an exception:
-    a version floor is only candidate evidence, not workspace availability.
+    `--tools` list. Only the current host can produce `available`. For native `/goal` on Claude
+    or Codex, an explicit `--confirm-native-goal` attests current-workspace availability; version
+    and a bare command name alone are not proof.
   - `not seen`: a tool row whose name was not in `--tools`. It means "this session did not see
     it", never "absent".
   - `absent`: only on the `none` row, when `--help` was read and shows no goal, loop, schedule or
@@ -40,8 +41,9 @@ Detect's target is one of `claude`, `codex`, `opencode`, `pi`, `cursor`. Facts p
   makes `/goal` a candidate only: detect labels workspace availability `unverified`. The vendor's
   [requirements](https://code.claude.com/docs/en/goal#requirements) say workspace hook trust is
   required and effective `disableAllHooks` or managed `allowManagedHooksOnly` prevents `/goal`.
-  Confirm availability in the target workspace before using it; the script does not read host
-  configuration, so the saved example is not runnable and a surviving manual fallback is provided.
+  Confirm the exact native command is enabled and usable in the current workspace before passing
+  `--confirm-native-goal`; the script does not read host configuration or independently verify the
+  attestation. Otherwise the saved example is not runnable and a surviving fallback is provided.
   An earlier research run found the `/goal`, `/loop`, `CronCreate`, `ScheduleWakeup` and
   `RemoteTrigger` strings in one installed binary (binary strings; version and date not recorded).
   The matrix tool rows are `CronCreate one-shot`, `CronCreate recurring` and `ScheduleWakeup`:
