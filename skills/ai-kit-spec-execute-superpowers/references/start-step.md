@@ -40,7 +40,7 @@ cd "$CWD" && [ -f "$PLAN_FILE" ] || {
   printf 'ERROR: %s left the tree after start -- STOP and tell the user\n' "$PLAN_FILE"; exit 1; }
 ```
 
-`start` already runs the boundary for the unit's start. The wave boundary prepares the brief before the first task without rebuilding indexes; this second run is the one before the first task, and it reuses an unchanged brief. A boundary problem does not stop the plan (`|| true`).
+`start` does not run a boundary. The wave boundary prepares the brief before the first task without rebuilding indexes; it reuses an unchanged brief. A boundary problem does not stop the plan (`|| true`).
 
 ## Reading the result
 

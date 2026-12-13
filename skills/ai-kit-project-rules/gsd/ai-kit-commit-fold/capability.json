@@ -3,7 +3,7 @@
   "role": "feature",
   "version": "0.3.2",
   "title": "ai-kit commit fold",
-  "description": "Starts each unit and runs its boundary step, folds each finished plan after every wave, and points GSD's ship at the unit flow.",
+  "description": "Starts each unit, prepares its brief before planning and the first wave, folds each finished plan after every wave, and points GSD's ship at the unit flow.",
   "tier": "full",
   "requires": [],
   "engines": {"gsd": ">=1.6.0"},

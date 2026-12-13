@@ -26,7 +26,9 @@ declares `gsd >=1.6.0`):
    run `gsd-tools ai-kit-fold start --phase N` yourself once the directory exists, before its
    first commit. Before `fold.py start`, the command module runs
    `gsd-tools worktree set-baseref` when `config-get workflow.use_worktrees --raw` prints `true`,
-   so executor worktrees fork from the live HEAD; it runs even when `start` then refuses.
+   so executor worktrees fork from the live HEAD; it runs even when `start` then refuses. `start`
+   selects or reuses the local branch under the existing guards; brief preparation is deferred to
+   the planning or first wave boundary.
 2. `execute:wave:post` step: `ai-kit-fold checkpoint --phase N`. After each wave it folds the
    finished plans and pushes the unit branch. A phase nobody started (discussed before this hook
    was installed) is started here when HEAD is on its branch; otherwise it refuses `not_started`.
@@ -83,7 +85,8 @@ The `ai-kit-spec-execute-superpowers` skill runs these commands, in this order:
    The unit's branch is created on the stack top and checked out, or reused when it already sits
    there. The local-only commits that touch the plan file or the spec on its `**Spec:**` line stay
    on the unit branch, below the fold range; `plan_not_carried` names the commands for the owner
-   to run; stop and show them. `FOLD_BASE` is HEAD after `start`.
+   to run; stop and show them. The wave boundary prepares the brief. `FOLD_BASE` is HEAD after
+   `start`.
 2. Step 5, after the code review passed for HEAD's tree:
    `fold.py checkpoint --plan <plan file> --base "$FOLD_BASE" --final`. The flow report is
    relayed verbatim. A refusal leaves earlier steps (a catch-up push) done.

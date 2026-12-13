@@ -318,7 +318,7 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
 - `graphify update` takes no `--graph`; raw queries reach GSD's copy with `--graph .planning/graphs/graph.json`.
 - In a project without GSD, query `graphify-out/graph.json`.
 - On stacked branches with no local merges GSD's auto-update never fires, so both indexes go stale unless refreshed.
-- The unit flow's boundary prepares `.aikit/brief/SKILL.md` at start, planning and the first wave without rebuilding indexes; reuse an unchanged brief. Recover missing or stale indexes when needed, or run `fold.py index` for an explicit refresh. The new-worktree hook queues indexing without blocking git.
+- The unit flow's explicit boundary prepares `.aikit/brief/SKILL.md` at start, planning or the first wave without rebuilding indexes; `start` itself does not run a boundary. Reuse an unchanged brief. Recover missing or stale indexes when needed, or run `fold.py index` for an explicit refresh. The new-worktree hook queues indexing without blocking git.
 - Before a superpowers plan exists, run `python3 <fold skill>/scripts/fold.py boundary --next --point plan` (`<fold skill>` is the `ai-kit-project-rules` folder that the superpowers adapter's `references/start-step.md` finds; in ai-kit, `skills/ai-kit-project-rules`) and hand `.aikit/brief/SKILL.md` to the plan writer; then run `python3 <adapter skill>/ai-kit-spec-superpowers.py lite-block --cwd .` (`<adapter skill>` is the `ai-kit-spec-execute-superpowers` folder; in ai-kit, `skills/ai-kit-spec-execute-superpowers`) and, when it exits 0 with `"lite": true`, hand `.aikit/brief/lite-executor.md` too.
 - Build, refresh, freshness and query steps: [the graphify runbook](docs/run-book/graphify.md).
 

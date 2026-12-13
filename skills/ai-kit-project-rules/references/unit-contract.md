@@ -79,7 +79,8 @@ branch, edits no stack record and writes no config.
 - `merged`: only reported.
 
 A reported unit exits 0 and HEAD stays where it was. Start never syncs, fetches or catches up
-pending pushes; reconciliation happens at checkpoint or another explicitly syncing command.
+pending pushes; reconciliation happens at checkpoint or another explicitly syncing command. It does
+not run a boundary; brief preparation is deferred to the planning or first wave boundary.
 
 ## Boundary (`boundary`)
 
@@ -89,8 +90,8 @@ It reuses an intact brief when its identity matches: unit, branch, base branch, 
 previous branch and previous-unit range. Point and timestamp do not trigger a rewrite; index refresh
 alone does not invalidate the brief. Recover missing or stale indexes when needed with `fold.py index`
 or the asynchronous worktree queue. If a cached brief lists file names only, query the recovered index
-or read source directly. The three points are the unit's start (`start` runs it itself, last), before
-planning, and before the first execution wave; the `wave` point is skipped once every wave-1 plan
+or read source directly. The three explicit points are the unit's start, before planning, and before
+the first execution wave; the `wave` point is skipped once every wave-1 plan
 of the unit has its summary. Missing tools are reported without failing the boundary.
 The report includes `brief:`, `outcome:`, and any missing-tool or `note:` lines; the
 brief lists the previous unit's range and changed files, an explore instruction for the agents,
@@ -135,8 +136,8 @@ The adapter sends three signals, in this order. Each maps to one command:
 
 1. **Checkpoint reached**: `checkpoint --unit FILE --checkpoint FILE`. The flow folds the
    checkpoint's commits into logical commits and pushes the unit branch. A unit with no record
-   is started first, under `start`'s rules, when HEAD is already on its branch (that start runs
-   no boundary, so no brief is written); anywhere else the checkpoint refuses `not_started`.
+   is started first, under `start`'s rules, when HEAD is already on its branch; anywhere else the
+   checkpoint refuses `not_started`.
    `--unit-id` always needs a recorded unit.
 2. **Unit finished**: `checkpoint --unit FILE --checkpoint FILE --final`. The same fold and
    push as a checkpoint; the unit is marked `finished`.

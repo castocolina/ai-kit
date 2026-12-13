@@ -289,7 +289,7 @@
   },
   "ai-kit-gsd-spec-discuss/references/branches.md": {
     "mode": 420,
-    "sha256": "90c7a6d979c6b1a1ba726382b259a6c6a920a099c4d1b489d5351fa15f1b5728",
+    "sha256": "d7ed44d95c06e961c64b227ae0f48ae4a49477c27bb3fed6e8987a7dade8dfc3",
     "type": "file"
   },
   "ai-kit-gsd-spec-discuss/references/decision-table.md": {
@@ -689,7 +689,7 @@
   },
   "ai-kit-project-rules/ai_kit_rules_common/code_exploration.py": {
     "mode": 420,
-    "sha256": "2f5a8065a5afd27e614f5c396e161ca826a223069de7ceecbe68233e917aed1d",
+    "sha256": "ad2eb1b997820aceff07e8dfe94be1856bbcaf4b76057ece52fd71eed84ef12c",
     "type": "file"
   },
   "ai-kit-project-rules/ai_kit_rules_common/command_text.py": {
@@ -978,7 +978,7 @@
   },
   "ai-kit-project-rules/gsd/ai-kit-commit-fold/capability.json": {
     "mode": 420,
-    "sha256": "1966205877ef89bc8aea01bcd98fab75cbcfc6715f6a21ab6180bb6a729948f5",
+    "sha256": "81be292dea2d6b16d23f0b24af8995e65b41fa2633de0de972c24820330b14c3",
     "type": "file"
   },
   "ai-kit-project-rules/references": {
@@ -987,7 +987,7 @@
   },
   "ai-kit-project-rules/references/adapter-guide.md": {
     "mode": 420,
-    "sha256": "786906db9192b5fc6b7834f8772117ec00751424f2d5a164b0a84f0da21bffae",
+    "sha256": "8f6d8fd841e3ed0e92a87dd811daa7536c2da461d5dfc92b90b9016d5ad082e3",
     "type": "file"
   },
   "ai-kit-project-rules/references/agents.md": {
@@ -1032,7 +1032,7 @@
   },
   "ai-kit-project-rules/references/fold.md": {
     "mode": 420,
-    "sha256": "96801454b649d11aa5d9acbf3cd8dfe7f69e062c96d8208efac5bd2be6deb4b0",
+    "sha256": "cafb629e44a2b6e1d972aa62e130f2d219a1b10f70f8f2d722a1597936c10ca8",
     "type": "file"
   },
   "ai-kit-project-rules/references/folding-policy.md": {
@@ -1057,7 +1057,7 @@
   },
   "ai-kit-project-rules/references/unit-contract.md": {
     "mode": 420,
-    "sha256": "17281d1537073ca2f218f6420e75ec7721e878c8457e6c651e4145c66aec3839",
+    "sha256": "16c819d224f4a450f3c7dc3b2ca10f39ca06e405152f75f4e665c44808fd5ef9",
     "type": "file"
   },
   "ai-kit-project-rules/scripts": {
@@ -1106,7 +1106,7 @@
   },
   "ai-kit-project-rules/scripts/flow_boundary.py": {
     "mode": 420,
-    "sha256": "c42445cb35872b951788a2f3c43fcc4e0f48b11ae0c2e5e592307b2646bf5462",
+    "sha256": "a861bf2854e4da3ba824089d404e29a095b9f2f6b022a34e0d20fb126cc0175a",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/flow_brief.py": {
@@ -1141,7 +1141,7 @@
   },
   "ai-kit-project-rules/scripts/flow_record.py": {
     "mode": 420,
-    "sha256": "4f4366d768c98130429e8b6c1b4f09e93f81169b2e32da2a7e5eced908c21130",
+    "sha256": "7537d55b6ae38f4e7069f79ad90994e1b39ee8a39efce82db991597999b2e505",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/flow_stack.py": {
@@ -1151,7 +1151,7 @@
   },
   "ai-kit-project-rules/scripts/flow_unit.py": {
     "mode": 420,
-    "sha256": "518c7799e4ea882345401925f59b83c477fa2b942916bd2b535e5df9fbc9648e",
+    "sha256": "6bdca3b38e9c0a18b0c0513f52da7750907e861b7ceb207a5c5fb68a8dd85b51",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/fold.py": {
@@ -1557,7 +1557,7 @@
   },
   "ai-kit-spec-execute-superpowers/references/start-step.md": {
     "mode": 420,
-    "sha256": "6b829f750857d1c1b82f1b2927a0277ea5d374f74b7afc66d8ab531d9e7c5d95",
+    "sha256": "cd33bd811b923148d263e1f90f286bfc3f8cb7e9796cf517e2578fccb528916f",
     "type": "file"
   },
   "ai-kit-spec-execute-superpowers/references/state-management.md": {

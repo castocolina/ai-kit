@@ -31,6 +31,7 @@ from tests import fold_fixtures as f
 from tests import (
     forge_fakes,
     host_fakes,
+    index_fakes,
 )
 
 FOLD = _REPO / "skills" / "ai-kit-project-rules" / "scripts" / "fold.py"
@@ -765,18 +766,15 @@ class TestRemainingBehaviours(_FlowCase):
 
 
 class TestStartBoundaryReport(_FlowCase):
-    """`start` ends its report with one boundary line; the index fakes under git_env answer it."""
-
-    def test_start_report_has_one_boundary_line_from_the_fakes(self):
-        code, text = self.fold("start", "--unit", self.unit())
-        self.assertEqual(code, 0, text)
-        boundary = [line for line in text.splitlines() if line.startswith("boundary: ")]
-        self.assertEqual(len(boundary), 1, text)
-        self.assertNotIn("ran index_repository", boundary[0])
-        self.assertNotIn("graphify: ran", boundary[0])
-        self.assertIn("brief: .aikit/brief/SKILL.md (no previous unit)", boundary[0])
-        brief = (self.repo / ".aikit" / "brief" / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("unit: unit-a\n", brief)
+    def test_repeated_start_does_not_prepare_a_brief(self):
+        unit = self.unit()
+        for _ in range(2):
+            code, text = self.fold("start", "--unit", unit)
+            self.assertEqual(code, 0, text)
+            self.assertNotIn("boundary:", text)
+            self.assertFalse((self.repo / ".aikit" / "brief" / "SKILL.md").exists())
+        calls = index_fakes.index_calls(index_fakes.fakes_dir(self.home) / "calls.log")
+        self.assertEqual([], calls)
 
 
 if __name__ == "__main__":

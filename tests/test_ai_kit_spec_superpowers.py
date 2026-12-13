@@ -3275,16 +3275,15 @@ class TestStartStep(unittest.TestCase):
         guide = (_SUPER_SKILL.parent / "references" / "start-step.md").read_text(encoding="utf-8")
         self.assertIn("`refused no_remote`", guide)
 
-    def test_start_block_keeps_the_start_brief_and_rewrites_a_changed_one(self):
-        # start writes the brief; the wave boundary reuses it and does not rebuild indexes
+    def test_start_block_writes_a_wave_brief_and_rewrites_a_changed_one(self):
+        # The explicit wave boundary writes the brief without rebuilding indexes.
         fold_fixtures.make_remote(self.root, self.env, self.repo, github=False)
         main_before = fold_fixtures.run_git(self.repo, self.env, "rev-parse", "main").strip()
         proc = self._run()
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         brief = self.repo / ".aikit" / "brief" / "SKILL.md"
         kept = brief.read_text(encoding="utf-8")
-        self.assertIn("point: start\n", kept)
-        self.assertNotIn("point: wave", kept)
+        self.assertIn("point: wave\n", kept)
         self.assertFalse((self.repo / ".planning").exists())
         calls = index_fakes.index_calls(index_fakes.fakes_dir(self.root / "home") / "calls.log")
         in_repo = [call for call in calls
@@ -3301,8 +3300,7 @@ class TestStartStep(unittest.TestCase):
         kept_head = next(line for line in kept.splitlines() if line.startswith("head: "))
         new_head = next(line for line in rewritten.splitlines() if line.startswith("head: "))
         self.assertNotEqual(kept_head, new_head)
-        self.assertIn("point: start\n", rewritten)
-        self.assertNotIn("point: wave", rewritten)
+        self.assertIn("point: wave\n", rewritten)
 
 
 _SUPER_REFS = _SUPER_SKILL.parent / "references"
@@ -3322,8 +3320,8 @@ class TestUnitBriefDelivery(unittest.TestCase):
     NO_PLAN_WRITER = "this skill never briefs a plan writer"
     OBJECTIVE_LINE = "the unit-brief line from `SKILL.md` Step 3"
     NATIVE_LINE = "The native brief carries the same unit-brief line"
-    START_PROSE = "`start` already runs the boundary for the unit's start"
-    WAVE_PROSE = "this second run is the one before the first task"
+    START_PROSE = "`start` does not run a boundary"
+    WAVE_PROSE = "The wave boundary prepares the brief before the first task"
     REUSE = "it reuses an unchanged brief"
     NEVER_STOPS = "A boundary problem does not stop the plan"
 

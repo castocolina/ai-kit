@@ -6,29 +6,22 @@ Each command takes the argparse namespace from fold.py. `args.unit` is a flow_re
 flow_record.render: first line `flow <command> <unit>: <branch>`, last `outcome: ...`.
 """
 
-import flow_boundary
 import flow_git
 import flow_mvp
 import flow_pr
 import flow_stack
 from flow_record import (
     FlowError,
-    Unit,
     consented,
     find_entry,
     read_record,
     read_settings,
     render,
+    unit_of,
     write_record,
 )
 
 _EXIT_BAD_INPUT = frozenset({"bad_value", "missing_field", "unknown_field"})
-
-
-def _unit_of(entry):
-    return Unit(id=entry["id"], kind=entry["kind"], target=entry["target"],
-                branch=entry["branch"], title=entry["title"], goal=entry.get("goal", ""),
-                mvp=entry.get("mvp", False))
 
 
 def merged_refs(repo, settings, record):
@@ -70,7 +63,7 @@ def _catch_up_one(repo, settings, record, entry, pending):
     write_record(repo, record)  # the remote moved; record it before any forge call
     lines = [f"caught up unit {entry['id']}: pushed {pending[:12]}"]
     if entry["pr"] is None and not entry.get("mvp"):  # an MVP unit opens no PR
-        lines.extend(_pr_step(repo, settings, record, _unit_of(entry), entry))
+        lines.extend(_pr_step(repo, settings, record, unit_of(entry), entry))
         write_record(repo, record)
     return lines
 
@@ -474,33 +467,8 @@ def _ready(args, unit):
     return lines, "done"
 
 
-def _briefed_unit(repo, unit, lines):
-    """The unit the boundary briefs: a joined hotfix unit when `start` joined one (30-04)."""
-    joined = next((line for line in lines if line.startswith("joins hotfix unit ")), None)
-    if joined is None:
-        return unit
-    return _unit_of(find_entry(read_record(repo), joined.rsplit(" ", 1)[1]))
-
-
-def _start_and_boundary(args, unit):
-    """`start`, then the boundary step at the unit's start; a boundary failure is one line."""
-    lines, outcome = _start(args, unit)
-    try:
-        boundary_lines, _ = flow_boundary.boundary(
-            args.repo, _briefed_unit(args.repo, unit, lines), "start",
-            phase=getattr(args, "phase", None))
-        lines.append("boundary: " + " | ".join(boundary_lines))
-    except FlowError as exc:
-        lines.append(f"boundary: skipped: {exc.reason}: {exc.detail}")
-    except OSError as exc:
-        lines.append(f"boundary: skipped: os_error: {exc}")
-    except ValueError as exc:  # e.g. undecodable text; start's own change already went through
-        lines.append(f"boundary: skipped: value_error: {exc}")
-    return lines, outcome
-
-
 def cmd_start(args):
-    return _run("start", args, _start_and_boundary)
+    return _run("start", args, _start)
 
 
 def cmd_guard(args):

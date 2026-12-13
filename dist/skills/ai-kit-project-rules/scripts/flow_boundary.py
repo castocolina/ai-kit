@@ -1,5 +1,6 @@
-"""Prepare the unit brief at start, planning and the first execution wave.
+"""Prepare the unit brief at explicit start, planning and first execution wave boundaries.
 
+Unit startup does not prepare a brief; the explicit start boundary remains available.
 Index builds are explicit or run in the detached worktree queue, never at a boundary.
 """
 
@@ -14,7 +15,7 @@ import flow_git
 import flow_index
 import fold_adapters
 from flow_index import _run_tool, _top_of
-from flow_record import FlowError, find_entry, read_record, render
+from flow_record import FlowError, find_entry, read_record, render, unit_of
 
 _BAD_INPUT = frozenset({"bad_value", "missing_field", "unknown_field"})
 
@@ -101,10 +102,17 @@ def boundary(repo, unit, point, phase=None, seams=None):
         raise FlowError("bad_value", f"{repo} is not inside a git checkout")
     record = read_record(repo)
     branch = flow_git.head_branch(top)
-    if unit is not None and find_entry(record, unit.id) is not None and branch != unit.branch:
-        raise FlowError("ref_mismatch",
-                        f"HEAD is on {branch or 'no branch'}, not the unit branch "
-                        f"{unit.branch}; switch to it")
+    if unit is not None:
+        entry = find_entry(record, unit.id)
+        if entry is not None and branch != unit.branch:
+            raise FlowError("ref_mismatch",
+                            f"HEAD is on {branch or 'no branch'}, not the unit branch "
+                            f"{unit.branch}; switch to it")
+        if entry is None:
+            joined = next((item for item in record["units"]
+                           if item["kind"] == "hotfix" and item["branch"] == branch), None)
+            if joined is not None:
+                unit = unit_of(joined)
     if point == "wave" and phase is not None and fold_adapters.index_wave_one_done(top, phase):
         return ["wave 1 finished: boundary skipped"], "nothing to do"
     lines = []

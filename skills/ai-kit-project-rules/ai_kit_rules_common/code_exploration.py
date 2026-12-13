@@ -32,8 +32,9 @@ RULE_CLAUSES: tuple[str, ...] = (
     "In a project without GSD, query `graphify-out/graph.json`.",
     "On stacked branches with no local merges GSD's auto-update never fires, "
     "so both indexes go stale unless refreshed.",
-    "The unit flow's boundary prepares `.aikit/brief/SKILL.md` at start, planning and the "
-    "first wave without rebuilding indexes; reuse an unchanged brief. Recover missing or "
+    "The unit flow's explicit boundary prepares `.aikit/brief/SKILL.md` at start, planning "
+    "or the first wave without rebuilding indexes; `start` itself does not run a boundary. "
+    "Reuse an unchanged brief. Recover missing or "
     "stale indexes when needed, or run `fold.py index` for an explicit refresh. The "
     "new-worktree hook queues indexing without blocking git.",
     "Before a superpowers plan exists, run "

@@ -45,6 +45,13 @@ class Unit:  # pylint: disable=too-many-instance-attributes  # one field per con
     mvp: bool = False
 
 
+def unit_of(entry):
+    """Convert a recorded entry to its unit identity."""
+    return Unit(id=entry["id"], kind=entry["kind"], target=entry["target"],
+                branch=entry["branch"], title=entry["title"], goal=entry.get("goal", ""),
+                mvp=entry.get("mvp", False))
+
+
 def _git(repo, *args, check=True):
     env = {key: value for key, value in os.environ.items() if key not in _SCRUBBED}
     proc = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, env=env,

@@ -110,7 +110,8 @@ A unit is one planned piece of work: a GSD phase, or a superpowers plan. Its lif
 (for a GSD phase the hooks and the numbered steps in GSD hooks run it):
 
 1. Check push consent and its scope (Push consent) before the first command that can push.
-2. `fold.py start <selector>` before the unit's first commit; it also runs the start boundary.
+2. `fold.py start <selector>` before the unit's first commit; the planning or first wave boundary
+   prepares the brief.
 3. `fold.py boundary <selector> --point plan` before planning.
 4. Before execution, `fold.py guard <selector>`, then `git branch --show-current` must name the
    unit's branch.
@@ -230,8 +231,8 @@ moved trunk) through its sync and catch-up. `start` does not sync, fetch or push
    first). Name that target too; if the owner approved unit-branch pushes only, or the remote or
    branches that would move are unclear, ask again before that command.
 2. Never grant push consent yourself. Run `fold.py consent grant` only after the owner says yes.
-   `--add-exclude` also adds `.aikit/` to `.git/info/exclude`; use it only when the owner asks. A
-   boundary (and so `start`) already adds it and reports the `note:`.
+   `--add-exclude` also adds `.aikit/` to `.git/info/exclude`; use it only when the owner asks.
+   An explicit boundary adds it and reports the `note:`; `start` does not run a boundary.
 3. Without push consent the flow still folds locally and lists each skipped push as
    `skipped: <unit> push <branch>`; the outcome is `skipped (no consent)`. `ready` lists
    `skipped: <unit> ready` and leaves the unit unready (re-run it later); `merge-chain` refuses
