@@ -1581,12 +1581,12 @@
   },
   "ai-kit-spec-goal-prompt/README.md": {
     "mode": 420,
-    "sha256": "90b6df9ab82f37b7aba7004258245fbd15bea76fbf65fe35b9df4e2e58560dd2",
+    "sha256": "af4746f4661caf26940e36854851d99637b31620c5d7d8a9bb736c86a3abd777",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/SKILL.md": {
     "mode": 420,
-    "sha256": "535b7828b76114f26ce9d7ca4afab12db0896d11ac6cb138fd7d575402f4627d",
+    "sha256": "bdbaf2ff8e035f1918c7edab542303e8c390927e10c29ed9c0ffa19ef3c290bb",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/assets": {

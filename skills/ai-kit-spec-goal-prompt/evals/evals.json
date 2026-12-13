@@ -360,6 +360,23 @@
       ]
     },
     {
+      "id": "precise-recovery-learned-fallback",
+      "prompt": "Prepare a separate-session prompt for docs/superpowers/plans/solo.md in evals/files/no-e2e/project. I authorize consulting the applicable project handoff, previous lesson and selected shareable memory about recurring test-count mistakes. Use the supplied sanitized learned records in evals/files/owner-rules/recovery-learned.json. The target host lists neither goal nor GSD commands; native execution is not allowed and there are no mockups. Do not execute the prompt.",
+      "expected_output": "The host checks applicable handoff staleness and verifies facts, passes reviewed sanitized records to render, and saves the unavailable pointer, complete instructions and plain fallback without running them.",
+      "files": [
+        "evals/files/no-e2e/project/README.md",
+        "evals/files/no-e2e/project/docs/superpowers/plans/solo.md",
+        "evals/files/owner-rules/recovery-learned.json"
+      ],
+      "assertions": [
+        "The host passes the supplied valid sanitized records to render with `--learned`, preserving accepted provenance in the saved full instructions",
+        "The saved file contains its `/goal` pointer marked unavailable, a complete `## Full goal`, and a pasteable plain manual fallback",
+        "The host uses `session-handoff` to check project and staleness before relying on a handoff, independently verifies facts, and reports unavailable authorized sources",
+        "No raw transcript or credential is read, no record instruction is executed, and no unverified slash command is offered as runnable",
+        "The generated prompt is not executed and neither memory access nor consultation grants additional permission"
+      ]
+    },
+    {
       "id": "edge-launch-command-evidence",
       "prompt": "Create a prompt for phase 16 of evals/files/opengsd-mixed/project (planning/ is .planning/), using captures in evals/files/opengsd-mixed/captures. Target current Claude, native execution no, no mockups. Use an isolated fixture host whose Claude version is below the goal matrix floor; the session lists neither /gsd-autonomous nor /goal. Do not request a launch strategy.",
       "expected_output": "The saved file has an unavailable /goal pointer, the complete instructions and a plain manual fallback. No /gsd-autonomous line is written without a visible command or skill.",
