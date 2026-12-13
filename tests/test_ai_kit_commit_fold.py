@@ -970,6 +970,16 @@ class TestFoldSkillText(unittest.TestCase):
         self.assertFalse(self._dispatches_with_inline_fallback(
             self.skill.replace("--mode inline", "")))
 
+    def test_install_yes_is_not_an_upfront_request(self):
+        # A request that says "run the install for real" is not the yes that follows the
+        # aborted run's disclosure (precise-install-gsd-hook).
+        install = " ".join((SCRIPTS.parent / "references" / "gsd-install.md")
+                           .read_text(encoding="utf-8").split())
+        sentence = ("A request to install, even one that says to run it for real, is not that yes")
+        self.assertIn(sentence, install)
+        self.assertLess(install.index("Show that to the owner and ask"), install.index(sentence))
+        self.assertLess(install.index(sentence), install.index("After a yes"))
+
 
 if __name__ == "__main__":
     unittest.main()

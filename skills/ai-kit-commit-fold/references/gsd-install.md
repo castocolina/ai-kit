@@ -8,7 +8,8 @@ SKILL.md, GSD install, hands the unit brief to GSD's agents.
    The path must start with `./`, `../` or `/`: gsd-tools reads a bare relative path as a registry
    name and refuses it. Without `--yes` it installs nothing: it prints `"status": "aborted"` and
    what the capability adds (a command module the GSD CLI loads) and exits 1. Show that to the
-   owner and ask.
+   owner and ask. A request to install, even one that says to run it for real, is not that
+   yes: the yes comes after the owner has seen the disclosure.
 2. After a yes, run the same command with `--yes`. Treat `.gsd/capabilities/ai-kit-commit-fold/` and
    `.gsd-capabilities.json` as the repository's ignore rules say: where they are ignored (ai-kit
    keeps both local), never force-add them, and each fresh clone repeats `--yes` after the owner

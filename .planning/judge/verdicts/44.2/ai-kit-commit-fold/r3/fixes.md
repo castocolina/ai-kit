@@ -28,3 +28,4 @@ Every commit that touched `skills/ai-kit-commit-fold/` after the commit this rou
 
 - b6c99da: D8-1 and D8-3 above (first fix commit).
 - 536b025: D8-2 above (the merge-chain `--until` checks; second fix commit).
+- Closing-gate fix in this commit (44.2-12 task 1b): `references/gsd-install.md` now says a request to install, even one that says to run it for real, is not the yes that follows the aborted run's disclosure. The precise-install-gsd-hook eval treated "run the install for real" as that yes and ran `--yes` in the same turn. Pinned by `tests/test_ai_kit_commit_fold.py` `test_install_yes_is_not_an_upfront_request`. Digest stale by design until the next loop.
