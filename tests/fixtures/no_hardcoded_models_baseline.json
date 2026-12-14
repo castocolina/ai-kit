@@ -1958,7 +1958,7 @@
    ]
   },
   {
-   "path": "tests/test_wizard_pty.py",
+   "path": "tests/wizard_pty_cases.py",
    "cleaned_by": "backlog",
    "hits": [
     "keyval synthetic",

@@ -103,14 +103,17 @@ INTEGRATION_MODULES = frozenset({
     "tests.test_config_doctor",
     "tests.test_config_doctor_pty",
     "tests.test_doctor_screen",
-    # the wizard view tests, split in three so they run in parallel (quick 261104-hzc)
+    # the wizard view tests, split to run in parallel (quick 261104-hzc)
     "tests.test_wizard_app_1",
     "tests.test_wizard_app_2",
     "tests.test_wizard_app_3",
+    "tests.test_wizard_app_4",
     # the host pane tests, split in two so they run in parallel
     "tests.test_wizard_hostpane",
     "tests.test_wizard_hostpane_2",
     "tests.test_wizard_pty",
+    "tests.test_wizard_pty_2",
+    # app_4 and pty_2 are paired splits of app_2 and pty, respectively.
 })
 # Real git worktrees, memory checks, and real `node` runs against the checkout-local
 # gsd-core; make e2e-test only, out of validate.
@@ -120,6 +123,7 @@ E2E_MODULES = frozenset({
     "tests.test_curated_config_e2e",
     "tests.test_curated_config_apply_e2e",
     "tests.test_ai_kit_gsd_curated_config_matrix",
+    "tests.test_ai_kit_gsd_curated_config_matrix_2",
     "tests.test_ai_kit_spec_e2e",
     "tests.test_ai_kit_gsd_spec_discuss_e2e",
     "tests.test_jev_skill_install_e2e",  # R8: real setup.py runs under a temp HOME
@@ -164,14 +168,16 @@ COMMIT_E2E_BUDGET_SECS = 60
 # e2e group run of `make test` on the phase 37 tree (2026-11-21, 24 CPUs, under the run's watchdog).
 # These are this machine's times and are not scaled by CPU count. Refresh on a quiet machine with
 # `--group e2e`. A module missing from this table is over the budget. The self-test shard and
-# runner e2e entries come from one parallel run of those 13 modules, and the curated-config matrix
-# entry from one run of that module alone (2026-11-22, phase 38.1 tree). The herdr sweep
-# entry comes from one run of that module alone (2026-11-27, one-minute load 4.92).
+# runner e2e entries come from one parallel run of those 13 modules. The herdr sweep entry comes
+# from one run of that module alone (2026-11-27, one-minute load 4.92). The curated-config matrix
+# entries are from a paired run on 2026-12-13: 91.6 s and 73.0 s; unittest reported 19 and 16
+# tests, with one counted standalone Pi probe and nine Pi class cases skipped; 91.69 s total.
 E2E_RECORDED_SECS = {
     "tests.test_flow_index_e2e": 12,
     "tests.test_herdr_pane_sweep_e2e": 1,
     "tests.test_ai_kit_commit_fold_e2e": 20,
-    "tests.test_ai_kit_gsd_curated_config_matrix": 146,
+    "tests.test_ai_kit_gsd_curated_config_matrix": 92,
+    "tests.test_ai_kit_gsd_curated_config_matrix_2": 73,
     "tests.test_ai_kit_gsd_spec_discuss_e2e": 1,
     "tests.test_ai_kit_project_rules_all_e2e": 2,
     "tests.test_ai_kit_spec_e2e": 3,
@@ -200,32 +206,47 @@ E2E_RECORDED_SECS = {
     "tests.test_worktree_e2e": 1,
 }
 # Whole seconds per unit, arch, unit-uv or integration module of 5 s or more, rounded up from the
-# `=== <module>: ok in <s>` lines of one run of the two test hooks' groups (2026-11-13, 24 CPUs,
-# one-minute load 3.00 at start). Only the start order reads them: the slowest modules start
-# first, so a long one never starts last. Refresh after splitting or slowing a module.
+# `=== <module>: ok in <s>` lines of host `make test` at 2a4b9ed (2026-12-13,
+# with simultaneous Podman activity). A focused rerun measured project_rules_areas at 2.1 s and
+# staged_mapper at 3.4 s, below the cutoff. Only the start order reads these estimates: the slowest
+# modules start first. Refresh after splitting or slowing a module.
 HOOK_RECORDED_SECS = {
-    "tests.test_ai_kit_session_wake_fire": 10,
+    "tests.test_ai_kit_commit_fold": 10,
+    "tests.test_ai_kit_commit_fold_adapters": 13,
+    "tests.test_ai_kit_session_wake": 8,
+    "tests.test_ai_kit_session_wake_fire": 18,
+    "tests.test_ai_kit_spec_goal_prompt_evals": 19,
     "tests.test_ai_kit_spec_runner_dispatch": 8,
-    "tests.test_arch": 7,
-    "tests.test_claude_precompact": 10,
+    "tests.test_ai_kit_spec_superpowers": 24,
+    "tests.test_arch": 15,
+    "tests.test_catalog_jev_names": 6,
+    "tests.test_claude_precompact": 11,
+    "tests.test_claude_session_wake_hook": 9,
+    "tests.test_curated_config_changelog": 6,
     "tests.test_cursor_quota": 6,
-    "tests.test_flow_checkpoint": 8,
-    "tests.test_flow_checkpoint_2": 11,
-    "tests.test_flow_contract": 8,
-    "tests.test_flow_contract_2": 10,
-    "tests.test_flow_contract_3": 11,
-    "tests.test_flow_stack": 15,
-    "tests.test_flow_stack_2": 8,
-    "tests.test_flow_stack_3": 12,
-    "tests.test_jev_fast_decision": 18,
-    "tests.test_precompact_core": 7,
-    "tests.test_run_unittest_parallel": 8,
-    "tests.test_wizard_app_1": 13,
-    "tests.test_wizard_app_2": 18,
-    "tests.test_wizard_app_3": 13,
-    "tests.test_wizard_hostpane": 11,
-    "tests.test_wizard_hostpane_2": 12,
-    "tests.test_wizard_pty": 18,
+    "tests.test_flow_checkpoint": 16,
+    "tests.test_flow_checkpoint_2": 22,
+    "tests.test_flow_contract": 15,
+    "tests.test_flow_contract_2": 23,
+    "tests.test_flow_contract_3": 22,
+    "tests.test_flow_stack": 24,
+    "tests.test_flow_stack_2": 11,
+    "tests.test_flow_stack_3": 20,
+    "tests.test_flow_stack_4": 13,
+    "tests.test_jev_fast_decision": 27,
+    "tests.test_precompact_core": 14,
+    "tests.test_run_unittest_parallel": 10,
+    "tests.test_setup": 7,
+    "tests.test_spec_discuss_branch_flow": 6,
+    "tests.test_wizard_app_1": 16,
+    # Both halves retain the prior estimate as an upper bound until measured again.
+    "tests.test_wizard_app_2": 21,
+    "tests.test_wizard_app_3": 15,
+    "tests.test_wizard_app_4": 21,
+    "tests.test_wizard_hostpane": 13,
+    "tests.test_wizard_hostpane_2": 14,
+    "tests.test_wizard_pty": 26,
+    "tests.test_wizard_pty_2": 26,
 }
 # Files whose change can alter how any module runs or is selected: staging one runs the full
 # unit and arch groups. A tests/ helper or fixture covering two or more modules counts too, but

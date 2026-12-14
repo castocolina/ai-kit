@@ -8,7 +8,7 @@ import subprocess
 import time
 import unittest
 
-from tests.test_wizard_pty import (
+from tests.wizard_pty_cases import (
     SETUP,
     _drain,
     _tmp_config_dir,

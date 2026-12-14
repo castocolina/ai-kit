@@ -568,6 +568,13 @@ class TestGateScope(unittest.TestCase):
         assigned = [name for names in self.groups.values() for name in names]
         self.assertCountEqual(assigned, self.runner.discover_modules())
 
+    def test_wizard_splits_stay_in_integration(self) -> None:
+        modules = ["tests.test_wizard_app_2", "tests.test_wizard_app_4",
+                   "tests.test_wizard_pty", "tests.test_wizard_pty_2"]
+        groups = self.runner.group_modules(modules)
+        self.assertCountEqual(groups["integration"], modules)
+        self.assertEqual(modules_in_multiple_groups(groups), [])
+
     def test_no_test_module_in_a_tests_subfolder(self) -> None:
         self.assertEqual(stray_test_modules(REPO_ROOT / "tests"), [])
 

@@ -233,10 +233,15 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
   9 workers, load 1.37; unit and arch 27.5 s, wizard 17.9 s). The pyright (11.2 s),
   vulture (2.2 s), check-dogfood (8.1 s: its no-write guard runs the real gsd-tools
   tests and its judge records check rebuilds the staged-mapper index) and
-  deferred-e2e (0.0 s, no push range; no e2e module is over the commit budget)
-  times are recorded beside the subtotal, never inside the 60 s figure, with
-  `push-worst` (all six pre-push hooks timed alone, deferred-e2e at its no-range
-  worst case) as the worst-case whole push: 67.0 s.
+  deferred-e2e (0.0 s, no push range; at that 2026-11-13 snapshot no e2e module
+  was over the commit budget) times are recorded beside the subtotal, never inside
+  the 60 s figure, with `push-worst` (all six pre-push hooks timed alone,
+  deferred-e2e at its no-range worst case) as the historical worst-case whole push:
+  67.0 s. In a 2026-12-13 paired run, `tests.test_ai_kit_gsd_curated_config_matrix`
+  and `tests.test_ai_kit_gsd_curated_config_matrix_2` took 91.6 s and 73.0 s
+  respectively (unittest reported 19 and 16 tests; one counted standalone Pi probe and nine
+  Pi class cases were skipped; 91.69 s total).
+  Both exceed the commit budget and share `tests/curated_config_matrix_cases.py`.
 - Runner self-test shards: `cross-ai.mjs --self-test-list` prints every self-test
   case as `name<TAB>kind`, `logic` or `runtime` (a case that waits on or measures
   a real clock is `runtime`). `tests/cross_ai_selftest.py` deals each kind,

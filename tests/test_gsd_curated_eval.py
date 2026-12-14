@@ -4493,12 +4493,21 @@ class TestSmoke(unittest.TestCase):
 class TestMatrixModuleCollection(unittest.TestCase):
     """20-REVIEW WR-02 / ponytail M4: a collected mixin re-ran the full claude matrix."""
 
-    def test_matrix_module_collects_the_host_classes_and_the_hash_case_only(self) -> None:
-        suite = unittest.TestLoader().loadTestsFromName(  # never the -k-filtered default
-            "tests.test_ai_kit_gsd_curated_config_matrix"
-        )
-        groups = [group for group in suite if isinstance(group, unittest.TestSuite)]
-        classes = sorted({type(test).__name__ for group in groups for test in group})
+    def test_matrix_modules_collect_each_class_and_test_once(self) -> None:
+        loader = unittest.TestLoader()  # never the -k-filtered default
+        suites = [loader.loadTestsFromName(name) for name in (
+            "tests.test_ai_kit_gsd_curated_config_matrix",
+            "tests.test_ai_kit_gsd_curated_config_matrix_2",
+        )]
+        discovered = [group for suite in suites for group in suite]
+        self.assertEqual(len(discovered), 8)
+        self.assertEqual(sum(suite.countTestCases() for suite in suites), 44)
+        groups = [group for group in discovered if isinstance(group, unittest.TestSuite)]
+        self.assertEqual(len(groups), 8)
+        classes = sorted(type(next(iter(group))).__name__ for group in groups)
+        ids = [
+            test.id() for group in groups for test in group if isinstance(test, unittest.TestCase)
+        ]
         self.assertEqual(
             classes,
             [
@@ -4512,7 +4521,8 @@ class TestMatrixModuleCollection(unittest.TestCase):
                 "TestResolveModelMatrixPi",
             ],
         )
-        self.assertEqual(suite.countTestCases(), 44)
+        self.assertEqual(len(ids), 44)
+        self.assertEqual(len(set(ids)), 44)
 
 
 class TestReviewFixes(unittest.TestCase):

@@ -70,6 +70,7 @@
    "modules": [
     "tests/test_ai_kit_gsd_curated_config.py",
     "tests/test_ai_kit_gsd_curated_config_matrix.py",
+    "tests/test_ai_kit_gsd_curated_config_matrix_2.py",
     "tests/test_ai_kit_gsd_spec_discuss.py",
     "tests/test_ai_kit_spec.py",
     "tests/test_ai_kit_spec_runtimes_table.py",
@@ -230,6 +231,7 @@
     "tests/test_arch_hardcoded_models.py",
     "tests/test_arch_no_grok_runtime.py",
     "tests/test_claude_session_wake_hook.py",
+    "tests/test_config_doctor_pty.py",
     "tests/test_dist_closure.py",
     "tests/test_dist_sync.py",
     "tests/test_hook_registry_e2e.py",
@@ -243,7 +245,8 @@
     "tests/test_wake_platform_notice.py",
     "tests/test_wake_quota_grid.py",
     "tests/test_wake_quota_grid_schedule.py",
-    "tests/test_wizard_pty.py"
+    "tests/test_wizard_pty.py",
+    "tests/test_wizard_pty_2.py"
    ],
    "near_misses": 9,
    "queries": 18
@@ -399,6 +402,7 @@
     "tests/test_ai_kit_commit_fold_e2e.py",
     "tests/test_ai_kit_gsd_curated_config.py",
     "tests/test_ai_kit_gsd_curated_config_matrix.py",
+    "tests/test_ai_kit_gsd_curated_config_matrix_2.py",
     "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
     "tests/test_ai_kit_session_wake.py",
     "tests/test_ai_kit_session_wake_fire.py",
@@ -595,9 +599,11 @@
     "tests/test_ai_kit_spec_review_fixer.py",
     "tests/test_arch_hardcoded_models.py",
     "tests/test_arch_no_grok_runtime.py",
+    "tests/test_config_doctor_pty.py",
     "tests/test_dist_closure.py",
     "tests/test_skill_text_history.py",
-    "tests/test_wizard_pty.py"
+    "tests/test_wizard_pty.py",
+    "tests/test_wizard_pty_2.py"
    ],
    "near_misses": 10,
    "queries": 20
@@ -697,6 +703,7 @@
     "tests/test_catalog_jev_names.py",
     "tests/test_config_design_record.py",
     "tests/test_config_dir_parity.py",
+    "tests/test_config_doctor_pty.py",
     "tests/test_curated_config_flow_text.py",
     "tests/test_curated_config_skills.py",
     "tests/test_decision_probe.py",
@@ -717,7 +724,8 @@
     "tests/test_setup.py",
     "tests/test_skill_table.py",
     "tests/test_skill_text_history.py",
-    "tests/test_wizard_pty.py"
+    "tests/test_wizard_pty.py",
+    "tests/test_wizard_pty_2.py"
    ],
    "near_misses": null,
    "queries": null
@@ -727,11 +735,13 @@
    "modules": [
     "tests/test_arch_hardcoded_models.py",
     "tests/test_arch_no_grok_runtime.py",
+    "tests/test_config_doctor_pty.py",
     "tests/test_markdown_to_pdf.py",
     "tests/test_markdown_to_pdf_e2e.py",
     "tests/test_setup.py",
     "tests/test_skill_text_history.py",
-    "tests/test_wizard_pty.py"
+    "tests/test_wizard_pty.py",
+    "tests/test_wizard_pty_2.py"
    ],
    "near_misses": 10,
    "queries": 20

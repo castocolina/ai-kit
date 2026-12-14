@@ -76,7 +76,7 @@ def _reach(source: str, helpers: Mapping[str, str]) -> str:
     while todo:
         text = todo.pop()
         for stem, body in helpers.items():
-            if stem not in named and re.search(_token(stem), text):
+            if stem not in named and stem in text and re.search(_token(stem), text):
                 named.add(stem)
                 parts.append(body)
                 todo.append(body)

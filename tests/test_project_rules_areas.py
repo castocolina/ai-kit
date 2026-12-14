@@ -2,6 +2,8 @@
 
 import importlib.util
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -24,6 +26,25 @@ class AreasTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix="areas-")
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
+        self.bin = tempfile.TemporaryDirectory(prefix="areas-bin-")
+        self.addCleanup(self.bin.cleanup)
+        false = shutil.which("false")
+        if false is None:
+            self.fail("POSIX false executable is required")
+        for name in ("docker", "podman", "container"):
+            (Path(self.bin.name) / name).symlink_to(Path(false).resolve())
+        path = self.bin.name + os.pathsep + os.environ.get("PATH", "")
+        path_patch = patch.dict(os.environ, {"PATH": path})
+        path_patch.start()
+        self.addCleanup(path_patch.stop)
+
+    def test_container_backends_use_unavailable_fakes(self):
+        for name in ("docker", "podman", "container"):
+            with self.subTest(name=name):
+                self.assertEqual(shutil.which(name), str(Path(self.bin.name) / name))
+                result = subprocess.run([name, "info"], capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+        self.assertIsNone(areas.area_container._select(None, [], []))
 
     def test_preview_apply_and_drift(self):
         (self.root / "pyproject.toml").write_text('[project]\nname="fixture"\n')

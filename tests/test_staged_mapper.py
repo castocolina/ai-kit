@@ -101,6 +101,19 @@ class CoveringTest(MapperCase):
         self.assertEqual(self.mapper.covering_modules(index, "shared.dat"),
                          frozenset({"tests.test_alpha", "tests.test_zeta"}))
 
+    def test_helper_reach_requires_whole_tokens_transitively(self) -> None:
+        make_tree(self.root, {
+            "tests/test_reach.py": "import first\nsecond_extra = 1\n",
+            "tests/first.py": "import second\nunused-helper = 1\n",
+            "tests/second.py": "TARGET = 'reached.cfg'\n",
+            "tests/unused.py": "TARGET = 'unwanted.cfg'\n",
+            "tests/missing.py": "TARGET = 'missing.cfg'\n",
+        })
+        reach = self.mapper.build_index(self.root).reach["tests.test_reach"]
+        self.assertIn("reached.cfg", reach)
+        self.assertNotIn("unwanted.cfg", reach)
+        self.assertNotIn("missing.cfg", reach)
+
     def test_a_tight_skill_is_read_by_path_or_join_others_keep_the_bare_name(self) -> None:
         # A synthetic tight folder: a fixture naming the real one by path would select this module.
         make_tree(self.root, {
