@@ -138,8 +138,9 @@ host discovers; Codex discovery and release-host separation remain unverified.
 
 Pi's selectable roots, when present in dist, are `ai-kit-cross-ai`,
 `ai-kit-session-wake`, `ai-kit-project-rules`, `decisions-advisor`,
-`decisions-classifier` and legacy `jev-fast-decision`. Their required distribution
-providers are also eligible. For
+and `decisions-classifier`. Their required distribution providers are also eligible.
+The old `jev-fast-decision` checkout script aliases are compatibility-only, not a
+current distribution skill. For
 selected Pi, setup plans exact negative paths to shared ai-kit skills in Pi's
 `settings.json`, not a blanket exclusion; it preserves unrelated settings and
 preexisting exclusions and reconciles only entries it recorded as its own. The

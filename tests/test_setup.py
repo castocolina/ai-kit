@@ -1593,6 +1593,31 @@ class TestSyncPiLinks(unittest.TestCase):
     def test_decision_skills_are_pi_eligible(self):
         self.assertTrue({"decisions-advisor", "decisions-classifier"} <= setup.PI_SKILLS)
 
+    def test_modern_pi_selection_excludes_legacy_name(self):
+        names = {"decisions-advisor", "decisions-classifier", "jev-fast-decision"}
+        selected = setup._dist_selection(names, ["pi", "claude"])
+        self.assertEqual(set(selected["pi"]), names - {"jev-fast-decision"})
+        self.assertEqual(set(selected["claude"]), names)
+
+    def test_modern_pi_inventory_preserves_closure(self):
+        names = {"decisions-advisor", "decisions-classifier", "jev-fast-decision", "provider"}
+        groups = {"decisions-advisor": ["provider"]}
+        with mock.patch.object(setup, "dist_inventory", return_value=(names, None)), \
+                mock.patch.object(setup, "_dist_groups", return_value=groups):
+            context = setup._dist_sync_context(self.paths, {"HOME": self.tmp})
+        self.assertEqual(context.inventory("pi"), names - {"jev-fast-decision"})
+        self.assertEqual(context.inventory("claude"), names)
+
+    def test_modern_pi_inventory_rejects_retired_dependency(self):
+        names = {"decisions-advisor", "jev-fast-decision"}
+        groups = {"decisions-advisor": ["jev-fast-decision"]}
+        with mock.patch.object(setup, "dist_inventory", return_value=(names, None)), \
+                mock.patch.object(setup, "_dist_groups", return_value=groups):
+            context = setup._dist_sync_context(self.paths, {"HOME": self.tmp})
+        with self.assertRaises(ValueError):
+            context.inventory("pi")
+        self.assertEqual(context.inventory("claude"), names)
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)

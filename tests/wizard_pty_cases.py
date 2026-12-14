@@ -920,7 +920,7 @@ class TestPhase2E2E(unittest.TestCase):
         self.assertEqual(positions, sorted(positions),
                          msg=f"Choose: hook rows are out of registry order: {positions!r}")
         for description in ("SessionStart briefing names", "PreToolUse advisor:",
-                            "After grep/cat/sed/find", "Reports whether jev-fast-decision",
+                            "After grep/cat/sed/find", "Reports available decisions-classifier",
                             "PreCompact pre-summary",
                             "Opt-in StopFailure wake refresh only updates an existing, "
                             "separately enrolled",

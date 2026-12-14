@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SessionStart startup probe of jev-fast-decision through one bounded child process.
+"""SessionStart startup probe of decisions-classifier through one bounded child process.
 
 Never sends question content and prints backend names only. Any failure emits ``{}`` and exits 0.
 """

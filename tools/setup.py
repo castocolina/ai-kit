@@ -48,9 +48,9 @@ CATEGORIES = ("agents", "commands", "skills")
 # D-14: skills also linked into <pi_dir>/skills, derived from the claude
 # selection. pi is a primary host and gets the cross-AI guide too, and the session
 # wake (26-10: an AGENTS.md rule names it, so pi must be able to discover it).
-PI_SKILLS = frozenset({"ai-kit-cross-ai", "jev-fast-decision", "decisions-advisor",
-                       "decisions-classifier", "ai-kit-session-wake",
-                       "ai-kit-project-rules"})
+PI_SKILLS = frozenset({"ai-kit-cross-ai", "decisions-advisor", "decisions-classifier",
+                       "ai-kit-session-wake", "ai-kit-project-rules"})
+_LEGACY_PI_SKILLS = PI_SKILLS | {"jev-fast-decision"}
 _LEGACY_ENTRY = "status-line.py"
 _CLAUDE_ENTRY = "claude-status-line.py"
 _CURSOR_ENTRY = "cursor-status-line.py"
@@ -2012,40 +2012,40 @@ def _install_root(entries):
 
 def _pi_entries(entries):
     """The entries the pi root can hold (D-14): skills whose names are in
-    PI_SKILLS; the pi root carries no agents or commands."""
-    return {"skills": [(n, p) for n, p in entries["skills"] if n in PI_SKILLS],
+    _LEGACY_PI_SKILLS; the pi root carries no agents or commands."""
+    return {"skills": [(n, p) for n, p in entries["skills"] if n in _LEGACY_PI_SKILLS],
             "commands": [], "agents": []}
 
 
 def sync_pi_links(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         paths, entries, dry, counts, names, mirror=False):
-    """Mirror the claude skills selection into <pi_dir>/skills for PI_SKILLS
+    """Mirror the claude skills selection into <pi_dir>/skills for legacy Pi
     names (D-14). `names` is the set of skill names the run selected; no pi
     state is stored — the claude links ARE the selection.
 
-    Additive part (both call sites): for each PI_SKILLS name that is in
+    Additive part (both call sites): for each _LEGACY_PI_SKILLS name that is in
     `names`, has a repo entry AND a claude ai-kit link, link_one the pi path.
     A missing pi agent dir is a message and never created (SPEC R8 empty edge).
 
-    Mirror part (`mirror=True`, the wizard commit only): a PI_SKILLS repo entry
+    Mirror part (`mirror=True`, the wizard commit only): a _LEGACY_PI_SKILLS repo entry
     the commit's selection leaves unchecked is unlinked from the pi root — the
     selection decides, never the claude path's state (so a claude path
     link_one left alone costs no accepted pi link). Nothing else in the pi
     root is unlinked: a stale link (repo entry gone) belongs to the stale gate
-    and a name outside PI_SKILLS is not this phase's.
+    and a name outside _LEGACY_PI_SKILLS is not this phase's.
 
     shortcut: under --dry-run the mirror reads the current claude links, so
     its counts can lag; fine until dry-run counts need to be exact."""
     by_name = dict(entries["skills"])
     if mirror:
         pi_installed = installed_links(paths.pi_dir, paths.install_dir)["skills"]
-        for name in sorted(PI_SKILLS):
+        for name in sorted(_LEGACY_PI_SKILLS):
             if name in by_name and name in pi_installed and name not in names:
                 unlink_one(os.path.join(paths.pi_dir, "skills", name), dry, counts)
-    if not any(name in names and name in by_name for name in PI_SKILLS):
+    if not any(name in names and name in by_name for name in _LEGACY_PI_SKILLS):
         return
     claude_installed = installed_links(paths.claude_dir, paths.install_dir)["skills"]
-    for name in sorted(PI_SKILLS):
+    for name in sorted(_LEGACY_PI_SKILLS):
         if name not in names or name not in by_name:
             continue
         if name not in claude_installed:
@@ -2101,7 +2101,7 @@ HOOK_SUMMARIES = {
         "and reports large reads; advice only."
     ),
     "tool-reminder": "After grep/cat/sed/find, names output size and a better installed tool.",
-    "decision-probe": "Reports whether jev-fast-decision backends are usable; off by default.",
+    "decision-probe": "Reports available decisions-classifier backends; off by default.",
     "precompact": "PreCompact pre-summary (local Laya).",
     "session-wake": (
         "Opt-in StopFailure wake refresh only updates an existing, "
@@ -4820,7 +4820,7 @@ def replace_candidates(  # pylint: disable=too-many-arguments,too-many-positiona
         paths, entries, names):
     """The real content standing at a named link path that --replace-existing
     (D-16) would move into the backups dir: for each skills entry in `names`,
-    the claude path and (PI_SKILLS names, existing pi dir) the pi path. A path
+    the claude path and (_LEGACY_PI_SKILLS names, existing pi dir) the pi path. A path
     is a candidate when it exists (lexists) and is NOT a current ai-kit link:
     real dirs, files, live foreign links AND dangling links all count — the
     flag is the explicit confirmation, and headless never runs the predecessor
@@ -4838,7 +4838,7 @@ def replace_candidates(  # pylint: disable=too-many-arguments,too-many-positiona
         for label, root, installed in (
                 ("claude", paths.claude_dir, claude_installed),
                 ("pi", paths.pi_dir, pi_installed)):
-            if label == "pi" and name not in PI_SKILLS:
+            if label == "pi" and name not in _LEGACY_PI_SKILLS:
                 continue
             path = os.path.join(root, "skills", name)
             if not os.path.lexists(path) or name in installed:
@@ -5110,8 +5110,12 @@ def _dist_sync_context(paths, env, capture=False):
     groups = _dist_groups(paths.install_dir, inventory)
 
     def eligible(host):
-        return (_dist_closure(set(inventory) & PI_SKILLS, groups)
-                if host == "pi" else set(inventory))
+        if host != "pi":
+            return set(inventory)
+        names = _dist_closure(set(inventory) & PI_SKILLS, groups)
+        if "jev-fast-decision" in names:
+            raise ValueError("retired jev-fast-decision is a required Pi provider")
+        return names
 
     def stage(host, names, destination):
         with stage_dist_install(paths.install_dir, {host: names}, capture=capture) as staged:

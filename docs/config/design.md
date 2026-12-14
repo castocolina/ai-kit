@@ -65,10 +65,11 @@ fills each; the runner reads only `[runner]` and `[runner.retry*]` through its T
 - `[jev]`: `laya_url` (string, any address; `""` means no Laya), `laya_version` (string, for a server
   that exposes no version), `enabled` (bool) and `advisor_fallback` (bool, default true; false, or any
   other value, keeps a low jev answer with the agent's own reasoning instead of the host advisor tool;
-  `advisor_fallback_setting`). Read by jev-fast-decision through its parity-tested
-  copy of the layered reader (`jev_table`, `jev_config.py:621`), project over user per key, with
+  `advisor_fallback_setting`). Read by decisions-classifier through its parity-tested
+  copy of the layered reader (`jev_table` in `jev_config.py`), project over user per key, with
   `JEV_LAYA_URL`/`AI_KIT_LAYA_URL` and `GSD_PATH_JEV` as session overrides; `jev_review.py config set`
-  writes the user layer only (`config_set`, `jev_config.py:663`). Phase 34.
+  writes the user layer only (`config_set` in `jev_config.py`). The Jev source references below
+  point to `skills/decisions-classifier/scripts/`. Phase 34.
 - `[hooks]`: hook switches. Phase 49. Not read in Phase 33.
 
 `model-catalog.json` (schema 4): `facts.<name>` = {value, label, source, fetched_at[, confidence]}, `identity`, `confirmed_fields`, and per runtime `ctx_window` (int), `context` (fact), `usability` {state, at, via, error}, `efforts`, `last_seen`.
@@ -126,7 +127,7 @@ Copies of the rule, one per code boundary that cannot share code (D-19):
 
 - `config_io.cfg_config_base`: `skills/ai-kit-spec-review/ai_kit_spec/config_io.py:267-280`
 - `local_secrets._config_base` and `secrets_env_path`: `skills/ai-kit-spec-review/ai_kit_spec/local_secrets.py:10-20`
-- `jev_review._config_dir`: `skills/jev-fast-decision/scripts/jev_review.py:1212`
+- `jev_review._config_dir`: `skills/decisions-classifier/scripts/jev_review.py`
 - `common_config.cfg_ai_kit_dir`: `tools/common_config.py:263-271`
 - `setup.resolve_paths`: `tools/setup.py:103`
 - the runner's `aiKitConfigDir`: `skills/ai-kit-spec-review/references/cross-ai.mjs:3373-3378`
@@ -165,8 +166,8 @@ Settings locations ai-kit owns (section 1 of the scratch inventory, refreshed). 
 
 | Location | Layer | Format | Key names | Writer | Readers | Atomic | Comments kept |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `.aikit/config.toml` | project | TOML | the tables in Tables | `_cmd_render_toml` (`skills/ai-kit-spec-review/ai_kit_spec/cli.py:797`) through `cfg_render_lanes` (`config_io.py:909`) and `cfg_write_toml` (`config_io.py:941`); the migrations (`config_migrate.py:360`, `cross-ai.mjs:3827`) | `cfg_resolve` (`config_io.py:614`), `cfg_combine` (`config_io.py:682`), `resolveRetry` (`cross-ai.mjs:3516`); `jev_table` (`jev_config.py:621`) | yes: `toml_splice.publish` (`toml_splice.py:780`) | yes: a splice changes only the lines it owns |
-| `${XDG_CONFIG_HOME:-~/.config}/ai-kit/config.toml` | user | TOML | the tables in Tables | the same writers, with the user target chosen by `cfg_migrate_target` (`config_io.py:512`); jev-fast-decision's `config_set` (`jev_config.py:663`) writes only `[jev]` | `cfg_global_path` (`config_io.py:291-293`), `resolveRetry` (`cross-ai.mjs:3528-3529`); `jev_table` (`jev_config.py:621`) | yes | yes |
+| `.aikit/config.toml` | project | TOML | the tables in Tables | `_cmd_render_toml` (`skills/ai-kit-spec-review/ai_kit_spec/cli.py:797`) through `cfg_render_lanes` (`config_io.py:909`) and `cfg_write_toml` (`config_io.py:941`); the migrations (`config_migrate.py:360`, `cross-ai.mjs:3827`) | `cfg_resolve` (`config_io.py:614`), `cfg_combine` (`config_io.py:682`), `resolveRetry` (`cross-ai.mjs:3516`); `jev_table` (`jev_config.py`) | yes: `toml_splice.publish` (`toml_splice.py:780`) | yes: a splice changes only the lines it owns |
+| `${XDG_CONFIG_HOME:-~/.config}/ai-kit/config.toml` | user | TOML | the tables in Tables | the same writers, with the user target chosen by `cfg_migrate_target` (`config_io.py:512`); decisions-classifier's `config_set` (`jev_config.py`) writes only `[jev]` | `cfg_global_path` (`config_io.py:291-293`), `resolveRetry` (`cross-ai.mjs:3528-3529`); `jev_table` (`jev_config.py`) | yes | yes |
 | `.aikit/review-spec.toml` | project | TOML (old) | the old roster keys, copied under `[lanes]` | none after the migration | `legacy_path` (`config_migrate.py:42`), `migrate_layer` (`config_migrate.py:363`) | the old file is deleted after the value check by default (a changed file stays under its name; a failed final removal leaves a `.retiring` copy to remove by hand), or renamed to `.migrated` with the keep switch | only in the `.migrated` copy, when kept |
 | `${XDG_CONFIG_HOME:-~/.config}/ai-kit/review-spec.toml` | user | TOML (old) | the old roster keys, copied under `[lanes]` | none after the migration | `migrate_layer` (`config_migrate.py:363`) | deleted after the value check by default (a changed file stays under its name; a failed final removal leaves a `.retiring` copy to remove by hand), or renamed to `.migrated` with the keep switch | only in the `.migrated` copy, when kept |
 | `${XDG_CONFIG_HOME:-~/.config}/ai-kit/config-trust/` | user | JSON, one file per trusted content | `path`, `sha256`, `trusted_at` | `record_trust` (`trust.py:49`) through `cache_write_json` (`cache.py:23`) | `is_trusted` (`trust.py:39`), `revoke_trust` (`trust.py:61`) | yes (`cache_write_bytes`) | n/a (generated) |
@@ -176,8 +177,8 @@ Settings locations ai-kit owns (section 1 of the scratch inventory, refreshed). 
 | `${XDG_CONFIG_HOME:-~/.config}/ai-kit/segments/` and `segments-cursor/` | user | executables with a `# ai-kit-segment:` header | header fields `line`, `id`, `timeout`, `ttl`, `position` | `install_example_segments` (`tools/setup.py:1143`) through `_atomic_write_executable` (`tools/setup.py:1126`) | `cfg_segments_dir` (`tools/common_config.py:509`) | yes | n/a |
 | `${XDG_CONFIG_HOME:-~/.config}/ai-kit/cross-ai-errors.json` | user | JSON array of pattern rows | row fields checked by the runner | none: hand-edited | `loadOverlay` (`cross-ai.mjs:3380`, file at `cross-ai.mjs:3386`) | n/a | n/a |
 | `${XDG_CONFIG_HOME:-~/.config}/ai-kit/cross-ai.json` | user | JSON (old) | `cross_ai_retry` | none after the migration | `migrateRetrySources` (`cross-ai.mjs:3977-3978`) | renamed to `cross-ai.json.migrated` | kept in the `.migrated` copy |
-| `${XDG_CONFIG_HOME:-~/.config}/ai-kit/secrets.env` | user | env-style `KEY=VALUE` lines | `ARTIFICIAL_ANALYSIS_API_KEY` (`cli.py:518`), `JEV_API_KEY`, `TYPESAFE_API_KEY` (`jev_review.py:979-983`) | none: hand-edited | `load_secret` (`local_secrets.py:23`), `_secrets_env_value` (`jev_review.py:869`) | n/a | n/a |
-| `${XDG_CONFIG_HOME:-~/.config}/ai-kit/jev-consent.json` | user | JSON | per backend: `host`, `granted` | `write_consent` (`jev_review.py:1241`, temp file at `jev_learn.py:84`) | `read_consent` (`jev_review.py:1231`), `record_consent` (`jev_review.py:1279`) | yes (`mkstemp` and `os.replace`) | n/a |
+| `${XDG_CONFIG_HOME:-~/.config}/ai-kit/secrets.env` | user | env-style `KEY=VALUE` lines | `ARTIFICIAL_ANALYSIS_API_KEY` (`cli.py:518`), `JEV_API_KEY`, `TYPESAFE_API_KEY` (`jev_review.py`) | none: hand-edited | `load_secret` (`local_secrets.py:23`), `_secrets_env_value` (`jev_review.py`) | n/a | n/a |
+| `${XDG_CONFIG_HOME:-~/.config}/ai-kit/jev-consent.json` | user | JSON | per backend: `host`, `granted` | `write_consent` (`jev_review.py`, using `jev_learn.py`) | `read_consent` (`jev_review.py`), `record_consent` (`jev_review.py`) | yes (`mkstemp` and `os.replace`) | n/a |
 | `.aikit/flow.json` | project (main worktree) | JSON | `schema`, `repo`, `consent`, `granted`, `remote`, `targets`, `gates` | `write_settings` (`flow_record.py:189`) through `_atomic_write_json` (`flow_record.py:112`) | `read_settings` (`flow_record.py:176`), `_settings_path` (`flow_record.py:172-173`) | yes | n/a |
 | `${XDG_CACHE_HOME:-~/.cache}/ai-kit/spec/model-catalog.json` | cache | JSON | catalog entries keyed `provider/model`; `_meta` reserved | `cache_write_json` (`cache.py:23`) | `cache_catalog_path` (`model_catalog.py:54-55`) | yes | n/a |
 
@@ -190,17 +191,14 @@ and `secrets.env` holds credentials, so no settings file ever merges it.
 These settings have no file home, except the jev overrides that sit above a `[jev]` key (Phase 34).
 
 - `GSD_PATH_JEV`: the session override of `[jev] enabled`: `1` turns jev on, any other non-empty
-  value off, unset leaves the files' choice (`KNOB_ENV`, `jev_config.py:617`).
+  value off, unset leaves the files' choice (`KNOB_ENV`, `jev_config.py`).
 - `JEV_LAYA_URL`, then `AI_KIT_LAYA_URL`: the session override of `[jev] laya_url`, any address; a
-  host off loopback needs consent (`URL_ENV`, `jev_config.py:616`). The default is
-  `LAYA_DEFAULT_URL` (`jev_review.py:103`).
-- `LAYA_API_KEY`: a credential read from the environment (`jev_review.py:767`).
-- `JEV_LAYA_MODEL` (`jev_review.py:1063`), `JEV_TYPESAFE_URL` (`jev_review.py:957`),
-  `JEV_TYPESAFE_MODEL` (`jev_review.py:1092`).
-- `JEV_BACKEND` (`jev_review.py:1177`), `JEV_ALLOW_REMOTE` (`jev_review.py:1204`),
-  `JEV_MIN_CONFIDENCE` (`jev_review.py:1399`).
-- `GSD_PATH_JEV_TIMEOUT_SECONDS` (`jev_review.py:2041`).
-- `GSD_PATH_JEV_DEADLINE_SECONDS` (`jev_review.py:2054`).
+  host off loopback needs consent (`URL_ENV`, `jev_config.py`). The default is
+  `LAYA_DEFAULT_URL` (`jev_review.py`).
+- `LAYA_API_KEY`: a credential read from the environment (`jev_review.py`).
+- `JEV_LAYA_MODEL`, `JEV_TYPESAFE_URL`, `JEV_TYPESAFE_MODEL` (`jev_review.py`).
+- `JEV_BACKEND`, `JEV_ALLOW_REMOTE`, `JEV_MIN_CONFIDENCE` (`jev_review.py`).
+- `GSD_PATH_JEV_TIMEOUT_SECONDS`, `GSD_PATH_JEV_DEADLINE_SECONDS` (`jev_review.py`).
 - The status-line override names: `CC_AI_KIT_CONFIG_FILE` and `AI_KIT_CURSOR_CONFIG_FILE` take the
   host's env prefix (`tools/common_config.py:281`).
 - `AI_KIT_KEEP_MIGRATION_BACKUP`: `1` keeps an old `review-spec.toml` as `review-spec.toml.migrated`
@@ -271,10 +269,10 @@ State is persistent and machine-written; a cache is rebuilt when it is lost.
   (`skills/ai-kit-session-wake/ai_kit_session_wake/state.py:75`) and `write_text_atomic`
   (`state.py:99`).
 - jev answer log `${XDG_STATE_HOME:-~/.local/state}/ai-kit/jev-answers.jsonl`
-  (`answer_log_path`, `jev_review.py:1938-1940`), one JSON line per item.
+  (`answer_log_path`, `jev_review.py`), one JSON line per item.
 - jev learning records `${XDG_STATE_HOME:-~/.local/state}/ai-kit/jev/laya-capabilities.json` and
-  `typesafe-models.json` (`records_path`, `jev_learn.py:65`), written atomically by
-  `write_records` (`jev_learn.py:96`); per user, never committed. A key's record stays until the
+  `typesafe-models.json` (`records_path`, `jev_learn.py`), written atomically by
+  `write_records` (`jev_learn.py`); per user, never committed. A key's record stays until the
   key changes, and `--check-updates` refreshes it.
 - Usage-metrics store `${XDG_DATA_HOME:-~/.local/share}/ai-kit/usage-metrics`
   (`skills/ai-kit-usage-metrics/ai_kit_usage_metrics/paths.py:15`).
