@@ -1,17 +1,20 @@
 """references/lane-failure.md: reason table equals REASONS; docs name the lane-failure behaviour."""
 
+import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "skills" / "ai-kit-spec-review"))
 
 from ai_kit_spec.error_classifier import REASONS
+from ai_kit_spec.resume_claim import launch
 
 LANE_FAILURE = REPO / "skills/ai-kit-spec-review/references/lane-failure.md"
 REVIEW_SKILL = REPO / "skills/ai-kit-spec-review/SKILL.md"
@@ -219,7 +222,7 @@ class TestWiringDocs(unittest.TestCase):
         p5 = pend[pend.index("5. **On the re-invoke**") :]
         self.assertTrue(switch_first(p5))
         self.assertLess(
-            p5.index(FOLD_FIRST), p5.index("then merge this lane with the sibling's report")
+            p5.index(FOLD_FIRST), p5.index("then follow Step 1.5 for only dispatched lanes")
         )
         self.assertIn("re-read now", p5)
         for needle in ('quota_json "$QUOTA_JSON"', "lane_log ", "framework_id ", "doc_archetypes "):
@@ -363,15 +366,12 @@ class TestSkillClassifyWiring(unittest.TestCase):
                 self.assertIn(needle, sec)
 
 
-# The two safety snippets of cross-ai-dispatch.md, run as written: the resume wrapper always
-# leaves a terminal `.exit` record, and the run folder removal deletes only a folder this run
-# marked as its own under the temp root.
+# Run the marker and removal snippets as written to check ownership before cleanup.
 def _snippet(pattern, flags):
     match = re.search(pattern, DISPATCH.read_text(encoding="utf-8"), flags)
     return match.group(1) if match else ""
 
 
-WRAPPER = _snippet(r"```bash\n(python3 -c 'import json,subprocess,sys\n.*?)```", re.S)
 MARKER = _snippet(r"^   (python3 -c 'import os,sys; d=os\.path\.realpath.*)$", re.M)
 REMOVE = _snippet(r"^(python3 -c 'import os,shutil,sys;.*)$", re.M)
 
@@ -381,28 +381,58 @@ def _bash(cmd, env=None):
                           check=False, timeout=60)
 
 
-class TestResumeWrapperSnippet(unittest.TestCase):
-    def _run(self, argv_text):
+class TestResumeLaunch(unittest.TestCase):
+    def _run(self, argv_text, expected, symlink=False):
         with tempfile.TemporaryDirectory() as tmp:
-            lane = Path(tmp) / "lane"
-            Path(f"{lane}-argv.json").write_text(argv_text, encoding="utf-8")
-            _bash(WRAPPER.replace("$RUN_TMP_DIR/iter<N>-<key>", str(lane)))
+            root = Path(tmp)
+            lane = root / "iter1-reviewer"
+            argv_file = root / "iter1-reviewer-abc-argv.json"
+            if symlink:
+                target = root / "target"
+                target.write_text(argv_text, encoding="utf-8")
+                argv_file.symlink_to(target)
+            else:
+                argv_file.write_text(argv_text, encoding="utf-8")
+            (root / ".aikit-run-id").write_text(str(root.resolve()))
+            (root / "resume-reviewer-abc.json").write_text(json.dumps({
+                "status": "pending", "iteration": "1", "key": "reviewer", "attempt": "abc",
+                "not_before": (datetime.now(UTC) - timedelta(seconds=1)).isoformat(),
+            }))
+            Path(f"{lane}.current").write_text("abc")
+            Path(f"{lane}.exit").write_text("75")
+            Path(f"{lane}.err").write_text("AIKIT-XAI status=quota retry_after_s=60\n")
+            launch(root, "1", "reviewer", "abc", expected)
+            self.assertFalse(launch(root, "1", "reviewer", "abc", expected))
             return (Path(f"{lane}.exit").read_text(encoding="utf-8").strip(),
-                    Path(f"{lane}.err").read_text(encoding="utf-8"))
+                    Path(f"{lane}.err").read_text(encoding="utf-8"),
+                    Path(f"{lane}.md").read_text(encoding="utf-8"))
 
     def test_snippets_present(self):
-        for snippet in (WRAPPER, MARKER, REMOVE):
-            self.assertTrue(snippet)
+        self.assertTrue(MARKER)
+        self.assertTrue(REMOVE)
 
     def test_success_writes_the_child_exit_code(self):
-        self.assertEqual(self._run('["true"]')[0], "0")
+        argv = [sys.executable, "-c", "print('success')"]
+        code, err, out = self._run(json.dumps(argv), argv)
+        self.assertEqual((code, err, out), ("0", "", "success\n"))
+        argv = [sys.executable, "-c", "import sys; sys.exit(42)"]
+        self.assertEqual(self._run(json.dumps(argv), argv)[0], "42")
 
     def test_launch_errors_still_write_a_record(self):
-        for argv in ('["/nonexistent/ai-kit-no-such-binary"]', "{not json", '{"a": 1}'):
-            with self.subTest(argv=argv):
-                code, err = self._run(argv)
+        missing = ["/nonexistent/ai-kit-no-such-binary"]
+        for text, expected, symlink in (
+            (json.dumps(missing), missing, False),
+            ("{not json", ["true"], False),
+            ('{"a": 1}', ["true"], False),
+            ('["false"]', ["true"], False),
+            ('["true"]', ["true"], True),
+            ('["true", 1]', ["true", 1], False),
+        ):
+            with self.subTest(text=text, symlink=symlink):
+                code, err, out = self._run(text, expected, symlink)
                 self.assertEqual(code, "127")
                 self.assertIn("cross-ai: resume launch failed:", err)
+                self.assertEqual(out, "")
 
 
 class TestRunFolderRemovalSnippet(unittest.TestCase):

@@ -1,11 +1,14 @@
 """37-22: pin runner documentation, hosting and marked-region adjacency (SPEC R11)."""
 
 import collections
+import concurrent.futures
 import importlib
 import json
 import re
 import sys
+import tempfile
 import unittest
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from tests.test_arch_hardcoded_models import scan_text
@@ -450,15 +453,87 @@ class SpecReviewRound3Highs(unittest.TestCase):
         self.assertIn("| Bare `### Status: Failure`, or any value starting `Failure` | As above, "
                       "raw or merged", self._flat(REVIEW_SKILL))
 
-    def test_a_resume_claims_its_attempt_atomically(self):
-        # D8-3: two invocations of one resume pointer could both relaunch the lane
-        flat = self._flat(DISPATCH)
-        self.assertIn('claim this attempt in one atomic step: `mv -- '
-                      '"$RUN_TMP_DIR/iter<N>-<key>.exit" "$RUN_TMP_DIR/iter<N>-<key>.running"`',
-                      flat)
-        self.assertIn("When the `mv` fails, another invocation already claimed or ran this "
-                      "attempt: leave every file alone", flat)
-        self.assertNotIn("remove `iter<N>-<key>.exit`, write `iter<N>-<key>.running`", flat)
+    def test_a_resume_claims_only_the_current_pending_attempt(self):
+        resume = review_module("resume_claim")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".aikit-run-id").write_text(str(root.resolve()) + "\n")
+            due = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+            payload = {"status": "pending", "not_before": due, "iteration": "1",
+                       "key": "reviewer", "attempt": "abc"}
+            pointer = root / "resume-reviewer-abc.json"
+            pointer.write_text(json.dumps(payload))
+            current = root / "iter1-reviewer.current"
+            current.write_text("abc\n")
+            exit_file = root / "iter1-reviewer.exit"
+            exit_file.write_text("0\n")
+            (root / "iter1-reviewer.err").write_text("AIKIT-XAI status=quota retry_after_s=60\n")
+            args = (root, "1", "reviewer", "abc")
+            self.assertFalse(resume.claim(*args))
+            exit_file.write_text("75\n")
+            current.write_text("other\n")
+            self.assertFalse(resume.claim(*args))
+            current.write_text("abc\n")
+            err = root / "iter1-reviewer.err"
+            err.write_text("AIKIT-XAI status=quota retry_after_s=60\nAIKIT-XAI status=auth\n")
+            self.assertFalse(resume.claim(*args))
+            err.write_text("AIKIT-XAI status=quota retry_after_s=60\n")
+            foreign = root / "foreign"
+            foreign.mkdir(mode=0o700)
+            self.assertFalse(resume.claim(foreign, "1", "reviewer", "abc"))
+            linked = root / "linked"
+            linked.symlink_to(root, target_is_directory=True)
+            self.assertFalse(resume.claim(linked, "1", "reviewer", "abc"))
+            pointer.unlink()
+            target = root / "payload.json"
+            target.write_text(json.dumps(payload))
+            pointer.symlink_to(target)
+            self.assertFalse(resume.claim(*args))
+            pointer.unlink()
+            pointer.write_text(json.dumps(payload))
+            self.assertFalse(resume.claim(root, "1", "../reviewer", "abc"))
+            payload["key"] = "foreign"
+            pointer.write_text(json.dumps(payload))
+            self.assertFalse(resume.claim(*args))
+            payload["key"] = "reviewer"
+            pointer.write_text(json.dumps(payload))
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                claims = list(pool.map(lambda _: resume.claim(*args), range(2)))
+            self.assertEqual(sorted(claims), [False, True])
+            exit_file.write_text("75\n")
+            self.assertFalse(resume.claim(*args))
+            pointer.unlink()
+            pointer.symlink_to(current)
+            self.assertFalse(resume.claim(*args))
+            payload["attempt"] = "next"
+            new_pointer = root / "resume-reviewer-next.json"
+            new_pointer.write_text(json.dumps(payload))
+            current.write_text("next\n")
+            self.assertTrue(resume.claim(root, "1", "reviewer", "next"))
+
+
+    def test_dropped_native_lane_does_not_require_a_report(self):
+        step = section_text(REVIEW_SKILL.read_text(encoding="utf-8"),
+                            "### Step 1.5 — Merge reviewer reports, then bind "
+                            "`EFFECTIVE_REPORT_PATH` (runs every iteration — only the merge call "
+                            "itself is conditional)",
+                            stop=("## ", "### "))
+        flat = " ".join(step.split())
+        self.assertIn("only dispatched lanes", flat)
+        self.assertIn("dropped native lane", flat)
+        self.assertIn("merge only the surviving lane's `key=path`", flat)
+
+    def test_resumed_success_excludes_dropped_native_but_waits_for_pending_sibling(self):
+        pending = section_text(DISPATCH.read_text(encoding="utf-8"),
+                               "## Pending lane (hard tier) — lifecycle and resume")
+        resume = " ".join(pending.split("5. **On the re-invoke**", 1)[1].split())
+        for phrase in ("still pending or running", "dropped native lane", "not judged",
+                       "only the surviving lane's `key=path`", "Step 1.5",
+                       "`merge-reports --lane-log`", "`--extra-findings`"):
+            self.assertIn(phrase, resume)
+        self.assertNotIn("merge this lane with the sibling's report (double mode", resume)
+        self.assertIn("`uuid.uuid4().hex`", pending)
+        self.assertNotIn("uuidgen", pending)
 
     def test_strict_mcp_config_names_the_managed_policy_check(self):
         # D8-5: the managed-MCP interaction is unverified, so both notes say to check it live

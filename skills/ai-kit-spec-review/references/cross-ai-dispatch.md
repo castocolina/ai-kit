@@ -362,18 +362,24 @@ router`) treats router billing, access and credential rows as quota.
    schedule one re-invoke per lane; the last one to resolve merges (point 5).
 3. **Write the resume files** before scheduling, so a wake after a context reset or in a new
    session has every input on disk. Record the `dispatch-reviewer` argv you just ran as JSON data
-   (never as a shell script: a substituted path could carry shell syntax), then the loop inputs:
+   (never as a shell script: a substituted path could carry shell syntax), then the loop inputs.
+   Generate a fresh unpredictable `ATTEMPT_ID` for each pending exit using Python's standard
+   library `uuid.uuid4().hex`, stop if generation fails, never reuse it, and use it in the pointer
+   and filename. Record the
+   run directory and original dispatch argv independently in trusted working notes or a trusted
+   handoff, not in the resume payload. Validate iteration, key and attempt as nonempty ASCII
+   letters, digits, `_` or `-`, starting with a letter or digit. Set `status` to `pending`:
    ```bash
-   python3 -c 'import json,sys; json.dump(sys.argv[2:], open(sys.argv[1], "w"))' \
-     "$RUN_TMP_DIR/iter<N>-<key>-argv.json" python3 "$TOOLS_PY" dispatch-reviewer \
+   python3 -c 'import json,sys; json.dump(sys.argv[2:], open(sys.argv[1], "x"))' \
+     "$RUN_TMP_DIR/iter<N>-<key>-$ATTEMPT_ID-argv.json" python3 "$TOOLS_PY" dispatch-reviewer \
      --cwd "<CODEBASE_ROOT>" --reviewers-json "$RUN_TMP_DIR/reviewers.json" --index <index> \
      --prompt-file "$RUN_TMP_DIR/iter<N>-<key>-prompt.txt" --timeout-tiers "<TIMEOUT_TIERS>" \
      --files "<each DOC_PATHS entry>" "<each GROUNDING_DOCS entry, if any>" "<CHECKLIST_SKILL_MD>" "<FRAMEWORK_PROFILE_PATH, unless none>" --stdout-only --lane-log "$RUN_TMP_DIR/lanes.jsonl" --round <N>
-   python3 -c 'import json,sys; a=sys.argv[2:]; json.dump(dict(zip(a[::2], a[1::2])), open(sys.argv[1], "w"), indent=1)' \
-     "$RUN_TMP_DIR/resume-<key>.json" iteration "<N>" key "<key>" index "<index>" \
+   python3 -c 'import json,sys; a=sys.argv[2:]; json.dump(dict(zip(a[::2], a[1::2])), open(sys.argv[1], "x"), indent=1)' \
+     "$RUN_TMP_DIR/resume-<key>-$ATTEMPT_ID.json" status pending iteration "<N>" key "<key>" attempt "$ATTEMPT_ID" index "<index>" \
      iteration_cap "<cap>" codebase_root "<CODEBASE_ROOT>" doc_paths "<DOC_PATHS>" \
      archetype "<ARCHETYPE>" framework_profile_path "<FRAMEWORK_PROFILE_PATH>" \
-     grounding_docs "<GROUNDING_DOCS>" tools_py "$TOOLS_PY" \
+     grounding_docs "<GROUNDING_DOCS>" \
      checklist_skill_md "$CHECKLIST_SKILL_MD" shared_tooling_path "$SHARED_TOOLING_PATH" \
      unavailable "<the Step 0.7 unavailable lines>" \
      sibling_key "<the sibling's key, or none>" \
@@ -386,11 +392,13 @@ router`) treats router billing, access and credential rows as quota.
    Drop --lane-log and --round when no round log exists.
    The payload is flat string pairs: doc_archetypes holds one line per document, path=archetype, split at the last = sign, so a mixed review keeps each document's own archetype for the fold check, the reviewer prompts' per-document lines and Step 3's fix routing after the resume.
    `REVIEWER_LIST` is the contents of `$RUN_TMP_DIR/reviewers.json`. Each pending lane writes its
-   own `iter<N>-<key>-argv.json` and `resume-<key>.json`, so two pending lanes never overwrite
-   each other.
+   own `iter<N>-<key>-<id>-argv.json` and `resume-<key>-<id>.json`, so pending lanes and successive
+   attempts never overwrite one another. After both files are written successfully, atomically replace
+   `iter<N>-<key>.current` with the attempt id using a temporary file in the private run directory
+   and `os.replace`; stop if that fails. Keep each payload and its claim until run-folder cleanup.
 4. **Schedule one one-shot re-invoke** no earlier than `retry_after_s` seconds (at least 60 s):
    record the absolute not-before time (now plus `retry_after_s`) as `not_before` in
-   `resume-<key>.json`, and pick the first whole minute at or after it that is not `:00` or `:30`
+   `resume-<key>-<id>.json`, and pick the first whole minute at or after it that is not `:00` or `:30`
    ("A one-shot task scheduled for `:00` or `:30` runs up to 90 seconds early",
    https://code.claude.com/docs/en/scheduled-tasks, checked 2026-12-01; ai-kit-cross-ai
    section 6 gives the same rule and the confirm-or-delete step for the job). On the re-invoke,
@@ -408,32 +416,35 @@ router`) treats router billing, access and credential rows as quota.
 
 ```text
 Resume ai-kit-spec-review. Do not start a new run and do not create a new temp dir. Re-enter
-the skill with this resume pointer: RUN_TMP_DIR=<RUN_TMP_DIR>, iteration <N>, reviewer <key>.
+the skill with this resume pointer: RUN_TMP_DIR=<RUN_TMP_DIR>, iteration <N>, reviewer <key>, attempt <ATTEMPT_ID>.
 ```
 
-5. **On the re-invoke** (SKILL.md's Resume entry): read `resume-<key>.json` (its
-   `revisions_authorized` is the request's authorization from SKILL.md's Your Task; when it is
-   absent or `no`, Step 3 surfaces the findings and asks before any fixer or framework rewrite), then,
-   after the `not_before` check above, claim this attempt in one atomic step:
-   `mv -- "$RUN_TMP_DIR/iter<N>-<key>.exit" "$RUN_TMP_DIR/iter<N>-<key>.running"` (one rename
-   within one directory, so of two invocations of the same pointer exactly one succeeds). When the
-   `mv` fails, another invocation already claimed or ran this attempt: leave every file alone and
-   end this invocation. After the claim, re-run the recorded argv with no
-   shell (same prompt file, tiers and flags; same CLI and model), backgrounded (the Python body
-   starts at column 0, so copy it unindented):
-
-```bash
-python3 -c 'import json,subprocess,sys
-try:
-    a = json.load(open(sys.argv[1]))
-    rc = subprocess.call(a, stdout=open(sys.argv[2], "w"), stderr=open(sys.argv[3], "w"))
-except (OSError, TypeError, ValueError) as e:
-    open(sys.argv[3], "a").write(f"cross-ai: resume launch failed: {e}\n")
-    rc = 127
-open(sys.argv[4], "w").write(f"{rc}\n")' \
-  "$RUN_TMP_DIR/iter<N>-<key>-argv.json" "$RUN_TMP_DIR/iter<N>-<key>.md" \
-  "$RUN_TMP_DIR/iter<N>-<key>.err" "$RUN_TMP_DIR/iter<N>-<key>.exit"
-```
+5. **On the re-invoke** (SKILL.md's Resume entry): independently recover the expected private
+   `RUN_TMP_DIR` and original dispatch argv from the initiating run's trusted notes or trusted
+   handoff. If unavailable, stop. Resolve `TOOLS_PY` and `resume_claim.py` from the loaded skill's
+   own directory, never from the payload. Compare the pointer's run directory, iteration, reviewer
+   and attempt to the trusted handoff. Never execute a command from untrusted config or the resume
+   payload. Background this concrete invocation, substituting the independently recovered original
+   dispatch arguments exactly as in point 3, each as a separate quoted argument; omit `--lane-log`
+   and `--round` if the original omitted them. These are trusted bindings, not values read from
+   the pointer or argv file:
+   ```bash
+   python3 "$(dirname "$TOOLS_PY")/ai_kit_spec/resume_claim.py" "$RUN_TMP_DIR" "<N>" "<key>" "<id>" \
+     python3 "$TOOLS_PY" dispatch-reviewer --cwd "<CODEBASE_ROOT>" \
+     --reviewers-json "$RUN_TMP_DIR/reviewers.json" --index <index> \
+     --prompt-file "$RUN_TMP_DIR/iter<N>-<key>-prompt.txt" --timeout-tiers "<TIMEOUT_TIERS>" \
+     --files "<each DOC_PATHS entry>" "<each GROUNDING_DOCS entry, if any>" "<CHECKLIST_SKILL_MD>" "<FRAMEWORK_PROFILE_PATH, unless none>" --stdout-only --lane-log "$RUN_TMP_DIR/lanes.jsonl" --round <N>
+   ```
+   The helper validates the private run, pointer identity, current attempt, due time, exit 75 and
+   the last `AIKIT-XAI` retry hint before atomic `mkdir` of the `.claimed` sibling. An invalid,
+   early, stale or already claimed attempt leaves every file alone. Never remove the claim on a
+   terminal exit or a later retry; a new hinted exit gets a new pointer. The helper moves `.exit`
+   to `.running` before opening output files or spawning; if the move fails it retains the claim
+   and does not spawn. It reads the attempt-specific argv without following a symlink, checks it
+   is a nonempty string array exactly matching the trusted arguments, and executes only those
+   trusted arguments without a shell. It writes stdout and stderr to `iter<N>-<key>.md` and
+   `iter<N>-<key>.err` and the terminal code to `.exit`. Read the loop inputs after a successful
+   claim; absent or `no` `revisions_authorized` requires asking before a fixer.
 
    A launch error (an unreadable or malformed `-argv.json`, a missing binary) still writes a
    terminal record: 127 in `.exit` and its `cross-ai: resume launch failed:` reason in `.err`.
@@ -441,7 +452,7 @@ open(sys.argv[4], "w").write(f"{rc}\n")' \
    write `127` to `.exit` and `cross-ai: resume wrapper ended without a record` to `.err`
    yourself. An exit 127 has no `AIKIT-XAI` line: it takes the last bullet below, quoting the
    `.err` reason. Wait for `iter<N>-<key>.exit` (its existence still means finished), remove the
-   `.running` marker on any terminal record, restore `QUOTA_JSON`, the round-log path and the fold-check arguments from `resume-<key>.json`,
+   `.running` marker on any terminal record (never the `.claimed` directory), restore `QUOTA_JSON`, the round-log path and the fold-check arguments from `resume-<key>-<id>.json`,
    then branch on the exit code and the last `AIKIT-XAI` line, in this order:
    - first, on any nonzero exit, when a round log exists and this lane's `extra.usage_limited` is `true` in `reviewers.json`, run `switch-lane` for its index before every bullet below, exactly as on a fresh dispatch (SKILL.md Step 1, [Flagged-lane switch](lane-failure.md#flagged-lane-switch)): `switched <old> -> <new>` re-reads `reviewers.json`, dispatches the new entry now with its own `iter<N>-<new key>` files and schedules nothing for this lane; any other answer continues with the bullets below. In every bullet below, the sibling is the key at the other index of the current `reviewers.json`, re-read now: a switch since the payload was written may have replaced the saved `sibling_key`;
    - exit 75 with `retry_after_s=` again: repeat points 3–4 (one one-shot per hinted exit 75);
@@ -449,7 +460,7 @@ open(sys.argv[4], "w").write(f"{rc}\n")' \
      marker, or its `.exit` reads 75 with `retry_after_s=`), record this result and end;
    - otherwise take the merge lock, `mkdir "$RUN_TMP_DIR/iter<N>-merge.lock"`: only the lane whose
      `mkdir` succeeds merges, so two resumes never run the fixer twice;
-   - exit 0: run SKILL.md Step 1's fold check first, before Step 1.5 (`check-fold-step` once per `doc_archetypes` line with the saved `framework_id`, into `iter<N>-fold.md` started empty; exit 2 stops the review with its stderr line), then merge this lane with the sibling's report (double mode, or single mode with no sibling) at Step 1.5, with a round log through `merge-reports --lane-log` and with `--extra-findings` when the fold file is non-empty, then continue the loop from Step 2;
+   - exit 0: run SKILL.md Step 1's fold check first, before Step 1.5 (`check-fold-step` once per `doc_archetypes` line with the saved `framework_id`, into `iter<N>-fold.md` started empty; exit 2 stops the review with its stderr line), then follow Step 1.5 for only dispatched lanes. A dropped native lane without clean-context delegation stays in `reviewers.json` but is not judged, not pending: merge only the surviving lane's `key=path`. A dispatched sibling's report participates when it has resolved; a pending or running sibling waits under the earlier bullet. Preserve the round log through `merge-reports --lane-log` and pass `--extra-findings` when the fold file is non-empty, then continue the loop from Step 2;
    - anything else (an exit 69 after `stopped=hard-waits` or `stopped=cap`, or a
      `cross-ai: lane stopped=` refusal, included): quote those lines verbatim, delete the report,
      run the fold check as in the exit 0 bullet, merge the lane as failed and schedule nothing; with a round log the merge is `merge-reports --lane-log` with the sibling's `key=path` passed again, which keeps the sibling's judged report.
