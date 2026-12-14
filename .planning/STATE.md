@@ -9,7 +9,7 @@ stopped_at: "Recovery integrated; verification gaps remain open"
 last_updated: "2026-12-14"
 last_activity: 2026-12-14
 last_activity_desc: Refreshed tested candidate and outstanding recovery work
-state_head: dc0102b
+state_head: fba58c3
 progress:
   total_phases: 45
   completed_phases: 29
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-11-02)
 
 ## Current Position
 
-As of 2026-12-14, tested code candidate `dc0102b` (tree `da99847dc47f2e612ee73002acbf188e1b701af5`) is in progress; earlier candidates `4c6a67b`, `0cc1716`, `2a4b9ed` and `049a58d` are historical, and the recovery worktrees and their lanes have been integrated. Rollback checkpoint `checkpoint/v2-recovery-93ca6c9` remains. The earlier milestone audit at `93ca6c9` is historical evidence against release candidate `1242ec5`; the updated [milestone audit](v2.0-MILESTONE-AUDIT.md) is not a completion verdict. Continue from the [recovery goal](goals/2026-12-13-v2-recovery.md), checking evidence against the integrated candidate. Owner and platform checks remain open.
+As of 2026-12-14, tested code candidate `fba58c3` (tree `1e60dfe4048512355571ae05c8176cb47c98369d`) is in progress; earlier candidates `4c6a67b`, `0cc1716`, `2a4b9ed` and `049a58d` are historical, and the recovery worktrees and their lanes have been integrated. Rollback checkpoint `checkpoint/v2-recovery-93ca6c9` remains. The earlier milestone audit at `93ca6c9` is historical evidence against release candidate `1242ec5`; the updated [milestone audit](v2.0-MILESTONE-AUDIT.md) is not a completion verdict. Continue from the [recovery goal](goals/2026-12-13-v2-recovery.md), checking evidence against the integrated candidate. Owner and platform checks remain open.
 
 The historical snapshot at `2a4b9ed` recorded 29 of 45 roadmap phases and 127 of 196 requirements checked, 30 specs and 29 stale native verification reports. For refreshed native counts, consult [v2.0 statistics](v2.0-STATS.md) and check its generation and candidate before treating any count as current. All 387 indexed plans have summaries, including partial work; summaries do not establish closure. Phase 44.1 is the last recorded owner interview; review evidence through phase 54, and take phase 44.2 wave 12 verification as the next dependent closure. Other findings include gaps and human checks. Phase 54 is `gaps_found` with no outstanding implementation plan: see its [verification](phases/54-owner-attended-live-checks-and-consent-items/54-VERIFICATION.md), [roadmap audit](phases/54-owner-attended-live-checks-and-consent-items/54-ROADMAP-AUDIT.md), [archive audit](phases/54-owner-attended-live-checks-and-consent-items/54-ARCHIVES.md), [prior phases](phases/54-owner-attended-live-checks-and-consent-items/54-PRIOR-PHASES.md), and [Herdr experiment](phases/54-owner-attended-live-checks-and-consent-items/54-HERDR.md). The installed commit-fold capability matches 0.3.2. No release or live acceptance is claimed.
 
@@ -37,7 +37,7 @@ Public candidate `1c071f4` is historical. Public installation at `9834e35` was p
 
 The single executor shipped in `9ac9ee1`. Candidate `dc0102b` clarifies active-run completion, corrects restored lane selection and rejects blank external lane fields. Both workers received explicit Ponytail instructions in a mediated replay at `cd6168a`. The four frozen assertions passed with stand-in workers and reviewers. The local fold preserved the reviewed tree and stopped without push consent. Live delegation, quota wake, unresolved close counts and multi-plan GSD checkpoint behavior remain open. The next dependent closure is phase 44.2 wave 12.
 
-The host passed 302 modules, 57 installer checks and lint with AST-equivalent Ruff line wrapping during the run. Clean Podman passed the same checks on the exact candidate tree. Twelve focused modules matched across six environments. The dry run preserved the scratch home. Upgrading both executor skills from `27851d0` left one executor in each Claude and shared root, including on repeat. The previous worktree remains clean. Dogfood passed all three no-write guards and config checksums matched.
+Before the final type correction, the host passed 302 modules, 57 installer checks and lint with AST-equivalent Ruff line wrapping during the run. After an explicit dictionary check for PR responses, Pyright and seven affected modules passed. Clean Podman passed all 302 modules, 57 installer checks and lint on the exact final code tree. Twelve focused modules matched across six environments. The dry run preserved the scratch home. Upgrading both executor skills from `27851d0` left one executor in each Claude and shared root, including on repeat. The previous worktree remains clean. Dogfood passed all three no-write guards and config checksums matched.
 
 Single native judge loops 54.11 and 54.12 graded rules 94.4% and execution 91.2% before corrections. All three high findings and the whitespace issue were fixed. The strict diagnostic still reports 14 stale digests, two retired skills and the historical round cap. Blind routing matched 398/400 labels and a fresh focused retest matched 62/62. See the [milestone audit](v2.0-MILESTONE-AUDIT.md) for evidence and remaining gaps.
 
@@ -288,7 +288,7 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 ## Session Continuity
 
 Last activity: 2026-12-14
-Position: Tested code candidate `dc0102b` (tree `da99847dc47f2e612ee73002acbf188e1b701af5`) is in progress; `4c6a67b`, `0cc1716`, `2a4b9ed`, `049a58d` and public `1c071f4` are historical, and rollback checkpoint `checkpoint/v2-recovery-93ca6c9` remains unchanged. Recovery lanes are integrated; audit gaps, strict checks and owner/platform checks remain open. Review evidence through phase 54; phase 44.2 wave 12 verification is the next dependent closure.
+Position: Tested code candidate `fba58c3` (tree `1e60dfe4048512355571ae05c8176cb47c98369d`) is in progress; `4c6a67b`, `0cc1716`, `2a4b9ed`, `049a58d` and public `1c071f4` are historical, and rollback checkpoint `checkpoint/v2-recovery-93ca6c9` remains unchanged. Recovery lanes are integrated; audit gaps, strict checks and owner/platform checks remain open. Review evidence through phase 54; phase 44.2 wave 12 verification is the next dependent closure.
 Resume file: `goals/2026-12-13-v2-recovery.md`, the historical milestone audit and the linked phase 54 reports; the earlier goal file is historical.
 
 ## Operator Next Steps
