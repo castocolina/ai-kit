@@ -1,8 +1,8 @@
 ---
 phase: 28-fast-environment-proof-gates
-verified: 2026-11-07T12:00:00Z
+verified: 2026-12-14T01:41:00Z
 status: passed
-score: 5/5 must-haves verified
+score: 5/5 verified
 covered_files:
   - ".planning/phases/28-fast-environment-proof-gates/28-01-PLAN.md"
   - ".planning/phases/28-fast-environment-proof-gates/28-01-SUMMARY.md"
@@ -24,21 +24,41 @@ covered_files:
   - ".planning/phases/28-fast-environment-proof-gates/28-09-SUMMARY.md"
   - ".pre-commit-config.yaml"
   - "Makefile"
+  - "skills/ai-kit-spec-review/references/cross-ai-selftest.mjs"
   - "skills/ai-kit-spec-review/references/cross-ai.mjs"
+  - "tests/cross_ai_selftest.py"
   - "tests/host_fakes.py"
   - "tests/test_arch.py"
+  - "tests/test_cross_ai_runner_e2e.py"
+  - "tests/test_cross_ai_selftest_logic_1_e2e.py"
+  - "tests/test_cross_ai_selftest_logic_2_e2e.py"
+  - "tests/test_cross_ai_selftest_logic_3_e2e.py"
+  - "tests/test_cross_ai_selftest_logic_4_e2e.py"
+  - "tests/test_cross_ai_selftest_logic_5_e2e.py"
+  - "tests/test_cross_ai_selftest_runtime_1_e2e.py"
+  - "tests/test_cross_ai_selftest_runtime_2_e2e.py"
+  - "tests/test_cross_ai_selftest_runtime_3_e2e.py"
+  - "tests/test_cross_ai_selftest_runtime_4_e2e.py"
+  - "tests/test_cross_ai_selftest_runtime_5_e2e.py"
+  - "tests/test_cross_ai_selftest_runtime_6_e2e.py"
+  - "tests/test_cross_ai_selftest_runtime_7_e2e.py"
   - "tests/test_gate_scope.py"
+  - "tests/test_staged_commit_e2e.py"
+  - "tests/test_staged_mapper.py"
+  - "tests/test_time_prepush.py"
+  - "tools/check_dogfood.py"
   - "tools/env_matrix.py"
   - "tools/run_unittest_parallel.py"
   - "tools/staged_mapper.py"
   - "tools/time_prepush.py"
-covered_digest: "v4:sha256:8e048912a737186c1ad980db172c92f31242ac0ad542983956c1e5bf68b4a348"
+covered_digest: "v4:sha256:86e4d0f68d9d71b8b6a4101010601c6e28d8c1857d464327e2ee75529745982a"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
   previous_status: passed
   previous_score: 5/5
-  gaps_closed: []
+  gaps_closed:
+    - "Full test and current counts verified on the integrated tree."
   gaps_remaining: []
   regressions: []
 ---
@@ -46,9 +66,25 @@ re_verification:
 # Phase 28: Fast, environment-proof gates Verification Report
 
 **Phase Goal:** The owner can commit and push without waiting on slow tests or tests that pass or fail depending on the caller's environment.
-**Verified:** 2026-11-07 at tip 7077c12 (main)
-**Status:** passed
-**Re-verification:** Yes. The report was stale: files it covers changed in phases 29-31 and later fixes. Re-checked against the current code; prior evidence kept where still valid.
+**Evidence reconciled:** 2026-12-14 01:41:00 UTC; verified tree `7b33da64833f34839243a4904e0c5719d9bf5864` (`0cc1716^{tree}`).
+**Status:** Passed; all five must-haves are verified by current local and explicitly identified historical evidence.
+**Re-verification:** The GSD fingerprint covers this candidate. Recorded runs are tied to their stated trees, not assumed to cover later inventories.
+
+The current plain `make test` run in `tmp/suc55/finaltest.log` records the matching tree and 300 passing modules (252 + 3 + 11 + 31 + 3), 57 installer checks, and 13 executed staged-commit cases. `tmp/suc55/smoke59.log` records the same tree, passing lint and dogfood, with all three no-write guards executed. Dogfood also reported judge-record warnings.
+
+## Current evidence and limits
+
+- **GATE-01 — staged commit gate:** `tmp/suc55/envmatrix.log` records 13 executed staged-commit end-to-end tests in each environment at `ac88c20`. The matrix also records 57 installer checks passing per environment. The current plain run also executed all 13 staged-commit cases and passed all 57 installer checks.
+- **GATE-02 — push timing and isolation:** `tmp/suc55/timing.log` records `c3b376f`: test hooks 68.7 s against a 60 s target, verdict fail; `tmp/suc55/timing3.log` records `daa5848`: 57.2 s, verdict pass. The runs had different starting loads (0.92 and 6.47) and both precede the Pi oracle and extra project tests; neither is a timing of the integrated tree. The no-range worst-case whole-push measurements were 264.4 s and 173.6 s respectively, not the test-hook subtotal. `tmp/suc55/validate28.log` records the listed validation hooks passing at `ac88c20`, with judge-record warnings; it is not current-tree validation.
+- **GATE-03 — environment proof:** `tmp/suc55/envmatrix.log` records `make test` at `ac88c20` as identical across plain, host-session, no-host-cli, long-path, custom-TMPDIR and outside-git environments: 299 modules per environment, make exit 0. `tmp/suc55/container.log` records a clean-room container `make test` and `make lint` pass at `ac88c20`. These runs do not establish six-environment results for the newer inventory.
+- **GATE-04 — load:** `tmp/suc55/loadproof.log` records a self-test passing with an injected factor of 2.5 at `daa5848`. `tmp/suc55/stress.log` records 12/12 self-test shards passing at `ac88c20` under 12 low-priority CPU stress workers with six-core affinity; `tmp/suc55/load-workers.log` records those workers stopping successfully. This is a bounded stress observation, not proof for every load level.
+- **GATE-05 — planning isolation:** The `ac88c20` matrix and clean-room runs include the architecture suite; the earlier report below identifies the planning-read structural checks. These results are historical; the current plain run also passed the architecture suite.
+
+Comparison of the candidate files with the prior checkout's `ac88c20` versions shows that `Makefile` changes only its generated inventory comment to add `tests.test_project_rules_concurrency`. `.pre-commit-config.yaml` adds the same module both to its generated inventory comment **and to the actual `unittest` pre-push entry**; the hook's runner command and Makefile recipes otherwise remain unchanged in these two-file comparisons; this comparison does not establish whether the runner source changed. The new inventory was not covered by the six recorded runs; it is included in the current 300-module plain run. Neither six-environment equivalence nor the historical timing is claimed for the new inventory.
+
+## Historical verification (2026-11-07)
+
+The following was the previous verifier's report at `7077c12`; its statuses, counts and line references are historical.
 
 ## Observable Truths (ROADMAP success criteria)
 
@@ -82,13 +118,12 @@ No orphaned requirement IDs: REQUIREMENTS.md maps exactly GATE-01..05 to Phase 2
 
 ## Human Verification
 
-Both human checks were resolved and passed (28-UAT.md, 2/2): a real commit and a real `git push` to GitHub origin with every pre-push hook (exit 0), and `make test` inside a real pi session (EXIT=0, same result as a plain terminal). No items remain.
+Historical UAT (28-UAT.md, 2/2): the agent acted on the owner's delegation on 2026-11-04. The compacted phase commits ran the staged hook, a failing staged test was refused in 28-06, and a real push to GitHub ran every pre-push hook with exit 0 in 77 s; the two test hooks measured 55.6 s. A separate `make test` ran in a real pi session in a herdr pane at phase tree `268e0ad`, with exit 0 and the same result as a plain terminal; the tripwire recorded no real host binary call. These are not new human checks on the integrated tree.
 
 ## Gaps Summary
 
-No gaps.
+The historical verifier reported no gaps. Current local verification passes all five must-haves; the six-environment proof and timings above do not cover the new inventory.
 
 ---
 
-_Verified: 2026-11-07_
-_Verifier: Claude (gsd-verifier)_
+_Historical verification: 2026-11-07, Claude (gsd-verifier). Evidence reconciliation: 2026-12-14._

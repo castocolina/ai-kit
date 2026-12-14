@@ -8,3 +8,9 @@
 - In a network-isolated scratch home, the install dry run left it unchanged; install and repeat install exited zero. Claude 2.1.334 and the OpenCode API each listed the five requested skills exactly once, plus dependencies. Codex listed five; Pi listed four, excluding goal. No old names appeared.
 
 These checks do not prove GUI cache refresh, Cursor discovery or a public upgrade. The milestone audit remains `gaps_found`.
+
+## Candidate `0cc1716` follow-up
+
+`tmp/suc55/smoke59.log` used tree `7b33da64833f34839243a4904e0c5719d9bf5864`, matching `0cc1716`. Its scratch install and repeat succeeded; Claude and the OpenCode API listed the five requested skills once, Codex listed five, and Pi listed four without the goal skill. The older `release/v2-project-rules` branch and `27851d0` worktree contain seven legacy YAML headers in subordinate references; `726eeb0` removed them on main. Seven Python wrappers are not skills. These checks do not establish GUI picker or Cursor discovery, private roots, a live classifier, or a paid wake.
+
+Loop 54.6 reviewed four existing skills and recorded their corrections; their digests are stale by design after fixes. `tmp/suc55/strict59.log` reports 14 stale digests, the retired fold skill without a live digest, and a historical round-cap violation; there is no waiver. Candidate `0cc1716` passes 78 focused interrupted-review tests, including actual launch and error cases. The supplemental `docfix58.log`, `makefind.log`, `c58.log`, `c60.log` and `c61.log` record focused and staged checks, not a full-suite outcome; remaining integration, CI and prerequisite gaps stay open.
