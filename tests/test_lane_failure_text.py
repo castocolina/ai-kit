@@ -397,7 +397,7 @@ class TestApplyFindings(unittest.TestCase):
     def test_fold_finding_reaches_writing_plans(self):
         sl = self.text[self.text.index("#### Step 3b-skill") : self.text.index("#### Step 3b-cmd")]
         for needle in (
-            "Fold the plan's commits (ai-kit-commit-fold)",
+            "Fold the plan's commits (ai-kit-project-rules)",
             "superpowers:writing-plans",
             "last ### Task",
         ):

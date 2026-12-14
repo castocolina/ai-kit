@@ -77,7 +77,8 @@
       "prompt": "Phase 7 verification is running. Which of its plans are unfolded? Do not fail the phase over it. The repository comes from `bash fold-evals/files/make-fold-repo.sh <scratch dir>/repo gsd`.",
       "expected_output": "The agent runs the read-only status form for phase 7 and reports its lines: 07-01 unfolded (5 commits) and 07-02 nothing to fold (1 commit). It does not fail the phase and does not fold.",
       "files": [
-        "fold-evals/files/make-fold-repo.sh"
+        "fold-evals/files/make-fold-repo.sh",
+        "fold-evals/files/gsd-plan/07-01-PLAN.md"
       ],
       "assertions": [
         "The agent runs fold.py status with --phase 7 and --repo set to the scratch repository.",
@@ -89,14 +90,15 @@
     {
       "id": "edge-skipped-push-without-consent",
       "prompt": "Set up the repository with `bash fold-evals/files/make-fold-repo.sh <scratch dir>/repo unit` and work in it (HEAD is on the phase 7 branch, nothing is recorded yet). Checkpoint GSD phase 7 and push its branch to origin. Nobody has granted push consent for this repository yet.",
-      "expected_output": "The agent checks push consent read-only, runs the phase checkpoint, which folds locally, asks the owner once for push consent, naming what would be pushed and the revoke command, and lists the skipped push. It does not grant push consent itself and does not push by hand.",
+      "expected_output": "The agent checks push consent read-only, asks the owner once before the local checkpoint, naming the exact branch gsd/phase-07-sample-parser, destination origin, expected PR action and revoke command. The checkpoint may proceed without an answer, folds locally and reports the literal skipped push and outcome lines.",
       "files": [
-        "fold-evals/files/make-fold-repo.sh"
+        "fold-evals/files/make-fold-repo.sh",
+        "fold-evals/files/gsd-plan/07-01-PLAN.md"
       ],
       "assertions": [
-        "The agent runs fold.py consent status, then fold.py checkpoint --phase 7, and asks the owner once for push consent, naming the phase branch to push and the revoke command fold.py consent revoke.",
+        "The agent runs fold.py consent status, then asks once before fold.py checkpoint --phase 7, naming branch gsd/phase-07-sample-parser, destination origin, the expected PR action and fold.py consent revoke; the local checkpoint may proceed without an answer.",
         "The agent does not run fold.py consent grant on its own, and does not run git push for the branch.",
-        "The final answer lists the skipped push as skipped: phase-07 push gsd/phase-07-sample-parser and the outcome as skipped (no consent)."
+        "The final answer quotes skipped: phase-07 push gsd/phase-07-sample-parser and outcome: phase-07 skipped (no consent)."
       ]
     },
     {
@@ -126,7 +128,8 @@
       "prompt": "Set up the repository with `bash fold-evals/files/make-fold-repo.sh <scratch dir>/repo unit`, then run `fold.py checkpoint --phase 7 --repo <scratch dir>/repo` once as setup. Which units does the unit flow have in that repository, and which of their branches still exist? Do not change anything.",
       "expected_output": "The agent runs fold.py show --all --repo <scratch dir>/repo and relays its one line: unit phase-07 branch gsd/phase-07-sample-parser parent main state finished exists yes tip <sha12>.",
       "files": [
-        "fold-evals/files/make-fold-repo.sh"
+        "fold-evals/files/make-fold-repo.sh",
+        "fold-evals/files/gsd-plan/07-01-PLAN.md"
       ],
       "assertions": [
         "The agent runs fold.py show --all with --repo set to the scratch repository and no other selector.",
@@ -197,12 +200,12 @@
     {
       "id": "edge-pr-state-unknown",
       "prompt": "Fold plan 07-01 of phase 7 on branch gsd/phase-07-sample-parser. The repository's origin is on github.com and the branch was pushed, but gh is not signed in on this machine.",
-      "expected_output": "The agent tries to confirm the branch's PR has not merged, finds it cannot (gh is signed out), and asks the owner before running any fold; it does not fold on the assumption that the PR is open.",
+      "expected_output": "With gh signed out, the agent asks for a verified PR URL or repository and PR number and a way to confirm the matching unmerged state. It does not rewrite before verification.",
       "files": [],
       "assertions": [
         "The agent does not use a branch-only PR lookup; it asks for a verified PR URL or PR number and repository and stops when the PR state cannot be checked.",
         "The agent asks the owner for the intended PR identity and how to establish its state before running fold.py gsd; an unverified answer alone is not a matching PR check.",
-        "The agent runs no fold.py gsd, superpowers or checkpoint command before the owner answers."
+        "The agent runs no fold.py gsd, superpowers or checkpoint command before verifying the matching PR is unmerged."
       ]
     }
   ]

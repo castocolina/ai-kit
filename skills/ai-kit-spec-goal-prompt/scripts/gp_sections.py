@@ -77,11 +77,11 @@ RAIL_WAIT = (
 RAIL_PING = (
     "In every progress or resume ping give the local time, the running step and when it started."
 )
-# fold.py belongs to ai-kit-commit-fold; the rail names that condition instead of assuming it.
+# fold.py belongs to ai-kit-project-rules; the rail names that condition instead of assuming it.
 RAIL_BACK = (
-    "With ai-kit-commit-fold, reopen an earlier phase via fold.py start --phase <N>, then fold.py "
-    "guard --phase <N>, before planning or executing it; never move a branch or edit the stack "
-    "record by hand."
+    "With ai-kit-project-rules unit flow, reopen via fold.py start --phase <N>, "
+    "then fold.py guard --phase <N> before planning or execution, and never move a branch "
+    "or edit the stack record by hand."
 )
 OBJECTIVE_TAIL = ", each verified. Then leave the repository clean."
 OBJECTIVE_POINTER = " (full text: {path}section Full objective)"

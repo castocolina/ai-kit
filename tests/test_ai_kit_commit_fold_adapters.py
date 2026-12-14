@@ -335,9 +335,10 @@ class TestEvalRepoScript(CliCase):
 
     SCRIPT = ROOT / "skills" / "ai-kit-project-rules" / "fold-evals" / "files" / "make-fold-repo.sh"
 
-    def build(self, kind):
-        root = pathlib.Path(tempfile.mkdtemp(dir=self.tmp))
-        proc = subprocess.run(["bash", str(self.SCRIPT), str(root / "repo"), kind],
+    def build(self, kind, relative=False):
+        root = pathlib.Path(tempfile.mkdtemp(dir=self.tmp)).resolve()
+        dest = "repo" if relative else str(root / "repo")
+        proc = subprocess.run(["bash", str(self.SCRIPT), dest, kind], cwd=root,
                               capture_output=True, text=True, env=self.env, check=False)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout.splitlines()[-1], f"repo: {root / 'repo'}")
@@ -385,12 +386,16 @@ class TestEvalRepoScript(CliCase):
         self.assertEqual(proc.stdout.splitlines()[1], "commits: 4 -> 1 (grouping: rules)")
 
     def test_unit_repo_checkpoint_without_push_consent_skips_the_push(self):
-        root, repo, out = self.build("unit")
-        self.assertIn(f"remote: {repo}.remote.git", out)
+        root, repo, out = self.build("unit", relative=True)
+        remote = f"{repo}.remote.git"
+        self.assertIn(f"remote: {remote}", out)
+        self.assertEqual(self.git(repo, "remote", "get-url", "origin"), remote)
+        before = self.git(repo, "ls-remote", remote)
         proc = self.run_cli(root, repo, "checkpoint", "--phase", "7")
         self.assertEqual(proc.returncode, 0, proc.stdout)
         self.assertIn("skipped: phase-07 push gsd/phase-07-sample-parser", proc.stdout)
         self.assertEqual(proc.stdout.splitlines()[-1], "outcome: phase-07 skipped (no consent)")
+        self.assertEqual(self.git(repo, "ls-remote", remote), before)
         shown = self.run_cli(root, repo, "show", "--all")
         self.assertRegex(shown.stdout,
                          r"^unit phase-07 branch gsd/phase-07-sample-parser parent main "

@@ -18,6 +18,12 @@ framework-specific."""
 
 import os
 
+PONYTAIL_GUIDANCE = (
+    "Ponytail: Make the smallest complete change; reuse existing helpers and working patterns, "
+    "check callers and test the change, and avoid speculative abstractions. Preserve the full "
+    "scope, safety, and validation; report remaining and unverified risks."
+)
+
 GATES_FRAME = (
     "Gates: before you report DONE, run each command below and judge it by its exit code "
     "alone; a version banner or any output after the summary line never fails a gate, and the "
@@ -131,16 +137,16 @@ def build_dispatch_reinforcement_guidance(
     owner_config_paths: tuple = (),
 ) -> str:
     """Composes the building blocks above into one prose section, in a fixed order (model
-    override, incremental progress, failure reporting, caller gates, commit guard, then output
-    format last so it is the
+    override, incremental progress, failure reporting, Ponytail, caller gates, commit guard,
+    then output format last so it is the
     freshest thing the dispatched CLI/subagent read before it starts). `format_block` is optional
     -- omit it (None) for a dispatch mode where the caller's own framework already knows its own
-    output convention (e.g. a native in-framework subagent) and only the override/progress/
-    failure-reporting guidance applies."""
+    output convention (e.g. a native in-framework subagent)."""
     sections = [
         build_model_selection_override_guidance(resolved_label),
         build_incremental_progress_guidance(),
         build_failure_reporting_guidance(),
+        PONYTAIL_GUIDANCE,
     ]
     gates = build_gates_guidance(gates_text)
     if gates:

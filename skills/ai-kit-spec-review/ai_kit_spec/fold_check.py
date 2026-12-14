@@ -8,8 +8,8 @@ import sys
 
 from ai_kit_spec import review_reports
 
-FOLD_SKILL = "ai-kit-commit-fold"
-FOLD_TODO = "Fold the plan's commits (ai-kit-commit-fold)"
+FOLD_SKILL = "ai-kit-project-rules"
+FOLD_TODO = "Fold the plan's commits (ai-kit-project-rules)"
 EXTRA_TAG = "fold-check"
 
 _TASK_RE = re.compile(r"^### Task ")

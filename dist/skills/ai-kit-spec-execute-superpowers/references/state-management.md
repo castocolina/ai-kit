@@ -58,10 +58,21 @@ A restored `injection_json` is pinned: it re-dispatches unchanged at any `$FIX_R
 JSON files empty. The scalar file is per plan, so a task is marked `SEEDED_TASK=<TASK_N>` and the
 three scalars are seeded only when the loaded `SEEDED_TASK` is another task: a stop that wrote no
 resumable-state file (`RESUME_FOUND=0` on re-invoke) keeps its `$FIX_ROUND`, anchor and last
-dispatched key, so the Rounds 4–5 floor still applies. The JSON files are always emptied (that
-stop saved no exclusions). An owner restarting the plan deletes the scalar file with the state files.
+dispatched key, so the Rounds 4–5 floor still applies. On same-task rounds 1–3, first validate and
+reuse the task's existing injection; do not empty the sets or resolve again. The `REUSE_FIX_INJECTION`
+marker routes straight to Step 3's Rounds 1–3 path, not the pinned-resume prompt path: use the task
+ledger's existing task and review findings to compose the fix-round brief/prompt, with APPEND for the
+report; resume the same native agent when supported. Other Seed paths empty the JSON sets (that stop
+saved no exclusions). An owner restarting the plan deletes the scalar file with the state files.
 
 ```bash
+if [ "${SEEDED_TASK:-}" = "$TASK_N" ] && [[ "${FIX_ROUND:-0}" =~ ^[123]$ ]]; then
+  python3 "$SKILL_DIR/reuse-fix-injection.py" "$RUN_DIR/INJECTION_JSON.json" \
+    "${LAST_DISPATCHED_KEY+x}" "${LAST_DISPATCHED_KEY-}" "$SCALARS"
+  [ "$?" -eq 0 ] || exit 1
+  echo 'REUSE_FIX_INJECTION: go to Step 3 Rounds 1–3; do not resolve-injection'
+  exit 0
+fi
 if [ "${SEEDED_TASK:-}" = "$TASK_N" ]; then echo "task $TASK_N already seeded: kept FIX_ROUND=$FIX_ROUND"
 else printf 'SEEDED_TASK=%s\nFIX_ROUND=0\nLAST_DISPATCHED_KEY=\nESCALATION_ANCHOR_KEY=\n' "$TASK_N" | tee -a "$SCALARS"; fi
 for n in PRIOR_EXCLUDED_KEYS_JSON WAVE_TRIED_JSON EXCLUDED_KEYS_JSON; do printf '[]' > "$RUN_DIR/$n.json"; done

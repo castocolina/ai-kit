@@ -117,7 +117,7 @@ Parse the subagent's `### Status:` line:
 | `### Status: No Edits` | Loop ends. Surface (escalation — the authoring skill made no progress). |
 | No Status line, or any other status | Loop ends. Surface failure: "Native-revise subagent did not emit a Status line." (or quote the unrecognized status). Never re-review. |
 
-**The fold finding.** A superpowers plan's `Plan has no fold step` finding (reviewer tag `fold-check`, from SKILL.md's fold check) has the Location `<doc path>, last ### Task`, so it binds to that one plan like any other finding: it reaches `superpowers:writing-plans` in that plan's handler report only, and two plans missing the step give two findings. Its Required part names the exact final task to add, `### Task <n>: Fold the plan's commits (ai-kit-commit-fold)` with one checkbox, so the authoring skill adds it in the plan's own style. The generic fixer gets no fold rule.
+**The fold finding.** A superpowers plan's `Plan has no fold step` finding (reviewer tag `fold-check`, from SKILL.md's fold check) has the Location `<doc path>, last ### Task`, so it binds to that one plan like any other finding: it reaches `superpowers:writing-plans` in that plan's handler report only, and two plans missing the step give two findings. Its Required part names the exact final task to add, `### Task <n>: Fold the plan's commits (ai-kit-project-rules)` with one checkbox, so the authoring skill adds it in the plan's own style. The generic fixer gets no fold rule.
 
 #### Step 3b-cmd — Native slash-command revise
 

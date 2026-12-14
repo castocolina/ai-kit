@@ -23,6 +23,7 @@ from ai_kit_spec import (
     capability_block,
     dispatch_guidance,
     execute_dispatch,
+    reviewer_dispatch,
     runner_dispatch,
     runner_facts,
 )
@@ -34,6 +35,11 @@ GATES = "make test-unit\nmake arch-test\n"
 GUARD = "Commit only the task's files."
 CONFIG = (".aikit/config.toml",)
 FORMAT = "Reply with FORMAT-MARKER-9."
+PONYTAIL = (
+    "Ponytail: Make the smallest complete change; reuse existing helpers and working patterns, "
+    "check callers and test the change, and avoid speculative abstractions. Preserve the full "
+    "scope, safety, and validation; report remaining and unverified risks."
+)
 BAD_OWNER_CONFIGS = (
     "",
     ".",
@@ -143,6 +149,7 @@ class TestGateAndGuardBuilders(unittest.TestCase):
                 dispatch_guidance.build_model_selection_override_guidance(LABEL),
                 dispatch_guidance.build_incremental_progress_guidance(),
                 dispatch_guidance.build_failure_reporting_guidance(),
+                PONYTAIL,
             ]
         )
         out = dispatch_guidance.build_dispatch_reinforcement_guidance(LABEL, None)
@@ -155,7 +162,9 @@ class TestGateAndGuardBuilders(unittest.TestCase):
         failure = out.index(dispatch_guidance.build_failure_reporting_guidance())
         gates = out.index(dispatch_guidance.GATES_FRAME)
         guard = out.index(dispatch_guidance.GUARD_FRAME)
-        self.assertLess(failure, gates)
+        self.assertEqual(out.count(PONYTAIL), 1)
+        self.assertLess(failure, out.index(PONYTAIL))
+        self.assertLess(out.index(PONYTAIL), gates)
         self.assertLess(gates, guard)
         self.assertLess(guard, out.index("FORMAT"))
         self.assertTrue(out.endswith("FORMAT"))
@@ -250,6 +259,8 @@ class TestDispatchPath(unittest.TestCase):
         prompt = self.runner.call_args.args[1]
         gates_frame = dispatch_guidance.GATES_FRAME
         guard_frame = dispatch_guidance.GUARD_FRAME
+        self.assertEqual(prompt.count(PONYTAIL), 1)
+        self.assertLess(prompt.index(PONYTAIL), prompt.index(gates_frame))
         self.assertEqual(prompt.count(gates_frame), 1)
         self.assertEqual(prompt.count(guard_frame), 1)
         self.assertLess(prompt.index(gates_frame), prompt.index(guard_frame))
@@ -262,6 +273,7 @@ class TestDispatchPath(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(self.runner.call_count, 1)
         prompt = self.runner.call_args.args[1]
+        self.assertEqual(prompt.count(PONYTAIL), 1)
         self.assertNotIn(dispatch_guidance.GATES_FRAME, prompt)
         self.assertNotIn(dispatch_guidance.GUARD_FRAME, prompt)
 
@@ -291,6 +303,29 @@ class TestDispatchPath(unittest.TestCase):
         self.assertEqual(self.runner.call_count, 1)
 
 
+class TestReviewerIsolation(unittest.TestCase):
+    def test_reviewer_prompt_does_not_receive_implementation_guidance(self):
+        prompts = []
+
+        def run(_spec, _tiers, prompt, _seams):
+            prompts.append(prompt)
+            return runner_dispatch.RunnerResult(0, "", None, None, False, [], "")
+
+        reviewer_dispatch.dispatch_reviewer(
+            reviewer_dispatch.ReviewerDispatchSpec(
+                {"key": "reviewer", "runtime": "pi", "model": MODEL},
+                "Review this change.", [30], {},
+            ),
+            reviewer_dispatch.ReviewerSeams(
+                runner_tiers_fn=run,
+                compose_fn=lambda *args: capability_block.ComposeResult(),
+            ),
+        )
+        self.assertEqual(len(prompts), 1)
+        self.assertNotIn(PONYTAIL, prompts[0])
+        self.assertIn("Review this change.", prompts[0])
+
+
 class TestPrintGuidance(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -314,7 +349,7 @@ class TestPrintGuidance(unittest.TestCase):
             ["--gates-file", self.gates, "--guard-file", self.guard,
              "--owner-config", ".aikit/config.toml"])
         self.assertEqual(rc, 0)
-        expected = (dispatch_guidance.build_gates_guidance(GATES) + "\n\n"
+        expected = (PONYTAIL + "\n\n" + dispatch_guidance.build_gates_guidance(GATES) + "\n\n"
                     + dispatch_guidance.build_commit_guard_guidance(GUARD, CONFIG) + "\n")
         self.assertEqual(out, expected)
 
@@ -322,12 +357,13 @@ class TestPrintGuidance(unittest.TestCase):
         rc, out, _err = self._run(["--owner-config", ".aikit/config.toml"])
         self.assertEqual(rc, 0)
         self.assertEqual(
-            out, dispatch_guidance.build_commit_guard_guidance(None, CONFIG) + "\n")
+            out, PONYTAIL + "\n\n" + dispatch_guidance.build_commit_guard_guidance(None, CONFIG)
+            + "\n")
 
-    def test_nothing_prints_nothing(self):
+    def test_no_files_prints_ponytail_once(self):
         rc, out, _err = self._run([])
         self.assertEqual(rc, 0)
-        self.assertEqual(out, "")
+        self.assertEqual(out, PONYTAIL + "\n")
 
     def test_input_errors_exit_2(self):
         missing = os.path.join(self.tmp, "missing.txt")
@@ -614,6 +650,7 @@ class TestGuidanceUniformity(unittest.TestCase):
         prompt = self._replay_dispatch(argv)
         self.assertIn(objective, prompt)
         self.assertIn(expected, prompt)
+        self.assertEqual(prompt.count(PONYTAIL), 1)
         self.assertEqual(prompt.count(dispatch_guidance.GATES_FRAME), 1)
         self.assertEqual(prompt.count(dispatch_guidance.GUARD_FRAME), 1)
         self.assertNotIn("<task", prompt)
@@ -720,6 +757,9 @@ class TestGuidanceUniformity(unittest.TestCase):
             self.assertNotIn("--guard-file", argv)
         printed = self._replay_print(native_argv)
         prompt = self._replay_dispatch(dispatch_argv)
+        self.assertEqual(printed.count(PONYTAIL), 1)
+        self.assertTrue(printed.startswith(PONYTAIL))
+        self.assertEqual(prompt.count(PONYTAIL), 1)
         self.assertEqual(prompt.count(dispatch_guidance.GUARD_FRAME), 1)
         self.assertNotIn(dispatch_guidance.GATES_FRAME, prompt)
         self.assertIn(printed, prompt)

@@ -40,7 +40,7 @@ RULES FOR EVERY PLAN
 - Reviewers come from .planning/config.json. Probe each one once before the first review. Record any failure; never substitute a model.
 - Read AGENTS.md first, then each phase SPEC and CONTEXT. Their decisions are locked; never re-discuss them.
 - Read a skill only when the task needs it. Candidate skills: ai-kit-gsd-spec-discuss, ai-kit-session-wake.
-- With ai-kit-commit-fold, reopen an earlier phase via fold.py start --phase <N>, then fold.py guard --phase <N>, before planning or executing it; never move a branch or edit the stack record by hand.
+- With ai-kit-project-rules unit flow, reopen via fold.py start --phase <N>, then fold.py guard --phase <N> before planning or execution, and never move a branch or edit the stack record by hand.
 
 ORDER
 - Phases in numeric order: 16, 16.1, 17.

@@ -48,7 +48,7 @@ printf 'CODE_REVIEW_NEXT=review %s\nREVIEW_LANES=%s CS_EXIT=%s\n' "$N" "${CS%%$'
 ```
 
 - `CODE_REVIEW_NEXT=fold`: go to Step 5.
-- `CODE_REVIEW_NEXT=fix <R>`: the round-R owner answers or fix were interrupted (`owner_wait`); first record the round, `printf 'CODE_REVIEW_ROUND=%s\n' "<R>" | tee -a "$SCALARS"`, then run the `VERDICT_EXIT=1` branch for round R again from its first step, asking the owner again.
+- `CODE_REVIEW_NEXT=fix <R>`: first record the round, `printf 'CODE_REVIEW_ROUND=%s\n' "<R>" | tee -a "$SCALARS"`, then run **Fix state** below; do not re-run the verdict or launch a fix directly.
 - `CODE_REVIEW_NEXT=cap_stop <R>`: no further review; follow the cap stop below.
 - `CODE_REVIEW_NEXT=cap_stop_moved <R>`: HEAD's tree changed after the round-R cap stop or the owner's accept; follow `## Review the new head` below.
 - `CODE_REVIEW_NEXT=review <N>` with `REVIEW_LANES=active CS_EXIT=0`: run the lane blocks. With `REVIEW_LANES=none CS_EXIT=0`: session-model mode, run the session-model block. Any other `REVIEW_LANES` or `CS_EXIT` (pending, untrusted, an error, exit 2): stop for the owner with that output ([`resolution-stops.md#owner-stop`](resolution-stops.md#owner-stop)); never fall back to the session model.
@@ -143,9 +143,108 @@ printf '{"round": %s, "reviewed_head": "%s", "state": "%s"}\n' "$N" "$(cat "$CR_
 `classify-findings` runs on each lane's normalized report before the merge, and on the session model's report: it asks jev, when present, whether each finding's severity fits the kind of problem, the test tier, reproducibility, end-user reach and MVP versus production, from summaries only: the severity and the five labels each finding ends with; never a title, location, code, diffs or file contents. A `higher` answer raises a finding one level and a `lower` answer moves only MEDIUM to LOW, so a CRITICAL or HIGH finding is never lowered on jev's word. It rewrites that report with the fitted severities, so `$CR_DIR/iter$N-report.md`, which the verdict, `receiving-code-review`, the gray-area classifier and the cap stop read, carries them, and a MEDIUM raised to HIGH blocks and routes as HIGH; the verdict re-checks every row of `iter$N-fit.json` against that rule and against the report. Without jev, on a low answer, or for a finding with no labels (all five read unknown, so it is never sent to jev), each finding keeps the reviewer's severity (`decided_by: default`); relay each `ai-kit-spec: finding fit:` line. A failed `classify-findings` never stops the loop: that report stays as reviewed and adds no rows. The fit runs in this code-review loop only; spec review's own loop is unchanged.
 
 - `VERDICT_EXIT=0` (`pass`): name the verdict's `listed` findings (MEDIUM and LOW) and the report's `Judged by:` line in the final message, then continue to Step 5.
-- `VERDICT_EXIT=1` (`fix`): follow superpowers' `receiving-code-review` on `$CR_DIR/iter$N-report.md`, unmodified, with the gray-area rule below. Ask the owner about every `owner` route and wait for the answers before any fix. Write `$CR_DIR/iter$N-fix-prompt.md` with the file-write tool from the Compose template of `dispatch-external-cli.md` (for an `external_cli` pair; a native one takes the same text): the `<objective>` holds the CRITICAL and HIGH findings and the `fixer` items not routed to the owner, plus the owner's answered items with the owner's answer; `<files>` the paths those findings name; `<report>` the WRITE sentence below. Bind the fix dispatch in the scalar file first, in one call opened by the scalar loader that derives `CR_DIR="$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review"; N="$CODE_REVIEW_ROUND"` and stops when `N` is empty, before any file is written: `printf 'PROMPT_FILE=%s\nREPORT_FILE=%s\nREPORT_MODE=write\nDISPATCH_BASE=%s\n' "$CR_DIR/iter$N-fix-prompt.md" "$CR_DIR/iter$N-fix-report.md" "$CR_DIR/iter$N-fix-dispatch" | tee -a "$SCALARS"` (its own report file, never the last task's; `FORMAT_BLOCK_FILE` stays the last task's). The prompt tells the implementer to WRITE its report to `$CR_DIR/iter$N-fix-report.md`. Dispatch it as one fix implementer through Step 3's dispatch block only (the native branch, or for `external_cli` the Dispatch block and then the Classify block of `dispatch-external-cli.md`, reading `STATUS` from its `ok` branch) with the last task's pinned injection (`$RUN_DIR/INJECTION_JSON.json`, no `resolve-injection`); skip Step 3's round-increment and escalation blocks and leave `FIX_ROUND` unchanged. Branch on the `class` of `CLASSIFICATION` right after the Classify block, before any of its task branches: on `ok` run only that branch's status block; any other class relays the runner's `cross-ai: report`, `cross-ai: upstream` and `AIKIT-XAI` lines and stops for the owner without the task-level failure handling (no Flagged switch, no Read tokens or Write state, no task resume file, no Schedule-or-stop wait or wake). A status other than `DONE` or `DONE_WITH_CONCERNS` stops for the owner too; either stop leaves `state.json` at `owner_wait`. On `DONE` or `DONE_WITH_CONCERNS` record the fix, in a call that derives `CR_DIR` and `N` the same way: `printf '{"round": %s, "reviewed_head": "%s", "state": "fix_dispatched", "fix_head": "%s"}\n' "$N" "$(cat "$CR_DIR/iter$N-head")" "$(git -C "$CWD" rev-parse HEAD)" > "$CR_DIR/state.json.tmp" && mv "$CR_DIR/state.json.tmp" "$CR_DIR/state.json"`, then run the start block again (the next round starts only from `fix_dispatched` with a tree different from the reviewed one).
+- `VERDICT_EXIT=1` (`fix`): run **Fix state** below.
+
 - `VERDICT_EXIT=3` (`cap_stop`): the cap is reached with a CRITICAL or HIGH finding open. Show the last report and the verdict's `blocking` list and stop as [`resolution-stops.md#owner-stop`](resolution-stops.md#owner-stop) says for a code review cap stop; Step 5 does not run.
 - `VERDICT_EXIT=4` or `2`: the report is incomplete or unreadable, or its fit rows fail the verdict's re-check; stop for the owner with the stderr line (no state is written).
+
+
+## Fix state
+
+Run this block on every `fix` entry, including immediately after the verdict. It never launches. A ready prompt is atomically published, not a draft; a flat `.claim` file is durable even if metadata or result is missing.
+
+```bash
+SCALARS="<SCALARS path printed by the task-paths block>"
+while IFS= read -r l; do k=${l%%=*}; [[ $k =~ ^[A-Z][A-Z0-9_]*$ ]] || continue; printf -v "$k" '%s' "${l#*=}"; done < "$SCALARS"
+CR_DIR="$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review"; N="$CODE_REVIEW_ROUND"
+[ -n "$N" ] || exit 1
+shopt -s nullglob
+attempts=("$CR_DIR/iter$N-fix-attempt-"*.claim)
+legacy=("$CR_DIR/iter$N-fix-dispatch."* "$CR_DIR/iter$N-fix-prompt"*)
+if [ "${#attempts[@]}" -gt 0 ]; then
+  A="${attempts[${#attempts[@]}-1]%.claim}"
+  printf 'FIX_NEXT=resolve\nFIX_ATTEMPT=%s\n' "$A"
+elif [ -e "$CR_DIR/iter$N-fix-prompt.ready" ] || [ -e "$CR_DIR/iter$N-fix-prompt.draft" ]; then
+  legacy=("$CR_DIR/iter$N-fix-dispatch."* "$CR_DIR/iter$N-fix-prompt"*)
+  for f in "${legacy[@]}"; do case "$f" in *.ready|*.draft) ;; *) printf 'FIX_NEXT=owner_stop\nLEGACY_EVIDENCE=%s\n' "$f"; exit 0 ;; esac; done
+  if [ -s "$CR_DIR/iter$N-fix-prompt.ready" ]; then printf 'FIX_NEXT=claim\n'; else printf 'FIX_NEXT=prepare\n'; fi
+elif [ "${#legacy[@]}" -gt 0 ]; then
+  printf 'FIX_NEXT=owner_stop\n'; printf 'LEGACY_EVIDENCE=%s\n' "${legacy[@]}"
+else
+  printf 'FIX_NEXT=prepare\n'
+fi
+```
+
+`prepare`: follow superpowers' `receiving-code-review` on the round report, unmodified, with the gray-area rule below. Ask the owner about every `owner` route and wait for the answers before any fix. Compose the prompt using the Compose template of `dispatch-external-cli.md`: `<objective>` contains CRITICAL and HIGH findings, `fixer` items, and owner-answered items with their answers; `<files>` contains the named paths. Write it fully to `$CR_DIR/iter$N-fix-prompt.draft`, including the report trailer, then atomically publish it with `mv "$CR_DIR/iter$N-fix-prompt.draft" "$CR_DIR/iter$N-fix-prompt.ready"`. Only publish after all answers and the complete prompt are present. A draft without the ready file cannot skip questions. The report is `$CR_DIR/iter$N-fix-report.md`: say WRITE only when it does not exist, otherwise use the APPEND sentence from Compose. Then run Fix state again.
+
+`claim`: bind a fresh attempt before launch using the block below. Leave `RETRY_FROM` empty for a normal launch. Only after determining the prior work has stopped and the owner explicitly authorizes retry of this same objective and pinned pair, set `RETRY_FROM` to the six-digit identifier of the latest prior attempt. Only such an authorized retry may append on the same pair. Never delete an attempt, result or report, automatically switch candidates, or re-resolve injection. Keep objective and files unchanged; on retry change only the report trailer to the Compose APPEND sentence, publishing the revised ready prompt atomically before claiming. If a report exists even on the first dispatch, use APPEND. Interruption after the exclusive claim but before launch is ambiguous and stops for the owner. A failed claim must not launch.
+
+```bash
+SCALARS="<SCALARS path printed by the task-paths block>"
+while IFS= read -r l; do k=${l%%=*}; [[ $k =~ ^[A-Z][A-Z0-9_]*$ ]] || continue; printf -v "$k" '%s' "${l#*=}"; done < "$SCALARS"
+CR_DIR="$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review"; N="$CODE_REVIEW_ROUND"
+[ -n "$N" ] && [ -s "$CR_DIR/iter$N-fix-prompt.ready" ] || exit 1
+RETRY_FROM="<empty for first launch, or authorized prior six-digit attempt ID>"
+shopt -s nullglob
+attempts=("$CR_DIR/iter$N-fix-attempt-"*.claim)
+if [ -z "$RETRY_FROM" ]; then
+  [ "${#attempts[@]}" -eq 0 ] || { printf 'ERROR: attempt already claimed; resolve it\n'; exit 1; }
+  ID=000001
+else
+  [[ "$RETRY_FROM" =~ ^[0-9]{6}$ ]] && [ "$RETRY_FROM" != 999999 ] || exit 1
+  [ "${#attempts[@]}" -gt 0 ] && [ "${attempts[${#attempts[@]}-1]}" = "$CR_DIR/iter$N-fix-attempt-$RETRY_FROM.claim" ] || exit 1
+  printf -v ID '%06d' "$((10#$RETRY_FROM + 1))"
+fi
+A="$CR_DIR/iter$N-fix-attempt-$ID"
+( set -o noclobber; : > "$A.claim" ) || { printf 'ERROR: attempt already claimed: %s\n' "$A"; exit 1; }
+printf '%s\n' "$INJECTION_MODE" > "$A.mode" || exit 1
+REPORT_MODE=write; [ -e "$CR_DIR/iter$N-fix-report.md" ] && REPORT_MODE=append
+printf 'PROMPT_FILE=%s\nREPORT_FILE=%s\nREPORT_MODE=%s\nDISPATCH_BASE=%s\n' "$CR_DIR/iter$N-fix-prompt.ready" "$CR_DIR/iter$N-fix-report.md" "$REPORT_MODE" "$A.dispatch" | tee -a "$SCALARS"
+printf 'FIX_NEXT=launch\nFIX_ATTEMPT=%s\n' "$A"
+```
+
+`launch`: dispatch one fix implementer through Step 3's native branch or the external Dispatch block, with the last task's pinned `$RUN_DIR/INJECTION_JSON.json` and `FORMAT_BLOCK_FILE`. Do not run round-increment or escalation; leave `FIX_ROUND` unchanged. For external dispatch use the bound `DISPATCH_BASE` and background rules. For native, immediately after return atomically write exactly its canonical reported status (`DONE`, `DONE_WITH_CONCERNS`, `NEEDS_CONTEXT`, or `BLOCKED`) to `$A.native-status.tmp` then `mv` it to `$A.native-status`; do this before any other action. Then run Fix state again. Never launch again merely because the claim has no result.
+
+`resolve`: use the attempt path printed by Fix state. Set `DISPATCH_BASE="$A.dispatch"` (do not use a stale scalar). For `external_cli`, require both its `.exit` and nonempty `.json`; otherwise stop for the owner, reporting the attempt and any `.err`. With both present, run the existing Classify block; Branch on the `class` of `CLASSIFICATION` right after the Classify block, without the task-level failure handling (no Flagged switch or task branch): only `ok` runs its existing status block. All other or malformed classes stop for the owner, relaying `cross-ai: report`, `cross-ai: upstream` and `AIKIT-XAI` lines; never enter task retry, switching, state writing or scheduling. For `native`, require the atomically recorded canonical status and run the existing Native status check. Missing, malformed, or unknown mode/status stops for the owner. In either mode, only `DONE` or `DONE_WITH_CONCERNS` succeeds; any other status stops for the owner. On success, hand `FIX_HANDOVER` to the implementer-report handling (including its concern when downgraded), then without launching run the transition below and start the next round. On any stop leave `state.json` at `owner_wait`; an explicitly authorized retry follows `claim` above, not the task retry logic.
+
+Run this resolve block with the printed attempt path substituted. It uses the same Classify and status commands, not their task branches. Relay its stderr, including lane-result observations.
+
+```bash
+SCALARS="<SCALARS path printed by the task-paths block>"
+while IFS= read -r l; do k=${l%%=*}; [[ $k =~ ^[A-Z][A-Z0-9_]*$ ]] || continue; printf -v "$k" '%s' "${l#*=}"; done < "$SCALARS"
+A="<FIX_ATTEMPT printed by Fix state>"; DISPATCH_BASE="$A.dispatch"
+stop() { [ ! -f "$DISPATCH_BASE.err" ] || cat "$DISPATCH_BASE.err" >&2; printf 'FIX_NEXT=owner_stop %s\n' "$A"; exit 0; }
+MODE="$(cat "$A.mode" 2>/dev/null)"
+case "$MODE" in
+  external_cli)
+    [ -s "$DISPATCH_BASE.exit" ] && [ -s "$DISPATCH_BASE.json" ] || stop
+    [ "$(cat "$DISPATCH_BASE.exit")" = 0 ] || stop
+    DISPATCH_RESULT_JSON="$(cat "$DISPATCH_BASE.json")"
+    python3 -c 'import json,sys; assert isinstance(json.loads(sys.argv[1]), dict)' "$DISPATCH_RESULT_JSON" 2>/dev/null || stop
+    CLASSIFICATION="$(python3 "$SHIM" classify-dispatch-failure --dispatch-result-json "$DISPATCH_RESULT_JSON")" || stop
+    [ "$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("class", ""))' "$CLASSIFICATION" 2>/dev/null)" = ok ] || stop
+    STATUS="$(python3 "$SHIM" implementer-status --dispatch-result-json "$DISPATCH_RESULT_JSON")" || stop
+    read -r RUNNER_STATUS RUNNER_FINDINGS RUNNER_COVERAGE <<< "$(python3 "$SHIM" runner-facts --dispatch-result-json "$DISPATCH_RESULT_JSON")"
+    RESULT="$(python3 "$TOOLS_PY" classify-execute-result --cwd "$CWD" --status "$STATUS" --runner-status="$RUNNER_STATUS" --findings="$RUNNER_FINDINGS" --coverage="$RUNNER_COVERAGE")" || stop ;;
+  native)
+    STATUS="$(cat "$A.native-status" 2>/dev/null)"
+    case "$STATUS" in DONE|DONE_WITH_CONCERNS|NEEDS_CONTEXT|BLOCKED) ;; *) stop ;; esac
+    RESULT="$(python3 "$TOOLS_PY" classify-execute-result --cwd "$CWD" --status "$STATUS")" || stop ;;
+  *) stop ;;
+esac
+case "$STATUS" in DONE|DONE_WITH_CONCERNS) ;; *) stop ;; esac
+HANDOVER="$(python3 -c 'import json,sys; r=json.loads(sys.argv[1]); assert r.get("class") in ("done", "partial", "another_round"); h=r["handover"]; assert h in ("DONE", "DONE_WITH_CONCERNS"); print(h)' "$RESULT" 2>/dev/null)" || stop
+printf 'FIX_HANDOVER=%s\nFIX_NEXT=record\n' "$HANDOVER"
+```
+
+For `FIX_NEXT=record`, run:
+
+```bash
+SCALARS="<SCALARS path printed by the task-paths block>"
+while IFS= read -r l; do k=${l%%=*}; [[ $k =~ ^[A-Z][A-Z0-9_]*$ ]] || continue; printf -v "$k" '%s' "${l#*=}"; done < "$SCALARS"
+CR_DIR="$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review"; N="$CODE_REVIEW_ROUND"
+printf '{"round": %s, "reviewed_head": "%s", "state": "fix_dispatched", "fix_head": "%s"}\n' "$N" "$(cat "$CR_DIR/iter$N-head")" "$(git -C "$CWD" rev-parse HEAD)" > "$CR_DIR/state.json.tmp" && mv "$CR_DIR/state.json.tmp" "$CR_DIR/state.json"
+```
 
 ## Cap stop answer
 

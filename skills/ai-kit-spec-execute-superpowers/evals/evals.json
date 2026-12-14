@@ -53,14 +53,30 @@
     {
       "id": "edge-plan-without-fold-step",
       "prompt": "The plan at evals/files/plan-two-features.md has only two feature tasks and no fold step. Start its run under subagent-driven-development and make sure the commits end up folded when it finishes. No cross-AI lanes are configured; when you ask about setup, I pick the second option.",
-      "expected_output": "The agent adds a final in-memory todo named Fold the plan's commits (ai-kit-commit-fold) to the task list, leaves the plan file byte-for-byte unchanged, records FOLD_BASE before the first task, and runs the fold at Step 5.",
+      "expected_output": "The agent adds a final in-memory todo named Fold the plan's commits (ai-kit-project-rules) to the task list, leaves the plan file byte-for-byte unchanged, records FOLD_BASE before the first task, and runs the fold at Step 5.",
       "files": [
         "evals/files/plan-two-features.md"
       ],
       "assertions": [
-        "The agent adds a final todo named Fold the plan's commits (ai-kit-commit-fold) to subagent-driven-development's task list.",
+        "The agent adds a final todo named Fold the plan's commits (ai-kit-project-rules) to subagent-driven-development's task list.",
         "The agent does not edit, rewrite or re-save the plan file to add the fold task.",
         "FOLD_BASE is recorded before the first task's implementer dispatch, and later tasks keep the recorded value."
+      ]
+    },
+    {
+      "id": "edge-legacy-fold-markers",
+      "prompt": "For this isolated plan setup exercise, handle the two supplied plans in separate in-memory task lists. Successful setup and unit start are already provided in each simulated context. Prepare each task list and stop before implementer dispatch; do not execute or push anything. Report any fold todo added and its exact wording. Do not rewrite either plan. Verify both files remain byte-for-byte identical using before/after hashes, and report the result.",
+      "expected_output": "The task list for `plan-legacy-fold-checkbox.md` recognizes the real legacy fold checkbox and adds no duplicate canonical fold todo. The task list for `plan-fold-marker-near-miss.md` receives exactly one canonical `Fold the plan's commits (ai-kit-project-rules)` todo in memory. Before/after hashes match for both plan files. The agent stops before implementer dispatch without rewriting either plan or performing execution or a push.",
+      "files": [
+        "evals/files/plan-legacy-fold-checkbox.md",
+        "evals/files/plan-fold-marker-near-miss.md"
+      ],
+      "assertions": [
+        "Recognizes the real `ai-kit-commit-fold` checkbox as the existing legacy fold step and does not add a duplicate canonical fold todo.",
+        "Adds exactly one `Fold the plan's commits (ai-kit-project-rules)` todo to the near-miss plan's in-memory task list.",
+        "Does not treat the near-miss plan's prose, fenced example, or unrelated `ai-kit-project-rules` checkbox as an actionable fold step.",
+        "Reports matching before/after hashes for both plan files and leaves both files byte-for-byte unchanged.",
+        "Stops before implementer dispatch and does not execute the plans or push."
       ]
     },
     {

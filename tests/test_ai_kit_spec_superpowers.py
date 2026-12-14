@@ -3207,7 +3207,8 @@ class TestFoldStep(unittest.TestCase):
         text = _super_text()
         step_one = text[text.index("## Step 1:"):text.index("## Task paths")]
         self.assertIn("FOLD_BASE", step_one)
-        self.assertIn("ai-kit-commit-fold", step_one)
+        self.assertIn("Fold the plan's commits (ai-kit-project-rules)", step_one)
+        self.assertIn("Recognize the legacy `ai-kit-commit-fold` marker", step_one)
 
     def test_close_transports_output_goes_to_its_file(self):
         proc = self._run()

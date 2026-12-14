@@ -51,6 +51,7 @@ from ai_kit_spec.detection import (
     runtime_id,
 )
 from ai_kit_spec.dispatch_guidance import (
+    PONYTAIL_GUIDANCE,
     build_commit_guard_guidance,
     build_gates_guidance,
     checked_owner_config_paths,
@@ -650,14 +651,14 @@ def _cmd_close_transports(args: argparse.Namespace, deps: CliDeps) -> int:
 
 
 def _cmd_print_guidance(args: argparse.Namespace, deps: CliDeps) -> int:
-    """The gates and guard blocks a native dispatch puts in its brief, identical to an external
-    dispatch."""
+    """The implementation, gates and guard guidance for a native dispatch."""
     try:
         gates_text, guard_text, paths = _guidance_inputs(args)
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 2
-    blocks = [build_gates_guidance(gates_text), build_commit_guard_guidance(guard_text, paths)]
+    blocks = [PONYTAIL_GUIDANCE, build_gates_guidance(gates_text),
+              build_commit_guard_guidance(guard_text, paths)]
     text = "\n\n".join(b for b in blocks if b)
     if text:
         deps.stdout.write(text + "\n")

@@ -152,6 +152,8 @@ class TestEvalsShape(unittest.TestCase):
         skill = SKILLS / "ai-kit-project-rules"
         data = _load(skill / "fold-evals" / "evals.json")
         for case in data["evals"]:
+            if re.search(r"make-fold-repo\.sh[^`]*\brepo (?:gsd|unit)\b", case["prompt"]):
+                self.assertIn("fold-evals/files/gsd-plan/07-01-PLAN.md", case["files"], case["id"])
             for path in case["files"]:
                 with self.subTest(case=case["id"], path=path):
                     self.assertTrue((skill / path).is_file(), f"missing fixture: {path}")

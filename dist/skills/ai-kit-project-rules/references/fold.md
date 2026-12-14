@@ -75,13 +75,14 @@ commands take none. Run the fold yourself with `--mode inline` by default. Use n
 mode only when delegation is authorized by the owner and the host can preserve the same execution
 scope and return the complete fold report. In that case, follow the project's delegation policy and
 instruct the subagent: "run `python3 <skill>/scripts/fold.py <form> --repo <repo> --mode subagent`
-and reply with its complete output", then relay its report verbatim. The outcome line ends with
-the `--mode` value it was given, in parentheses.
+and reply with its complete output". The outcome line ends with the `--mode` value it was given,
+in parentheses.
 
 ## Read the report
 
-Each fold prints five lines. A fold that ran (the `gsd` eval repository; the count after the
-arrow includes commits above the plan that are replayed unchanged):
+Each fold prints five lines. For inline and delegated runs, relay each five-line report verbatim
+in command order, with its outcome line last. In this GSD eval report, the count after the arrow
+includes commits above the plan that are replayed unchanged.
 
 ```
 fold 07-01: refs/heads/gsd/phase-07-sample-parser
@@ -176,7 +177,8 @@ unit lines below.
   verification passed yourself first.
 - `fold.py show <selector>`: read-only. Prints the unit's `state:` and `pr:`.
 - `fold.py show --all`: read-only. One `unit <id> branch ... exists <yes|no> tip ...` line per
-  recorded unit in stack order, or `units: none` (format: unit-contract.md, Stack record).
+  recorded unit in stack order, or `units: none` (format: unit-contract.md, Stack record). Relay
+  every row verbatim, including `exists` and `tip`, or relay `units: none` verbatim.
 - `fold.py boundary <selector> --point start|plan|wave` (or `--next` before a unit exists): prepare
   `.aikit/brief/SKILL.md` without rebuilding indexes; unchanged briefs are reused. Recover missing
   or stale indexes when needed, or run `fold.py index` explicitly. The new-worktree hook queues
@@ -235,11 +237,12 @@ moved trunk) through its sync and catch-up. `start` does not sync, fetch or push
    The grant is per repository and survives settings changes: when the remote or targets differ
    from what the owner approved, or the approval's scope is unclear, ask again before any
    syncing command.
-   Without push consent, ask the owner once, then go on: a `start`, `checkpoint` or `ready` still
-   works locally and lists what it skipped (item 3). Wait for the answer only before
-   `merge-chain` or an MVP checkpoint. Name what is pushed (the unit branches, to the remote, with their
-   PRs) and the revoke command, `fold.py consent revoke`. A unit with `mvp: true` and no unmerged
-   unit below differs: its checkpoint fast-forwards the unit's target branch and pushes it, and no
+   Without push consent, ask the owner once. Name every exact unit branch proposed for push, its
+   destination remote, the expected PR action, and the revoke command `fold.py consent revoke`.
+   Ask before an ordinary local checkpoint, then proceed without waiting for an answer.
+   An ordinary `checkpoint` or `ready` still works locally and lists what it skipped (item 3).
+   Wait for the answer before `merge-chain` or an MVP checkpoint. A unit with `mvp: true` and no
+   unmerged unit below differs: its checkpoint fast-forwards the unit's target branch and pushes it, and no
    PR is expected (a checkpoint skipped without push consent is caught up as a unit-branch push
    first). Name that target too; if the owner approved unit-branch pushes only, or the remote or
    branches that would move are unclear, ask again before that command.
@@ -247,7 +250,8 @@ moved trunk) through its sync and catch-up. `start` does not sync, fetch or push
    `--add-exclude` also adds `.aikit/` to `.git/info/exclude`; use it only when the owner asks.
    An explicit boundary adds it and reports the `note:`; `start` does not run a boundary.
 3. Without push consent the flow still folds locally and lists each skipped push as
-   `skipped: <unit> push <branch>`; the outcome is `skipped (no consent)`. `ready` lists
+   `skipped: <unit> push <branch>`. In the final answer, quote each literal skipped line and the
+   `outcome: <unit> skipped (no consent)` line. `ready` lists
    `skipped: <unit> ready` and leaves the unit unready (re-run it later); `merge-chain` refuses
    `no_consent`; the flow fetches nothing, so a `hotfix` starts from the last fetched target.
    `fold.py consent grant` itself pushes nothing: the

@@ -114,6 +114,22 @@ def _present(text, phrases):
 
 
 class TestJudgeFixPins(unittest.TestCase):
+    def test_reports_and_push_consent_are_explicit(self):
+        text = " ".join(_read(_SKILL).split())
+        reports = text.split("## Read the report", 1)[1].split("| Reason", 1)[0]
+        self.assertIn("inline and delegated runs", reports)
+        self.assertIn("each five-line report verbatim in command order", reports)
+        self.assertIn("outcome line last", reports)
+        self.assertIn("every row verbatim, including `exists` and `tip`", text)
+        self.assertIn("relay `units: none` verbatim", text)
+        consent = text.split("## Push consent", 1)[1].split("## Cascade conflicts", 1)[0]
+        for phrase in ("before an ordinary local checkpoint", "without waiting for an answer",
+                       "every exact unit branch", "destination remote", "expected PR action",
+                       "fold.py consent revoke", "literal skipped line",
+                       "outcome: <unit> skipped (no consent)",
+                       "before `merge-chain` or an MVP checkpoint"):
+            self.assertIn(phrase, consent)
+
     def test_standalone_fold_checks_exact_pr_identity(self):
         text = " ".join(_read(_SKILL).split())
         part = text.split("Before any standalone fold", 1)[1].split("`gsd --phase N`", 1)[0]

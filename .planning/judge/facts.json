@@ -33,7 +33,6 @@
     "tests/test_fold_check.py",
     "tests/test_fold_migration.py",
     "tests/test_jev_config.py",
-    "tests/test_lane_failure_text.py",
     "tests/test_project_rules_generated_cli.py",
     "tests/test_skill_text_history.py",
     "tests/test_spec_discuss_branch_flow.py"
@@ -185,9 +184,11 @@
     "tests/test_flow_stack_3.py",
     "tests/test_flow_stack_4.py",
     "tests/test_flow_unit_refusals.py",
+    "tests/test_fold_check.py",
     "tests/test_fold_migration.py",
     "tests/test_gate_scope.py",
     "tests/test_jev_fast_decision.py",
+    "tests/test_lane_failure_text.py",
     "tests/test_project_rules_area_ci.py",
     "tests/test_project_rules_area_container.py",
     "tests/test_project_rules_area_setup.py",
@@ -289,7 +290,7 @@
    "queries": 16
   },
   "ai-kit-spec-execute-superpowers": {
-   "evals": 23,
+   "evals": 24,
    "modules": [
     "tests/test_adapter_escalation_flags.py",
     "tests/test_adapter_executor_switch.py",
@@ -324,6 +325,8 @@
     "tests/test_skill_text_history.py",
     "tests/test_spec_chain_text.py",
     "tests/test_spec_config_flow_text.py",
+    "tests/test_superpowers_reentry.py",
+    "tests/test_superpowers_review_reentry.py",
     "tests/test_wizard_app_1.py"
    ],
    "near_misses": 12,

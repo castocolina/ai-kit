@@ -35,7 +35,7 @@ def _fold_block(doc: str) -> str:
     return block
 
 
-FOLD_REQUIRED = "### Task 3: Fold the plan's commits (ai-kit-commit-fold)"
+FOLD_REQUIRED = "### Task 3: Fold the plan's commits (ai-kit-project-rules)"
 APPROVED = "## Review: plan.md\n### Status: Approved\n"
 
 
@@ -80,6 +80,18 @@ class TestFoldFinding(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertIn("### Task 3:", result or "")
 
+    def test_canonical_fold_and_generic_successor(self):
+        for line in ("### Task 2: Fold the plan's commits (ai-kit-project-rules)",
+                     "### Task 2: Finish\n- [ ] Fold the plan's commits (ai-kit-project-rules)"):
+            with self.subTest(line=line):
+                result = fold_check.fold_finding("### Task 1: A\n" + line + "\n", "plan.md")
+                self.assertIsNone(result)
+        for line in ("### Task 2: Configure ai-kit-project-rules",
+                     "### Task 2: Finish\n- [ ] Configure ai-kit-project-rules"):
+            with self.subTest(line=line):
+                result = fold_check.fold_finding("### Task 1: A\n" + line + "\n", "plan.md")
+                self.assertIsNotNone(result)
+
     def test_only_the_last_task_counts(self):
         result = fold_check.fold_finding(
             "### Task 1: Fold the plan's commits (ai-kit-commit-fold)\n"
@@ -105,7 +117,7 @@ class TestFoldTracer(unittest.TestCase):
             self.assertEqual(block.splitlines()[0], "### HIGH")
             self.assertIn("- **Plan has no fold step** — Location: " + doc + ", last ### Task.",
                           block)
-            self.assertIn("### Task 3: Fold the plan's commits (ai-kit-commit-fold)", block)
+            self.assertIn("### Task 3: Fold the plan's commits (ai-kit-project-rules)", block)
             fold_path = os.path.join(d, "fold.md")
             report_path = os.path.join(d, "a.md")
             Path(fold_path).write_text(block, encoding="utf-8")
@@ -260,14 +272,14 @@ class TestFoldWording(unittest.TestCase):
         self.assertIn(fold_check.FOLD_SKILL, text)
         self.assertIn(fold_check.FOLD_TODO, text)
 
-    def test_review_eval_plans_carry_the_fold_step(self):
+    def test_review_eval_plans_carry_the_legacy_fold_step(self):
         for rel in ("active", "no-config"):
             with self.subTest(fixture=rel):
                 text = (REPO / "skills" / "ai-kit-spec-review" / "evals" / "files" / rel
                         / "project" / "docs" / "superpowers" / "plans"
                         / "demo.md").read_text(encoding="utf-8")
                 tasks = [line for line in text.splitlines() if line.startswith("### Task ")]
-                self.assertEqual(tasks[-1], FOLD_REQUIRED)
+                self.assertIn("ai-kit-commit-fold", tasks[-1])
                 self.assertIsNone(fold_check.fold_finding(text, "demo.md"))
 
 

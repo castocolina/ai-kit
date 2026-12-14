@@ -46,6 +46,7 @@ commit() {
 }
 
 mkdir -p "$dest"
+dest=$(CDPATH='' cd -- "$dest" && pwd -P)
 g init -q -b main
 # The fold writes commits itself: give the repository its own identity.
 g config user.name "Eval Committer"
