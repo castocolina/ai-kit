@@ -325,46 +325,54 @@ class AreaTestingTest(unittest.TestCase):
         """A share that can rise, a serial file running with the pool, or a non-overlapping pair
         forced onto one worker would break the pyramid contract."""
         self._python_app()
-        self._py(
-            "tests/test_slow.py",
-            """
-            import os, time, unittest
+        import runpy
+
+        for number in range(2):
+            self._py(f"tests/test_pool_{number}.py", f"""
+                import os
+                import time
+                import unittest
+                from pathlib import Path
+
+                class T(unittest.TestCase):
+                    def test_overlap(self):
+                        root = Path(os.environ["AREA_MARK_DIR"])
+                        (root / "start_{number}").touch()
+                        deadline = time.monotonic() + 15
+                        while not (root / "start_{number ^ 1}").exists():
+                            if time.monotonic() >= deadline:
+                                self.fail("partner did not start")
+                            time.sleep(0.01)
+                        (root / "done_{number}").touch()
+            """)
+        self._py("tests/test_serial.py", """
+            import os
+            import unittest
+            from pathlib import Path
+
             class T(unittest.TestCase):
-                def test_hold(self):
-                    with open(os.environ["AREA_MARK"], "a", encoding="utf-8") as handle:
-                        handle.write("x")
-                    time.sleep(0.4)
-            if __name__ == "__main__":
-                unittest.main()
-            """,
-        )
-        self._py(
-            "tests/test_serial.py",
-            """
-            import time, unittest
-            class T(unittest.TestCase):
-                def test_ok(self):
-                    time.sleep(0.4)
-            if __name__ == "__main__":
-                unittest.main()
-            """,
-        )
+                def test_after_pool(self):
+                    root = Path(os.environ["AREA_MARK_DIR"])
+                    self.assertTrue((root / "done_0").exists())
+                    self.assertTrue((root / "done_1").exists())
+                    (root / "done_serial").touch()
+        """)
         result = self._propose(kind="cli", serial=["tests/test_serial.py"])
         files = self._write_proposals(result)
         runner = files[next(name for name in files if name.endswith("check-tests"))]
-        mark = self.root / "marks"
-        env = dict(self.env, AREA_MARK=str(mark), AREA_TEST_CPU_SHARE="1")
+        env = dict(self.env, AREA_TEST_CPU_SHARE="1")
         high = subprocess.run(
             [sys.executable, str(runner), "--share-only"],
             cwd=self.root, env=env, capture_output=True, text=True, check=False,
         )
         self.assertEqual(high.returncode, 0, high.stderr)
-        self.assertLessEqual(float(high.stdout.strip()), 0.4)
+        self.assertEqual(high.stdout.strip(), "0.4")
         env["AREA_TEST_CPU_SHARE"] = "0.1"
         low = subprocess.run(
             [sys.executable, str(runner), "--share-only"],
             cwd=self.root, env=env, capture_output=True, text=True, check=False,
         )
+        self.assertEqual(low.returncode, 0, low.stderr)
         self.assertEqual(low.stdout.strip(), "0.1")
         env.pop("AREA_TEST_CPU_SHARE")
         proc = subprocess.run(
@@ -374,22 +382,31 @@ class AreaTestingTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("tests/test_a.py", proc.stdout)
         self.assertNotIn("tests/test_b.py", proc.stdout)
-        started = mark
-        mark.write_text("", encoding="utf-8")
+        # Override only CPU discovery in the generated fixture, not the source template.
+        source = runner.read_text(encoding="utf-8")
+        source = source.replace("def cpus():", "def cpus():\n    return 10\n\ndef real_cpus():", 1)
+        runner.write_text(source, encoding="utf-8")
+        with mock.patch.object(sys, "path", [str(runner.parent), *sys.path]):
+            loaded = runpy.run_path(str(runner))
+        workers = loaded["workers"]
+        with mock.patch.dict(os.environ, {"AREA_TEST_CPU_SHARE": "1"}):
+            self.assertEqual(workers(10), 4)
+        with mock.patch.dict(os.environ, {"AREA_TEST_CPU_SHARE": "0.1"}):
+            self.assertEqual(workers(10), 1)
+        with (mock.patch.dict(workers.__globals__, {"cpus": lambda: 1}),
+              mock.patch.dict(os.environ, {"AREA_TEST_CPU_SHARE": "1"})):
+            self.assertEqual(workers(10), 1)
+
+        env.update(AREA_TEST_CPU_SHARE="1", AREA_MARK_DIR=str(self.root))
         parallel = subprocess.run(
-            [sys.executable, str(runner), "--modules", "tests/test_slow.py", "tests/test_slow.py"],
-            cwd=self.root, env=env, capture_output=True, text=True, check=False,
+            [sys.executable, str(runner), "--modules", "tests/test_serial.py",
+             "tests/test_pool_0.py", "tests/test_pool_1.py"],
+            cwd=self.root, env=env, capture_output=True, text=True, timeout=30, check=False,
         )
-        self.assertEqual(parallel.returncode, 0, parallel.stderr)
-        self.assertLess(time_from(parallel), 0.7)
-        serial = subprocess.run(
-            [sys.executable, str(runner), "--modules",
-             "tests/test_slow.py", "tests/test_serial.py"],
-            cwd=self.root, env=env, capture_output=True, text=True, check=False,
-        )
-        self.assertEqual(serial.returncode, 0, serial.stderr)
-        self.assertGreaterEqual(time_from(serial), 0.4)
-        self.assertTrue(started.exists())
+        self.assertEqual(parallel.returncode, 0, parallel.stdout + parallel.stderr)
+        for number in range(2):
+            self.assertTrue((self.root / f"done_{number}").exists())
+        self.assertTrue((self.root / "done_serial").exists())
 
     def test_generated_concurrency_template_skips_with_kind_specific_reason(self):
         """A placeholder must never appear as a passing shared-state test."""
@@ -798,12 +815,6 @@ class AreaTestingTest(unittest.TestCase):
         self.assertEqual(run("--tier", "integration").returncode, 0)
         self.assertEqual(run().returncode, 0)
 
-
-def time_from(proc: subprocess.CompletedProcess[str]) -> float:
-    for line in proc.stdout.splitlines():
-        if line.startswith("duration "):
-            return float(line.split()[1])
-    raise AssertionError(proc.stdout + proc.stderr)
 
 
 if __name__ == "__main__":
