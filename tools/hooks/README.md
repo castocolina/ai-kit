@@ -54,13 +54,13 @@ ast-grep run -l python -p 'print($VALUE)' example.py
 ast-grep run -l java -p 'System.out.println($VALUE)' Example.java
 ast-grep run -l go --selector call_expression -p 'func f() { fmt.Println($VALUE) }' example.go
 ast-grep run -l javascript -p 'console.log($VALUE)' -r 'logger.info($VALUE)' example.js
-ast-grep run -l bash -p 'echo $VALUE' example.sh
+ast-grep run -l bash -p 'echo $VALUE' -r 'printf "%s\n" $VALUE' example.sh
 ```
 
 The Go pattern supplies syntax context because the parser can mistake the call
-for a type conversion. The Bash example also matches a quoted shell variable.
-The JavaScript command previews the rewrite. Add `--update-all` only after
-reviewing it.
+for a type conversion. The Bash capture retains existing quotes, so the
+replacement does not add another pair. The JavaScript and Bash commands preview
+the rewrite. Add `--update-all` only after reviewing it.
 
 Avoid heredocs and inline interpreter commands where practical because host shell
 scanners have more to analyze. Prefer one direct invocation, or review a script

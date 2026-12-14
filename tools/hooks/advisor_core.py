@@ -35,6 +35,8 @@ LEGACY_NAMES = {"grep": "grep", "cat": "cat", "sed-range": "sed",
                 "sed-edit": "sed", "find": "find"}
 _ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 _RANGE_RE = re.compile(r"^(\d+)(?:,(\d+))?p$")
+_SHELL_INLINE_RE = re.compile(r"^-[abefhklmnptuvxBCEHPT]*c")
+_PYTHON_INLINE_RE = re.compile(r"^-[bBdEhiIOPqRsSuvV]*c")
 CBM_LINE = ("ai-kit advice: indexed checkout: explore code with search_graph and trace_path "
             "before grep (MCP tools, or codebase-memory-mcp cli search_graph in a shell).")
 # Search options that take a value (rg, grep and find); the value is skipped, never a path.
@@ -83,21 +85,30 @@ def _mask_escapes(text):
     return "".join(result)
 
 
+def _heredoc_token(token):
+    return token.startswith("<<") and not token.startswith("<<<")
+
+
 def _command_tokens(command):
     """Lex bounded shell text, returning [] for malformed quotes."""
-    text = command[:MAX_COMMAND_CHARS]
-    lines = text.splitlines(keepends=True)
-    for index, line in enumerate(lines):
-        if "<<" in line and "<<<" not in line:
-            # shortcut: commands after a heredoc line are unseen; upgrade if live checks miss.
-            text = "".join(lines[:index + 1]).split("\n", 1)[0]
-            break
-    text = _mask_escapes(text).replace("\n", f" {NEWLINE_TOKEN} ")
+    text = _mask_escapes(command[:MAX_COMMAND_CHARS]).replace("\n", f" {NEWLINE_TOKEN} ")
     lexer = shlex.shlex(text, posix=False, punctuation_chars=True)
     lexer.whitespace_split = True
     lexer.commenters = ""
+    tokens = []
+    comment = heredoc = False
     try:
-        tokens = list(lexer)
+        for token in lexer:
+            if token == NEWLINE_TOKEN:
+                if heredoc:
+                    # shortcut: commands after a heredoc line go unseen; upgrade if checks miss.
+                    break
+                comment = False
+            elif token.startswith("#"):
+                comment = True
+            elif not comment and _heredoc_token(token):
+                heredoc = True
+            tokens.append(token)
     except ValueError:
         return []
     merged = []
@@ -517,7 +528,7 @@ def _syntax_example(scope, rewrite=False):
         "java": ("java", "System.out.println($VALUE)", "logger.info($VALUE)",
                  "Example.java", ""),
         "js": ("javascript", "console.log($VALUE)", "logger.info($VALUE)", "example.js", ""),
-        "sh": ("bash", "echo $VALUE", r'printf "%s\n" "$VALUE"', "example.sh", ""),
+        "sh": ("bash", "echo $VALUE", r'printf "%s\n" $VALUE', "example.sh", ""),
         "go": ("go", "func f() { fmt.Println($VALUE) }", "log.Println($VALUE)",
                "example.go", " --selector call_expression"),
     }
@@ -575,14 +586,29 @@ def _complex_command_advice(event):
     if event.get("tool") != "bash" or not isinstance(command, str):
         return []
     tokens = _command_tokens(command)
-    heredoc = any(token.startswith("<<") and not token.startswith("<<<") for token in tokens)
+    heredoc = any(_heredoc_token(name) or any(map(_heredoc_token, tail))
+                  for name, tail in _command_words(tokens))
     inline = False
     for name, tail in _command_words(tokens):
         flags = (("-c",) if name in ("sh", "bash", "zsh", "python", "python3") else
                  ("-e", "--eval") if name in ("node", "ruby") else
                  ("-e",) if name == "perl" else ())
+        cluster = (_SHELL_INLINE_RE if name in ("sh", "bash", "zsh") else
+                   _PYTHON_INLINE_RE if name in ("python", "python3") else None)
+        value_flags = (
+            ("-o", "-O", "--rcfile", "--init-file") if name in ("sh", "bash", "zsh") else
+            ("-W", "-X") if name in ("python", "python3") else
+            ("-r", "--require", "--import") if name == "node" else ())
+        skip_value = False
         for arg in _arguments(tail):
-            if arg in flags:
+            if skip_value:
+                skip_value = False
+                continue
+            if arg in value_flags:
+                skip_value = True
+                continue
+            short_cluster = cluster and cluster.match(arg)
+            if arg in flags or (name == "node" and arg.startswith("--eval=")) or short_cluster:
                 inline = True
                 break
             if not arg.startswith("-") or arg == "--":

@@ -110,7 +110,7 @@ class AdvisorCoreTests(unittest.TestCase):
                     self.assertIn(" -r ", edit)
                     self.assertIn("preview", edit.lower())
                     if suffix == "sh":
-                        self.assertIn(r'''-r 'printf "%s\n" "$VALUE"' ''', edit)
+                        self.assertIn(r'''-r 'printf "%s\n" $VALUE' ''', edit)
                     with open(path, encoding="utf-8") as handle:
                         self.assertEqual(handle.read(), "original\n")
 
@@ -149,6 +149,46 @@ class AdvisorCoreTests(unittest.TestCase):
                 with self.subTest(command=command):
                     result = core._candidate_advice(event, set(), {})
                     self.assertEqual(any(key == "complex-command" for key, _ in result), expected)
+
+    def test_complex_command_boundaries(self):
+        cases = (
+            ("echo ok\ncat <<EOF\ngrep x\nEOF", True),
+            ("echo ok # <<EOF\nnode -e x", True),
+            ("echo '<<EOF'\nnode -e x", True),
+            ("echo ok # <<EOF\necho done", False),
+            ("echo '<<EOF'\necho done", False),
+            ("sh -lc 'echo ok'", True),
+            ("bash -lc 'echo ok'", True),
+            ("python3 -Ic 'print(1)'", True),
+            ("node --eval=code", True),
+            ("bash --config file", False),
+            ("python3 --check", False),
+            ("bash -o -c script.sh", False),
+            ("python3 -X -c script.py", False),
+            ("node --require -e script.js", False),
+            ("node --evaluate=code", False),
+            ("bash script.sh -lc", False),
+            ("python3 -- -Ic", False),
+            ("node script.js --eval=code", False),
+            ("node -- --eval=code", False),
+            ("echo <<EOF\nnode -e x\nEOF", True),
+            ("echo <<<text", False),
+            ("<<EOF cat\nunmatched ' body\nEOF", True),
+            ("<<-EOF cat\nunmatched ' body\nEOF", True),
+            ("echo <<<text\nnode -e x", True),
+            ("echo 'unterminated", False),
+        )
+        for command, expected in cases:
+            with self.subTest(command=command):
+                event = {"tool": "bash", "command": command}
+                self.assertEqual(bool(core._complex_command_advice(event)), expected)
+        self.assertEqual(core.bash_advice("echo ok\ncat <<EOF\ngrep x\nEOF", TOOLS),
+                         [("cat", core._cat_line(["<<", "EOF"]))])
+        self.assertEqual([name for name, _ in core.bash_advice(
+            "echo ok # <<EOF\ncat file", TOOLS)], ["cat"])
+        self.assertEqual(core._command_tokens("echo 'unterminated"), [])
+        self.assertFalse(core._complex_command_advice(
+            {"tool": "bash", "command": " " * core.MAX_COMMAND_CHARS + "bash -c x"}))
 
     def test_bash_advice_table(self):
         self.assertGreaterEqual(len(COMMANDS), 20)
