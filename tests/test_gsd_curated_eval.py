@@ -1129,6 +1129,191 @@ class TestMatrixShape(unittest.TestCase):
         self.assertEqual(ev.promised("gsd-planner", plan, tables, "pi"), "")
         self.assertEqual(ev.promised("gsd-planner", plan, tables, "codex"), "codex-opus")
 
+    PI_BUILTIN_MODEL = "fake/pi-builtin"
+    PI_DEFAULT_MODEL = "fake/pi-default"
+    PI_PLANNED_MODEL = "fake/pi-planned"
+    PI_PINNED_MODEL = "fake/pi-pinned"
+    PI_OPUS_MODEL = "fake/pi-opus"
+    PI_SONNET_MODEL = "fake/pi-sonnet"
+    PI_LEGACY_MODEL = "fake/pi-legacy"
+
+    def test_pi_version_boundary_and_unknown_refusal(self) -> None:
+        for version, modern in (
+            ("1.21.0", False),
+            ("1.22.0", True),
+            ("1.23.0", True),
+            ("1.24.0", True),
+            ("2.0.0", True),
+        ):
+            with self.subTest(version=version):
+                self.assertEqual(ev._pi_modern_resolver(version), modern)
+        for version in (None, "", "unknown", "1.22", "1.x.0"):
+            with self.subTest(version=version), self.assertRaises(ev._refusal):
+                ev._pi_modern_resolver(version)
+
+    def test_pi_matrix_refuses_unknown_version_before_loading_tables(self) -> None:
+        with (
+            mock.patch.object(ev.gsd_tools, "gsd_core_version", return_value=None),
+            self.assertRaisesRegex(ev._refusal, "pi.*version"),
+        ):
+            ev.run_matrix("node", "tools", "/home", host="pi", ctx=_ctx(host="pi"))
+
+    def test_pi_matrix_passes_version_capability_to_rows_and_controls(self) -> None:
+        for version, modern in (("1.21.0", False), ("1.22.0", True)):
+            seen = []
+
+            def row(_ctx, combo, start, agents, tables, seen=seen):
+                seen.append(tables["pi_modern_resolver"])
+                return {"checks": len(agents), **({"probe": {"ok": True}} if start == "P1" else {})}
+
+            def control(_ctx, agents, tables, seen=seen):
+                seen.append(tables["pi_modern_resolver"])
+                return {"checks": len(agents), "ok": True}
+
+            with (
+                self.subTest(version=version),
+                mock.patch.object(ev.gsd_tools, "gsd_core_version", return_value=version),
+                mock.patch.object(ev, "_cached_installer", return_value="package"),
+                mock.patch.object(ev.os.path, "isfile", return_value=True),
+                mock.patch.object(ev, "_row_for", side_effect=row),
+                mock.patch.object(ev, "_control_one", side_effect=control),
+                mock.patch.object(ev, "_control_two", side_effect=control),
+            ):
+                result = ev.run_matrix("node", "tools", "/home", "pi", _ctx(host="pi"))
+            self.assertEqual(seen, [modern] * (len(ev.COMBOS) * len(ev.PATHS) + 2))
+            self.assertEqual(len(result["probes"]), len(ev.COMBOS))
+
+    def test_pi_control_seed_uses_config_set_and_readback(self) -> None:
+        calls = []
+
+        def run_fn(cmd, **kwargs):
+            calls.append((cmd, kwargs))
+            return _completed(json.dumps(ev.PI_CONTROL_MODEL) if cmd[2] == "config-get" else {})
+
+        ev._seed_pi_control(
+            _ctx(host="pi", run_fn=run_fn), {"project": "/scratch/p"}, {"GSD_RUNTIME": "pi"}
+        )
+        self.assertEqual([call[0][2] for call in calls], ["config-set", "config-get"])
+        self.assertEqual(
+            calls[0][0][3:5], ["model_profile_overrides.pi.sonnet", ev.PI_CONTROL_MODEL]
+        )
+        self.assertEqual(calls[1][1]["env"]["GSD_RUNTIME"], "pi")
+        with self.assertRaisesRegex(ev._refusal, "pi control.*seeded"):
+            ev._seed_pi_control(
+                _ctx(host="pi", run_fn=_run_returning("null")), {"project": "/scratch/p"}, {}
+            )
+
+    def test_pi_modern_and_legacy_promises(self) -> None:
+        tables = {
+            **_tables(),
+            "runtime_profiles": {
+                "pi": {"opus": self.PI_BUILTIN_MODEL, "sonnet": self.PI_DEFAULT_MODEL}
+            },
+        }
+        plan = _plan(
+            [
+                _set("resolve_model_ids", "omit"),
+                _set("model_profile_overrides.pi.sonnet", self.PI_PLANNED_MODEL),
+            ]
+        )
+        self.assertEqual(ev.promised("gsd-planner", plan, tables, "pi"), "")
+        modern = {**tables, "pi_modern_resolver": True}
+        self.assertEqual(ev.promised("gsd-planner", plan, modern, "pi"), self.PI_BUILTIN_MODEL)
+        self.assertEqual(ev.promised("gsd-executor", plan, modern, "pi"), self.PI_PLANNED_MODEL)
+        shifted = _plan(plan["entries"] + [_set("models.planning", "sonnet")])
+        self.assertEqual(ev.promised("gsd-planner", shifted, modern, "pi"), self.PI_PLANNED_MODEL)
+        override = _plan([_set("model_overrides.gsd-planner", self.PI_PINNED_MODEL)])
+        self.assertEqual(ev.promised("gsd-planner", override, modern, "pi"), self.PI_PINNED_MODEL)
+        self.assertTrue(
+            ev._mismatches(
+                ["gsd-executor"],
+                plan,
+                modern,
+                {"gsd-executor": {"model": self.PI_PLANNED_MODEL, "tier": "opus"}},
+                "pi",
+            )
+        )
+
+    def test_pi_modern_refuses_invalid_models(self) -> None:
+        modern = {**_tables(), "pi_modern_resolver": True, "runtime_profiles": {"pi": {}}}
+        omit = _set("resolve_model_ids", "omit")
+        invalid = ("", "  \t", None, 42, {})
+        for value in invalid:
+            plans_and_tables = (
+                (_plan([omit]), {**modern, "runtime_profiles": {"pi": {"opus": value}}}),
+                (_plan([omit]), {**modern, "runtime_profiles": {"pi": {"opus": {"model": value}}}}),
+                (_plan([omit, _set("model_profile_overrides.pi.opus", value)]), modern),
+                (_plan([omit, _set("model_profile_overrides.pi.opus", {"model": value})]), modern),
+                (_plan([omit, _set("model_overrides.gsd-planner", value)]), modern),
+            )
+            for plan, tables in plans_and_tables:
+                with self.subTest(value=value, plan=plan), self.assertRaises(ev._refusal):
+                    ev.promised("gsd-planner", plan, tables, "pi")
+        with self.assertRaises(ev._refusal):
+            ev.promised("gsd-planner", _plan([omit]), modern, "pi")
+        valid = _plan([_set("model_profile_overrides.pi.opus", {"model": self.PI_PLANNED_MODEL})])
+        self.assertEqual(ev.promised("gsd-planner", valid, modern, "pi"), self.PI_PLANNED_MODEL)
+        self.assertEqual(ev.promised("gsd-planner", _plan([omit]), _tables(), "pi"), "")
+
+    def test_pi_modern_control_requires_exact_models_and_tiers(self) -> None:
+        tables = {
+            **_tables(),
+            "pi_modern_resolver": True,
+            "runtime_profiles": {
+                "pi": {"opus": self.PI_OPUS_MODEL, "sonnet": self.PI_SONNET_MODEL}
+            },
+        }
+        plan = _plan([_set("model_profile_overrides.pi.sonnet", self.PI_SONNET_MODEL)])
+        agents = ["gsd-executor", "gsd-planner"]
+        good = {
+            "gsd-executor": {"model": ev.PI_CONTROL_MODEL, "tier": "sonnet"},
+            "gsd-planner": {"model": self.PI_OPUS_MODEL, "tier": "opus"},
+        }
+        for changes, expected in (
+            ({}, True),
+            ({"gsd-executor": {"model": self.PI_SONNET_MODEL, "tier": "sonnet"}}, False),
+            ({"gsd-planner": {"model": ev.PI_CONTROL_MODEL, "tier": "opus"}}, False),
+            ({"gsd-executor": {"model": "", "tier": ""}}, False),
+            ({"gsd-executor": {"model": ev.PI_CONTROL_MODEL, "tier": "opus"}}, False),
+        ):
+            with (
+                self.subTest(changes=changes),
+                mock.patch.object(
+                    ev, "_bundle_for", return_value={"scratch": "", "project": "p"}
+                ) as bundle,
+                mock.patch.object(ev, "_load_plan", return_value=plan),
+                mock.patch.object(ev, "_apply_bundle", return_value={}) as apply,
+                mock.patch.object(ev, "_seed_pi_control") as seed,
+                mock.patch.object(ev, "_resolve_all", return_value={**good, **changes}),
+            ):
+                result = ev._control_one(_ctx(host="pi"), agents, tables)
+                self.assertEqual(result["ok"], expected)
+                self.assertEqual(bundle.call_args.args[2:], ("P1", ev.PI_INSTALLER_DEFAULTS))
+                apply.assert_called_once()
+                seed.assert_called_once()
+
+    def test_pi_legacy_control_keeps_omit_mutation(self) -> None:
+        tables = _tables()
+        plan = _plan()
+        agents = sorted(tables["profiles"])
+        got = {
+            agent: {"model": self.PI_LEGACY_MODEL, "tier": ev._tier_for(agent, plan, tables)}
+            for agent in agents
+        }
+        with (
+            mock.patch.object(
+                ev, "_bundle_for", return_value={"scratch": "", "project": "p"}
+            ) as bundle,
+            mock.patch.object(ev, "_load_plan", return_value=plan),
+            mock.patch.object(ev, "_apply_bundle", return_value={}),
+            mock.patch.object(ev, "_seed_pi_control") as seed,
+            mock.patch.object(ev, "_resolve_all", return_value=got),
+        ):
+            result = ev._control_one(_ctx(host="pi"), agents, tables)
+        self.assertTrue(result["ok"])
+        self.assertEqual(bundle.call_args.args[2:], ("P1", ev.PI_CONTROL_ONE_DEFAULTS))
+        seed.assert_not_called()
+
     def test_pi_controls_use_their_own_defaults(self) -> None:
         self.assertNotIn("resolve_model_ids", ev.PI_CONTROL_ONE_DEFAULTS)
         self.assertEqual(ev.PI_INSTALLER_DEFAULTS["resolve_model_ids"], "omit")
@@ -1149,6 +1334,7 @@ class TestMatrixShape(unittest.TestCase):
     def test_run_matrix_pi_refuses_without_installer_package(self) -> None:
         with (
             mock.patch.object(ev, "_cached_installer", return_value=None),
+            mock.patch.object(ev.gsd_tools, "gsd_core_version", return_value="1.24.0"),
             self.assertRaises(ev._refusal) as caught,
         ):
             ev.run_matrix(
@@ -3329,7 +3515,8 @@ class TestSmoke(unittest.TestCase):
         ctx = ev._MatrixCtx(
             "node", "tools", self.tmp, "pi", "/core", installer_dir=str(installer)
         )
-        with mock.patch.object(ev, "pi_hook_probe") as probe:
+        with mock.patch.object(ev, "pi_hook_probe") as probe, \
+                mock.patch.object(ev.gsd_tools, "gsd_core_version", return_value="1.24.0"):
             with self.assertRaisesRegex(SystemExit, "version mismatch"):
                 ev.run_matrix("node", "tools", self.tmp, host="pi", ctx=ctx)
             with self.assertRaisesRegex(SystemExit, "version mismatch"):

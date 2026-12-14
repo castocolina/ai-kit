@@ -779,6 +779,14 @@ rounds 1-9) and `.planning/research/2026-11-02-next-milestone/`. "The owner" is 
 - [x] **CUR-03**: It sets the balanced profile, dynamic routing, tier models and per-agent models and effort
   classified with jev, writes everything through the project's `gsd-tools` with effort values validated, and never
   removes a setting it did not plan.
+
+  *(Compatibility clarification 2026-12-13: Phase 22 D-07/R5's blank Pi resolver model under `omit` was verified on
+  GSD 1.17; independent isolated published-package probes with `GSD_RUNTIME=pi` and the same `omit`/`sonnet` input
+  also returned blank on 1.21.0. Version 1.22.0 canonicalized Pi in `runtime-name-policy.cjs`; the 1.22, 1.23 and
+  1.24 CLI probes return the live runtime tier model. For modern versions, verify explicit per-agent tiers and
+  plan/live table IDs with a non-vacuous changed-`sonnet` control, not by omitting `omit`; retain the verified blank
+  expectation for earlier versions. Session-wide request-hook steering via `pi.sonnet` is independent; these probes
+  do not establish live provider acceptance.)*
 - [x] **CUR-04**: UI phases and review only for UI projects; cross-AI execution asks for confirmation; English
   `response_language`; `claude_md_path` names AGENTS.md (a real file); branch per phase; intel on;
   `workflow.use_worktrees` stays on (GSD's default `true`) unless the owner turns it off, and the cases where GSD

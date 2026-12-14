@@ -1238,6 +1238,8 @@ Plans:
   7. It sets the GSD keys that make the plan checker re-read a plan amended by review before execution, citing the installed GSD docs, or records that GSD already does this and writes nothing.
   8. Every SKILL.md this phase adds or materially changes meets the judge bar (JDG-04): new-shape evals and tests, no critical or high finding or grade B or better, no regression beyond judge variation.
 
+  *(Compatibility clarification 2026-12-13, criterion 1: Phase 22 D-07/R5's blank Pi resolver model under `omit` was verified on GSD 1.17 and in independent isolated published-package probes on 1.21.0 with `GSD_RUNTIME=pi` and the same `omit`/`sonnet` input. Version 1.22.0 canonicalized Pi in `runtime-name-policy.cjs`; 1.22, 1.23 and 1.24 CLI probes return the live runtime tier model. Verify explicit per-agent tiers and plan/live table IDs on modern versions with a non-vacuous changed-`sonnet` control, rather than omitting `omit`; retain the verified blank expectation for earlier versions. Session-wide request-hook steering via `pi.sonnet` is independent; live provider acceptance was not tested.)*
+
 **Plans**: 11/11 plans complete in 11 waves *(planned 2026-11-28; the plans run one after another because nearly every plan touches curated-config's `recommend.py`, `apply.py`, its SKILL.md or the modules the next plan builds on; 44-10, the judge loop, and 44-11, the closing gate, are orchestrator actions)*
 **Wave 1**
 - [x] 44-01-PLAN.md

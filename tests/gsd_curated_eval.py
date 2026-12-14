@@ -131,6 +131,7 @@ POISON_DEFAULTS = {"resolve_model_ids": "omit", "runtime": "codex"}
 PI_CONTROL_ONE_DEFAULTS = {"runtime": "codex"}
 # Control two uses the pi installer's intended resolver defaults.
 PI_INSTALLER_DEFAULTS = {"resolve_model_ids": "omit", "runtime": "pi"}
+PI_CONTROL_MODEL = "synthetic/pi-control-sonnet"
 
 WHY_INFORMATIONAL = (
     "a project-level runtime key steers resolve-model when GSD_RUNTIME is unset; the plan "
@@ -627,10 +628,26 @@ def _tier_for(agent: str, plan: dict, tables: dict) -> str:
     return str(entry[profile])
 
 
+def _pi_model(value: object) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise _refusal(1, "no valid model for modern pi")
+    return value
+
+
 def _host_model(plan: dict, tables: dict, host: str, tier: str) -> str:
     """Resolve a host tier from the plan, then gsd-core's live runtime map."""
     key = f"model_profile_overrides.{host}.{tier}"
     entries = _set_entries(plan)
+    if host == "pi" and tables.get("pi_modern_resolver", False):
+        if key in entries:
+            value = entries[key]
+        else:
+            runtime_profiles = tables.get("runtime_profiles")
+            if runtime_profiles is None:
+                raise _refusal(1, "runtime_profiles unavailable from model-catalog.cjs")
+            host_map = runtime_profiles.get(host)
+            value = host_map.get(tier) if isinstance(host_map, dict) else None
+        return _pi_model(value.get("model") if isinstance(value, dict) else value)
     if key in entries:
         value = entries[key]
         if isinstance(value, dict):
@@ -652,12 +669,14 @@ def _host_model(plan: dict, tables: dict, host: str, tier: str) -> str:
 
 def promised(agent: str, plan: dict, tables: dict, host: str = "claude") -> str:
     """Return the plan-derived model promise, never consulting the applied config."""
-    if host == "pi":
-        # omit is pi's intended resolver state (D-07); the hook's wire model is checked by probes.
+    if host == "pi" and not tables.get("pi_modern_resolver", False):
+        # Legacy Pi resolves omit to blank; hook wire models are checked separately.
         return ""
     sets = _set_entries(plan)
     override = f"model_overrides.{agent}"
     if override in sets:
+        if host == "pi":
+            return _pi_model(sets[override])
         return str(sets[override])
     tier = _tier_for(agent, plan, tables)
     return tier if host == "claude" else _host_model(plan, tables, host, tier)
@@ -931,16 +950,27 @@ def _control_one(ctx: _MatrixCtx, agents: list[str], tables: dict) -> dict:
     but gsd-core 1.22.0 (#3703) resolves a Claude agent under `omit` to its tier alias, so that
     copy failed no agent; dropped overrides fail on every gsd-core line. The unset itself is
     checked on the applied config by tests.test_ai_kit_gsd_curated_config_matrix's
-    `TestP2ApplyRemovesOmit`."""
-    defaults = PI_CONTROL_ONE_DEFAULTS if ctx.host == "pi" else POISON_DEFAULTS
+    `TestP2ApplyRemovesOmit`. Modern Pi instead changes a scratch sonnet override and
+    requires exactly the affected agents to resolve that value with the right tier."""
+    modern_pi = ctx.host == "pi" and tables.get("pi_modern_resolver", False)
+    defaults = POISON_DEFAULTS
+    if ctx.host == "pi":
+        defaults = PI_INSTALLER_DEFAULTS if modern_pi else PI_CONTROL_ONE_DEFAULTS
     start = "P1" if ctx.host == "pi" else "P2"
     bundle = _bundle_for(ctx, ("standard", "adaptive"), start, defaults)
     try:
         plan = _load_plan(bundle)
         expected = sorted(agents) if ctx.host == "pi" else _overridden(agents, plan)
-        if ctx.host != "pi":
+        if modern_pi:
+            sets = _set_entries(plan)
+            expected = [agent for agent in sorted(agents)
+                        if f"model_overrides.{agent}" not in sets
+                        and _tier_for(agent, plan, tables) == "sonnet"]
+        elif ctx.host != "pi":
             _write_control_plan(bundle, plan)
         env = _apply_bundle(bundle, ctx.home, ctx.node_bin, ctx.apply_fn, ctx.host)
+        if modern_pi:
+            _seed_pi_control(ctx, bundle, env)
         got = _resolve_all(ctx, agents, bundle["project"], env)
         mismatches = _mismatches(agents, plan, tables, got, ctx.host)
     finally:
@@ -949,7 +979,10 @@ def _control_one(ctx: _MatrixCtx, agents: list[str], tables: dict) -> dict:
     return {
         "expected_failures": len(expected),
         "observed": len(mismatches),
-        "ok": bool(expected) and all(agent in failed for agent in expected),
+        "ok": (bool(expected) and failed == set(expected) and all(
+            got[agent].get("model") == PI_CONTROL_MODEL
+            and got[agent].get("tier") == "sonnet" for agent in expected
+        )) if modern_pi else bool(expected) and all(agent in failed for agent in expected),
         "checks": len(agents),
     }
 
@@ -970,6 +1003,23 @@ def _control_two(ctx: _MatrixCtx, agents: list[str], tables: dict) -> dict:
         "ok": not mismatches,
         "checks": len(agents),
     }
+
+
+def _seed_pi_control(ctx: _MatrixCtx, bundle: dict, env: dict) -> None:
+    """Seed and read back only the scratch project's Pi sonnet override."""
+    tools = gsd_tools.GsdTools(ctx.node_bin, ctx.tools_path)
+
+    def run(cmd, **kw):
+        return ctx.run_fn(cmd, env=dict(env), **kw)
+
+    key = "model_profile_overrides.pi.sonnet"
+    ok, _out = gsd_tools.config_set(tools, bundle["project"], key, PI_CONTROL_MODEL, run_fn=run)
+    try:
+        read = gsd_tools.config_get(tools, bundle["project"], key, run_fn=run)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise _refusal(1, "pi control override not seeded") from exc
+    if not ok or read.value != PI_CONTROL_MODEL:
+        raise _refusal(1, "pi control override not seeded")
 
 
 def _seed_runtime_key(ctx: _MatrixCtx, bundle: dict, env: dict) -> None:
@@ -1012,6 +1062,13 @@ def _informational_row(ctx: _MatrixCtx) -> dict:
     }
 
 
+def _pi_modern_resolver(version: str | None) -> bool:
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.-]+)?", version or "")
+    if match is None:
+        raise _refusal(1, "pi gsd-core version unknown or invalid")
+    return tuple(map(int, match.groups())) >= (1, 22, 0)
+
+
 def run_matrix(
     node_bin: str, tools_path: str, home: str, host: str = "claude", ctx: _MatrixCtx | None = None,
     installer_dir: str | None = None,
@@ -1020,7 +1077,9 @@ def run_matrix(
     informational runtime row."""
     ctx = ctx or _seams(node_bin, tools_path, home, host)
     if host == "pi":
-        version = gsd_tools.gsd_core_version(tools_path) or "unknown"
+        version = gsd_tools.gsd_core_version(tools_path)
+        modern_pi = _pi_modern_resolver(version)
+        assert version is not None
         package = installer_dir or ctx.installer_dir or _cached_installer(version, home)
         if installer_dir or ctx.installer_dir:
             _require_installer_version(package or "", version)
@@ -1031,6 +1090,8 @@ def run_matrix(
             )
         ctx = ctx._replace(installer_dir=package)
     tables = ctx.tables_fn(node_bin, ctx.core_root)
+    if host == "pi":
+        tables = {**tables, "pi_modern_resolver": modern_pi}
     agents = sorted(tables["profiles"])
     rows = [_row_for(ctx, combo, start, agents, tables) for combo in COMBOS for start in PATHS]
     controls = {

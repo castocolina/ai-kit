@@ -491,3 +491,7 @@ No gaps. Every ROADMAP success criterion, every SPEC requirement and acceptance 
 
 _Verified: 2026-11-29T14:27:08Z_
 _Verifier: Claude (gsd-verifier)_
+
+### Compatibility follow-up — 2026-12-13
+
+The initial verification accepted a missing-installer skip. With the cache available, a GSD 1.24.0 run exposed 11 failures: ten matrix rows and the clean control. The standalone hook and five probes passed. The version-specific Pi resolver clarification is recorded under CUR-03 and Phase 44 criterion 1. The initial control was fixed; subsequent successor work on top of `daa5848` passed the cached 1.24.0 matrix: 44 tests, 0 skips (`tmp/suc55/pi2.log`, `tmp/suc55/pi-reports2/`). The runner used a temporary HOME with a matching npm package obtained via `--ignore-scripts`. A later strengthened check for refusal of a missing modern tier passed in the focused proof (`tmp/suc55/piunit4.log`). This does not establish external provider acceptance or a full legacy-package run.
