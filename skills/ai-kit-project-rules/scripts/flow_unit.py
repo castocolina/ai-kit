@@ -366,6 +366,7 @@ def _checkpoint(args, unit):
         raise FlowError("ref_mismatch", f"HEAD is on {flow_git.head_branch(repo) or 'no branch'}"
                                         f", not the unit branch {unit.branch}; switch to it")
     old_tip = flow_git.rev(repo, f"refs/heads/{unit.branch}")
+    flow_git.guard_branches(repo, settings, record, {unit.branch})
     result = args.fold_step(merged_refs(repo, settings, record))
     if result.outcome == "refused":
         raise FlowError(result.reason, result.note)

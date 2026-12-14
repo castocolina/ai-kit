@@ -130,7 +130,8 @@ def new_pr(state, head, base, title, body, draft):
     number = state["next"]
     state["next"] = number + 1
     pr = {"number": number, "state": "OPEN", "isDraft": draft, "baseRefName": base,
-          "headRefName": head, "title": title or head, "body": body, "checks": "SUCCESS"}
+          "headRefName": head, "isCrossRepository": False, "title": title or head,
+          "body": body, "checks": "SUCCESS"}
     state["prs"].append(pr)
     return pr
 

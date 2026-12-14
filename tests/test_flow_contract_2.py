@@ -5,6 +5,7 @@ template fixture `_FlowCase` stays there.
 """
 
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -379,7 +380,8 @@ class TestOpenBehaviours(_FlowCase):
             calls.append(list(argv))
             return real_run(argv, *args, **kwargs)
 
-        with mock.patch.object(flow_git.subprocess, "run", side_effect=spy), \
+        with mock.patch.dict(os.environ, self.env, clear=True), \
+                mock.patch.object(flow_git.subprocess, "run", side_effect=spy), \
                 self.assertRaises(FlowError) as raised:
             flow_git.push(self.repo, settings, self.record(), [(BRANCH, recorded, local)])
         self.assertEqual(raised.exception.reason, "stale_lease")

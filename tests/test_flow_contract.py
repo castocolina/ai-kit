@@ -9,6 +9,7 @@ tests/test_flow_contract_3.py (the live-check script).
 """
 
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -145,6 +146,145 @@ class _FlowCase(unittest.TestCase):
         self.commit({"tests/test_a.py": b"ta\n"}, "test: cover a")
         self.commit({"b.py": b"b\n"}, "feat: add b")
         return self.commit({"tests/test_b.py": b"tb\n"}, "test: cover b")
+
+
+class TestPublishedPRSafety(_FlowCase):
+    """A published unit must be verified before a consented rewrite or publication."""
+
+    def published_pr(self):
+        self.grant()
+        unit = self.unit()
+        code, text = self.fold("start", "--unit", unit)
+        self.assertEqual(code, 0, text)
+        self.two_features()
+        code, text = self.checkpoint(unit, final=True)
+        self.assertEqual(code, 0, text)
+        number = self.record()["units"][0]["pr"]
+        self.assertIsNotNone(number)
+        code, text = self.fold("ready", "--unit", unit)
+        self.assertEqual(code, 0, text)
+        self.assertFalse(forge_fakes.forge_state(self.state)["prs"][0]["isDraft"])
+        return unit, number, self.remote_sha(BRANCH)
+
+    def incremental_checkpoint(self, unit, base):
+        tip = self.ref_sha("HEAD")
+        cp = f.write_checkpoint(
+            self.dest / "incremental.json", schema=1, unit="unit-a", ref=f"refs/heads/{BRANCH}",
+            base=base, end=tip, tip=tip, base_branch="main", merged_refs=[],
+            own_merge_subjects=[], docs_paths=[],
+            candidates=[{"id": "t1", "title": "A", "files": ["a.py", "tests/test_a.py"]}])
+        return self.fold("checkpoint", "--unit", unit, "--checkpoint", str(cp))
+
+    def edits(self):
+        return [c for c in self.gh_calls() if c["argv"][:2] == ["pr", "edit"]]
+
+    def changed_pair(self):
+        self.commit({"a.py": b"changed a\n"}, "feat: change a after publication")
+        self.commit({"tests/test_a.py": b"changed coverage\n"}, "test: cover changed a")
+
+    def assert_one_pr_view(self, calls, number):
+        self.assertEqual(len(calls), 1)
+        argv = calls[0]["argv"]
+        self.assertEqual(argv[:3], ["pr", "view", str(number)])
+        self.assertIn("--repo", argv)
+        self.assertEqual(argv[argv.index("--repo") + 1], forge_fakes.REPO)
+
+    def assert_merged_refusal(self, number, published, merged_tip, checkpoint):
+        forge_fakes.set_pr(self.state, number, state="MERGED", mergeCommit={"oid": merged_tip},
+                           headRefOid=published)
+        self.assertEqual(forge_fakes.forge_state(self.state)["prs"][0]["state"], "MERGED")
+        local = self.ref_sha(f"refs/heads/{BRANCH}")
+        target = self.remote_sha("main")
+        record = self.record()
+        edits = len(self.edits())
+        code, text = checkpoint()
+        self.assertEqual(code, 1, text)
+        self.assertIn("merged", text.lower())
+        self.assertEqual(self.ref_sha(f"refs/heads/{BRANCH}"), local)
+        self.assertEqual(self.remote_sha(BRANCH), published)
+        self.assertEqual(self.remote_sha("main"), target)
+        self.assertEqual(self.record(), record)
+        self.assertEqual(len(self.edits()), edits)
+
+    def test_merged_pr_with_incremental_local_commits_refuses_rewrite(self):
+        unit, number, published = self.published_pr()
+        merged = f.merge_on_remote(self.dest, self.env, self.bare, BRANCH, "main")
+        self.assertEqual(f.run_git(self.bare, self.env, "merge-base", published, merged).strip(),
+                         published)
+        self.changed_pair()
+        self.assertEqual(f.run_git(self.repo, self.env, "rev-list", "--count",
+                                   f"{published}..HEAD").strip(), "2")
+        self.assert_merged_refusal(number, published, merged,
+                                   lambda: self.incremental_checkpoint(unit, published))
+
+    def test_squash_merged_pr_refuses_checkpoint_before_internal_restack(self):
+        unit, number, published = self.published_pr()
+        self.commit({"a.py": b"changed a\n"}, "feat: change a after publication")
+        clone = self.dest / "outside"
+        f.run_git(self.repo, self.env, "clone", "-q", str(self.bare), str(clone))
+        f.run_git(clone, self.env, "merge", "--squash", f"origin/{BRANCH}")
+        merged = f.commit(clone, self.env, {"a.py": b"a\n"}, "Squash merge published unit")
+        f.run_git(clone, self.env, "push", "-q", "origin", "main")
+        self.assertNotEqual(f.run_git(self.bare, self.env, "merge-base", published, merged).strip(),
+                            published)
+        calls = len(self.gh_calls())
+        self.assert_merged_refusal(number, published, merged,
+                                   lambda: self.checkpoint(unit, final=True))
+        self.assert_one_pr_view(self.gh_calls()[calls:], number)
+
+    def assert_unverifiable_pr_refuses(self, **fields):
+        unit, number, published = self.published_pr()
+        self.changed_pair()
+        forge_fakes.set_pr(self.state, number, **fields)
+        local = self.ref_sha(f"refs/heads/{BRANCH}")
+        record = self.record()
+        calls = len(self.gh_calls())
+        edits = len(self.edits())
+        code, text = self.incremental_checkpoint(unit, published)
+        self.assertEqual(code, 1, text)
+        self.assertEqual(self.ref_sha(f"refs/heads/{BRANCH}"), local)
+        self.assertEqual(self.remote_sha(BRANCH), published)
+        self.assertEqual(self.record(), record)
+        self.assertEqual(len(self.edits()), edits)
+        self.assert_one_pr_view(self.gh_calls()[calls:], number)
+
+    def test_malformed_recorded_pr_state_refuses_checkpoint(self):
+        self.assert_unverifiable_pr_refuses(state={"unexpected": "OPEN"})
+
+    def test_mismatched_recorded_pr_head_refuses_checkpoint(self):
+        self.assert_unverifiable_pr_refuses(headRefName="another/branch")
+
+    def test_closed_recorded_pr_refuses_checkpoint(self):
+        self.assert_unverifiable_pr_refuses(state="CLOSED")
+
+    def test_revoke_folds_offline_but_merged_pr_blocks_catch_up(self):
+        unit, number, published = self.published_pr()
+        code, text = self.fold("consent", "revoke")
+        self.assertEqual(code, 0, text)
+        self.changed_pair()
+        before = self.ref_sha("HEAD")
+        calls = self.gh_calls()
+        code, text = self.incremental_checkpoint(unit, published)
+        self.assertEqual(code, 0, text)
+        pending = self.record()["units"][0]["pending"]
+        self.assertIsNotNone(pending)
+        self.assertNotEqual(pending, before)
+        self.assertEqual(self.ref_sha(f"refs/heads/{BRANCH}"), pending)
+        self.assertEqual(self.remote_sha(BRANCH), published)
+        self.assertEqual(self.gh_calls(), calls)
+        merged = f.merge_on_remote(self.dest, self.env, self.bare, BRANCH, "main")
+        forge_fakes.set_pr(self.state, number, state="MERGED", mergeCommit={"oid": merged},
+                           headRefOid=published)
+        self.assertEqual(forge_fakes.forge_state(self.state)["prs"][0]["state"], "MERGED")
+        self.grant()
+        edits = len(self.edits())
+        code, text = self.fold("ready", "--unit", unit)
+        self.assertEqual(code, 1, text)
+        self.assertIn("merged", text.lower())
+        self.assertEqual(self.remote_sha(BRANCH), published)
+        self.assertEqual(self.remote_sha("main"), merged)
+        self.assertEqual(self.ref_sha(f"refs/heads/{BRANCH}"), pending)
+        self.assertEqual(len(self.edits()), edits)
 
 
 class TestFlowTracer(_FlowCase):
@@ -387,7 +527,8 @@ class TestPushBounds(_FlowCase):
         f.run_git(clone, self.env, "push", "-q", "origin", BRANCH)
         local = self.commit({"d.py": b"d\n"}, "feat: local")
         settings = flow_record.read_settings(self.repo)
-        with self.assertRaises(FlowError) as raised:
+        with mock.patch.dict(os.environ, self.env, clear=True), \
+                self.assertRaises(FlowError) as raised:
             flow_git.push(self.repo, settings, self.record(), [(BRANCH, recorded, local)])
         self.assertEqual(raised.exception.reason, "stale_lease")
         self.assertEqual(self.remote_sha(BRANCH), other)

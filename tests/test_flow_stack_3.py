@@ -50,6 +50,57 @@ class TestCascadeConflict(_StackCase):
     def resolve(self, text=b"both sides kept\n"):
         (self.repo / "shared.txt").write_bytes(text)
 
+    def test_continue_refuses_externally_merged_pr_and_keeps_rebase_paused(self):
+        state = self.dest / "forge.json"
+        log = self.dest / "gh.log"
+        bin_dir = self.dest / "bin"
+        forge_fakes.write_forge_fakes(bin_dir, state, log, gh_stack=False)
+        self.env["PATH"] = host_fakes.host_path(bin_dir, self.env["PATH"])
+        self.start_unit("unit-a", BR_A)
+        self.commit({"shared.txt": b"a side\n"}, "feat: a shared")
+        self.publish(BR_A)
+        proc = subprocess.run([str(bin_dir / "gh"), "pr", "create", "--repo", forge_fakes.REPO,
+                               "--base", "main", "--head", BR_A, "--draft", "--title", "a"],
+                              cwd=self.repo, capture_output=True, text=True, env=self.env,
+                              check=False)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        path = self.repo / ".git" / "ai-kit-stack.json"
+        record = self.record()
+        record["units"][0]["pr"] = 1
+        path.write_text(json.dumps(record), encoding="utf-8")
+        self.start_unit("unit-b", BR_B)
+        self.commit({"b.py": b"b\n"}, "feat: add b")
+        self.publish(BR_B)
+        self.remote_commit("main", {"shared.txt": b"trunk side\n"}, "feat: trunk shared")
+        self.gate(sys.executable, "-c", "pass")
+        code, text = self.fold("restack")
+        self.assertEqual(code, 1, text)
+        self.assertIn("conflict: shared.txt", text)
+        forge_fakes.set_pr(state, 1, state="MERGED")
+        self.resolve()
+        before = self.local_tips((BR_A, BR_B))
+        remote = {b: self.remote_tip(b) for b in ("main", BR_A, BR_B)}
+        record = self.record()
+        paused = (self.repo / ".git" / "ai-kit-restack.json").read_bytes()
+        head = self.rev("HEAD")
+        index = f.run_git(self.repo, self.env, "ls-files", "-s")
+
+        code, text = self.fold("restack", "--continue", "--note", "shared.txt=kept")
+
+        self.assertEqual(self.local_tips((BR_A, BR_B)), before, text)
+        self.assertEqual({b: self.remote_tip(b) for b in remote}, remote)
+        self.assertEqual(self.rev("HEAD"), head)
+        self.assertEqual(f.run_git(self.repo, self.env, "ls-files", "-s"), index)
+        self.assertEqual(self.record(), record)
+        self.assertEqual((self.repo / ".git" / "ai-kit-restack.json").read_bytes(), paused)
+        self.assertTrue((self.repo / ".git" / "rebase-merge").exists())
+        self.assertEqual(code, 1, text)
+        code, text = self.fold("restack", "--abort")
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.local_tips((BR_A, BR_B)), before)
+        self.assertEqual({b: self.remote_tip(b) for b in remote}, remote)
+        self.assertFalse(self.restack_file_exists())
+
     def test_continue_with_a_resolution_gates_then_pushes_atomically(self):
         before = self.conflict()
         self.resolve()

@@ -186,6 +186,23 @@ What the flow does at each signal:
 
 ## Push consent
 
+Before a guarded rewrite or push, the mutation guard checks affected recorded branches, including
+branches moved indirectly by a restack. It refuses a recorded merged unit and detects some published
+commits already on the locally known remote target when the local tip is ahead. A no-PR MVP unit is
+exempt from those local checks. With push consent and a GitHub primary remote, it also checks each recorded
+PR by number in that repository: the head branch must match, the PR must not be cross-repository,
+and its state must be `OPEN`. A merged PR refuses `merged_branch_push`; an invalid identity, closed
+or unverifiable PR refuses `pr_failed`. Units without a recorded PR get no PR lookup. This is a
+mutation guard, not a startup probe: `start` and the read-only `guard` do not verify PR state.
+
+Without push consent, no forge preflight runs; local checks use the record and locally known refs and
+cannot establish whether a PR merged remotely. Non-GitHub remotes also get no PR lookup. A Git
+branch lease protects against a remote ref changing, not a PR merging after the last observation:
+there is no atomic guarantee across Git and the forge, even if the remote branch remains unchanged.
+On refusal or a suspected race, stop and preserve local commits and refs; inspect local and remote
+tips and the PR read-only, then ask the owner how to recover. Do not force-push, delete the branch,
+edit the record, or infer an ambiguous merge from local tip ancestry alone.
+
 - Pushes and PRs need push consent, granted once per repository: `fold.py consent grant`
   (`--add-exclude` also adds `.aikit/` to `.git/info/exclude`, so git ignores the settings
   file). `fold.py consent revoke` removes it; `fold.py consent status` reads it.
@@ -308,7 +325,8 @@ The tables in [Read the report](fold.md#read-the-report) and [Unit flow](fold.md
 | `bad_resolution`, `gate_failed`, `no_gates` | See [fold procedures, Cascade conflicts](fold.md#cascade-conflicts). |
 | `stale_lease` | The remote branch moved since the flow's push. Show the owner; never force. |
 | `not_descendant` | The unit tip no longer holds its pushed tip, so the push would rewind the remote. Show the owner. |
-| `target_branch_push`, `merged_branch_push` | The push guard refused to rewrite a target or push a merged unit. Report it as a bug. |
+| `target_branch_push` | The push guard refused to rewrite a target. Report it as a bug. |
+| `merged_branch_push` | The mutation guard found a merged or potentially published unit. Stop, preserve local commits and inspect the tips and PR read-only with the owner; do not force or clean up an ambiguous merge. |
 | `push_failed` | git push failed (its last stderr line follows); for MVP, `local <target> is ahead`. Report it. |
 | `mvp_diverged`, `mvp_target_checked_out` | The MVP target cannot fast-forward (missing, diverged, or checked out elsewhere). Show the owner. |
 | `unknown_target` | `hotfix --target` names a branch not in the targets setting. Ask the owner. |

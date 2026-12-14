@@ -204,6 +204,19 @@ The stack and settings commands:
   replace the whole list: to add one, pass every entry from `settings show` plus the new one.
 - `fold.py consent grant [--add-exclude] | revoke | status`: push consent. See Push consent.
 
+The mutation guard checks affected recorded branches before guarded rewrites and pushes; it is not a
+startup or `fold.py guard` PR probe. With push consent on a GitHub primary remote, a recorded PR must be
+open, match its recorded number and head branch, and not be cross-repository. Missing, closed or
+unverifiable PR data refuses the mutation; units without recorded PRs get no lookup. Without push consent
+there is no forge preflight, so local checks cannot establish current PR state. See
+[unit contract](unit-contract.md) for the local checks and their limits.
+
+A branch lease detects a changed remote ref, not a forge merge after the last PR-state check. A merge
+can race with a rewrite or push even when the branch ref does not change; there is no atomic
+cross-service guarantee. If a merge is suspected or the guard refuses, stop and preserve local
+commits. Inspect local and remote tips and the PR read-only, then ask the owner how to recover; do not
+force-push, delete the branch, edit the record or assume tip ancestry resolves an ambiguous merge.
+
 A refusal stops the command. Steps it finished before the refusal (a catch-up push, a fold,
 earlier merges) stay done, but a refusal report shows only its `refused:` line, so it may not list
 them. Never infer from the report that an unlisted push or merge did not happen: before re-running,

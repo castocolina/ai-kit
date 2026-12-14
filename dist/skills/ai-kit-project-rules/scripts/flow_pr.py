@@ -5,6 +5,7 @@
 """
 
 import contextlib
+import json
 import os
 import re
 import subprocess
@@ -81,6 +82,30 @@ def pr_cmd_split(repo, settings, *args):
     if slug is None:
         return 1, "no GitHub repository on the primary remote", ""
     return run_gh_split(repo, "pr", *args, "--repo", slug)
+
+
+def require_open(repo, settings, entry):
+    """Refuse a recorded PR branch unless its identity and open state are confirmed."""
+    number = entry.get("pr")
+    if number is None:
+        return
+    if not isinstance(number, int) or isinstance(number, bool) or number <= 0:
+        raise FlowError("pr_failed", "recorded PR identity could not be verified")
+    code, out, _err = pr_cmd_split(repo, settings, "view", str(number), "--json",
+                                   "number,headRefName,isCrossRepository,state")
+    try:
+        data = json.loads(out) if code == 0 else None
+    except (ValueError, TypeError):
+        data = None
+    valid_number = (isinstance(data, dict) and isinstance(data.get("number"), int)
+                    and not isinstance(data["number"], bool) and data["number"] == number)
+    if not valid_number or data.get("headRefName") != entry["branch"] or (
+            data.get("isCrossRepository") is not False):
+        raise FlowError("pr_failed", "recorded PR identity could not be verified")
+    if data.get("state") == "MERGED":
+        raise FlowError("merged_branch_push", f"refusing to rewrite merged unit {entry['branch']}")
+    if data.get("state") != "OPEN":
+        raise FlowError("pr_failed", "recorded PR state could not be verified as open")
 
 
 def open_draft(repo, settings, unit, entry, record):

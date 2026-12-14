@@ -4,6 +4,7 @@ Split from tests/test_flow_stack.py by test class so the parts run in parallel; 
 template fixture `_StackCase` stays there.
 """
 
+import json
 import os
 import pathlib
 import subprocess
@@ -173,6 +174,26 @@ class TestCascadeRefusals(_StackCase):
         self.assertIn("branch_in_worktree", text)
         self.assertIn(BR_B, text)
         self.assertEqual(self.local_tips(), before)
+        self.assertFalse(self.restack_file_exists())
+
+    def test_retained_merged_branch_inside_rebase_range_is_not_moved(self):
+        self.build_stack()
+        path = self.repo / ".git" / "ai-kit-stack.json"
+        record = self.record()
+        record["units"][1]["state"] = "merged"
+        path.write_text(json.dumps(record), encoding="utf-8")
+        self.remote_commit("main", {"z.py": b"z\n"}, "feat: trunk moved")
+        before = self.local_tips()
+        remote = {b: self.remote_tip(b) for b in ("main", BR_A, BR_B, BR_C)}
+        self.assertEqual(self.count(before[BR_A], before[BR_B]), 1)
+        self.assertEqual(self.count(before[BR_B], before[BR_C]), 1)
+
+        code, text = self.fold("restack")
+
+        self.assertEqual(self.local_tips(), before, text)
+        self.assertEqual({b: self.remote_tip(b) for b in remote}, remote)
+        self.assertEqual(self.record(), record)
+        self.assertEqual(code, 1, text)
         self.assertFalse(self.restack_file_exists())
 
     def test_unrecorded_local_branch_inside_the_range_is_refused(self):

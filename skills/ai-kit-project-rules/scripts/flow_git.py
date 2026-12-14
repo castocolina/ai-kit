@@ -7,6 +7,7 @@ The lease value is always the recorded `pushed` sha, never a tip read from refs/
 a fetch.
 """
 
+import importlib
 import os
 import re
 import subprocess
@@ -149,6 +150,30 @@ def _require_clear(repo, base, tip):
         raise FlowError("outgoing_blocked", "outgoing content blocked")
 
 
+def guard_branches(repo, settings, record, branches):
+    """Protect affected recorded branches before a rewrite or push."""
+    entries = [entry for entry in record["units"] if entry["branch"] in branches]
+    for entry in entries:
+        if entry.get("mvp") and entry.get("pr") is None:
+            continue
+        if entry["state"] == "merged":
+            raise FlowError("merged_branch_push",
+                            f"refusing to rewrite merged unit {entry['branch']}")
+        pushed = entry.get("pushed")
+        tip = rev(repo, f"refs/heads/{entry['branch']}")
+        target = remote_tip(repo, settings["remote"], entry["target"])
+        available = pushed and tip and target
+        if (available and pushed != entry.get("parent_tip")
+                and is_ancestor(repo, pushed, target)
+                and not is_ancestor(repo, tip, target)):
+            raise FlowError("merged_branch_push",
+                            f"refusing to rewrite published unit {entry['branch']}")
+    if consented(repo) and is_github(repo, primary_remote(repo, settings)):
+        flow_pr = importlib.import_module("flow_pr")
+        for entry in entries:
+            flow_pr.require_open(repo, settings, entry)
+
+
 def push(repo, settings, record, refs):
     """Push refs through push_argv after every bound; updates the remote-tracking refs."""
     if not consented(repo):
@@ -167,6 +192,7 @@ def push(repo, settings, record, refs):
                 raise FlowError("outgoing_blocked", "outgoing content blocked")
         else:
             _require_clear(repo, base, tip)
+    guard_branches(repo, settings, record, {branch for branch, _expected, _src in refs})
     proc = subprocess.run(push_argv(remote, refs), cwd=str(repo), capture_output=True,
                           env=_env(), check=False)
     if proc.returncode != 0:

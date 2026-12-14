@@ -141,6 +141,12 @@ def _unmerged_above(record, moved_unit):
             if entry["kind"] == "stacked" and entry["state"] != "merged"]
 
 
+def _range_branches(repo, old, top):
+    return {ref.removeprefix("refs/heads/") for ref in run_git(
+        repo, "for-each-ref", "--format=%(refname)", f"--merged=refs/heads/{top}",
+        f"--no-merged={old}", "refs/heads").splitlines()}
+
+
 def _preflight(repo, record, branches, old, top):
     """Refuse before any write: a branch checked out elsewhere, or a local branch outside the
     record that would move with --update-refs."""
@@ -149,15 +155,11 @@ def _preflight(repo, record, branches, old, top):
         if branch in branches and os.path.realpath(path) != current:
             raise FlowError("branch_in_worktree", f"{branch} is checked out in {path}")
     recorded = {entry["branch"] for entry in record["units"]}
-    top_ref = f"refs/heads/{top}"
-    for ref in run_git(repo, "for-each-ref", "--format=%(refname)", "refs/heads").split():
-        name = ref.removeprefix("refs/heads/")
-        tip = flow_git.rev(repo, ref)
-        if name in recorded or tip in (None, old):
-            continue
-        if flow_git.is_ancestor(repo, old, tip) and flow_git.is_ancestor(repo, tip, top_ref):
-            raise FlowError("unrecorded_branch",
-                            f"local branch {name} is not a recorded unit and sits in the range")
+    in_range = _range_branches(repo, old, top)
+    for name in sorted(in_range - recorded):
+        raise FlowError("unrecorded_branch",
+                        f"local branch {name} is not a recorded unit and sits in the range")
+    return in_range
 
 
 def _boundary(repo, settings, above, moved_entry, old_tip):
@@ -326,7 +328,9 @@ def cascade(repo, settings, record, moved_unit=None, old_tip=None):
     if moved_entry is not None:
         branches.add(moved_entry["branch"])
     top = above[-1]["branch"]
-    _preflight(repo, record, branches, old, top)
+    in_range = _preflight(repo, record, branches, old, top)
+    flow_git.guard_branches(repo, settings, record,
+                            in_range | {entry["branch"] for entry in above})
     opts = settings.get("restack") or {}
     state = {"schema": 1, "branch_before": head,
              "tips": {**_tips(repo, branches), **opts.get("entry", {}).get("tips", {})},
@@ -582,6 +586,11 @@ def _continue(repo, settings, record, args):
             "restack_not_paused",
             "no pass is paused; fold.py restack --abort restores every branch and the record "
             "as they were when the command started")
+    affected = {entry["branch"] for entry in record["units"]
+                if entry["id"] in state["units"] or entry["id"] == state.get("moved_unit")}
+    if not state.get("resolved"):
+        affected.update(_range_branches(repo, state["old"], state["top"]))
+    flow_git.guard_branches(repo, settings, record, affected)
     notes = _parse_notes(args.note)
     if not state.get("resolved"):
         _check_resolution(repo, state, notes)  # a refusal keeps the rebase paused for a retry
