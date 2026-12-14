@@ -13,15 +13,16 @@ ledger. All artifacts in English.
 - `<first> 0.NN; second opinion <choice> 0.NN` — the first answer, then a second-opinion request on the same item (a low second opinion reads `second opinion <choice> low 0.NN`).
 - `none` — jev was not asked this item.
 - `not installed` — the `decisions-classifier` skill is not on this host.
-- `error: <code>` — the call failed (no answer at all: own reasoning decides; say what you did instead), or this item came back with an error (decided as decision-table row 4 says); ` → advisor` only after the advisor consultation.
+- `error: <code>` — the call failed or this item came back with an error; record the actual advice and caller's reasoning. Add ` → advisor` only after a host advisor consultation actually happened.
 
 ## Deciders
 
-Each decision names who decided, from the closed list below. Follow decisions-advisor's SKILL.md for agent judgment; retain these receipt labels.
+The caller decides every item; the closed list below records the source of advice or reasoning,
+not a transfer of authority. Follow decisions-advisor's SKILL.md; retain these receipt labels.
 
 - `jev confident` — a confident jev answer taken: `choice 0.NN`, or a confident second opinion (`<first> 0.NN; second opinion <choice> 0.NN`).
-- `advisor` — a low item decided after the advisor consultation that the decisions-advisor SKILL.md describes: `low 0.NN → advisor` in the jev column, `**Advisor:** <why>` in the Outcome.
-- `own reasoning` — `**Own reasoning:** <why>`: jev not installed, switched off, not asked or no answer, or a low item that the decisions-advisor SKILL.md leaves to your own reasoning.
+- `advisor` — advice from decisions-advisor, including its independent advice without a host consultation: record the actual classifier cell (`none`, `not installed`, or the receipt), and `**Advisor:** <why>` with the caller's reason in the Outcome. Use `→ advisor` only when a host advisor consultation actually happened.
+- `own reasoning` — `**Own reasoning:** <why>` when only the caller reasoned, including a low item that the decisions-advisor SKILL.md leaves to the caller.
 - `default` — a script's rule-based default; this skill never writes it.
 
 The owner's own answer on the interactive path is not a decider row of this list: its Outcome reads
@@ -34,14 +35,15 @@ The owner's own answer on the interactive path is not a decider row of this list
 ## Interview Log
 
 <Run mode and rounds: `--auto`, <round count, 0 when the workflow skipped the interview> rounds
-for the auto path; `interactive`, <round count> rounds otherwise>. The open items went through jev: one advisory answer per item, and each
-`needs_fallback` item names its decider (`advisor` or `own reasoning`). Summaries only, advisory. Rule:
+for the auto path; `interactive`, <round count> rounds otherwise>. Open items went to decisions-advisor;
+record any classifier answer and the caller's reasoning. Summaries only, advisory. Rule:
 <quality rule branch>.
 
 | Round | Perspective | Question summary | jev (advisory) | Decision locked |
 |-------|-------------|------------------|----------------|-----------------|
 | 1 | Simplifier | The skill's name? | ai-kit-gsd-spec-discuss 0.89 | `ai-kit-gsd-spec-discuss` (R1) |
 | 1 | Boundary Keeper | Delete the Claude subprocess inventory? | delete_all 0.75; second opinion keep_for_review low 0.74 → advisor | **Advisor:** keep it; `review.models.claude` is filled from it |
+| 1 | Simplifier | Keep the local cache? | not installed | **Advisor:** keep it; independently advised, and the caller verified offline use needs it |
 ```
 
 Without the advisor consultation (the decisions-advisor SKILL.md leaves the item to your own reasoning), the same row's jev cell ends `keep_for_review low 0.74` and its decision reads `**Own reasoning:** <why>`; worked example 2 shows that case.
@@ -60,8 +62,9 @@ the intro line.
 ```
 
 The attribution comes last: one `choice 0.NN` for a confident jev answer taken,
-`**Advisor** (jev low 0.NN): <why>. Ledger.` for a low item decided after the advisor consultation,
-or `**Own reasoning** (jev …): <why>. Ledger.`
+`**Advisor** (jev low 0.NN): <why>. Ledger.` for a low item decided after the host consultation,
+`**Advisor** (jev not installed): <caller reason>. Ledger.` for independent advisor advice,
+or `**Own reasoning** (jev …): <why>. Ledger.` when only the caller reasoned.
 
 ## Updating an existing CONTEXT (never regenerate)
 
@@ -105,13 +108,14 @@ the workflow's prompts.")
 
 ## jev screening
 
-One jev request per step that has open items; each item gets one advisory answer, and each
-`needs_fallback` item names its decider (`advisor` or `own reasoning`). Summaries only.
+Ask decisions-advisor about each open item; record classifier answers only when actually available
+and the caller's reasoning. Summaries only; follow the advisor's permissions and privacy rules.
 
 | Item | jev | Outcome |
 |---|---|---|
 | B10 spike capture | edit_real_file 0.72; second opinion scratch_config_dir 0.98 | **jev overridden**: D-<n> |
 | B14 preview | low 0.35 → advisor | **Advisor:** synthetic cache, because the real one holds user data (D-<n>, ledger) |
+| B15 offline cache | not installed | **Advisor:** keep it; independently advised, and the caller verified offline use needs it (D-<n>, ledger) |
 
 ## Live facts that changed the plan
 ## Corrections Made
@@ -119,8 +123,8 @@ One jev request per step that has open items; each item gets one advisory answer
 ```
 
 The Outcome column always names the D-id. "Own reasoning" and "Advisor" rows always say why, and whether they
-are ledgered. The jev section heading stays "jev screening" even when jev is not installed; then
-every row reads `not installed` | `**Own reasoning:** …`.
+are ledgered. The jev section heading stays "jev screening" even when jev is not installed; record
+`not installed` and the actual source of advice or reasoning.
 
 ## DISCUSSION-LOG (existing)
 

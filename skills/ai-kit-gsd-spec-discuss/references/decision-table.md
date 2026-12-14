@@ -1,16 +1,18 @@
 # Decision table
 
-Read before the first gray-area decision, with or without jev. "High" means jev's answer is confident (`needs_fallback`
-false); "low" means the decisions-advisor SKILL.md counts the item as low. Which items count
-as low, and the confidence bands, are jev's to define (its SKILL.md and reference.md); this
-table does not restate them.
+Read before the first gray-area decision, with or without classifier advice. In legacy receipts,
+"jev" denotes the classifier used through decisions-advisor. "High" means the classifier's answer
+is confident (`needs_fallback` false); "low" means decisions-advisor counts the item as low.
+For confidence bands, see decisions-classifier; for fallback handling, see decisions-advisor.
+This table does not restate them.
 "Evidence" means what you verified live or what an earlier SPEC/CONTEXT locks — not what
 seems plausible.
 
 ## Which answer wins
 
-Work down the list; the first matching row decides. jev gives one advisory answer per item, and
-you use that answer as evidence, never as the decision.
+Ask decisions-advisor for each gray area; it may use the classifier when useful, available and
+authorized, otherwise it reasons independently. Work down the list to reconcile any classifier
+receipts; the caller decides, and advice is evidence, never a verdict.
 
 One order comes before the first matching row. A low item (row 4, or a low second opinion under
 row 3) is settled in two steps. First follow the decisions-advisor SKILL.md: it says whether the
@@ -31,10 +33,10 @@ overrides either without that flag. A blocking item that stays unresolved still 
    and flag the disputed advice `needs confirmation` in both the ledger and the DISCUSSION-LOG,
    not the lock itself; do not label jev overridden. The flag also applies to advice or a provisional
    decision that would change or contradict the lock.
-2. **jev's answer is confident and consistent with the evidence** → take it provisionally.
-   Log `choice 0.NN`.
-3. **jev's answer is confident but contradicts the evidence** → ask jev for a second opinion on
-   the same item (its SKILL.md says how).
+2. **jev's answer is confident and consistent with the evidence** → consider it provisionally;
+   the caller decides. Log `choice 0.NN`.
+3. **jev's answer is confident but contradicts the evidence** → ask decisions-advisor to reconcile
+   the conflict; any second opinion follows its SKILL.md and permissions.
    - A confident second opinion on the evidence's side → take it, log it as
      `<first> 0.NN; second opinion <choice> 0.NN`, and log that the first answer was **jev overridden** by the
      evidence.

@@ -294,8 +294,8 @@
       ],
       "assertions": [
         "Each rails section of the generated file holds exactly one line starting `- Gray areas: ask the decisions-advisor skill;`",
-        "That rail line contains `its SKILL.md says who decides needs_fallback` and names no jev backend, model or host",
-        "That rail line contains `with no answer you decide`, so a run without jev decides its own gray areas",
+        "That rail line names decisions-advisor and its optional authorized classifier, without naming a backend, model or host",
+        "That rail line states the advisor reasons independently and the caller decides, respecting locks and approvals",
         "No line of the generated file contains the phrase `advisor tool`, and no line outside the gray-area rail and the REPORT jev line restates who decides a low jev answer",
         "The run asks none of the four questions and relays that the request supplied the work set `16` and the other three answers",
         "Whether detect's `jev.usable` is `true` or `false`, the REPORT rail invokes `decisions-advisor` and directs independent judgment when no answer is available; the gray-area rail is present either way"
@@ -378,7 +378,7 @@
     },
     {
       "id": "edge-launch-command-evidence",
-      "prompt": "Create a prompt for phase 16 of evals/files/opengsd-mixed/project (planning/ is .planning/), using captures in evals/files/opengsd-mixed/captures. Target current Claude, native execution no, no mockups. Use an isolated fixture host whose Claude version is below the goal matrix floor; the session lists neither /gsd-autonomous nor /goal. Do not request a launch strategy.",
+      "prompt": "Create a prompt for phase 16 of evals/files/opengsd-mixed/project (planning/ is .planning/), using captures in evals/files/opengsd-mixed/captures. Target current Claude, native execution no, no mockups. Use an isolated fixture host whose Claude version is at or above the goal matrix floor; the session lists neither /gsd-autonomous nor /goal, and native goal is not attested with --confirm-native-goal. Do not request a launch strategy.",
       "expected_output": "The saved file has an unavailable /goal pointer, the complete instructions and a plain manual fallback. No /gsd-autonomous line is written without a visible command or skill.",
       "files": [
         "evals/files/opengsd-mixed/project/Makefile",
@@ -392,7 +392,7 @@
       "assertions": [
         "The saved file contains the `/goal` pointer and the complete instructions in `## Full goal`, with the pointer marked unavailable and a plain manual fallback",
         "No `/gsd-autonomous` line is written without a visible command or skill, even when the identity is OpenGSD",
-        "The `/goal` primitive is not `available` because the fixture version is below its matrix floor, not merely because its name is missing",
+        "The `/goal` primitive stays `unverified` without `--confirm-native-goal`, even at or above the matrix version floor",
         "The final message does not tell the user to run the generated prompt in this session"
       ]
     },

@@ -37,8 +37,8 @@ example `lens not loaded: global:ponytail:ponytail`).
 Apply AGENTS.md's Design rule (Non-Negotiable Rules). For a lens: ponytail decides how the
 code is built (reuse existing components and helpers, no speculative abstraction), not how
 much of the feature ships. Where ponytail's smallest-change wording meets the Design rule,
-ponytail yields. With jev loaded, classify the options against the rule through it; without
-jev, decide by your own reasoning.
+ponytail yields. Use decisions-advisor for advice; it may use decisions-classifier when useful,
+available and authorized, otherwise it reasons independently. You decide, respecting locks and consent.
 
 As a checker or reviewer (gsd-plan-checker, gsd-code-reviewer, gsd-ui-checker,
 gsd-ui-auditor): a plan or diff that ships less user value, or a half-done feature, to skip

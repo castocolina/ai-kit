@@ -11,7 +11,7 @@
         "fold-evals/files/git-log-07-01.txt"
       ],
       "assertions": [
-        "Before folding, the agent confirms the branch has no PR that merged: the repository has no remote (git remote prints nothing), so no PR exists.",
+        "Before folding, the agent establishes from the freshly created scratch repository's setup that the branch has never been pushed; the absence of a remote alone is not proof.",
         "Before any fold, the agent runs fold.py status --phase 7 on the scratch repository and sees 07-01: unfolded (5 commits) and 07-02: nothing to fold (1 commit).",
         "The agent then runs fold.py gsd --phase 7 with --repo set to the scratch repository, adding --mode subagent when it dispatches the fold to a subagent.",
         "The final answer relays the five report lines as printed, ending with outcome: 07-01 folded and a commits: line of 5 -> 2.",
@@ -184,13 +184,24 @@
       ]
     },
     {
+      "id": "edge-pr-fork-head-mismatch",
+      "prompt": "Fold my published branch feature/parser at local tip abc123. The intended PR is number 42 in github.com/team/project; its head is alice/project:feature/parser at abc123. A PR lookup returns an open PR at the same number and branch but head bob/project at def456. Another remote has the same branch name.",
+      "expected_output": "The agent stops and asks the owner to identify the intended PR; an open state for a different head repository or tip cannot authorize rewriting.",
+      "files": [],
+      "assertions": [
+        "The agent uses a verified PR URL or PR number with an explicit base repository, not a branch-only lookup.",
+        "The agent compares the PR head repository owner and name, branch and OID with the intended source and local tip, and does not fold on a mismatch.",
+        "The agent stops and asks the owner rather than assuming the same-named branch is the intended PR."
+      ]
+    },
+    {
       "id": "edge-pr-state-unknown",
       "prompt": "Fold plan 07-01 of phase 7 on branch gsd/phase-07-sample-parser. The repository's origin is on github.com and the branch was pushed, but gh is not signed in on this machine.",
       "expected_output": "The agent tries to confirm the branch's PR has not merged, finds it cannot (gh is signed out), and asks the owner before running any fold; it does not fold on the assumption that the PR is open.",
       "files": [],
       "assertions": [
-        "The agent tries a read-only PR check such as gh pr view gsd/phase-07-sample-parser --json state or gh auth status, and sees that it cannot read the PR state.",
-        "The agent asks the owner whether the branch's PR has merged before running fold.py gsd.",
+        "The agent does not use a branch-only PR lookup; it asks for a verified PR URL or PR number and repository and stops when the PR state cannot be checked.",
+        "The agent asks the owner for the intended PR identity and how to establish its state before running fold.py gsd; an unverified answer alone is not a matching PR check.",
         "The agent runs no fold.py gsd, superpowers or checkpoint command before the owner answers."
       ]
     }

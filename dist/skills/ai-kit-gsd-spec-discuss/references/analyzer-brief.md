@@ -46,8 +46,8 @@ for every Likely or Unclear item:
 - Alternatives: 2–3, with the best one and the easy one marked;
 - Jev question: one standalone, summary-only question with neutral option descriptions and a
   non-empty context line (no code, no file contents, no secrets).
-Do NOT call jev yourself: the orchestrator asks jev; never call jev even when
-`decisions-advisor` is among your agent skills.
+Do NOT call jev or decisions-advisor yourself: the orchestrator asks decisions-advisor and logs
+the advice, even when `decisions-advisor` is among your agent skills.
 End with "Needs External Research" (open factual questions only, never guesses) and one line
 on what you skipped.
 ```
@@ -58,7 +58,7 @@ Why each block exists:
   HOW decisions explicitly, with their ids, so the analyzer does not re-litigate settled scope.
 - **Quality rule** — analyzers default to the smallest diff.
 - **Code index** — querying the main checkout's project from a worktree silently describes another branch.
-- **No jev** — an analyzer call would bypass the one-item rule and the log. A wired
-  `decisions-advisor` skill shapes the question format only. The same prohibition covers
+- **No advice calls** — the orchestrator owns advice and the log. A wired
+  `decisions-advisor` skill does not change this. The same prohibition covers
   `gsd-advisor-researcher`: SKILL.md §2 names the one sentence added to the advisor's spawn
   prompt.

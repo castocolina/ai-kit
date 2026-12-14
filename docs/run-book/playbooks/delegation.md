@@ -1,4 +1,4 @@
-<!-- ai-kit:playbook sha256=ec86a11fcbd15a00abc25ffc42c8c2433b8881655efc6aaa104ceb766691fbd8 -->
+<!-- ai-kit:playbook sha256=5d5ef9d2fa1f423bfa241ef9f10a86a7bf94c95cd5ac30054a6c6915345fbd1b -->
 # Delegation
 
 Split work into pieces of about 20 to 30 minutes, each with one verifiable
@@ -12,8 +12,8 @@ of every brief.
 3. Do not spawn an extra reviewer unless the brief asks for one.
 4. Tell the owner what is running: one line per agent and one line per shell,
    with its task and the directory it uses.
-5. Use decisions-advisor for advice and decisions-classifier when available;
-   never ask jev directly. Ask about setup once only. If unavailable, decide
+5. Use decisions-advisor for advice; it may use decisions-classifier when useful,
+   available and authorized, otherwise it reasons independently. Respect locks and consent. If unavailable, decide
    without blocking and note that the backend was not used.
 6. On failure, rerun only the failing target. Run the full suite once, at the
    end of the slice, not after every fix.

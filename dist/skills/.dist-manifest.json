@@ -270,7 +270,7 @@
   },
   "ai-kit-gsd-spec-discuss/SKILL.md": {
     "mode": 420,
-    "sha256": "00e09e8597442de186e1f2852a2dd4743f93219a99aed8d79aa0a49052f75f34",
+    "sha256": "3c570c4cd24dc8f8df39bb1186d22bc450abfb6d637bdcaf98183752d01b54ac",
     "type": "file"
   },
   "ai-kit-gsd-spec-discuss/references": {
@@ -284,7 +284,7 @@
   },
   "ai-kit-gsd-spec-discuss/references/analyzer-brief.md": {
     "mode": 420,
-    "sha256": "1cfb569072ceaad5c92da60616ca82d21d9ea036a3a1deca1709971c4520960a",
+    "sha256": "924141d2f7d3d6a78bf6b14a0b658e2b7e4c5af3f1cfcdf9489bd9261c8f0c77",
     "type": "file"
   },
   "ai-kit-gsd-spec-discuss/references/branches.md": {
@@ -294,12 +294,12 @@
   },
   "ai-kit-gsd-spec-discuss/references/decision-table.md": {
     "mode": 420,
-    "sha256": "b70a1890900b4fdf63a2056c8a191d97da8503b671d092530a8083609c7e83d6",
+    "sha256": "ee403c42e3c9298f5b4991b6c3717c703994992ff282f3d85f4e9dea077d845c",
     "type": "file"
   },
   "ai-kit-gsd-spec-discuss/references/log-formats.md": {
     "mode": 420,
-    "sha256": "4247e171bcc8970424e02eb268bb9cdec9eec1405ba7590d7ad12088b397245e",
+    "sha256": "846eef9892e0a9dc23e03987f3ad94d0dbac0f05b5cde0539f408a1c40881b03",
     "type": "file"
   },
   "ai-kit-gsd-spec-discuss/references/relay-and-summary.md": {
@@ -586,7 +586,7 @@
   },
   "ai-kit-project-rules/ai_kit_project_rules_makefile/makefile_checker.py": {
     "mode": 420,
-    "sha256": "a04fe4bda11f3756368a3c209ad84c726775b6c3af45424a8efa22cb700d537d",
+    "sha256": "a41629d276c9b610d2a71bc150b2f27db05a99bb3dd0da779b3beca7557fef3d",
     "type": "file"
   },
   "ai-kit-project-rules/ai_kit_project_rules_makefile/remediation.py": {
@@ -848,12 +848,12 @@
   },
   "ai-kit-project-rules/assets/playbooks/delegation-brief.md": {
     "mode": 420,
-    "sha256": "da25ac7b8e2c29bd74675143ec9d86d423cc089b01ef4cb35d4d0d5df49e0fb6",
+    "sha256": "2eb36e37b28625802492fe55d603a9a56911b78e4b76d2660e20e0eef7221a67",
     "type": "file"
   },
   "ai-kit-project-rules/assets/playbooks/delegation.md": {
     "mode": 420,
-    "sha256": "ec86a11fcbd15a00abc25ffc42c8c2433b8881655efc6aaa104ceb766691fbd8",
+    "sha256": "5d5ef9d2fa1f423bfa241ef9f10a86a7bf94c95cd5ac30054a6c6915345fbd1b",
     "type": "file"
   },
   "ai-kit-project-rules/assets/playbooks/end-of-unit.md": {
@@ -922,7 +922,7 @@
   },
   "ai-kit-project-rules/fold-evals/evals.json": {
     "mode": 420,
-    "sha256": "f2453219a0de67aa1531c3d349ff16b65106f98d9ca8adad40b7fdf02e969007",
+    "sha256": "7d722507aaaa1be0185b5601892a14d51830f30c10646d8203cff49aeeeb91a1",
     "type": "file"
   },
   "ai-kit-project-rules/fold-evals/files": {
@@ -1032,7 +1032,7 @@
   },
   "ai-kit-project-rules/references/fold.md": {
     "mode": 420,
-    "sha256": "691851570ed68b690b469447417c5ba16606d67775f571b44d7df35e430ef2d1",
+    "sha256": "73c7c018921a57b092a8510e350f3b2911503bf65e810391234cd8a617bc58cb",
     "type": "file"
   },
   "ai-kit-project-rules/references/folding-policy.md": {
@@ -1586,7 +1586,7 @@
   },
   "ai-kit-spec-goal-prompt/SKILL.md": {
     "mode": 420,
-    "sha256": "94d2359b19a3852c3a269a9618914833ae6fc9d389d1db641e16f9eeb0ee7da1",
+    "sha256": "ec7a39d45f1b1065e7e08c1d1285f32525792eea21a5336899e8a64ca6c208b8",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/assets": {
@@ -1668,7 +1668,7 @@
   },
   "ai-kit-spec-goal-prompt/scripts/gp_render.py": {
     "mode": 420,
-    "sha256": "385d72fede7fd12f247bba79d319e827132567de9bde17b62f4ea81d5f50e090",
+    "sha256": "b89531d926aba92fef1d3fe1811c89cf6bd8c136551e56831b6d2b392ce38c88",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/scripts/gp_scope.py": {
@@ -1678,7 +1678,7 @@
   },
   "ai-kit-spec-goal-prompt/scripts/gp_sections.py": {
     "mode": 420,
-    "sha256": "d0f344c50ab4d7b50a729ed41709ffc2b5b093c053e358ff0037b59d92c1a497",
+    "sha256": "c94127899f21132305dbc48391544bc821584605e83a36c723053b441eb10f89",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/scripts/secret_shapes.py": {
@@ -1931,7 +1931,7 @@
   },
   "ai-kit-spec-review/ai_kit_spec/execute_dispatch.py": {
     "mode": 420,
-    "sha256": "8a03cf62ad983501fda9193cb05c0cc0aa5fa05c2f5dd4f33ad770293900ef50",
+    "sha256": "863dad63d7112d8f3957a13454a9431b54e800b2fe9daee30cab33d9e907d8a4",
     "type": "file"
   },
   "ai-kit-spec-review/ai_kit_spec/execute_selection.py": {

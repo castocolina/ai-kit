@@ -397,6 +397,7 @@
     "tests/test_adapter_escalation_flags.py",
     "tests/test_adapter_executor_switch.py",
     "tests/test_adapter_session_fallback.py",
+    "tests/test_ai_kit_caller_text.py",
     "tests/test_ai_kit_commit_fold.py",
     "tests/test_ai_kit_commit_fold_adapters.py",
     "tests/test_ai_kit_commit_fold_e2e.py",
@@ -640,6 +641,7 @@
   "decisions-advisor": {
    "evals": 18,
    "modules": [
+    "tests/test_ai_kit_caller_text.py",
     "tests/test_ai_kit_gsd_spec_discuss.py",
     "tests/test_ai_kit_spec_goal_prompt_evals.py",
     "tests/test_ai_kit_spec_goal_prompt_render.py",
@@ -655,6 +657,7 @@
     "tests/test_project_rules_content.py",
     "tests/test_project_rules_playbooks.py",
     "tests/test_project_rules_policy.py",
+    "tests/test_rules_docs.py",
     "tests/test_setup.py",
     "tests/test_skill_text_history.py"
    ],
@@ -665,6 +668,7 @@
    "evals": 12,
    "modules": [
     "tests/test_ai_kit_caller_text.py",
+    "tests/test_ai_kit_gsd_spec_discuss.py",
     "tests/test_ai_kit_spec_goal_prompt_render.py",
     "tests/test_arch.py",
     "tests/test_arch_hardcoded_models.py",
@@ -682,6 +686,7 @@
     "tests/test_jev_fast_decision_guard.py",
     "tests/test_jev_learn.py",
     "tests/test_project_rules_playbooks.py",
+    "tests/test_rules_docs.py",
     "tests/test_setup.py",
     "tests/test_skill_text_history.py",
     "tests/test_wizard_pty.py",

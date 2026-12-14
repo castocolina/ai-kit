@@ -451,17 +451,17 @@ class TestSkillContract(unittest.TestCase):
     def test_analyzer_never_calls_jev_even_when_the_skill_is_wired(self):
         skill = " ".join(self.read("SKILL.md").split())
         brief = " ".join(self.read("references/analyzer-brief.md").split())
-        self.assertIn("`gsd-assumptions-analyzer` and `gsd-advisor-researcher` never call jev, "
-                      "even when `decisions-advisor` is wired into them", skill)
+        self.assertIn("`gsd-assumptions-analyzer` and `gsd-advisor-researcher` never call jev "
+                      "or decisions-advisor, even when it is wired into them", skill)
         self.assertNotIn("SKL-04", skill)
         self.assertIn('adds this one sentence to the advisor\'s spawn prompt: "Do NOT call '
                       'decisions-advisor yourself, even when it is among your agent skills."',
                       skill)
-        self.assertIn("never call jev even when `decisions-advisor` is among your agent skills",
-                      brief)
-        self.assertIn("Asking jev and the log belong to the orchestrator (this skill).", skill)
-        self.assertIn("never call jev even when `decisions-advisor` is among your agent "
-                      "skills", brief)
+        self.assertIn("Do NOT call jev or decisions-advisor yourself: the orchestrator asks "
+                      "decisions-advisor and logs the advice, even when `decisions-advisor` is "
+                      "among your agent skills", brief)
+        self.assertIn("Asking decisions-advisor and the log belong to the orchestrator "
+                      "(this skill).", skill)
         self.assertNotIn("The same line goes in the `gsd-advisor-researcher` spawn prompt",
                          brief)
 
@@ -484,6 +484,21 @@ class TestSkillContract(unittest.TestCase):
                       "your own reasoning: you are highly confident in it and it conflicts with "
                       "no locked decision (a conflict is the `needs confirmation` case of row 1); "
                       "otherwise this stop applies unchanged.", blocking_low)
+
+    def test_independent_advisor_receipts_and_resume(self):
+        logs = _flat(self.read("references/log-formats.md"))
+        self.assertIn("including its independent advice without a host consultation", logs)
+        self.assertIn("Use `→ advisor` only when a host advisor consultation actually happened",
+                      logs)
+        self.assertEqual(logs.count("not installed | **Advisor:**"), 2)
+        skill = _flat(self.read("SKILL.md"))
+        self.assertIn("accept the genuine owner's approval of that existing summary", skill)
+        self.assertIn("ask again only if the owner has not approved the current summary", skill)
+        self.assertIn("`references/branches.md` § End report", skill)
+        evals = json.loads(self.read("evals/evals.json"))["evals"]
+        missing = next(item for item in evals if item["id"] == "edge-jev-absent")
+        self.assertIn("decisions-classifier", missing["prompt"])
+        self.assertIn("independent decisions-advisor advice", " ".join(missing["assertions"]))
 
     def test_low_answer_history_points_to_current_advisor(self):
         root = Path(__file__).resolve().parent.parent / "skills"
@@ -521,9 +536,10 @@ class TestSkillContract(unittest.TestCase):
         skill = " ".join(self.read("SKILL.md").split())
         self.assertIn("**Rules that hold in both paths:**", skill)
         self.assertIn("the skill never plans or executes", skill)
-        self.assertIn("the interactive path the user answers the workflow's prompts, and jev "
-                      "only screens the items the user asks it to screen", skill)
-        self.assertIn("in the auto path jev is asked about every open item", skill)
+        self.assertIn("the interactive path the user answers the workflow's prompts, and the "
+                      "orchestrator asks decisions-advisor only about items the user requests",
+                      skill)
+        self.assertIn("in the auto path it asks about every open item", skill)
 
     def test_analyzer_never_starts_before_its_own_spec(self):
         # Round-3 item 3: pacing — phase K's analyzer needs K's SPEC committed and current.
@@ -602,7 +618,7 @@ class TestSkillContract(unittest.TestCase):
                       table)
         self.assertIn("reconcile it as the order above the list says, and neither jev nor "
                       "the advisor is a gate", table)
-        self.assertIn('"low" means the decisions-advisor SKILL.md counts the item as low', table)
+        self.assertIn('"low" means decisions-advisor counts the item as low', table)
         self.assertIn("a low second opinion, or an item error, goes to row 4 with the step's "
                       "other low items", table)
         self.assertIn("says who decides the step's low items and which item errors count as low "
@@ -661,10 +677,10 @@ class TestSkillContract(unittest.TestCase):
     def test_jev_call_count_and_prose_minors(self):
         # Item 4 + item 6 minors.
         skill = " ".join(self.read("SKILL.md").split())
-        self.assertIn("Each step that has open items (spec and discuss separately, §1–§2) is one "
-                      "jev request", skill)
-        self.assertIn("spec and discuss separately", skill)
-        self.assertIn("one second opinion", skill)
+        self.assertIn("Ask decisions-advisor about the open items in each step, spec and discuss "
+                      "separately; keep each gray area a separate item", skill)
+        self.assertIn("advisor may batch optional classification under its own limits", skill)
+        self.assertIn("The orchestrator decides against the evidence and preserves locks", skill)
         self.assertNotIn("one client call per phase", skill)
         self.assertNotIn("init phase-op", skill)
         self.assertIn("init.phase-op", skill)

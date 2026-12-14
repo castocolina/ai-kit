@@ -43,14 +43,23 @@ For fold requests, choose the route below:
 
 Before any standalone fold (`gsd`, `superpowers` or `fold`):
 
-- Confirm the branch is the intended one and its PR has not merged, for example with
-  `gh pr view <branch> --json state` (`MERGED` means stop): `gsd` and `superpowers` pass no
-  merged-branch list, and `fold` trusts the `merged_refs` its checkpoint carries. For `fold`,
-  read the checkpoint's `ref`, `base`, `tip` and `merged_refs` first; when the branch was
-  published and its merge state cannot be established, stop and ask.
-  A branch that was never pushed has no PR; a pushed branch whose remote copy is gone may have
-  merged (its head deleted), so check its PR by number or URL. When the PR state cannot be checked
-  (no `gh`, signed out, no network, unknown PR), ask before folding.
+- Confirm the intended branch and its local tip before checking its PR: `gsd` and `superpowers`
+  pass no merged-branch list, and `fold` trusts its checkpoint's `merged_refs`. For `fold`, read
+  the checkpoint's `ref`, `base`, `tip` and `merged_refs` first and verify the ref and tip match
+  the branch to rewrite.
+- For a published branch, identify the intended PR by a verified PR URL in the intended base
+  repository, or by PR number plus explicit `--repo [HOST/]OWNER/REPO`. Run
+  `gh pr view <url> --json state,url,headRepositoryOwner,headRepository,headRefName,headRefOid`
+  or `gh pr view <number> --repo <host/owner/repo> --json state,url,headRepositoryOwner,headRepository,headRefName,headRefOid`.
+  Verify the returned URL and base repository, head repository owner and name, head branch, and
+  head OID against the intended PR, source repository, branch and local tip. Never use a branch
+  name alone: another remote or fork may have the same name. `MERGED` means stop; only a verified
+  matching unmerged PR permits the fold. If the identity, tip or state cannot be established
+  (including a missing PR, deleted remote head, unavailable `gh`, authentication or network),
+  stop and ask the owner; an owner answer does not make a merged branch safe to rewrite.
+- A branch known to be never pushed has no PR and may be folded without a PR lookup. No configured
+  remote or missing remote branch alone does not prove this: a formerly pushed branch may have
+  merged and been deleted. If publication or the absence of a PR is uncertain, stop and ask.
 - `gsd --phase N` rewrites every finished plan of the phase. When the user named one plan, run
   `fold.py status --phase N` first; if another plan shows `unfolded`, ask whether to fold the whole
   phase. Never narrow or widen the rewrite by hand.
@@ -282,12 +291,15 @@ Before installing the capability into a GSD project, read `references/gsd-instal
 scope only, the owner's approval before `--yes`, ignored install paths). Below, `gsd-tools`
 means `node .claude/gsd-core/bin/gsd-tools.cjs` run from the project root. After the install:
 
-hand the unit brief to GSD's agents. For each of gsd-phase-researcher, gsd-planner and
-gsd-executor, read `gsd-tools config-get agent_skills.<agent>` without `--raw` (raw prints a
-one-entry list as a bare string; a missing key fails or prints nothing, so count it as `[]`),
+hand the unit brief to GSD's agents. Before changing the list, verify the installed `config-get`
+and `config-set` behavior using the installed GSD documentation or source, including missing keys,
+non-raw list output and whether setting a list replaces it. If these cannot be established, stop
+and ask; do not test writes against the project's real config. For each of gsd-phase-researcher,
+gsd-planner and gsd-executor, read `gsd-tools config-get agent_skills.<agent>` without `--raw`,
 append `".aikit/brief"` when it is absent, and write the whole list back with
-`gsd-tools config-set agent_skills.<agent> '<json list>'`. config-set replaces the array, so keep
-every existing entry in order.
+`gsd-tools config-set agent_skills.<agent> '<json list>'`, keeping every existing entry in order.
+Treat a missing key as `[]` only when the installed behavior confirms it is missing; never mistake
+an error or unreadable output for an empty list.
 
 ## GSD hooks
 
@@ -361,4 +373,4 @@ Never regroup by hand: no agent decides this choice, so advisor low-answer routi
 
 ## Evidence
 
-- `gh pr view [<number> | <url> | <branch>] --json state` exists in gh 2.101.0 (`gh pr view --help`, checked 2026-12-01); the merge chain itself treats a `MERGED` state as merged.
+- `gh pr view --help` (checked 2026-12-13) lists URL and number arguments, `--repo`, and the PR identity and state JSON fields above. This verifies syntax, not a live PR response; the merge chain itself treats a `MERGED` state as merged.

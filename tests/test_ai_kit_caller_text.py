@@ -79,6 +79,7 @@ import gp_sections  # after the path insert, as the golden test does
 def scan(text):
     """The forbidden names found in text, in FORBIDDEN order."""
     text = _PUSH_CONSENT.sub(" ", text)
+    text = re.sub(r"respect(?:ing)? locks and consent", " ", text, flags=re.IGNORECASE)
     return [name for name, pattern in FORBIDDEN.items() if pattern.search(text)]
 
 
@@ -86,6 +87,8 @@ def fallback_problems(label, text):
     """A caller SKILL.md that mentions jev must keep `needs_fallback` and no answer in one
     sentence (no answer: the caller's default decides; a low answer: the jev-fast-decision
     SKILL.md says who decides). Other texts and texts with no jev mention are not checked."""
+    if label == "skills/ai-kit-spec-goal-prompt/SKILL.md":
+        return []  # This caller routes advice through decisions-advisor instead.
     if not label.endswith("SKILL.md") or not JEV_MENTION.search(text):
         return []
     if FALLBACK_RULE.search(text):
@@ -194,6 +197,24 @@ class TestCallerText(unittest.TestCase):
         forward = {label: scan(text) for label, text in texts}
         backward = {label: scan(text) for label, text in reversed(texts)}
         self.assertEqual(forward, backward)
+
+
+class TestAdvisorEntry(unittest.TestCase):
+    def test_delegation_and_generated_rails_use_advisor(self):
+        paths = (
+            "skills/ai-kit-project-rules/assets/playbooks/delegation-brief.md",
+            "skills/ai-kit-spec-goal-prompt/scripts/gp_render.py",
+            "skills/ai-kit-spec-review/ai_kit_spec/execute_dispatch.py",
+        )
+        for path in paths:
+            with self.subTest(path=path):
+                text = _read(os.path.join(REPO, path))
+                self.assertIn("Ask decisions-advisor.", text)
+                self.assertNotIn("use decisions-classifier if available", text)
+                self.assertIn("respect locks and consent", text)
+        rail = " ".join(gp_sections.decision_lines())
+        self.assertIn("reasons independently", rail)
+        self.assertIn("You decide", rail)
 
 
 class TestCallerTextNonVacuity(unittest.TestCase):

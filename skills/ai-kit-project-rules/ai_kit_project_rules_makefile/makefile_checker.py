@@ -93,14 +93,10 @@ SHELLCHECK_SCRIPT_THRESHOLD = 5
 _PRUNED_DIR_NAMES = frozenset(
     {"node_modules", "vendor", "dist", "build", "target", "venv", "__pycache__"}
 )
-# Names the walk reports the CI half of this rule is confirmed by instead
-# -- stated rather than faked, because this skill standalone cannot
-# confirm a CI/CD pipeline actually runs shellcheck.
+# The Makefile checker does not inspect CI.
 _SHELLCHECK_CI_HALF_NOTE = (
-    " This skill standalone confirms only the Makefile target and "
-    "pre-commit-hook halves of this rule; the CI half is confirmed by the "
-    "`ai-kit-project-rules-cicd` skill (the CI/CD rules checker) and the "
-    "`ai-kit-project-rules-all` orchestrator."
+    " CI remains unchecked by this finding; run "
+    "`python3 <skill>/ai-kit-project-rules.py check cicd <repo>` separately."
 )
 
 # Advisory fast-vs-slow ordering heuristic (ROADMAP Phase 10 SC5, third

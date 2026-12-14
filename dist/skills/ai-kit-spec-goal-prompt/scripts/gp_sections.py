@@ -532,9 +532,9 @@ def quota_lines(wake: Mapping[str, Any], runner: Mapping[str, Any]) -> list[str]
 def decision_lines() -> list[str]:
     return [
         "Verifiable questions: check and fix them directly; do not ask.",
-        "Gray areas: ask the decisions-advisor skill; its SKILL.md says who decides "
-        "needs_fallback or item errors; with no answer you decide; verify advisory answers. "
-        "Prefer the best design over the easiest.",
+        "Gray areas: ask the decisions-advisor skill; it may use the classifier when useful "
+        "and authorized, else reasons independently. You decide; respect locks and approvals. "
+        "Prefer best design to easiest.",
         RAIL_ASK,
         RAIL_WAIT,
         "Never remove existing features.",

@@ -112,8 +112,9 @@ _DESIGN_CLAUSES = (
     "well-known design patterns before writing from scratch, with no speculative "
     "abstraction), not how much of the feature ships.",
     "MVP mode only shifts the weight toward simplicity and never allows a half-done feature.",
-    "When jev is present it classifies the options against these criteria",
-    "without jev the rule still applies, decided by the agent's own reasoning",
+    "For advice, use decisions-advisor; it may use decisions-classifier when useful, "
+    "available and authorized, otherwise it reasons independently.",
+    "The agent decides, respecting locks and consent.",
     "Where ponytail's smallest-change wording meets this rule, ponytail yields.",
 )
 _RUNBOOK_PATH = os.path.join(_REPO, "docs", "run-book", "graphify.md")
@@ -170,6 +171,7 @@ class TestDesignRule(unittest.TestCase):
         for clause in _DESIGN_CLAUSES:
             with self.subTest(clause=clause[:40]):
                 damaged = self.bullet.replace(_flat(clause), "", 1)
+                self.assertNotEqual(damaged, self.bullet)
                 self.assertEqual(_missing_clauses(damaged, _DESIGN_CLAUSES), [clause])
 
     def test_design_bullet_sits_above_the_generated_block(self):

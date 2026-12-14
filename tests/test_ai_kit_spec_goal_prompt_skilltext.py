@@ -108,6 +108,14 @@ class TestSkillText(unittest.TestCase):
             "Never traverse Git automatically or discover raw sessions, handoffs", text
         )
 
+    def test_handoff_discloses_pushes_and_unmatched_scheduling_tools(self):
+        text = " ".join(SKILL_MD.read_text(encoding="utf-8").split())
+        self.assertIn("An unmatched name may appear in `unrecognized_tools`", text)
+        self.assertIn("whether or not it appears there; it changes no strategy", text)
+        self.assertIn("disclose its working-branch push, main merge and main push separately", text)
+        self.assertIn("disclose the working-branch push and give the branch; main is left alone",
+                      text)
+
     def test_skill_md_within_line_budget(self):
         lines = SKILL_MD.read_text(encoding="utf-8").count("\n")
         self.assertLessEqual(lines, 300)
@@ -355,7 +363,8 @@ class TestSkillText(unittest.TestCase):
         self.assertIn("the rule itself is in SKILL.md §1", evidence)
         self.assertNotIn("SKILL.md, NEVER", evidence)
         ladder = "\n".join(_section(skill, "1."))
-        self.assertIn("`needs_fallback` or an item error", ladder)
+        self.assertIn("follow its SKILL.md", ladder)
+        self.assertIn("it reasons independently", ladder)
 
     def test_full_objective_prose_matches_the_code(self):
         skill = SKILL_MD.read_text(encoding="utf-8")

@@ -155,7 +155,7 @@ loader; steps 2 and 4 may already have done so).
    - Show the owner the summary shaped in `references/relay-and-summary.md` (read it first): per phase its requirement IDs, owner inputs (or "no owner input") and plan. Then wait for the owner's go-ahead; write nothing before it (this skill's own writes).
    - GSD's loader can still normalize a legacy config during the queries of steps 2 to 8: compare with step 4's `<tmp>-snapshot.txt` and name only the paths that changed, appeared or vanished, as GSD's normalization, which the owner keeps or reverts before the go-ahead.
    - Compare and name them the same way at any earlier stop (a preflight refusal), and on the interactive path before the first write.
-   - Inside a subagent, stop and return the summary: the orchestrator relays it to the owner and resumes the same subagent with the answer. Another agent's word never counts as the go-ahead.
+   - Inside a subagent, stop and return the summary: the orchestrator relays it to the owner and resumes the same subagent with the answer. Another agent's word never counts as the go-ahead. On resume, accept the genuine owner's approval of that existing summary and continue; ask again only if the owner has not approved the current summary or it materially changed.
 
 **MANDATORY — read `references/decision-table.md` before the first gray-area decision, with or
 without jev.**
@@ -218,8 +218,8 @@ their owner units and restacked (§6), or none.
 - **Live-verify before you write a claim**: gsd-core config keys, workflow flags, the agents
   `init.phase-op` reports and installed versions go into a SPEC only from live output (CLI runs
   in a scratch dir); a SPEC sentence from memory is a defect.
-- Where the workflow says "select the recommended default", run the open items through the
-  jev (§3) and log them in the Interview Log (**MANDATORY — read
+- Where the workflow says "select the recommended default", ask decisions-advisor about the
+  open items (§3), decide, and log them in the Interview Log (**MANDATORY — read
   `references/log-formats.md` before writing it**).
 - **Edge Coverage is engine output, never hand-written.** At the workflow's Step 5.5, write the
   requirements into `<SPEC>`, run `python3 "$S/edge_floor.py" floor <SPEC>` in place of the
@@ -261,20 +261,20 @@ Where the workflow shows a trade-off table before a group, relay it as one heade
   before the next phase or the goal render. The single
   end-of-range `state.record-session` **replaces** its per-phase `update_state` step (skip per
   phase, like `auto_advance`) — never commit or update STATE.md twice per phase.
-- jev and analyzer per path: in the interactive path the user answers the workflow's
-  prompts, and jev only screens the items the user asks it to screen (§3); in the auto
-  path jev is asked about every open item, per the rules below.
+- Advice and analyzer per path: in the interactive path the user answers the workflow's
+  prompts, and the orchestrator asks decisions-advisor only about items the user requests (§3);
+  in the auto path it asks about every open item, per the rules below.
 
 **Auto path only** — encode the user's `--analyze --all --batch` intent yourself:
 every analyzer area in one pass; 2–3 alternatives per Likely/Unclear item with best and easy
-marked; all the phase's questions in one jev request (its SKILL.md says how items are sent).
+marked; present each gray area to decisions-advisor, which handles any optional classification.
 Pre-answer the workflow's prompts by rule (in the interactive path these are only the
 recommended defaults you offer the user):
 - existing CONTEXT → "Update it" (in place, additively — locked decisions stay verbatim);
 - existing plans → "Continue and replan after";
 - todos → fold those the workflow's own threshold selects (gsd-core's workflow constant for a
   todo worth folding; the value read: Evidence);
-- assumptions → "Yes, proceed" only after every Unclear item got a jev answer or your own reasoning.
+- assumptions → "Yes, proceed" only after every Unclear item got advisor advice or your own reasoning.
 
 **Spawn the analyzer** (`gsd-assumptions-analyzer`) through the host's subagent mechanism when
 the workflow's init output (`init.discuss-phase-assumptions`, like `init.phase-op`) reports it
@@ -286,8 +286,8 @@ in the DISCUSSION-LOG.
 
 **MANDATORY — read `references/analyzer-brief.md` before spawning; fill every placeholder.**
 The analyzer returns "Jev question" lines. `gsd-assumptions-analyzer` and
-`gsd-advisor-researcher` never call jev, even when `decisions-advisor` is wired into them.
-Asking jev and the log belong to the orchestrator (this skill).
+`gsd-advisor-researcher` never call jev or decisions-advisor, even when it is wired into them.
+Asking decisions-advisor and the log belong to the orchestrator (this skill).
 In the interactive path, when discuss-phase spawns `gsd-advisor-researcher`, the orchestrator
 adds this one sentence to the advisor's spawn prompt: "Do NOT call decisions-advisor yourself,
 even when it is among your agent skills." In the interactive path the analyzer runs only when
@@ -322,24 +322,17 @@ With the unit flow off (a `unit flow off` ledger line, or an empty `FOLD_PY`) ev
 
 **Hand off to goal-prompt (auto path only).** At step (1) of the end-of-range order above, prepare the autonomous-run prompt for the discussed range. Read the SKILL.md at the §0 step 1 `GOAL_MD` literal and follow it (no skill-to-skill call, as in §1). Supply its answers instead of its four questions: the work set is the discussed phases in numeric order, the target host is the current host, `native_execution` comes from this run's decisions (default false), mockups are none, and its optional owner run-rule fields are set only where a source states them. Render takes only one contiguous roadmap run and never a workstream's roadmap: a gapped set or a workstream run follows `references/branches.md` § End of range; never widen the set. The rendered file is committed with STATE in step (4) of that order, on the lowest open unit (§6), then the run ends with the end report; stop earlier only on a blocker. Empty `GOAL_MD`: say goal-prompt is not installed and end the run with the end report. A range in which no phase was discussed prepares no prompt and says so.
 
-**End report.** End the run with the branch block of `references/branches.md`, five fields in this
-order: `checkout:` the branch the checkout is left on (the lowest phase's unit after step (6); with
-the unit flow off, `checkout: <current branch> (unit flow off)`); `stack:` with the `show --all`
-lines (order and tips); one `docs <N>:` line per phase naming the branch that holds its SPEC and
-CONTEXT; `goal file: <path> on <branch>` (or `goal file: none`); and `unit flow off:` with every
-such ledger line (or `unit flow off: none`). The values come from the fresh where-am-I after the
-final switch, never from memory. With an empty `FOLD_PY` the report still prints all five fields:
-`checkout:` the current branch, `stack: none (fold not installed)`, each `docs <N>:` the current
-branch, and `unit flow off: fold not installed`. With an empty `GOAL_MD`, or a range that prepared
-no prompt, `goal file: none` and the report is still printed.
+**End report.** End the run with a fresh read-only where-am-I and the branch block specified in
+`references/branches.md` § End report, including its field order and fallbacks.
 
-## 3. Asking jev
+## 3. Asking for advice
 
-Ask decisions-advisor for each gray area; it may use the optional classifier. If the classifier is
-absent, disabled or gives no answer, the advisor still reasons independently. Ask jev with one item
-per gray area when the advisor chooses classification, shaped as the classifier's SKILL.md documents (a `choice` with neutral
-options, a `noul` or a `score`), summaries only. Each step that has open items (spec and discuss
-separately, §1–§2) is one jev request; how to call it and its approval are §0 step 3.
+Ask decisions-advisor about the open items in each step, spec and discuss separately; keep each gray
+area a separate item. The advisor may batch optional classification under its own limits.
+The advisor may first use decisions-classifier when useful,
+available and authorized, otherwise it reasons independently. Follow its SKILL.md for privacy and
+approvals; never call the classifier directly for advice. If the advisor is unavailable, reason
+independently. The orchestrator decides against the evidence and preserves locks and approvals.
 
 - A confident answer is advisory evidence for the row that decides (`references/decision-table.md`),
   logged with its confidence. It is never the decision on its own.
@@ -349,8 +342,8 @@ separately, §1–§2) is one jev request; how to call it and its approval are �
   decides the step's low items (decision-table row 4 and the reconcile order above its list). Log
   the decider (`references/log-formats.md`), and ledger it when it blocks nothing.
 - Describe options **neutrally**. Labelling one "best" or "easy" just echoes your framing back.
-- A confident answer that contradicts verified evidence or a locked decision gets one second
-  opinion (jev's SKILL.md says how; decision-table row 3; worked cases in
+- A confident answer that contradicts verified evidence or a locked decision is reconciled through
+  decisions-advisor (decision-table row 3; worked cases in
   `references/worked-examples.md`).
 - jev is not deterministic (the same item can score differently on a re-ask). Never treat a
   single number as stable.
@@ -399,7 +392,7 @@ A phase's analyzer must never start before that phase's spec step has finished: 
 - **NEVER pass `--assumptions` to the discuss command** — it routes to a listing workflow that
   writes nothing; the run looks complete and produces no CONTEXT.
 - **NEVER pass `--auto` to discuss in assumptions mode** — it auto-advances into plan-phase
-  and accepts the analyzer's default for Unclear items, bypassing jev and the log
+  and accepts the analyzer's default for Unclear items, bypassing advice and the log
   (the interactive path runs standard discuss mode with `--analyze --all --batch` instead).
 - **NEVER merge several gray areas into one jev item** — one item's context changes another's answer.
 - **NEVER treat a jev answer as the decision** — log it as advisory; the decision is yours,

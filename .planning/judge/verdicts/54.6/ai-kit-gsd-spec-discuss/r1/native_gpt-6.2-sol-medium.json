@@ -1,0 +1,168 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent native Sol medium review after successful lane ping",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-gsd-spec-discuss\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":15,\"D4\":14,\"D5\":13,\"D6\":14,\"D7\":13,\"D8\":12},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":115,\"max_total\":125,\"percent\":92,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":16,\"evidence\":\"The opening states “you are the decider” and unfolds the same confidence and blocking rule that §§3–4 teach in context. The setup, phase procedures, branch ownership, pacing, NEVER and Gotchas sections otherwise depend on specific GSD, fold, and advice behavior.\",\"fix\":\"Keep the short advisory mindset, and refer to §4 for the stop test. Record the consolidation of the repeated statement under its retained section.\"},{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":3,\"evidence\":\"“to screen a phase's gray areas with advisory jev answers” names an optional classifier as if phase advice depended on its answers. Advisory decision support is also available without the classifier.\",\"fix\":\"Run GSD /gsd-spec-phase then /gsd-discuss-phase for one phase, a range, a list or every undiscussed roadmap phase, writing NN-SPEC.md, NN-CONTEXT.md and NN-DISCUSSION-LOG.md. Use when asked to spec and discuss GSD phases together, settle what upcoming phases ship and how before planning, prepare phases unattended with a decision ledger, or get decisions-advisor input on a phase's gray areas, with optional Jev classification. Handles requests such as \\\"spec/discuss phases 17-24\\\" or \\\"--analyze --all --batch --assumptions\\\" with a request to write the phase documents. Supports interactive runs and auto runs after the owner's go-ahead. Not for planning or execution, isolated discuss questions, listing assumptions without writing files, GSD config, or a standalone goal prompt.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":325,\"evidence\":\"The top-level “End report” field template and fallback detail repeat the reference's complete end-report template and interpretation rules. Both versions load for the same end report.\",\"fix\":\"Keep the trigger and the promise of a fresh read-only report in the main workflow. Use references/branches.md § End report as the single location for field order and fallbacks.\"},{\"id\":\"D6-1\",\"dimension\":\"D6\",\"severity\":\"low\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":269,\"evidence\":\"“2–3 alternatives per Likely/Unclear item with best and easy marked” and §3's “Describe options neutrally” leave the handoff's discretion implicit. The analyzer template labels alternatives and separately creates neutral item text.\",\"fix\":\"Specify that best/easy marks belong in the analyzer's internal analysis and are omitted from the neutral advice item. Keep the exact flags and branch guards unchanged.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/evals/evals.json\",\"line\":53,\"evidence\":\"The missing-Jev case names the retired jev-fast-decision skill, expects independent advisor input, then asserts that every decision and the final explanation derive from the caller's own reasoning alone. The related low-item fixtures at lines 233 and 245 retain the retired name.\",\"fix\":\"Name decisions-classifier as the missing or present component. In the missing-classifier case supply an available advisor, assert that its independent advice is obtained without classification or low-only host consultation, and check that the caller records its own reason and the actual advice source.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-gsd-spec-discuss/references/log-formats.md\",\"line\":24,\"evidence\":\"The closed source list reserves “advisor” for a low item after the host consultation and assigns “jev not installed, switched off, not asked or no answer” to “own reasoning.” Decision-table row 5 explicitly calls for independent decisions-advisor advice on the same branch. Logging this branch either loses actual advisor provenance or implies a host consultation that never ran.\",\"fix\":\"Define an Advisor outcome for advice received through decisions-advisor without host consultation, with the actual classifier cell (for example none or not installed). Reserve the arrow suffix for host consultation that actually happened, and use Own reasoning when only the caller reasoned. Add a concrete independent-advice example to the Interview Log and Discussion Log templates.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-gsd-spec-discuss/SKILL.md\",\"line\":137,\"evidence\":\"Step 7 says step 9's go-ahead applies to every auto run, while step 9 tells a subagent to return the summary and then resumes that same child with the answer. The checklist does not explicitly consume an owner's go-ahead relayed after the existing summary, although evals/evals.json line 53 begins from exactly that resume state.\",\"fix\":\"State how to continue step 9 on receipt of a genuine owner's answer to the existing pre-run summary. Ask again only if the owner has not approved the current summary or it materially changed.\"}]}"
+  }
+ ],
+ "digest": "bbd9acd56bd97016837abc8b1641c4149d7f7c35bc6083e2c9f2b0a483d2f08a",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "54.6",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_spec_goal_prompt_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_gsd_tools.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_check_dogfood.py",
+  "tests/test_dist_closure.py",
+  "tests/test_flow_docs.py",
+  "tests/test_gate_scope.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "c645262b7730759afa1ea9d65f32f21f2c47faf814c54c8dc8482e273ee28a0a",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-gsd-spec-discuss",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "The opening states “you are the decider” and unfolds the same confidence and blocking rule that §§3–4 teach in context. The setup, phase procedures, branch ownership, pacing, NEVER and Gotchas sections otherwise depend on specific GSD, fold, and advice behavior.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Keep the short advisory mindset, and refer to §4 for the stop test. Record the consolidation of the repeated statement under its retained section.",
+    "id": "D1-1",
+    "line": 16,
+    "severity": "low"
+   },
+   {
+    "dimension": "D4",
+    "evidence": "“to screen a phase's gray areas with advisory jev answers” names an optional classifier as if phase advice depended on its answers. Advisory decision support is also available without the classifier.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Run GSD /gsd-spec-phase then /gsd-discuss-phase for one phase, a range, a list or every undiscussed roadmap phase, writing NN-SPEC.md, NN-CONTEXT.md and NN-DISCUSSION-LOG.md. Use when asked to spec and discuss GSD phases together, settle what upcoming phases ship and how before planning, prepare phases unattended with a decision ledger, or get decisions-advisor input on a phase's gray areas, with optional Jev classification. Handles requests such as \"spec/discuss phases 17-24\" or \"--analyze --all --batch --assumptions\" with a request to write the phase documents. Supports interactive runs and auto runs after the owner's go-ahead. Not for planning or execution, isolated discuss questions, listing assumptions without writing files, GSD config, or a standalone goal prompt.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "The top-level “End report” field template and fallback detail repeat the reference's complete end-report template and interpretation rules. Both versions load for the same end report.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Keep the trigger and the promise of a fresh read-only report in the main workflow. Use references/branches.md § End report as the single location for field order and fallbacks.",
+    "id": "D5-1",
+    "line": 325,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D6",
+    "evidence": "“2–3 alternatives per Likely/Unclear item with best and easy marked” and §3's “Describe options neutrally” leave the handoff's discretion implicit. The analyzer template labels alternatives and separately creates neutral item text.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "Specify that best/easy marks belong in the analyzer's internal analysis and are omitted from the neutral advice item. Keep the exact flags and branch guards unchanged.",
+    "id": "D6-1",
+    "line": 269,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The missing-Jev case names the retired jev-fast-decision skill, expects independent advisor input, then asserts that every decision and the final explanation derive from the caller's own reasoning alone. The related low-item fixtures at lines 233 and 245 retain the retired name.",
+    "file": "skills/ai-kit-gsd-spec-discuss/evals/evals.json",
+    "fix": "Name decisions-classifier as the missing or present component. In the missing-classifier case supply an available advisor, assert that its independent advice is obtained without classification or low-only host consultation, and check that the caller records its own reason and the actual advice source.",
+    "id": "D7-1",
+    "line": 53,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The closed source list reserves “advisor” for a low item after the host consultation and assigns “jev not installed, switched off, not asked or no answer” to “own reasoning.” Decision-table row 5 explicitly calls for independent decisions-advisor advice on the same branch. Logging this branch either loses actual advisor provenance or implies a host consultation that never ran.",
+    "file": "skills/ai-kit-gsd-spec-discuss/references/log-formats.md",
+    "fix": "Define an Advisor outcome for advice received through decisions-advisor without host consultation, with the actual classifier cell (for example none or not installed). Reserve the arrow suffix for host consultation that actually happened, and use Own reasoning when only the caller reasoned. Add a concrete independent-advice example to the Interview Log and Discussion Log templates.",
+    "id": "D8-1",
+    "line": 24,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "Step 7 says step 9's go-ahead applies to every auto run, while step 9 tells a subagent to return the summary and then resumes that same child with the answer. The checklist does not explicitly consume an owner's go-ahead relayed after the existing summary, although evals/evals.json line 53 begins from exactly that resume state.",
+    "file": "skills/ai-kit-gsd-spec-discuss/SKILL.md",
+    "fix": "State how to continue step 9 on receipt of a genuine owner's answer to the existing pre-run summary. Ask again only if the owner has not approved the current summary or it materially changed.",
+    "id": "D8-2",
+    "line": 137,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 92,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 15,
+   "D4": 14,
+   "D5": 13,
+   "D6": 14,
+   "D7": 13,
+   "D8": 12
+  },
+  "skill": "ai-kit-gsd-spec-discuss",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 115
+ }
+}

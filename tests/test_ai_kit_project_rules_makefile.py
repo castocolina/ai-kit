@@ -922,7 +922,9 @@ class TestShellcheckThreshold(unittest.TestCase):
             ]
             self.assertEqual(len(missing), 1)
             self.assertFalse(missing[0]["present"])
-            self.assertIn("ai-kit-project-rules-cicd", missing[0]["summary"])
+            self.assertIn("ai-kit-project-rules.py check cicd", missing[0]["summary"])
+            self.assertIn("CI remains unchecked", missing[0]["summary"])
+            self.assertNotRegex(str(missing[0]), r"ai-kit-project-rules-[\w-]+")
 
     def test_four_scripts_no_finding(self):
         with tempfile.TemporaryDirectory() as repo:
@@ -946,7 +948,9 @@ class TestShellcheckThreshold(unittest.TestCase):
             ]
             self.assertEqual(len(not_wired), 1)
             self.assertTrue(not_wired[0]["present"])
-            self.assertIn("ai-kit-project-rules-cicd", not_wired[0]["summary"])
+            self.assertIn("ai-kit-project-rules.py check cicd", not_wired[0]["summary"])
+            self.assertIn("CI remains unchecked", not_wired[0]["summary"])
+            self.assertNotRegex(str(not_wired[0]), r"ai-kit-project-rules-[\w-]+")
             missing = [
                 f for f in findings if f.get("issue") == "shellcheck_target_missing"
             ]

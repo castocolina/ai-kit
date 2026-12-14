@@ -114,6 +114,24 @@ def _present(text, phrases):
 
 
 class TestJudgeFixPins(unittest.TestCase):
+    def test_standalone_fold_checks_exact_pr_identity(self):
+        text = " ".join(_read(_SKILL).split())
+        part = text.split("Before any standalone fold", 1)[1].split("`gsd --phase N`", 1)[0]
+        for phrase in (
+            "verified PR URL", "PR number", "--repo", "headRepositoryOwner",
+            "headRepository", "headRefName", "headRefOid", "local tip",
+            "never pushed", "stop and ask", "MERGED",
+        ):
+            self.assertIn(phrase, part)
+        self.assertNotIn("gh pr view <branch>", part)
+
+    def test_gsd_install_checks_installed_config_behavior_before_writing(self):
+        text = " ".join(_read(_SKILL).split())
+        part = text.split("## GSD install", 1)[1].split("## GSD hooks", 1)[0]
+        self.assertIn("verify the installed", part)
+        self.assertIn("Before changing the list", part)
+        self.assertIn("every existing entry in order", part)
+
     def test_start_and_boundary_guidance(self):
         skill = " ".join(_read(_SKILL).split())
         contract = " ".join(_read(_REFS / "unit-contract.md").split())
@@ -670,18 +688,11 @@ class TestSpecDiscussBranchRules(unittest.TestCase):
         )))
 
     def test_end_report_names_five_fields_in_order(self):
-        part = self.flat[self.flat.index("**End report.**"):]
-        needles = (
-            "`checkout:`",
-            "`stack:`",
-            "`docs <N>:`",
-            "`goal file: <path> on <branch>`",
-            "`unit flow off:`",
-        )
-        self.assertTrue(_in_order(part, needles))
-        self.assertIn("`goal file: none`", part)
-        self.assertIn("`unit flow off: none`", part)
-        self.assertFalse(_in_order(part, tuple(reversed(needles))))
+        part = self.flat[self.flat.index("**End report.**"):].split("## 3.", 1)[0]
+        self.assertIn("`references/branches.md` § End report", part)
+        self.assertIn("including its field order and fallbacks", part)
+        self.assertNotIn("`references/branches.md` § End report", part.replace(
+            "`references/branches.md` § End report", ""))
 
     def test_shared_files_go_on_the_lowest_open_unit(self):
         self.assertIn(
@@ -720,8 +731,11 @@ class TestSpecDiscussBranchRules(unittest.TestCase):
         self.assertEqual(self.flat.count("End of range, in this one order:"), 1)
         self.assertIn("`checkout: <current branch> (unit flow off)`", self.flat)
         self.assertNotIn("After the range's `docs(state)` commit, prepare", self.flat)
-        self.assertIn("`goal file: none` and the report is still printed", self.flat)
-        self.assertIn("`unit flow off: fold not installed`", self.flat)
+        self.assertIn("Empty `GOAL_MD`: say goal-prompt is not installed and end the run "
+                      "with the end report", self.flat)
+        report = " ".join(_read(_BRANCHES).split("## End report", 1)[1].split())
+        self.assertIn("Without a goal file write `goal file: none`", report)
+        self.assertIn("`unit flow off: fold not installed`", report)
 
 
 class TestSpecDiscussBranchesDoc(unittest.TestCase):
@@ -831,8 +845,17 @@ class TestSpecDiscussBranchesDoc(unittest.TestCase):
         part = self.text[self.text.index("## End report"):]
         self.assertTrue(_in_order(part, fields))
         self.assertFalse(_in_order(part, tuple(reversed(fields))))
-        self.assertIn("goal file: none", part)
-        self.assertIn("unit flow off: none", part)
+        for field in fields:
+            with self.subTest(field=field):
+                damaged = part.replace(field, "", 1)
+                self.assertNotEqual(damaged, part)
+                self.assertFalse(_in_order(damaged, fields))
+        for fallback in ("Without a goal file write `goal file: none`",
+                         "without any `unit flow off` ledger line write `unit flow off: none`",
+                         "`unit flow off: fold not installed`"):
+            with self.subTest(fallback=fallback):
+                self.assertIn(fallback, part)
+                self.assertNotIn(fallback, part.replace(fallback, ""))
 
 
 if __name__ == "__main__":

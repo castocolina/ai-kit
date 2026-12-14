@@ -25,9 +25,9 @@ Codex CLI, Cursor, and other conformant hosts. This is a solo-dev project.
   mediocre value to keep a change small. Ponytail decides how the code is built (reuse
   existing components, helpers and well-known design patterns before writing from
   scratch, with no speculative abstraction), not how much of the feature ships. MVP mode
-  only shifts the weight toward simplicity and never allows a half-done feature. When jev
-  is present it classifies the options against these criteria; without jev the rule still
-  applies, decided by the agent's own reasoning. Where ponytail's smallest-change wording
+  only shifts the weight toward simplicity and never allows a half-done feature. For advice,
+  use decisions-advisor; it may use decisions-classifier when useful, available and authorized,
+  otherwise it reasons independently. The agent decides, respecting locks and consent. Where ponytail's smallest-change wording
   meets this rule, ponytail yields.
 - **English only, always**: write all documentation, planning artifacts,
   commit messages, code comments, and any other written project artifact in

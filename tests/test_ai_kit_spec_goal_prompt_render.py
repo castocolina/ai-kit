@@ -357,9 +357,9 @@ class TestTemplateAndSections(unittest.TestCase):
         )
         self.assertEqual(
             decisions[1],
-            "Gray areas: ask the decisions-advisor skill; its SKILL.md says who decides "
-            "needs_fallback or item errors; with no answer you decide; verify advisory answers. "
-            "Prefer the best design over the easiest.",
+            "Gray areas: ask the decisions-advisor skill; it may use the classifier when useful "
+            "and authorized, else reasons independently. You decide; respect locks and approvals. "
+            "Prefer best design to easiest.",
         )
         safety = gp_sections.safety_lines()
         self.assertEqual(len(safety), 3)
@@ -949,9 +949,8 @@ class TestRenderOpenGsd(unittest.TestCase):
             "Scratch only in the job temp directory or ./tmp/.\n"
             "Put more than a short command in a script, not an inline chain.\n"
             "Pass these rails to further subagents.\n"
-            "For advice use decisions-advisor first; use decisions-classifier if available. "
-            "Never ask jev directly. Ask about setup once; if unavailable, "
-            "decide without blocking.\n"
+            "Ask decisions-advisor. It may use decisions-classifier when useful and authorized, "
+            "else reasons independently. You decide; respect locks and consent.\n"
             "After fixes rerun failing targets; run the full suite once at the end. "
             "Stop and report steps over twice their estimate.\n"
             "Use available codebase-memory, then verify source; do not block on index sync or "

@@ -11,8 +11,8 @@ of every brief.
 3. Do not spawn an extra reviewer unless the brief asks for one.
 4. Tell the owner what is running: one line per agent and one line per shell,
    with its task and the directory it uses.
-5. Use decisions-advisor for advice and decisions-classifier when available;
-   never ask jev directly. Ask about setup once only. If unavailable, decide
+5. Use decisions-advisor for advice; it may use decisions-classifier when useful,
+   available and authorized, otherwise it reasons independently. Respect locks and consent. If unavailable, decide
    without blocking and note that the backend was not used.
 6. On failure, rerun only the failing target. Run the full suite once, at the
    end of the slice, not after every fix.

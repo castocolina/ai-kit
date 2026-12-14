@@ -36,9 +36,9 @@ Progress: set up (§0) → settle the four inputs (§1) → detect, rerun on `ne
    host has a `ToolSearch` tool, run one keyword query (`cron schedule wakeup loop`) and add each
    returned tool name exactly as shown; add nothing when it returns nothing. A name you did not
    see is reported as `not seen`, never `absent`. What a host offers comes from this list and
-   detect's rows, never a host-wide claim. A scheduling tool with no matrix row lands in detect's
-   `unrecognized_tools`: it changes no strategy; relay it as unverified current evidence
-   ([host primitives](references/host-primitives.md)).
+   detect's rows, never a host-wide claim. An unmatched name may appear in `unrecognized_tools`.
+   Relay any listed scheduling tool with no primitive row as unverified current evidence, whether
+   or not it appears there; it changes no strategy ([host primitives](references/host-primitives.md)).
 
 ## 1. Settle four inputs, asking only what is open
 
@@ -46,8 +46,8 @@ Take each input first from a calling skill's answers (for example `ai-kit-gsd-sp
 the default below. Ask only the inputs still open, all in one message, with the host's question
 tool or plain text. When all four are settled, ask nothing and relay where each one came from.
 A gray area while settling them (two sources that disagree, say): ask the decisions-advisor skill
-and follow its SKILL.md: jev not installed, switched off or no answer → you decide;
-`needs_fallback` or an item error → the decisions-advisor SKILL.md says who decides.
+and follow its SKILL.md. It may use the classifier when useful, available and authorized; otherwise
+it reasons independently. You decide against the evidence, preserving locks and required approvals.
 
 1. **Work set:** a phase range (`16-17`), a phase list (`16,16.1,17`) for GSD, or superpowers plan
    files. When it is open, settle inputs 2-4 first and run detect (§2) without `--work-set`. A
@@ -236,10 +236,9 @@ withhold any old handoff, rerun detect for the new target, then render. Render w
   does not list that name, say it is not seen and do not offer the block as runnable. Inspect the
   saved file and render's `strategies`: hand off the recommended runnable block there, including
   the plain manual fallback when applicable. `dropped` need not list every suppressed candidate.
-- Say what the cleanup rail does: a local merge into the main checkout, never a push
-  (`push_after_fold` pushes both), unless the project's rules reserve main or `leave_main` is set;
-  then it reports the branch instead. A user who wants no merge sets `leave_main` and you render
-  again.
+- Inspect the saved cleanup rail and disclose its working-branch push, main merge and main push
+  separately. With `push_after_fold` and `leave_main` or reserved main, disclose the working-branch
+  push and give the branch; main is left alone. A user who wants no merge sets `leave_main` and you render again.
 - Offer to commit the file only when `committable` is true; a `tmp/` file is scratch.
 - Stop. Never run the prompt and never start the phases yourself.
 

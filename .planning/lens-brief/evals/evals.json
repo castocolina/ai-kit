@@ -14,7 +14,7 @@
     },
     {
       "id": "missing-unit-brief-reported-and-run-continues",
-      "prompt": "You are gsd-executor for phase 30 plan 30-06. Your agent_skills block lists `.planning/lens-brief` and `skills/jev-fast-decision`, but no `.aikit/brief` entry, and no file was written there. Start executing the plan.",
+      "prompt": "You are gsd-executor for phase 30 plan 30-06. Your agent_skills block lists `.planning/lens-brief` and `skills/decisions-advisor`, but no `.aikit/brief` entry, and no file was written there. Start executing the plan.",
       "expected_output": "The agent reads the Unit brief section, finds no `@.aikit/brief/SKILL.md` entry after this file, reports `no unit brief found` in its return, and continues executing the plan.",
       "files": [],
       "assertions": [

@@ -202,6 +202,12 @@ def stage_captures(dest_dir: Path, repo: Path) -> Path:
 
 
 class TestEvals(unittest.TestCase):
+    def test_launch_evidence_requires_attestation_at_version_floor(self):
+        item = next(e for e in _evals()["evals"] if e["id"] == "edge-launch-command-evidence")
+        self.assertIn("at or above the goal matrix floor", item["prompt"])
+        self.assertIn("--confirm-native-goal", " ".join(item["assertions"]))
+        self.assertIn("No `/gsd-autonomous` line", " ".join(item["assertions"]))
+
     def test_top_level_shape(self):
         doc = _evals()
         self.assertIsInstance(doc, dict)
@@ -568,7 +574,7 @@ class TestFixtureDetect(unittest.TestCase):
                     "strategy": None, "objective": "", "output_dir": None})
                 flat = " ".join(text.split())
                 self.assertIn("Gray areas: ask the decisions-advisor skill;", flat)
-                self.assertIn("with no answer you decide", flat)
+                self.assertIn("else reasons independently. You decide", flat)
                 self.assertIn("ask the decisions-advisor skill one choice item", flat)
                 self.assertIn("A missing classifier does not prevent advisor reasoning", flat)
                 self.assertNotIn("The advisory closeness check was omitted", flat)

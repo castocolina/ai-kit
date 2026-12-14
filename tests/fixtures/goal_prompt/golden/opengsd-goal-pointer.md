@@ -80,7 +80,7 @@ QUOTA
 
 DECISIONS
 - Verifiable questions: check and fix them directly; do not ask.
-- Gray areas: ask the decisions-advisor skill; its SKILL.md says who decides needs_fallback or item errors; with no answer you decide; verify advisory answers. Prefer the best design over the easiest.
+- Gray areas: ask the decisions-advisor skill; it may use the classifier when useful and authorized, else reasons independently. You decide; respect locks and approvals. Prefer best design to easiest.
 - Ask the owner only for a locked-decision ambiguity, a package or security gate, or a call only human eyes can make; otherwise verify, decide and report.
 - Never end a turn with a waiting message while independent work remains; put a blocking item in the ledger and continue.
 - Never remove existing features.
