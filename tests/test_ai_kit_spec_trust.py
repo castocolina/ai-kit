@@ -14,7 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-review"))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills",
-                                 "ai-kit-spec-execute-superpowers"))
+                                 "ai-kit-spec-execute"))
 
 from ai_kit_spec import cli, config_io, trust
 from ai_kit_spec.runner_dispatch import RunnerResult

@@ -189,7 +189,7 @@ class SnapshotTests(unittest.TestCase):
 class HookTargetTests(unittest.TestCase):
     def test_adapter_calls_close_playbook_at_plan_end(self):
         root = Path(__file__).resolve().parents[1]
-        fold = root / 'skills/ai-kit-spec-execute-superpowers/references/fold-step.md'
+        fold = root / 'skills/ai-kit-spec-execute/references/fold-step.md'
         text = fold.read_text(encoding='utf-8')
         self.assertIn('playbooks_close.py', text)
         self.assertIn('end-of-unit.md', text)

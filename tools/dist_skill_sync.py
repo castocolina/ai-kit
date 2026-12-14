@@ -36,6 +36,8 @@ RETIRED = frozenset({
     "jev-fast-decision", *(f"ai-kit-project-rules-{name}" for name in (
         "agents", "all", "arch", "cicd", "docker", "makefile", "precommit")),
 })
+OLD_EXECUTOR = "ai-kit-spec-execute-superpowers"
+EXECUTOR = "ai-kit-spec-execute"
 VERSION = 1
 
 
@@ -46,6 +48,7 @@ class SyncContext:
     inventory: Callable
     stage: Callable
     atomic_json: Callable
+    expand: Callable = set
 
 
 def _name(name):
@@ -131,9 +134,8 @@ def recorded_selection(paths):
     return _ledger(getattr(paths, "paths", paths))["selections"]
 
 
-def _roots(ctx):
-    paths = ctx.paths
-    home = Path(ctx.home).resolve(strict=False)
+def _roots(paths, home):
+    home = Path(home).resolve(strict=False)
     if Path(paths.pi_dir).is_symlink():
         raise ValueError(f"symlinked Pi settings parent: {paths.pi_dir}")
     roots = {
@@ -159,6 +161,18 @@ def _roots(ctx):
     return roots
 
 
+def _generated_cache(path):
+    if path.name != "__pycache__" or path.is_symlink() or not path.is_dir():
+        return False
+    for child in path.iterdir():
+        match = re.fullmatch(r"(.+)\.cpython-\d+(?:\.opt-\d+)?\.pyc", child.name)
+        if (not match or not stat.S_ISREG(child.lstat().st_mode)
+                or not (path.parent / (match.group(1) + ".py")).is_file()
+                or (path.parent / (match.group(1) + ".py")).is_symlink()):
+            return False
+    return True
+
+
 def _digest(path, *, legacy=False):
     """Hash a skill tree, rejecting links except an explicitly identified legacy leaf."""
     path = Path(path)
@@ -181,7 +195,8 @@ def _digest(path, *, legacy=False):
             h.update(item)
         if kind == b"d":
             for child in sorted(node.iterdir(), key=lambda p: os.fsencode(p.name)):
-                visit(child, relative / child.name)
+                if not _generated_cache(child):
+                    visit(child, relative / child.name)
 
     visit(path, Path("."))
     return h.hexdigest()
@@ -304,21 +319,78 @@ def _legacy_link(path, install_dir, name):
     return target in (install / "skills" / name, install / "dist" / "skills" / name)
 
 
+def legacy_executor_link(root, install_dir):
+    """Whether a skill root contains the exact installer-owned legacy link."""
+    return _legacy_link(Path(root) / OLD_EXECUTOR, install_dir, OLD_EXECUTOR)
+
+
+def legacy_executor_hosts(paths, home, hosts):
+    """Return requested hosts with an exact installer-owned legacy executor link."""
+    hosts = _selection({host: [] for host in hosts})
+    roots = _roots(paths, home)
+    return {host for host in hosts if legacy_executor_link(roots[host], paths.install_dir)}
+
+
+def _migration_selection(ctx, selected, reconcile, data, planning):
+    roots, inventory = planning
+    selected = {host: list(names) for host, names in selected.items()}
+    for host in HOSTS:
+        previous = data["selections"].get(host, ())
+        root = roots[host]
+        if data["roots"].get(host, str(root)) != str(root):
+            if OLD_EXECUTOR in previous:
+                raise ValueError(f"unknown previous root for executor migration: {host}")
+            continue
+        legacy = _legacy_link(root / OLD_EXECUTOR, ctx.paths.install_dir, OLD_EXECUTOR)
+        retired = OLD_EXECUTOR not in inventory[host]
+        explicitly_removed = reconcile and host in selected and not (
+            {OLD_EXECUTOR, EXECUTOR} & set(selected[host]))
+        migrating = retired and not explicitly_removed and (
+            OLD_EXECUTOR in previous or (host in selected and legacy))
+        if reconcile and root not in {roots[chosen] for chosen in selected}:
+            migrating = False
+        collision = retired and (migrating or (host in selected and (
+            (explicitly_removed and OLD_EXECUTOR in previous)
+            or bool({OLD_EXECUTOR, EXECUTOR} & set(selected[host])))))
+        if (collision and _exists(root / OLD_EXECUTOR) and not legacy
+                and OLD_EXECUTOR not in data["entries"].get(str(root), {})):
+            raise ValueError(f"foreign legacy skill blocks migration: {root / OLD_EXECUTOR}")
+        if migrating:
+            if EXECUTOR not in inventory["claude"]:
+                raise ValueError("canonical executor missing from distribution")
+            if EXECUTOR not in inventory[host]:
+                raise ValueError(f"canonical executor not eligible for {host}")
+            selected.setdefault(host, list(previous) if reconcile else []).extend(
+                ctx.expand({EXECUTOR}))
+        if host in selected and retired and OLD_EXECUTOR in selected[host]:
+            if EXECUTOR not in inventory[host]:
+                raise ValueError(f"canonical executor not eligible for {host}")
+            selected[host].remove(OLD_EXECUTOR)
+            selected[host].extend(ctx.expand({EXECUTOR}))
+        if host in selected:
+            selected[host] = sorted(set(selected[host]))
+    return selected
+
+
 def _plan(ctx, selected, reconcile, data, roots):
     inventory = {host: set(_selection({host: list(ctx.inventory(host))})[host]) for host in HOSTS}
     old = data["selections"]
+    selected = _migration_selection(ctx, selected, reconcile, data, (roots, inventory))
     desired = {}
     for host in HOSTS:
         prior = set(old.get(host, ()))
         if host in selected:
             prior = set(selected[host]) if reconcile else prior | set(selected[host])
-        desired[host] = sorted(prior & inventory[host])
+        eligible = inventory[host]
+        if reconcile and host not in selected and OLD_EXECUTOR in prior:
+            eligible = eligible | {OLD_EXECUTOR}
+        desired[host] = sorted(prior & eligible)
     grouped = {}
     for host, root in roots.items():
         for name in desired[host]:
             grouped.setdefault(str(root), {}).setdefault(name, []).append(host)
-    retired = RETIRED - set().union(*inventory.values())
-    return desired, _plan_actions(ctx, selected, data, roots, (retired, grouped))
+    retired = (RETIRED | {OLD_EXECUTOR}) - set().union(*inventory.values())
+    return desired, _plan_actions(ctx, selected, data, roots, (retired, grouped)), selected
 
 
 def _plan_actions(ctx, selected, data, roots, planning):
@@ -364,6 +436,7 @@ class _SyncSnapshot:
     desired: dict
     actions: list
     pi_plan: tuple | None
+    selected: dict
 
 
 @dataclass(frozen=True)
@@ -407,11 +480,11 @@ class _SyncTransaction:
         self.restores = _Restores()
 
     def _snapshot(self):
-        roots = _roots(self.ctx)
+        roots = _roots(self.ctx.paths, self.ctx.home)
         data = _ledger(self.ctx.paths)
-        desired, actions = _plan(self.ctx, self.selected, self.reconcile, data, roots)
-        pi_plan = _pi_plan(self.ctx, self.selected, data, roots, desired)
-        return _SyncSnapshot(data, roots, desired, actions, pi_plan)
+        desired, actions, selected = _plan(self.ctx, self.selected, self.reconcile, data, roots)
+        pi_plan = _pi_plan(self.ctx, selected, data, roots, desired)
+        return _SyncSnapshot(data, roots, desired, actions, pi_plan, selected)
 
     def _ensure_dir(self, path):
         if path.is_dir():
@@ -425,7 +498,7 @@ class _SyncTransaction:
             return
         target = Path(root) / name
         self._ensure_dir(target.parent)
-        _roots(self.ctx)
+        _roots(self.ctx.paths, self.ctx.home)
         work = Path(tempfile.mkdtemp(prefix=".skills-sync-", dir=target.parent.parent))
         self.publication.workdirs.append(work)
         backup = work / "backup"
@@ -459,7 +532,7 @@ class _SyncTransaction:
                     "path": str(pi_path), "entries": pi_entries}
             if pi_changed:
                 self._ensure_dir(pi_path.parent)
-                _roots(self.ctx)
+                _roots(self.ctx.paths, self.ctx.home)
                 if _read_bytes(pi_path) != pi_before:
                     raise OSError(f"Pi settings changed during sync: {pi_path}")
                 self.restores.pi_restore = (pi_path, pi_before, pi_settings)
@@ -572,7 +645,7 @@ class _SyncTransaction:
             raise OSError(f"skill sync recovery required: {self.paths.marker}")
         with tempfile.TemporaryDirectory(
                 prefix="skills-sync-stage-", dir=self.paths.config) as temp:
-            self.publication.copies = _stage_copies(self.ctx, self.selected, actions, temp)
+            self.publication.copies = _stage_copies(self.ctx, self.plan.selected, actions, temp)
             self._lock_and_run()
         return changed
 

@@ -325,7 +325,7 @@
     "ai-kit-cross-ai",
     "ai-kit-gsd-spec-discuss",
     "ai-kit-session-wake",
-    "ai-kit-spec-execute-superpowers"
+    "ai-kit-spec-execute"
   ],
   "wake": {
     "primitive": "systemd user timer",

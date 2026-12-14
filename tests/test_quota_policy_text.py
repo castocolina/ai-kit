@@ -16,7 +16,7 @@ GOAL_SCRIPTS = REPO / "skills/ai-kit-spec-goal-prompt/scripts"
 REFERENCE = REPO / "skills/ai-kit-cross-ai/references/subprocess-quota-policy.md"
 REVIEW_SKILL = REPO / "skills/ai-kit-spec-review/SKILL.md"
 DISPATCH_REF = REPO / "skills/ai-kit-spec-review/references/cross-ai-dispatch.md"
-SUPER_DIR = REPO / "skills/ai-kit-spec-execute-superpowers"
+SUPER_DIR = REPO / "skills/ai-kit-spec-execute"
 SUPER_SKILL = SUPER_DIR / "SKILL.md"
 SUPER_REFS = (
     SUPER_DIR / "references/state-management.md",
@@ -110,11 +110,19 @@ class ReviewSkill(unittest.TestCase):
 class SuperpowersExecuteSkill(unittest.TestCase):
     def test_skill_points_to_cross_ai_and_pins_hard_tier(self):
         text = SUPER_SKILL.read_text(encoding="utf-8")
-        tokens = ("ai-kit-cross-ai/SKILL.md", "retry_after_s", "one-shot", "stopped=hard-waits")
-        for token in tokens:
-            self.assertIn(token, text)
-        self.assertRegex(text, r"Never switch harness, provider or model")
-        self.assertIn(STOP_SENTENCE, text)
+        self.assertIn("ai-kit-cross-ai/SKILL.md", text)
+        state = (SUPER_DIR / "references/state-management.md").read_text(encoding="utf-8")
+        dispatch = (SUPER_DIR / "references/dispatch-external-cli.md").read_text(encoding="utf-8")
+        stops = (SUPER_DIR / "references/resolution-stops.md").read_text(encoding="utf-8")
+        for token in ("retry_after_s", "one-shot"):
+            self.assertIn(token, dispatch)
+        self.assertIn("stopped=hard-waits", stops)
+        self.assertRegex(state, r"Never switch harness, provider or model")
+        self.assertIn(STOP_SENTENCE, state)
+        for ref in ("state-management.md", "dispatch-external-cli.md", "resolution-stops.md"):
+            self.assertRegex(
+                text, rf"MANDATORY: read \[`references/{re.escape(ref)}(?:#owner-stop)?`\]"
+            )
 
     def test_skill_and_references_have_no_wake_line(self):
         texts = [SUPER_SKILL.read_text(encoding="utf-8")]
@@ -125,13 +133,20 @@ class SuperpowersExecuteSkill(unittest.TestCase):
     def test_skill_links_the_reference_and_stops_instead_of_re_resolving(self):
         text = SUPER_SKILL.read_text(encoding="utf-8")
         self.assertIn("../ai-kit-cross-ai/SKILL.md", text)
-        self.assertIn(STOP_SENTENCE, text)
+        state = (SUPER_DIR / "references/state-management.md").read_text(encoding="utf-8")
+        self.assertIn(STOP_SENTENCE, state)
+        self.assertIn("references/state-management.md", text)
         self.assertNotIn(OLD_REDISPATCH, text)
 
     def test_every_cron_line_is_the_ruled_one_shot(self):
         for line in cron_lines(SUPER_SKILL.read_text(encoding="utf-8")):
             self.assertIn("one-shot", line)
             self.assertIn("retry_after_s", line)
+        dispatch = (SUPER_DIR / "references/dispatch-external-cli.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "Where `CronCreate` is callable, schedule one one-shot wake at `retry_after_s`",
+            dispatch,
+        )
 
 
 class CuratedConfigDocs(unittest.TestCase):

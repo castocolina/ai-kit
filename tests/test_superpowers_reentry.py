@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL_DIR = ROOT / "skills/ai-kit-spec-execute-superpowers"
+SKILL_DIR = ROOT / "skills/ai-kit-spec-execute"
 STATE = SKILL_DIR / "references/state-management.md"
 
 

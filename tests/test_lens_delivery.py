@@ -161,7 +161,7 @@ class TestLensChecks(unittest.TestCase):
 
 class TestPins(unittest.TestCase):
     def test_ui_extensions_match_the_adapter(self):
-        path = (Path(_REPO_ROOT) / "skills/ai-kit-spec-execute-superpowers"
+        path = (Path(_REPO_ROOT) / "skills/ai-kit-spec-execute"
                 / "ai_kit_spec_superpowers/task_classification.py")
         tree = ast.parse(path.read_text(encoding="utf-8"))
         values = [ast.literal_eval(node.value) for node in tree.body

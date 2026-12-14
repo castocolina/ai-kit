@@ -14,7 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-review"))
 sys.path.insert(
-    0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute-superpowers")
+    0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute")
 )
 
 from ai_kit_spec import config_io, detection, executor_pick, jev_names, lane_settings
@@ -344,7 +344,7 @@ class TestResolveInjectionFallback(unittest.TestCase):
 
 
 SKILL_DIR = (
-    pathlib.Path(__file__).resolve().parents[1] / "skills" / "ai-kit-spec-execute-superpowers"
+    pathlib.Path(__file__).resolve().parents[1] / "skills" / "ai-kit-spec-execute"
 )
 
 

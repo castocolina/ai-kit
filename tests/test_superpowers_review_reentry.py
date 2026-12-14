@@ -8,7 +8,7 @@ from pathlib import Path
 
 DOC = (
     Path(__file__).resolve().parents[1]
-    / "skills/ai-kit-spec-execute-superpowers/references/code-review.md"
+    / "skills/ai-kit-spec-execute/references/code-review.md"
 )
 
 

@@ -319,7 +319,7 @@ An exit 75 whose `AIKIT-XAI` line carries `retry_after_s=` is the hard tier. A r
 AIKIT-XAI status=transient cli=opencode model=fake/capacity exit=75 cli_rc=1 elapsed=0s out=0 tree=clean action=stop route=unknown rule=text-service-unavailable pattern=verified attempts=1 cycles=0 session=- applied=model,provider,role ignored=- unknown=- escalate=- coverage=- findings=- retry_after_s=60 cycle=0
 ```
 
-Precedence for an ai-kit-spec-review or ai-kit-spec-execute-superpowers lane the owner flagged
+Precedence for an ai-kit-spec-review or ai-kit-spec-execute lane the owner flagged
 `usage_limited` (the same exception as section 8): its configured fallback runs first, as
 section 8 says. Otherwise the steps below apply.
 
@@ -393,7 +393,7 @@ Whether a wake fires while that prompt is pending is unverified.
 ## 8. Never switch
 
 Never switch harness, provider or model, on any failure, in the runner or in a caller, and never
-move the work to the native session: the owner chose each lane's runtime, account and provider, and a switch spends another account's quota, sends the prompt where the owner did not approve, and hides the failure the owner must see. Past a stop, only notify the owner. The one exception is the owner's own choice: ai-kit-spec-review and ai-kit-spec-execute-superpowers run the configured fallback of a lane the owner flagged usage_limited after that lane's quota stop (their references/lane-failure.md and references/dispatch-external-cli.md). That switch comes before the section 6 hard tier; a successful switch schedules nothing for the original lane, and with no switch the regular exit routing applies.
+move the work to the native session: the owner chose each lane's runtime, account and provider, and a switch spends another account's quota, sends the prompt where the owner did not approve, and hides the failure the owner must see. Past a stop, only notify the owner. The one exception is the owner's own choice: ai-kit-spec-review and ai-kit-spec-execute run the configured fallback of a lane the owner flagged usage_limited after that lane's quota stop (their references/lane-failure.md and references/dispatch-external-cli.md). That switch comes before the section 6 hard tier; a successful switch schedules nothing for the original lane, and with no switch the regular exit routing applies.
 
 ## Pitfalls
 

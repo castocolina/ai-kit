@@ -39,7 +39,7 @@ SIBLING_SKILLS = (
     "ai-kit-cross-ai",
     "ai-kit-session-wake",
     "ai-kit-gsd-spec-discuss",
-    "ai-kit-spec-execute-superpowers",
+    "ai-kit-spec-execute",
 )
 WORK_KINDS = ("phases", "plans", "free")
 STRATEGIES = ("goal", "loop", "autonomous")

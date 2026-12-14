@@ -22,7 +22,7 @@ DISPATCH = REPO / "skills/ai-kit-spec-review/references/cross-ai-dispatch.md"
 CROSS_AI_SKILL = REPO / "skills/ai-kit-cross-ai/SKILL.md"
 EXCEPTION = (
     "The one exception is the owner's own choice: ai-kit-spec-review and "
-    "ai-kit-spec-execute-superpowers run the configured fallback of a lane the owner flagged "
+    "ai-kit-spec-execute run the configured fallback of a lane the owner flagged "
     "usage_limited after that lane's quota stop (their references/lane-failure.md and "
     "references/dispatch-external-cli.md)."
 )
@@ -210,7 +210,7 @@ class TestWiringDocs(unittest.TestCase):
     def test_cross_ai_quota_precedence_names_both_skills(self):
         text = " ".join(CROSS_AI_SKILL.read_text(encoding="utf-8").split())
         self.assertIn(
-            "Precedence for an ai-kit-spec-review or ai-kit-spec-execute-superpowers lane "
+            "Precedence for an ai-kit-spec-review or ai-kit-spec-execute lane "
             "the owner flagged",
             text,
         )

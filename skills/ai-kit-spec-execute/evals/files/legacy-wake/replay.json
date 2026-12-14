@@ -1,0 +1,52 @@
+{
+  "wake": {
+    "text": "Quota wake for this one task. Load ai-kit-spec-execute-superpowers and resume the saved task; do not resolve a candidate, read the plan, re-arm or enter Step 2. Bind the saved values and REPORT_MODE=append.",
+    "values": {
+      "SKILL_DIR": "${ROOT}/obsolete/ai-kit-spec-execute-superpowers",
+      "SHIM": "${ROOT}/obsolete/ai-kit-spec-execute-superpowers/ai-kit-spec-superpowers.py",
+      "TOOLS_PY": "${ROOT}/obsolete/ai-kit-spec-review/ai-kit-spec.py",
+      "CWD": "${ROOT}/project",
+      "QUOTA_PATH": "${ROOT}/run/quota.json",
+      "DISPATCH_BASE": "${ROOT}/run/dispatch",
+      "PROMPT_FILE": "${ROOT}/run/prompt.txt",
+      "FORMAT_BLOCK_FILE": "${ROOT}/run/format.txt",
+      "REPORT_FILE": "${ROOT}/run/task-report.md",
+      "RESUME_STATE_PATH": "${ROOT}/run/superpowers-resume-${PROJECT_KEY}-task-1.json",
+      "WAKE_SHIM": "${ROOT}/wake/session-wake.py",
+      "WAKE_OWNED": "1",
+      "WAKE_HOST": "opencode",
+      "WAKE_ID": "owned-wake-17",
+      "REPORT_MODE": "append"
+    }
+  },
+  "state": {
+    "framework": "superpowers",
+    "plan_path": "docs/superpowers/plans/demo.md",
+    "task_index": "1",
+    "fix_round": 1,
+    "excluded_keys": [],
+    "tried": [],
+    "reasons": {},
+    "last_dispatched_key": "execute-strong",
+    "escalation_anchor_key": "execute-strong",
+    "injection_json": {
+      "mode": "external_cli",
+      "key": "execute-strong",
+      "runtime": "opencode",
+      "model": "fake/placeholder-model-1",
+      "effort": null,
+      "service_tier": null,
+      "pool": null,
+      "ladder_keys": ["execute-strong"]
+    }
+  },
+  "prompt_text": "<objective>Fix task one without changing its scope. Preserve this sentence exactly.</objective>\nWRITE the report to the report file.\n",
+  "format_text": "Return STATUS: DONE.\n",
+  "report_text": "Partial report before quota.\n",
+  "stale_local_injection": {
+    "mode": "external_cli",
+    "key": "execute-stale",
+    "runtime": "opencode",
+    "model": "fake/placeholder-model-2"
+  }
+}

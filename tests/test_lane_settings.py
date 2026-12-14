@@ -233,7 +233,7 @@ class TestModelBoundMerge(unittest.TestCase):
 
 REPO = Path(__file__).resolve().parents[1]
 SCANNED = (REPO / "skills" / "ai-kit-spec-review" / "ai_kit_spec",
-           REPO / "skills" / "ai-kit-spec-execute-superpowers" / "ai_kit_spec_superpowers")
+           REPO / "skills" / "ai-kit-spec-execute" / "ai_kit_spec_superpowers")
 FLAGS = frozenset(lane_settings.LANE_FLAG_KEYS) | {lane_settings.SESSION_FALLBACK_KEY}
 READERS = frozenset({"lane_escalation", "escalation_target", "lane_usage_limit", "lane_fallback",
                      "lane_free_pool", "escalation_candidates", "lane_session_fallback",

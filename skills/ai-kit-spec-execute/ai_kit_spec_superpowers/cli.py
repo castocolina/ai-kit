@@ -1,4 +1,4 @@
-"""CLI entrypoint for ai-kit-spec-execute-superpowers -- invoked via the ai-kit-spec-superpowers.py
+"""CLI entrypoint for ai-kit-spec-execute -- invoked via the ai-kit-spec-superpowers.py
 shim. Mirrors the GSD flow's own CLI subcommand pattern (Plan 2) so Task 4's SKILL.md gives an
 executing agent one concrete, runnable command for every operation: resolve-injection (live-quota
 candidate resolution), dispatch-task (the actual write-capable dispatch, which preserves an
@@ -93,7 +93,7 @@ from ai_kit_spec_superpowers.dispatch_injection import (
 from ai_kit_spec_superpowers.task_classification import classify_task
 
 _REPORT_FALLBACK_MARKER = (
-    "[ai-kit-spec-execute-superpowers: no report file was written by the dispatched CLI -- "
+    "[ai-kit-spec-execute: no report file was written by the dispatched CLI -- "
     "falling back to captured stdout]\n\n"
 )
 
@@ -210,7 +210,7 @@ def _compute_ladder_or_exit(
         return deps.compute_ladder_keys_fn(request, routes)
     except ValueError as exc:
         if isinstance(exc, ExecuteSelectionError):
-            print(f"ai-kit-spec-execute-superpowers: {exc}", file=sys.stderr)
+            print(f"ai-kit-spec-execute: {exc}", file=sys.stderr)
             return 2
         raise
 
@@ -249,7 +249,7 @@ def _handle_build_value_error(
         }))
         return 0
     if isinstance(exc, ExecuteSelectionError):
-        print(f"ai-kit-spec-execute-superpowers: {exc}", file=sys.stderr)
+        print(f"ai-kit-spec-execute: {exc}", file=sys.stderr)
         return 2
     raise exc
 
@@ -898,7 +898,7 @@ def _add_result_parsers(sub) -> None:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="ai-kit-spec-execute-superpowers")
+    parser = argparse.ArgumentParser(prog="ai-kit-spec-execute")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_resolve = sub.add_parser(
@@ -1071,7 +1071,7 @@ def main(argv: list, deps: CliDeps | None = None, **overrides) -> int:
     try:
         return _dispatch(argv, merged)
     except ConfigError as exc:
-        print(f"ai-kit-spec-execute-superpowers: config error: {exc}", file=sys.stderr)
+        print(f"ai-kit-spec-execute: config error: {exc}", file=sys.stderr)
         return 2
 
 

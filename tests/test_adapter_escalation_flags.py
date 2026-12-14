@@ -15,7 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-review"))
 sys.path.insert(
-    0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute-superpowers")
+    0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute")
 )
 
 from ai_kit_spec import config_io, lane_settings
@@ -23,7 +23,7 @@ from ai_kit_spec_superpowers import cli
 from ai_kit_spec_superpowers.dispatch_injection import escalation_gate
 
 SUPER_DIR = (
-    pathlib.Path(__file__).resolve().parents[1] / "skills" / "ai-kit-spec-execute-superpowers"
+    pathlib.Path(__file__).resolve().parents[1] / "skills" / "ai-kit-spec-execute"
 )
 
 TOP = {"key": "lane-top", "runtime": "opencode", "model": "fake/placeholder-model-3"}

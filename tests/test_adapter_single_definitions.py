@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 SKILL_DIR = (
-    pathlib.Path(__file__).resolve().parents[1] / "skills" / "ai-kit-spec-execute-superpowers"
+    pathlib.Path(__file__).resolve().parents[1] / "skills" / "ai-kit-spec-execute"
 )
 MARKERS = {
     "## Pinned resume": "state-management.md",

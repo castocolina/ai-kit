@@ -89,7 +89,7 @@ file may hold more) to `PRIOR_REASONS_JSON`; empties `WAVE_TRIED_JSON`/`WAVE_REA
 `INJECTION_JSON` when the file holds `injection_json`; and prints the scalars, appending the same
 lines to `$SCALARS` (`FIX_ROUND`, `LAST_DISPATCHED_KEY` and `ESCALATION_ANCHOR_KEY`, each empty when
 absent); then re-enter Step 2 (at a restored `$FIX_ROUND >= 4` it ends in `references/escalation.md`'s resolve block, and Step 3 dispatches that result, never the plain pick), unless the printed `INJECTION_MODE`, `INJECTION_KEY` and
-`INJECTION_RUNTIME` show a pinned injection: that always goes to Step 3, at any `$FIX_ROUND`.
+`INJECTION_RUNTIME` show a pinned injection: that always goes to Step 3, at any `$FIX_ROUND`. Check the Restore exit status first: on failure STOP and report the state path, without dispatch or re-resolution. `INJECTION_PINNED=0` means no pin (ordinary resume only); `INJECTION_PINNED=1` and the mode printed by this invocation identify the restored pin, never stale scalars or files.
 
 ```bash
 python3 - "$RESUME_STATE_PATH" "$RUN_DIR" "$PLAN_FILE" "$TASK_N" "$SCALARS" <<'PY'
@@ -102,6 +102,13 @@ def put(name, value):
     with open(os.path.join(run_dir, name + ".json"), "w", encoding="utf-8") as f:
         f.write(json.dumps(value))
 inj = s.get("injection_json")
+if inj is not None:
+    def safe_nonempty(value):
+        return isinstance(value, str) and bool(value.strip()) and not any(ord(c) < 32 or ord(c) == 127 for c in value)
+    if not isinstance(inj, dict) or inj.get("mode") not in ("native", "external_cli"):
+        sys.exit("invalid pinned injection in state file: " + path)
+    if inj["mode"] == "external_cli" and not all(safe_nonempty(inj.get(k)) for k in ("key", "runtime", "model")):
+        sys.exit("invalid external_cli pinned injection in state file: " + path)
 # the pinned key is re-dispatched unchanged, so it never stays excluded (a replacement pair re-adds it)
 keys = [k for k in s.get("excluded_keys") or [] if not inj or k != inj.get("key")]
 put("PRIOR_EXCLUDED_KEYS_JSON", keys)
@@ -109,7 +116,8 @@ put("EXCLUDED_KEYS_JSON", keys)
 put("PRIOR_REASONS_JSON", {k: r for k, r in (s.get("reasons") or {}).items() if k in keys})
 put("WAVE_TRIED_JSON", [])
 put("WAVE_REASONS_JSON", {})
-out = ["FIX_ROUND=%s" % int(s.get("fix_round") or 0),
+out = ["INJECTION_PINNED=%s" % (1 if inj is not None else 0),
+       "FIX_ROUND=%s" % int(s.get("fix_round") or 0),
        "LAST_DISPATCHED_KEY=%s" % (s.get("last_dispatched_key") or ""),
        "ESCALATION_ANCHOR_KEY=%s" % (s.get("escalation_anchor_key") or "")]
 if inj:
@@ -298,3 +306,24 @@ SKILL.md Step 3 writes these at a task's first actual dispatch: whenever the loa
 - Right after, record `printf 'GUIDANCE_READY=%s\n' "$TASK_N" | tee -a "$SCALARS"`, also when neither file was written.
 
 A fix round, a quota wake and a pinned re-dispatch find `GUIDANCE_READY` equal to `$TASK_N` and reuse both files as they are, never rewriting them, so every dispatch composes the same blocks. A fresh start clears `GUIDANCE_READY` (block 1 of [config-check.md](config-check.md)), so a re-run writes both files anew. `--owner-config .aikit/config.toml` tells the implementer never to stage, commit or revert that file; it is an instruction, not enforcement.
+
+## NEVER
+
+Each rule is stated here; other places point back to it.
+
+- **Never** persist `$EXCLUDED_KEYS_JSON` wholesale as `excluded_keys`: a same-wave `"quota"` exclusion would read as permanent (Step 2; `references/state-management.md`).
+- **Never** call `resolve-injection` with `--exclude-keys-json` alone, omitting `--excluded-reasons-json`: prior-wave permanent reasons then read `"no_usable_dispatch"` (Step 2).
+- **Never** read `key`/`runtime` off an injection result before checking `$INJECTION_MODE`: `quota_exhausted` and `no_candidate` carry neither (Step 2).
+- **Never** put `$INJECTION_RUNTIME` into an exclusion set: a runtime id is not a ladder key (Step 3).
+- **Never** fold `$ESCALATION_EXCLUDE_JSON` into `$EXCLUDED_KEYS_JSON`: it marks healthy,
+  never-tried candidates excluded only for a capability floor (Step 3; `references/escalation.md`).
+- **Never** let a fix-loop round overwrite `$REPORT_FILE`: `REPORT_MODE` is `write` at most once per
+  task, `append` after, and every prompt after the first says APPEND (Step 3).
+- **Never** parse the implementer status out of `$REPORT_FILE`, only from `$DISPATCH_RESULT_JSON["stdout"]`: the free-form report can mention DONE while it documents a failure (Step 3).
+- **Never switch harness, provider or model** after a failed or unusable run.
+  **Never re-resolve to another candidate after a failed dispatch.** Do not re-run `resolve-injection`
+  to recover; re-dispatch only the persisted injection after its one-shot wait (Step 3; ai-kit-cross-ai sections 6 and 8). The one exception is a lane the owner flagged `usage_limited` that stops on quota: it moves to its configured fallback ([resolution-stops.md#owner-stop](resolution-stops.md#owner-stop)).
+- **Never** run `trust-local` without the user's explicit yes, or ask twice in one run: it makes every later run execute the project config's commands (Step 2).
+- **Never** grant push consent yourself: only the owner's yes counts (the start step).
+- **Never** run a pending or untrusted review roster on the session model: the owner decides (`references/code-review.md`).
+- **Never** run `fold.py boundary --next` during a run: it rewrites this unit's `.aikit/brief/SKILL.md` as `unit: next`, replacing the current unit's brief, with or without `--repo` (Step 1).

@@ -731,7 +731,7 @@ class TestReviewPrompt(unittest.TestCase):
 
     def test_the_round_inputs_text_matches(self):
         path = os.path.join(os.path.dirname(__file__), "..", "skills",
-                            "ai-kit-spec-execute-superpowers", "references", "code-review.md")
+                            "ai-kit-spec-execute", "references", "code-review.md")
         with open(path, encoding="utf-8") as handle:
             flat = " ".join(handle.read().split())
         self.assertIn("`code-review-prompt` puts it on one line, drops control characters and "

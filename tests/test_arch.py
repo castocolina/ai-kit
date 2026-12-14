@@ -1306,7 +1306,7 @@ def check_no_host_cli_calls(tree, names):
 _WAKE_SKILL = "skills/ai-kit-session-wake"
 _PHASE25_SKILLS = (
     "skills/ai-kit-spec-review",
-    "skills/ai-kit-spec-execute-superpowers",
+    "skills/ai-kit-spec-execute",
     "skills/ai-kit-cross-ai",
 )
 _PHASE25_LADDER_PKGS = frozenset({"ai_kit_spec_superpowers"})
@@ -1718,15 +1718,15 @@ CROSS_SKILL_ALLOWLIST: dict[tuple[str, str], str] = {
         "ai-kit-spec-review",
     ): "imports ai_kit_spec.detection from the spec-review package (backlog 999.19)",
     (
-        "skills/ai-kit-spec-execute-superpowers/ai-kit-spec-superpowers.py",
+        "skills/ai-kit-spec-execute/ai-kit-spec-superpowers.py",
         "ai-kit-spec-review",
     ): "sys.path shim onto the spec-review folder (backlog 999.19)",
     (
-        "skills/ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/cli.py",
+        "skills/ai-kit-spec-execute/ai_kit_spec_superpowers/cli.py",
         "ai-kit-spec-review",
     ): "imports ai_kit_spec from the spec-review package (backlog 999.19)",
     (
-        "skills/ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/dispatch_injection.py",
+        "skills/ai-kit-spec-execute/ai_kit_spec_superpowers/dispatch_injection.py",
         "ai-kit-spec-review",
     ): "imports ai_kit_spec from the spec-review package (backlog 999.19)",
     (
@@ -1767,13 +1767,13 @@ _CROSS_SKILL_FROZEN = frozenset(
         ("skills/ai-kit-session-wake/ai_kit_session_wake/arm.py", "ai-kit-spec-review"),
         ("skills/ai-kit-session-wake/ai_kit_session_wake/cli.py", "ai-kit-spec-review"),
         ("skills/ai-kit-session-wake/ai_kit_session_wake/hosts.py", "ai-kit-spec-review"),
-        ("skills/ai-kit-spec-execute-superpowers/ai-kit-spec-superpowers.py", "ai-kit-spec-review"),
+        ("skills/ai-kit-spec-execute/ai-kit-spec-superpowers.py", "ai-kit-spec-review"),
         (
-            "skills/ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/cli.py",
+            "skills/ai-kit-spec-execute/ai_kit_spec_superpowers/cli.py",
             "ai-kit-spec-review",
         ),
         (
-            "skills/ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/dispatch_injection.py",
+            "skills/ai-kit-spec-execute/ai_kit_spec_superpowers/dispatch_injection.py",
             "ai-kit-spec-review",
         ),
         ("skills/ai-kit-spec-goal-prompt/scripts/gp_host.py", "ai-kit-session-wake"),
@@ -1808,7 +1808,7 @@ LOOKUP_COPIES = (
     "tools/hooks/precompact_core.py",
     "tools/judge_loop.py",
     "skills/ai-kit-project-rules/gsd/ai-kit-commit-fold/ai-kit-fold.cjs",
-    "skills/ai-kit-spec-execute-superpowers/references/fold-step.md",
+    "skills/ai-kit-spec-execute/references/fold-step.md",
     "skills/ai-kit-usage-metrics/SKILL.md",
     "skills/ai-kit-spec-review/ai_kit_spec/jev_names.py",
 )
@@ -3446,7 +3446,7 @@ class TestArchNonVacuity(unittest.TestCase):
         self.assertEqual([], check_retired_literals(config_io, retired))
         mode = ast.parse(f'x = "{_RETIRED_MODE}"')
         dispatch = (
-            "skills/ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/dispatch_injection.py"
+            "skills/ai-kit-spec-execute/ai_kit_spec_superpowers/dispatch_injection.py"
         )
         self.assertEqual(1, len(check_retired_literals(dispatch, mode)))
         self.assertEqual(1, len(check_retired_literals("skills/other.py", mode)))

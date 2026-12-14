@@ -109,8 +109,8 @@ class TestChooseNameColumn(unittest.TestCase):
     """The 30-cell name column never runs into the description (UI-SPEC name column)."""
 
     def test_long_name_ends_in_ellipsis_and_one_space(self):
-        cell = wa._name_cell("ai-kit-spec-execute-superpowers", 30)
-        self.assertEqual(cell, "ai-kit-spec-execute-superpow… ")
+        cell = wa._name_cell("synthetic-extra-long-skill-name-example", 30)
+        self.assertEqual(cell, "synthetic-extra-long-skill-n… ")
         self.assertEqual(wa._name_cell("ai-kit-project-rules-precommit", 30)[-2:], "… ")
 
     def test_name_that_fits_is_padded_with_its_full_text(self):
@@ -120,11 +120,11 @@ class TestChooseNameColumn(unittest.TestCase):
 
     def test_row_keeps_a_gap_before_the_description(self):
         ctx = make_ctx()
-        ctx.component_meta["ai-kit-spec-execute-superpowers"] = "Runs a plan"
+        ctx.component_meta["synthetic-extra-long-skill-name-example"] = "Runs a plan"
         row = wa.WizardApp(ctx)._choose_component_row(
-            "skills", "ai-kit-spec-execute-superpowers", True, False)
-        self.assertIn("superpow… [/]", row)
-        self.assertNotIn("superpowersRuns", row)
+            "skills", "synthetic-extra-long-skill-name-example", True, False)
+        self.assertIn("skill-n… [/]", row)
+        self.assertNotIn("name-exampleRuns", row)
 
     def test_row_shows_the_frontmatter_name_and_the_linked_name_when_they_differ(self):
         ctx = make_ctx()._replace(component_titles={"cst-refactor": "CST refactor",

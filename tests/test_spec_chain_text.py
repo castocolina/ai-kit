@@ -190,8 +190,8 @@ class TestReviewAsksBeforeRevising(unittest.TestCase):
         self.assertIn("ask before any fixer or framework rewrite runs", opening)
 
 
-ADAPTER_SKILL = REPO / "skills/ai-kit-spec-execute-superpowers/SKILL.md"
-CONFIG_CHECK_MD = REPO / "skills/ai-kit-spec-execute-superpowers/references/config-check.md"
+ADAPTER_SKILL = REPO / "skills/ai-kit-spec-execute/SKILL.md"
+CONFIG_CHECK_MD = REPO / "skills/ai-kit-spec-execute/references/config-check.md"
 ADAPTER_BLOCK_LINES = (
     '**No-config check** (a resumed run of this plan whose scalar file records '
     '`CONFIG_CHECK=` skips it; a fresh start asks again). Run block 1 below and read '
@@ -268,7 +268,7 @@ class TestAdapterConfigCheckBlock(unittest.TestCase):
         self.bash = bash
         self.root = Path(tempfile.mkdtemp(prefix="spec-chain-adapter-"))
         self.addCleanup(shutil.rmtree, self.root, True)
-        self.skill = self.root / "skills/ai-kit-spec-execute-superpowers"
+        self.skill = self.root / "skills/ai-kit-spec-execute"
         self.skill.mkdir(parents=True)
         self.tools = self.root / "stub_tools.py"
         self.tools.write_text(STUB_TOOLS, encoding="utf-8")
@@ -418,13 +418,14 @@ NO_LADDER_SENTENCE = (
 class TestAdapterNoFormulaWording(unittest.TestCase):
     def test_adapter_texts_name_no_formula_not_the_seed_flag(self):
         refs = ADAPTER_SKILL.parent / "references"
-        paths = [ADAPTER_SKILL, refs / "escalation.md", refs / "design-notes.md",
-                 refs / "resolution-stops.md"]
-        for path in [*paths, CONFIG_CHECK_MD]:
+        paths = [refs / "dispatch-external-cli.md", refs / "escalation.md",
+                 refs / "design-notes.md", refs / "resolution-stops.md"]
+        for path in [ADAPTER_SKILL, *paths, CONFIG_CHECK_MD]:
             with self.subTest(path=path):
                 self.assertNotIn("review_only", _read(path))
-                if path != CONFIG_CHECK_MD:
+                if path in paths:
                     self.assertIn("no_formula", _read(path))
+        self.assertIn("references/dispatch-external-cli.md", _read(ADAPTER_SKILL))
         for path in (ADAPTER_SKILL, refs / "design-notes.md"):
             self.assertNotIn("review-only", _read(path))
 
@@ -445,7 +446,7 @@ class TestAdapterNoFormulaWording(unittest.TestCase):
 
 CHAIN_REPO = Path(__file__).resolve().parents[1]
 REVIEW_EVALS_DIR = CHAIN_REPO / "skills" / "ai-kit-spec-review" / "evals"
-ADAPTER_EVALS = CHAIN_REPO / "skills" / "ai-kit-spec-execute-superpowers" / "evals" / "evals.json"
+ADAPTER_EVALS = CHAIN_REPO / "skills" / "ai-kit-spec-execute" / "evals" / "evals.json"
 REVIEW_SITUATIONS = ("no-config", "config-active", "no-cross-ai", "spec-config-missing",
                      "no-way-to-ask", "stop-answer", "setup", "tool-missing",
                      "execute-only-roster")

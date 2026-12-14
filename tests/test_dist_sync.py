@@ -3,6 +3,7 @@ import importlib.util
 import io
 import json
 import os
+import py_compile
 import shutil
 import tempfile
 import unittest
@@ -225,6 +226,350 @@ class DistTransactionTest(unittest.TestCase):
         manifest = self.paths.install_dir / "tools" / "dist_manifest.json"
         manifest.parent.mkdir(exist_ok=True)
         manifest.write_text(json.dumps({"groups": value}))
+
+    def test_executor_upgrade_replays_old_selection_and_dependencies(self):
+        old = "ai-kit-spec-execute-superpowers"
+        new = "ai-kit-spec-execute"
+        for name in (old, new, "provider"):
+            _skill(self.skills, name)
+        self.inventory.update((old, new, "provider"))
+        for names in ([old], [new], [old, new]):
+            with self.subTest(names=names):
+                shutil.rmtree(self.home, ignore_errors=True)
+                if not (self.skills / old).exists():
+                    _skill(self.skills, old)
+                    self.inventory.add(old)
+                self.sync({"claude": names})
+                shutil.rmtree(self.skills / old)
+                self.inventory.remove(old)
+                (self.skills / ".dist-manifest.json").unlink()
+                _record(self.skills)
+                self.groups({new: ["provider"]})
+                env = {"HOME": str(self.home), "AI_KIT_DIR": str(self.paths.install_dir)}
+                @contextlib.contextmanager
+                def stage(_install_dir, selected, capture=False):
+                    yield {host: self.skills for host in selected}
+                with mock.patch.dict(os.environ, env, clear=True), \
+                        mock.patch.object(setup, "stage_dist_install", stage), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(setup.main(["--headless"]), 0)
+                    self.assertEqual(setup.main(["--headless"]), 0)
+                root = self.paths.claude_dir / "skills"
+                self.assertTrue((root / new / "SKILL.md").is_file())
+                self.assertTrue((root / "provider" / "SKILL.md").is_file())
+                self.assertFalse(os.path.lexists(root / old))
+                self.assertEqual(self.engine.recorded_selection(self.paths)["claude"],
+                                 ["ai-kit-spec-execute", "provider"])
+                shutil.rmtree(self.home)
+                _skill(self.skills, old)
+                self.inventory.add(old)
+                (self.skills / ".dist-manifest.json").unlink()
+                _record(self.skills)
+
+    def test_executor_bare_legacy_link_and_explicit_alias(self):
+        old, new = "ai-kit-spec-execute-superpowers", "ai-kit-spec-execute"
+        _skill(self.skills, new)
+        (self.skills / ".dist-manifest.json").unlink()
+        _record(self.skills)
+        self.groups({new: ["alpha"]})
+        root = self.paths.claude_dir / "skills"
+        root.mkdir(parents=True)
+        (root / old).symlink_to(self.paths.install_dir / "skills" / old)
+        env = {"HOME": str(self.home), "AI_KIT_DIR": str(self.paths.install_dir)}
+        work = Path(self.tmp.name) / "work"
+        work.mkdir()
+        @contextlib.contextmanager
+        def stage(_install_dir, selected, capture=False):
+            yield {host: self.skills for host in selected}
+        previous = Path.cwd()
+        try:
+            os.chdir(work)
+            with mock.patch.dict(os.environ, env, clear=True), \
+                    mock.patch.object(setup, "stage_dist_install", stage), \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                self.assertIn(new, setup._recorded_wizard_skills(self.paths))
+                self.assertEqual(setup.main(["--headless"]), 0)
+                self.assertEqual(setup.main(["--headless", "--skills", old]), 0)
+        finally:
+            os.chdir(previous)
+        self.assertFalse(os.path.lexists(root / old))
+        self.assertTrue((root / new / "SKILL.md").is_file())
+        self.assertTrue((root / "alpha" / "SKILL.md").is_file())
+        self.assertEqual(list(work.iterdir()), [])
+
+    def test_wizard_preserves_requested_host_executor_across_migration(self):
+        old, new = "ai-kit-spec-execute-superpowers", "ai-kit-spec-execute"
+        for name in (old, new):
+            _skill(self.skills, name)
+            self.inventory.add(name)
+        work = Path(self.tmp.name) / "work"
+        work.mkdir()
+        previous = Path.cwd()
+        try:
+            os.chdir(work)
+            for host in ("codex", "opencode", "cursor"):
+                for kind in ("owned", "link"):
+                    with self.subTest(host=host, kind=kind):
+                        shutil.rmtree(self.home, ignore_errors=True)
+                        if not (self.skills / old).exists():
+                            _skill(self.skills, old)
+                        self.inventory.add(old)
+                        host_skills = ["beta", old] if kind == "owned" else ["beta"]
+                        self.sync({"claude": ["alpha"], host: host_skills})
+                        root = self.home / ".agents/skills"
+                        if kind == "link":
+                            root.mkdir(parents=True, exist_ok=True)
+                            (root / old).symlink_to(self.paths.install_dir / "skills" / old)
+                        shutil.rmtree(self.skills / old)
+                        self.inventory.remove(old)
+                        (self.skills / ".dist-manifest.json").unlink()
+                        _record(self.skills)
+                        env = {"HOME": str(self.home), "AI_KIT_SKILL_HOSTS": host}
+                        entries = {cat: [] for cat in setup.CATEGORIES}
+                        entries["skills"] = [(name, "") for name in ("alpha", new, "beta")]
+                        installed = {cat: set() for cat in setup.CATEGORIES}
+                        with mock.patch.dict(os.environ, env, clear=True):
+                            installed["skills"] = setup._recorded_wizard_skills(
+                                self.paths, env, {"alpha"})
+                        selected = setup._default_selection(entries, installed)["skills"]
+                        self.assertEqual(selected, {"beta", new})
+                        @contextlib.contextmanager
+                        def stage(_install_dir, requested, capture=False):
+                            yield {key: self.skills for key in requested}
+                        with mock.patch.object(setup, "stage_dist_install", stage), \
+                                contextlib.redirect_stdout(io.StringIO()):
+                            setup._dist_sync(self.paths, env, {host: sorted(selected)}, False,
+                                             reconcile=True)
+                            self.assertFalse(os.path.lexists(root / old))
+                            self.assertTrue((root / new / "SKILL.md").is_file())
+                            reopened = setup._recorded_wizard_skills(self.paths, env)
+                            self.assertEqual(reopened, {"beta", new})
+                            setup._dist_sync(self.paths, env, {host: ["beta"]}, False,
+                                             reconcile=True)
+                        self.assertTrue((root / "beta" / "SKILL.md").is_file())
+                        self.assertFalse(os.path.lexists(root / new))
+                        self.assertNotIn(new, self.engine.recorded_selection(self.paths)[host])
+            self.assertEqual(list(work.iterdir()), [])
+        finally:
+            os.chdir(previous)
+
+    def test_wizard_ignores_unrequested_and_pi_executor_selections(self):
+        old = self.engine.OLD_EXECUTOR
+        _skill(self.skills, old)
+        self.inventory.add(old)
+        self.sync({"claude": ["alpha"], "pi": [old], "codex": [old]})
+        for hosts in ("claude", "pi", "claude,pi"):
+            with self.subTest(hosts=hosts):
+                env = {"HOME": str(self.home), "AI_KIT_SKILL_HOSTS": hosts}
+                expected = {"alpha"} if "claude" in hosts else set()
+                self.assertEqual(setup._recorded_wizard_skills(self.paths, env), expected)
+
+    def test_wizard_shared_root_legacy_does_not_import_other_selections(self):
+        old, new = self.engine.OLD_EXECUTOR, self.engine.EXECUTOR
+        _skill(self.skills, old)
+        self.inventory.add(old)
+        self.sync({"claude": ["alpha"], "codex": [old, "alpha"], "opencode": ["beta"]})
+        env = {"HOME": str(self.home), "AI_KIT_SKILL_HOSTS": "opencode"}
+        self.assertEqual(setup._recorded_wizard_skills(self.paths, env, {"alpha"}),
+                         {"beta", new})
+
+    def test_reconcile_shared_root_migrates_old_and_preserves_other_selection(self):
+        old, new = self.engine.OLD_EXECUTOR, self.engine.EXECUTOR
+        for name in (old, new):
+            _skill(self.skills, name)
+            self.inventory.add(name)
+        self.sync({"codex": [old, "beta"]})
+        shutil.rmtree(self.skills / old)
+        (self.skills / ".dist-manifest.json").unlink()
+        _record(self.skills)
+        @contextlib.contextmanager
+        def stage(_install_dir, selected, capture=False):
+            yield {host: self.skills for host in selected}
+        with mock.patch.object(setup, "stage_dist_install", stage), \
+                contextlib.redirect_stdout(io.StringIO()):
+            setup._dist_sync(self.paths, {"HOME": str(self.home)},
+                             {"opencode": [new]}, False, reconcile=True)
+        root = self.home / ".agents/skills"
+        self.assertFalse(os.path.lexists(root / old))
+        self.assertTrue((root / "beta" / "SKILL.md").is_file())
+        self.assertTrue((root / new / "SKILL.md").is_file())
+        self.assertEqual(self.engine.recorded_selection(self.paths)["codex"], [new, "beta"])
+        self.assertEqual(sum(p.name == new for p in root.iterdir()), 1)
+
+    def test_reconcile_uninstalls_owned_skill_beside_foreign_old_directory(self):
+        old = self.engine.OLD_EXECUTOR
+        self.sync({"codex": ["beta"]})
+        root = self.home / ".agents/skills"
+        foreign = _skill(root, old, body="foreign\n")
+        self.sync({"codex": []}, reconcile=True)
+        self.assertFalse(os.path.lexists(root / "beta"))
+        self.assertIn("foreign", (foreign / "SKILL.md").read_text())
+
+    def test_executor_migration_refuses_foreign_and_modified_content(self):
+        old, new = "ai-kit-spec-execute-superpowers", "ai-kit-spec-execute"
+        for name in (old, new):
+            _skill(self.skills, name)
+            self.inventory.add(name)
+        self.sync({"claude": [old]})
+        self.inventory.remove(old)
+        target = self.paths.claude_dir / "skills" / old
+        ledger = self.paths.config_dir / "skills-sync.json"
+        before = ledger.read_bytes()
+        (target / "SKILL.md").write_text("user edit")
+        with self.assertRaisesRegex(ValueError, "modified owned skill"):
+            self.sync({"codex": ["alpha"]})
+        self.assertEqual((target / "SKILL.md").read_text(), "user edit")
+        self.assertEqual(ledger.read_bytes(), before)
+        shutil.rmtree(target)
+        for kind in ("file", "symlink"):
+            if kind == "file":
+                target.write_text("foreign")
+            else:
+                target.symlink_to(Path(self.tmp.name) / "foreign")
+            with self.assertRaisesRegex(ValueError, "modified owned skill"):
+                self.sync({"codex": ["alpha"]})
+            self.assertTrue(os.path.lexists(target))
+            self.assertEqual(ledger.read_bytes(), before)
+            target.unlink()
+
+    def test_reconcile_removes_legacy_without_readding_executor(self):
+        old, new = "ai-kit-spec-execute-superpowers", "ai-kit-spec-execute"
+        for name in (old, new):
+            _skill(self.skills, name)
+            self.inventory.add(name)
+        self.sync({"claude": [old]})
+        shutil.rmtree(self.skills / old)
+        (self.skills / ".dist-manifest.json").unlink()
+        _record(self.skills)
+        with contextlib.redirect_stdout(io.StringIO()):
+            setup._dist_sync(self.paths, {"HOME": str(self.home)}, {"claude": []},
+                             False, reconcile=True)
+        root = self.paths.claude_dir / "skills"
+        self.assertFalse(os.path.lexists(root / old))
+        self.assertFalse(os.path.lexists(root / new))
+        self.assertEqual(self.engine.recorded_selection(self.paths)["claude"], [])
+
+    def test_additive_other_host_migrates_but_unrelated_reconcile_preserves_intent(self):
+        old, new = "ai-kit-spec-execute-superpowers", "ai-kit-spec-execute"
+        for name in (old, new):
+            _skill(self.skills, name)
+            self.inventory.add(name)
+        self.sync({"claude": [old]})
+        shutil.rmtree(self.skills / old)
+        (self.skills / ".dist-manifest.json").unlink()
+        _record(self.skills)
+        env = {"HOME": str(self.home)}
+        @contextlib.contextmanager
+        def stage(_install_dir, selected, capture=False):
+            yield {host: self.skills for host in selected}
+        with mock.patch.object(setup, "stage_dist_install", stage), \
+                contextlib.redirect_stdout(io.StringIO()):
+            setup._dist_sync(self.paths, env, {"codex": []}, False, reconcile=True)
+            self.assertIn(old, self.engine.recorded_selection(self.paths)["claude"])
+            self.assertTrue((self.paths.claude_dir / "skills" / old).is_dir())
+            setup._dist_sync(self.paths, env, {"codex": ["alpha"]}, False)
+        self.assertIn(new, self.engine.recorded_selection(self.paths)["claude"])
+        self.assertTrue((self.paths.claude_dir / "skills" / new).is_dir())
+        self.assertFalse(os.path.lexists(self.paths.claude_dir / "skills" / old))
+
+    def test_pi_recorded_executor_refuses_migration_and_stays_bounded(self):
+        old, new = "ai-kit-spec-execute-superpowers", "ai-kit-spec-execute"
+        for name in (old, new):
+            _skill(self.skills, name)
+            self.inventory.add(name)
+        self.sync({"pi": [old]})
+        shutil.rmtree(self.skills / old)
+        (self.skills / ".dist-manifest.json").unlink()
+        _record(self.skills)
+        self.groups({new: ["alpha"]})
+        env = {"HOME": str(self.home)}
+        @contextlib.contextmanager
+        def stage(_install_dir, selected, capture=False):
+            yield {host: self.skills for host in selected}
+        ledger = self.paths.config_dir / "skills-sync.json"
+        before = ledger.read_bytes()
+        target = self.paths.pi_dir / "skills" / old / "SKILL.md"
+        content = target.read_bytes()
+        with mock.patch.object(setup, "stage_dist_install", stage), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                self.assertRaisesRegex(ValueError, "not eligible"):
+            setup._dist_sync(self.paths, env, {"codex": ["beta"]}, False)
+        self.assertEqual(ledger.read_bytes(), before)
+        self.assertEqual(target.read_bytes(), content)
+        self.assertEqual(setup._dist_selection([new, "beta"], ["pi"]), {"pi": []})
+
+    def test_missing_canonical_does_not_erase_recorded_executor(self):
+        old = "ai-kit-spec-execute-superpowers"
+        _skill(self.skills, old)
+        self.inventory.add(old)
+        self.sync({"claude": [old]})
+        shutil.rmtree(self.skills / old)
+        (self.skills / ".dist-manifest.json").unlink()
+        _record(self.skills)
+        ledger = self.paths.config_dir / "skills-sync.json"
+        before = ledger.read_bytes()
+        with self.assertRaisesRegex(ValueError, "canonical executor missing"):
+            setup._dist_sync(self.paths, {"HOME": str(self.home)}, {"codex": ["alpha"]}, False)
+        self.assertEqual(ledger.read_bytes(), before)
+        self.assertTrue((self.paths.claude_dir / "skills" / old).is_dir())
+
+    def test_bare_replay_includes_link_on_another_host(self):
+        old, new = "ai-kit-spec-execute-superpowers", "ai-kit-spec-execute"
+        _skill(self.skills, new)
+        (self.skills / ".dist-manifest.json").unlink()
+        _record(self.skills)
+        self.sync({"codex": ["alpha"]})
+        root = self.paths.claude_dir / "skills"
+        root.mkdir(parents=True)
+        (root / old).symlink_to(self.paths.install_dir / "dist" / "skills" / old)
+        @contextlib.contextmanager
+        def stage(_install_dir, selected, capture=False):
+            yield {host: self.skills for host in selected}
+        with mock.patch.object(setup, "stage_dist_install", stage), \
+                contextlib.redirect_stdout(io.StringIO()):
+            ok, chosen = setup._headless_dist_skills(
+                self.paths, {"HOME": str(self.home)}, None, False, True)
+        self.assertTrue(ok)
+        self.assertIn(new, chosen)
+        self.assertFalse(os.path.lexists(root / old))
+        self.assertTrue((root / new / "SKILL.md").is_file())
+        self.assertTrue((self.home / ".agents/skills/alpha/SKILL.md").is_file())
+
+    def test_generated_bytecode_does_not_modify_owned_skill(self):
+        (self.skills / "alpha" / "module.py").write_text("value = 1\n")
+        self.sync({"claude": ["alpha"]})
+        root = self.paths.claude_dir / "skills" / "alpha"
+        py_compile.compile(str(root / "module.py"), doraise=True)
+        self.sync({"claude": ["alpha"]})
+        py_compile.compile(str(root / "module.py"), doraise=True)
+        extra = root / "__pycache__" / "unrelated.txt"
+        extra.write_text("keep")
+        with self.assertRaisesRegex(ValueError, "modified owned skill"):
+            self.sync({"claude": ["alpha"]})
+        self.assertEqual(extra.read_text(), "keep")
+        extra.unlink()
+        extra.symlink_to(root / "module.py")
+        with self.assertRaises(ValueError):
+            self.sync({"claude": ["alpha"]})
+        self.assertTrue(extra.is_symlink())
+        extra.unlink()
+        (root / "module.py").write_text("value = 2\n")
+        with self.assertRaisesRegex(ValueError, "modified owned skill"):
+            self.sync({"claude": ["alpha"]})
+
+    def test_component_only_does_not_replay_legacy_link(self):
+        old = "ai-kit-spec-execute-superpowers"
+        root = self.paths.claude_dir / "skills"
+        root.mkdir(parents=True)
+        link = root / old
+        link.symlink_to(self.paths.install_dir / "skills" / old)
+        ok, chosen = setup._headless_dist_skills(
+            self.paths, {"HOME": str(self.home)}, None, False, False)
+        self.assertTrue(ok)
+        self.assertIsNone(chosen)
+        self.assertTrue(link.is_symlink())
+        self.assertFalse(self.paths.config_dir.exists())
 
     def test_dependency_chain_preview_and_no_stage(self):
         _skill(self.skills, "gamma")

@@ -10,6 +10,12 @@ def safe_string(value):
 
 
 def main():
+    usage = "usage: reuse-fix-injection.py <path> <present> <last> <scalars>"
+    if sys.argv[1:] == ["--help"]:
+        print(usage)
+        return
+    if len(sys.argv) != 5:
+        sys.exit(usage)
     path, present, last, scalars = sys.argv[1:]
     try:
         with open(path, encoding="utf-8") as f:

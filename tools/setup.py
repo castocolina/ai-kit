@@ -4454,7 +4454,7 @@ def _make_wizard_commit(  # pylint: disable=too-many-arguments
 def _make_apply_housekeeping(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     paths, entries, stale, predecessor_cands, dry, counts,
     pi_predecessor_cands=(), pi_stale=(), replace_cands=(), log_sink=None,
-    rules_review=None,
+    rules_review=None, env=None,
 ):
     """Build the apply_housekeeping(prune, repoint) callable the wizard runs
     IN-UI right after its housekeeping gate is answered (before Choose becomes
@@ -4505,7 +4505,7 @@ def _make_apply_housekeeping(  # pylint: disable=too-many-arguments,too-many-pos
                     backup_and_link(replace_cands, paths, dry, counts)
                 installed = installed_links(paths.claude_dir, paths.install_dir)
                 if _modern_skills(paths):
-                    installed["skills"].update(_recorded_wizard_skills(paths))
+                    installed["skills"] = _recorded_wizard_skills(paths, env, installed["skills"])
                 default = _default_selection(entries, installed)
                 default = {cat: set(names) for cat, names in default.items()}
                 # A pi link created here must survive the commit's mirror:
@@ -4628,7 +4628,7 @@ def launch_wizard(  # pylint: disable=too-many-arguments,too-many-positional-arg
         apply_housekeeping=_make_apply_housekeeping(
             paths, entries, stale, predecessor_cands, dry, counts,
             pi_predecessor_cands=pi_predecessor_cands, pi_stale=pi_stale,
-            replace_cands=replace_cands, log_sink=hk_log, rules_review=rules_review),
+            replace_cands=replace_cands, log_sink=hk_log, rules_review=rules_review, env=env),
         doctor=_make_doctor_factory(env, dry=dry),
         prepare_foreign=functools.partial(_prepare_foreign, paths, dry=dry, cache={}),
     )
@@ -4700,7 +4700,7 @@ def cmd_install(env, tty, dry, examples_flag=None):  # pylint: disable=too-many-
         except (OSError, ValueError) as exc:
             print(f"warn: skills inventory unavailable: {exc}", file=sys.stderr)
             entries["skills"] = []
-        installed["skills"].update(_recorded_wizard_skills(paths))
+        installed["skills"] = _recorded_wizard_skills(paths, env, installed["skills"])
 
     # A: choose what to install + segment layout via Textual wizard (Task 2.1+).
     # Stale-link pruning and predecessor-link repointing (previously raw
@@ -5122,7 +5122,8 @@ def _dist_sync_context(paths, env, capture=False):
             for name in names:
                 shutil.copytree(Path(staged[host]) / name, destination / name, symlinks=True)
 
-    return engine.SyncContext(paths, Path(env["HOME"]), eligible, stage, _atomic_write_json)
+    return engine.SyncContext(paths, Path(env["HOME"]), eligible, stage, _atomic_write_json,
+                              lambda names: _dist_closure(names, groups))
 
 
 def _dist_sync(  # pylint: disable=too-many-arguments,too-many-positional-arguments
@@ -5130,8 +5131,10 @@ def _dist_sync(  # pylint: disable=too-many-arguments,too-many-positional-argume
     context = _dist_sync_context(paths, env, capture=capture)
     inventory, _ = dist_inventory(paths.install_dir)
     groups = _dist_groups(paths.install_dir, inventory)
-    expanded = {host: sorted(_dist_closure(names, groups, host))
-                for host, names in selected.items()}
+    engine = _sibling("dist_skill_sync")
+    expanded = {host: sorted(_dist_closure(
+        {engine.EXECUTOR if name == engine.OLD_EXECUTOR else name for name in names}, groups, host))
+        for host, names in selected.items()}
     return _sibling("dist_skill_sync").sync(
         context, expanded, dry=dry, reconcile=reconcile, capture=capture)
 
@@ -5148,23 +5151,46 @@ def _dist_selection(names, hosts):
             for host in hosts}
 
 
-def _recorded_wizard_skills(paths):
+def _recorded_wizard_skills(paths, env=None, claude_skills=()):
     try:
-        return set(_sibling("dist_skill_sync").recorded_selection(paths).get("claude", []))
+        env = os.environ if env is None else env
+        engine = _sibling("dist_skill_sync")
+        recorded = engine.recorded_selection(paths)
+        hosts = _skill_hosts(env)
+        names = set().union(*(set(recorded.get(host, ())) for host in hosts))
+        if "claude" in hosts:
+            names.update(claude_skills)
+        shared_hosts = {"codex", "opencode", "cursor"}
+        legacy_hosts = set(hosts) - {"pi"}
+        if legacy_hosts & shared_hosts:
+            legacy_hosts.update(shared_hosts)
+        if (any(engine.OLD_EXECUTOR in recorded.get(host, ()) for host in legacy_hosts)
+                or (legacy_hosts
+                    and engine.legacy_executor_hosts(paths, env["HOME"], legacy_hosts))):
+            names.add(engine.EXECUTOR)
+        names.discard(engine.OLD_EXECUTOR)
+        return names
     except (OSError, ValueError) as exc:
         print(f"warn: cannot read skill selections: {exc}", file=sys.stderr)
-        return set()
+        return set(claude_skills) if "claude" in _skill_hosts(env) else set()
 
 
 def _headless_dist_skills(paths, env, flag, dry, replay):
     try:
         engine = _sibling("dist_skill_sync")
         if flag is None:
-            selected = engine.recorded_selection(paths) if replay else {}
-            if not selected or not any(selected.values()):
+            if not replay:
+                return True, None
+            selected = engine.recorded_selection(paths)
+            legacy_hosts = engine.legacy_executor_hosts(paths, env["HOME"], _skill_hosts(env))
+            for host in legacy_hosts:
+                selected.setdefault(host, []).append(engine.EXECUTOR)
+            if not any(selected.values()) and not legacy_hosts:
                 return True, None
         else:
             inventory, _ = dist_inventory(paths.install_dir)
+            tokens = re.split(r"([,\s]+)", flag)
+            flag = "".join(engine.EXECUTOR if t == engine.OLD_EXECUTOR else t for t in tokens)
             chosen, unknown = resolve_skills_flag(flag, {"skills": [(n, "") for n in inventory]})
             for name in unknown:
                 print(f"warn: unknown skill: {name}", file=sys.stderr)

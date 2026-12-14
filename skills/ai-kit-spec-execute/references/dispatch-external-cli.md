@@ -2,7 +2,8 @@
 
 MANDATORY read in full before the first `dispatch-task` of a task and again before acting on its
 result. Do NOT load it for `mode == "native"`, except its **Native status** section, read alone
-after a native dispatch returns. `SKILL.md` Step 3 sends you here; every `$VAR`
+after a native dispatch returns, and its **Host-config audit** section, read alone before launch.
+`SKILL.md` Step 3 sends you here; every `$VAR`
 below is restored by the scalar loader that opens each `Bash` call (`SKILL.md`, Step 0), and a block
 that prints scalars appends them to `$SCALARS` with `tee -a`. The steps, in order: **Artifact
 setup**, **Compose**, **Status contract**, **Dispatch**, **Classify** (`ok`, `quota_cycle`, `quota`,
@@ -142,28 +143,30 @@ like a native report either way.
 
 ## Exec confinement
 
-Reasoning: `references/design-notes.md`; the summary is `SKILL.md` Gotchas. Codex
-`workspace-write` (source below): the workspace and temporary directories like `/tmp` are
-writable, the owner's codex configuration can add roots (`sandbox_workspace_write.writable_roots`)
-or drop the temp locations (`exclude_slash_tmp`, `exclude_tmpdir_env_var`), and
-`<writable_root>/.git` is read-only. Read the owner's `[sandbox_workspace_write]` table before naming
+Reasoning: `references/design-notes.md`. Codex runs under `--codex-sandbox workspace-write`
+(source below): the workspace and temporary directories like `/tmp` are writable, the owner's
+codex configuration can add roots (`sandbox_workspace_write.writable_roots`) or drop the temp
+locations (`$TMPDIR` included; `exclude_slash_tmp`, `exclude_tmpdir_env_var`), so it is not an
+unconditional boundary. `<writable_root>/.git` is read-only. Read the owner's `[sandbox_workspace_write]` table before naming
 roots. Before dispatching a task that must commit to a codex lane, check that table and the lane's
 arguments; when Git metadata is read-only, stop for the owner
 ([`resolution-stops.md#owner-stop`](resolution-stops.md#owner-stop)). Source, checked 2026-12-01:
 https://developers.openai.com/codex/agent-approvals-security (served from learn.chatgpt.com) and
 its config reference page; neither shows a page date.
 
-A full-permission target's stay-in-the-target-dir guidance is not a boundary. A `claude` lane takes
-the route the shim returns: a supported alias on a Claude Code host can be native; any other
-`claude` pair runs as a subprocess or is skipped with the route the shim names (`no_formula` only
-when the runner's recorded `--describe` facts give it no exec formula). pi exec prints its
-self-test-only note on stderr; a copilot target gets a similar note: unverified error rows, all
-tools allowed, the task prompt visible on argv.
+Every other exec target has full permissions; its stay-in-the-target-dir guidance is not a boundary.
+A `claude` lane takes the route the shim returns: a supported alias on a Claude Code host can be
+native; any other `claude` pair runs as a subprocess or is skipped with the route the shim names
+(`no_formula` only when the runner's recorded `--describe` facts give it no exec formula). pi exec
+is verified by the runner's self-test only and live verification is still open; it prints that note
+on stderr. A copilot target gets a similar note: unverified error rows, all tools allowed, the task
+prompt visible on argv.
 
 **Node:** subprocess dispatch is tested on Node 24 (ai-kit's tested floor; this tree declares no
 `engines` field); older versions are untested. GSD's declared floor is its package's `engines.node`,
-read live with `npm view @opengsd/gsd-core engines`, never copied here. `dispatch_unavailable` and
-an older Node's crash: `SKILL.md` Gotchas.
+read live with `npm view @opengsd/gsd-core engines`, never copied here. The runner fails closed as
+`dispatch_unavailable` with no Node, runner template, installed lane CLI, or on a spawn error.
+An older Node may crash; that crash is a `real_error` of the pair, never a reason to switch pairs.
 
 ## Executor pick
 

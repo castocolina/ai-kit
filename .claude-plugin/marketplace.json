@@ -18,7 +18,6 @@
         "./dist/skills/ai-kit-session-wake",
         "./dist/skills/ai-kit-spec-config",
         "./dist/skills/ai-kit-spec-execute",
-        "./dist/skills/ai-kit-spec-execute-superpowers",
         "./dist/skills/ai-kit-spec-goal-prompt",
         "./dist/skills/ai-kit-spec-review",
         "./dist/skills/ai-kit-spec-review-checklist",

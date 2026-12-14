@@ -1,18 +1,98 @@
 [
-  {"query": "Execute phase 4 of this project, it is a GSD phase and the plan is ready", "should_trigger": true},
-  {"query": "run the implementation plan in docs/superpowers/plans/ from this morning", "should_trigger": true},
-  {"query": "please implement the plan I generated with writing-plans, go ahead and run it", "should_trigger": true},
-  {"query": "execute the next phase of my roadmap, I already planned it with GSD", "should_trigger": true},
-  {"query": "start running the plan file for the payments feature, every task in order", "should_trigger": true},
-  {"query": "carry out the phase plan we wrote last week and commit each task as it finishes", "should_trigger": true},
-  {"query": "run this plan under subagent-driven development and tell me when it is done", "should_trigger": true},
-  {"query": "implement the phase 2 plan in .planning/phases, all waves please", "should_trigger": true},
-  {"query": "review the design doc for the login flow and suggest wording fixes", "should_trigger": false},
-  {"query": "write a README quick-start section for the installer package", "should_trigger": false},
-  {"query": "explain what a git worktree is and when to use one", "should_trigger": false},
-  {"query": "create a new SKILL.md for a markdown linter skill from scratch", "should_trigger": false},
-  {"query": "why does my pytest module fail with an import error on CI", "should_trigger": false},
-  {"query": "summarize last week's commits into a changelog entry", "should_trigger": false},
-  {"query": "generate a goal prompt file for phases 16 to 18 without running it", "should_trigger": false},
-  {"query": "list the providers in my opencode config and show their base URLs", "should_trigger": false}
+  {
+    "query": "Quota wake for this one task. Resume the armed ai-kit-spec-execute-superpowers prompt on its pinned lane.",
+    "should_trigger": true
+  },
+  {
+    "query": "Execute phase 4 of this project, it is a GSD phase and the plan is ready",
+    "should_trigger": true
+  },
+  {
+    "query": "run the implementation plan in docs/superpowers/plans/ from this morning",
+    "should_trigger": true
+  },
+  {
+    "query": "please implement the plan I generated with writing-plans, go ahead and run it",
+    "should_trigger": true
+  },
+  {
+    "query": "run this plan under subagent-driven development and tell me when it is done",
+    "should_trigger": true
+  },
+  {
+    "query": "docs/superpowers/plans/2026-11-20-billing.md is checked in, can you build it one worker per task and keep codex for the heavy ones",
+    "should_trigger": true
+  },
+  {
+    "query": "pls finish the superpowrs plan from yesterday, tasks 4-6 are left and each needs its own implementer",
+    "should_trigger": true
+  },
+  {
+    "query": "the quota reset has passed; pick up my paused plan run where task 3 was waiting and keep it on the same lane",
+    "should_trigger": true
+  },
+  {
+    "query": "run my superpowers plan under subagent-driven-development even though no cross-AI lanes are set up yet",
+    "should_trigger": true
+  },
+  {
+    "query": "Execute the plan named migration.md, but I don't remember which framework created it",
+    "should_trigger": true
+  },
+  {
+    "query": "This repository has both GSD and Superpowers plans; execute the GSD phase 8 plan",
+    "should_trigger": true
+  },
+  {
+    "query": "Both GSD and Superpowers are installed here; execute docs/superpowers/plans/cleanup.md with fresh workers",
+    "should_trigger": true
+  },
+  {
+    "query": "review the design doc for the login flow and suggest wording fixes",
+    "should_trigger": false
+  },
+  {
+    "query": "generate a goal prompt file for phases 16 to 18 without running it",
+    "should_trigger": false
+  },
+  {
+    "query": "my superpowers plan is already implemented; fold its commits into one commit per feature",
+    "should_trigger": false
+  },
+  {
+    "query": "run the plan inline with superpowers:executing-plans, no subagents please",
+    "should_trigger": false
+  },
+  {
+    "query": "execute the GSD phase 12 plans in waves with gsd-execute-phase",
+    "should_trigger": false
+  },
+  {
+    "query": "write a superpowers implementation plan for the new billing feature from this spec",
+    "should_trigger": false
+  },
+  {
+    "query": "review the superpowers plan document for gaps before I start building anything",
+    "should_trigger": false
+  },
+  {
+    "query": "brainstorm a feature for the reporting dashboard before we write any code at all",
+    "should_trigger": false
+  },
+  {
+    "query": "finish the development branch and open a pull request against main for review",
+    "should_trigger": false
+  },
+  {
+    "query": "check my remaining model quota across the CLIs before the big run tomorrow",
+    "should_trigger": false
+  },
+  {
+    "query": "execute docs/superpowers/plans/2026-11-04-demo.md myself in this session, one task after another, no workers",
+    "should_trigger": false
+  },
+  {
+    "query": "set up the cross-AI execute lanes for this repo before I run any plan at all",
+    "should_trigger": false
+  }
 ]

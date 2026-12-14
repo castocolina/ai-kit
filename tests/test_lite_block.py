@@ -14,7 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-review"))
 sys.path.insert(
-    0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute-superpowers"))
+    0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute"))
 
 from ai_kit_spec import config_io, executor_pick, jev_names
 from ai_kit_spec.config_io import ConfigError
@@ -290,7 +290,7 @@ class TestLiteBlockDocs(unittest.TestCase):
 
     def test_reference_names_selector_and_router_limit(self):
         flat = self._flat(
-            "skills", "ai-kit-spec-execute-superpowers", "references", "lite-block.md")
+            "skills", "ai-kit-spec-execute", "references", "lite-block.md")
         self.assertIn("`small` or `fast`", flat)
         self.assertIn("A router alias reads class `router`", flat)
         self.assertIn("It never writes `.aikit/brief/SKILL.md`", flat)

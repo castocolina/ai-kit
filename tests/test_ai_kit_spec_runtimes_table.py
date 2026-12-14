@@ -830,7 +830,7 @@ _REPO_ROOT = os.path.join(os.path.dirname(__file__), "..")
 REWRITTEN = [
     "skills/ai-kit-spec-review/SKILL.md",
     "skills/ai-kit-spec-config/SKILL.md",
-    "skills/ai-kit-spec-execute-superpowers/SKILL.md",
+    "skills/ai-kit-spec-execute/SKILL.md",
     "skills/ai-kit-gsd-curated-config/SKILL.md",
 ]
 # The canonical paragraph describes dispatch, so only the skills that do dispatch carry it.
@@ -848,14 +848,12 @@ REFERENCES = [
     "skills/ai-kit-spec-review/references/cli-profiles/cursor.md",
     "skills/ai-kit-spec-review/references/cli-profiles/opencode.md",
     "skills/ai-kit-spec-config/references/cli-model-selection.md",
-    "skills/ai-kit-spec-execute-superpowers/references/escalation.md",
-    "skills/ai-kit-spec-execute-superpowers/references/design-notes.md",
+    "skills/ai-kit-spec-execute/references/escalation.md",
+    "skills/ai-kit-spec-execute/references/design-notes.md",
     "skills/ai-kit-gsd-curated-config/references/runner.md",
     "skills/ai-kit-gsd-curated-config/references/v1-path.md",
 ]
-_EXEC_SKILLS = (
-    "skills/ai-kit-spec-execute-superpowers/SKILL.md",
-)
+_EXEC_CONFINEMENT = "skills/ai-kit-spec-execute/references/dispatch-external-cli.md"
 _CONFINEMENT_TOKENS = (
     "--codex-sandbox",
     "/tmp",
@@ -907,13 +905,12 @@ class TestWordingGrep(unittest.TestCase):
         self.assertEqual(missing, [])
 
     def test_exec_confinement_statement(self):
-        missing = [
-            f"{path}: {token}"
-            for path in _EXEC_SKILLS
-            for token in _CONFINEMENT_TOKENS
-            if token not in _read_repo(path)
-        ]
-        self.assertEqual(missing, [])
+        text = _read_repo(_EXEC_CONFINEMENT)
+        section = text.split("## Exec confinement", 1)[1].split("\n## ", 1)[0]
+        for token in _CONFINEMENT_TOKENS:
+            self.assertIn(token, section)
+        skill = _read_repo("skills/ai-kit-spec-execute/SKILL.md")
+        self.assertRegex(skill, r"MANDATORY: read \[`references/dispatch-external-cli\.md`\]")
 
     def test_no_formula_wording(self):
         paths = (

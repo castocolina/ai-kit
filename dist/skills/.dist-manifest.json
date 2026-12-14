@@ -5,7 +5,7 @@
   },
   "ai-kit-cross-ai/SKILL.md": {
     "mode": 420,
-    "sha256": "bdc9304bbbde74cb6221d64c8275d2f84bcfa893a7d780e64cf4432882ee6f00",
+    "sha256": "43e8dda289363eb0e969533a96b5e16fe8480152cdd833dae6edd607ed926897",
     "type": "file"
   },
   "ai-kit-cross-ai/references": {
@@ -689,7 +689,7 @@
   },
   "ai-kit-project-rules/ai_kit_rules_common/code_exploration.py": {
     "mode": 420,
-    "sha256": "ad2eb1b997820aceff07e8dfe94be1856bbcaf4b76057ece52fd71eed84ef12c",
+    "sha256": "4743f2ea8177ec236e78db9b790da80ad59960a47e13843ebeddfb233d011ba9",
     "type": "file"
   },
   "ai-kit-project-rules/ai_kit_rules_common/command_text.py": {
@@ -987,7 +987,7 @@
   },
   "ai-kit-project-rules/references/adapter-guide.md": {
     "mode": 420,
-    "sha256": "8f6d8fd841e3ed0e92a87dd811daa7536c2da461d5dfc92b90b9016d5ad082e3",
+    "sha256": "397c7a12c9bc389deee91a5aa53155c45f886c50ba2a46de8d82da698848ea1f",
     "type": "file"
   },
   "ai-kit-project-rules/references/agents.md": {
@@ -1372,7 +1372,7 @@
   },
   "ai-kit-spec-config/SKILL.md": {
     "mode": 420,
-    "sha256": "0faf194747eca2b9749db52bd82d7bbd682f464d67d1687c38106f4b42b95a95",
+    "sha256": "5c774073c116a5e1b054486b69d3de29726e82db9270e32dc5e9ec2f3604c632",
     "type": "file"
   },
   "ai-kit-spec-config/references": {
@@ -1463,121 +1463,117 @@
     "mode": 493,
     "type": "directory"
   },
-  "ai-kit-spec-execute-superpowers": {
-    "mode": 493,
-    "type": "directory"
-  },
-  "ai-kit-spec-execute-superpowers/SKILL.md": {
+  "ai-kit-spec-execute/SKILL.md": {
     "mode": 420,
-    "sha256": "2c646f273e8f2007db750ee3604cfe272b82b9a099ce673afa6e394cb5ad1bca",
+    "sha256": "d186e2b559d8c2f6952df11a92bc52a2a13f94259fbe6103461b5e4a8a8e4d81",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/ai-kit-spec-superpowers.py": {
+  "ai-kit-spec-execute/ai-kit-spec-superpowers.py": {
     "mode": 420,
     "sha256": "172b1380ec7b13d88915374a79b952585b31b3de3d1bcd4942728ddd1c63dc0f",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers": {
+  "ai-kit-spec-execute/ai_kit_spec_superpowers": {
     "mode": 493,
     "type": "directory"
   },
-  "ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/__init__.py": {
+  "ai-kit-spec-execute/ai_kit_spec_superpowers/__init__.py": {
     "mode": 420,
     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/cli.py": {
+  "ai-kit-spec-execute/ai_kit_spec_superpowers/cli.py": {
     "mode": 420,
-    "sha256": "27f0f76576545f184dcd4e828baa4c81b5cee4d1a8ff12d9fc14b00ac3381538",
+    "sha256": "684d1d798c133cac1e95d581585143ddb36ec2a881b54e77ce40002834bf854f",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/dispatch_injection.py": {
+  "ai-kit-spec-execute/ai_kit_spec_superpowers/dispatch_injection.py": {
     "mode": 420,
-    "sha256": "3d74862d3d90b1317acfff2f9d60968495409f5ecc5bf1c051f03f70fc91fc1a",
+    "sha256": "ca65bb1b40526a2f995a88a5cbfdebbba0940e977fb741b2fa174a8f735b2a80",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/task_classification.py": {
+  "ai-kit-spec-execute/ai_kit_spec_superpowers/task_classification.py": {
     "mode": 420,
     "sha256": "8bd00bf8e1f2d318dc8c9926a8b6c43acf482bdbed60083e8b8239568e537fad",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/references": {
+  "ai-kit-spec-execute/detect_framework.py": {
+    "mode": 420,
+    "sha256": "d6b0a89228cbc1d54018fa91cb541e461a2c57ca8c97f45ac96106193f2bbcfe",
+    "type": "file"
+  },
+  "ai-kit-spec-execute/references": {
     "mode": 493,
     "type": "directory"
   },
-  "ai-kit-spec-execute-superpowers/references/code-review.md": {
+  "ai-kit-spec-execute/references/code-review.md": {
     "mode": 420,
     "sha256": "d3de20ad5ff5957fb12268b2bbcd127769ec138b84a7e96c66e5829a201c438f",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/references/config-check.md": {
+  "ai-kit-spec-execute/references/config-check.md": {
     "mode": 420,
     "sha256": "5c2b65ea15ae208bb8436871e8a32ad302e8e4db88a17a4a53eaf0d3a7822d38",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/references/design-notes.md": {
+  "ai-kit-spec-execute/references/design-notes.md": {
     "mode": 420,
     "sha256": "972de20ada379dce3637f4f473a38dd202ca5799366cca36e322a6d0209aedf8",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/references/dispatch-external-cli.md": {
+  "ai-kit-spec-execute/references/dispatch-external-cli.md": {
     "mode": 420,
-    "sha256": "e2567afce50c4e8db65a367007f816a891f6cb212a8fab97a8984b080c0098b9",
+    "sha256": "3118d37b371105bc6fcaa3bdbc860ca065bf2211a2f3edc6d1cd392296abde1a",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/references/escalation.md": {
+  "ai-kit-spec-execute/references/escalation.md": {
     "mode": 420,
     "sha256": "3b9bfbfebf9fd07c2dda9c9f91a5beca2a735c60038002ffb47593a93ad9cdf4",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/references/fold-step.md": {
+  "ai-kit-spec-execute/references/fold-step.md": {
     "mode": 420,
-    "sha256": "caa420aa0c7a18312c434783f7e50326f7a73e6fda917ed4f509eb8ba91f9ec7",
+    "sha256": "0b6a67dc7ba2a9f10d2271f32db2015f81ce94ea334a05a0ab1f27b0df14d9b5",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/references/lite-block.md": {
+  "ai-kit-spec-execute/references/lite-block.md": {
     "mode": 420,
     "sha256": "720f731ed48f9199f315a9f81a013092449f6cadffe2dedec3eadbf34967225a",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/references/quota-wake.md": {
+  "ai-kit-spec-execute/references/quota-wake.md": {
     "mode": 420,
-    "sha256": "4dc9402bdd07bc1691584316a26c4b333025f40f0f804382e71abbb7f4d6e897",
+    "sha256": "2d39c6637b7c539f067b58f0c1347acaa167e95671a16093cc38939ad286346e",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/references/resolution-stops.md": {
+  "ai-kit-spec-execute/references/resolution-stops.md": {
     "mode": 420,
     "sha256": "8ec2526ef2c00887686caf4b5143963e5872fcbdfc230624985787bb2e1c0b17",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/references/session-wake.md": {
+  "ai-kit-spec-execute/references/routing.md": {
+    "mode": 420,
+    "sha256": "048fc5d9ee1ed7eefffa6e9e8e763b3930df340f433f1251456da1a73cbd6cfc",
+    "type": "file"
+  },
+  "ai-kit-spec-execute/references/session-wake.md": {
     "mode": 420,
     "sha256": "3295e8bff7eb5b2ebca396647ea161c6713ce2657d681ab95d8015ea344b6b35",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/references/start-step.md": {
+  "ai-kit-spec-execute/references/start-step.md": {
     "mode": 420,
     "sha256": "cd33bd811b923148d263e1f90f286bfc3f8cb7e9796cf517e2578fccb528916f",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/references/state-management.md": {
+  "ai-kit-spec-execute/references/state-management.md": {
     "mode": 420,
-    "sha256": "72880f5f1dbc7da1c3dcff4b505418510980715e9723bb18896128027886270e",
+    "sha256": "8f6241dc1d21062b9c5ace97c4f44102138cafc26e244a7cea677073bcee9307",
     "type": "file"
   },
-  "ai-kit-spec-execute-superpowers/reuse-fix-injection.py": {
+  "ai-kit-spec-execute/reuse-fix-injection.py": {
     "mode": 420,
-    "sha256": "4562f8100fbd928e60942bb0a7d4e01870d89efb581cc4dad4ab2b757eef2260",
-    "type": "file"
-  },
-  "ai-kit-spec-execute/SKILL.md": {
-    "mode": 420,
-    "sha256": "92ac37d280c2154a7796e5b5eb39ec524edf97d7ad35b8bfb2c03307874e661b",
-    "type": "file"
-  },
-  "ai-kit-spec-execute/detect_framework.py": {
-    "mode": 420,
-    "sha256": "709b2bb415734051690b4250faa5c87972cc9f0d9dfcc0468c1ecb6b56837cee",
+    "sha256": "d8b00bfee21747761bfaabe6ce21c60d2a89ebf101ce50f769c8484c944ae560",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt": {
@@ -1643,7 +1639,7 @@
   },
   "ai-kit-spec-goal-prompt/scripts/goal_prompt.py": {
     "mode": 420,
-    "sha256": "cecc891695e479101a645853673885f438fceb0c6ea78d986c9bad68a0757921",
+    "sha256": "27eeaa19aac717e6cba9ffb9feb4308eb70e3788b6023608efc5d875f821fa6e",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt/scripts/gp_common.py": {

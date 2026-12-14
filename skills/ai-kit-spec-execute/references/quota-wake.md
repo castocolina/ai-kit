@@ -1,26 +1,61 @@
 # Step 3 reference: the quota wake prompt
 
 MANDATORY read before scheduling or printing the one-shot quota wake (Step 3, the Schedule-or-stop
-step of the `"quota_cycle"` branch in `references/dispatch-external-cli.md`; a `"quota"` outcome is an owner stop and never waits). The scheduler and the print path use the same prompt.
+step of the `"quota_cycle"` branch in `references/dispatch-external-cli.md`; a `"quota"` outcome is an owner stop and never waits). Also MANDATORY for an already-armed legacy wake prompt.
+Do NOT load for an ordinary dispatch or owner stop. The scheduler and print path use the same prompt.
+
+## Legacy wake recovery
+
+An already-armed prompt naming `ai-kit-spec-execute-superpowers` or carrying old `SKILL_DIR`,
+`SHIM` or `TOOLS_PY` literals is a direct resume. Load the current canonical
+`ai-kit-spec-execute/SKILL.md` through the host skill mechanism and run its current Step 0; if
+it cannot be resolved, stop. Never execute stale skill or shim literals even if the files exist.
+Replace only those three paths with the freshly printed values; preserve every other substituted
+value and all wake values. Do not rerun the router, read the plan, re-arm, pick a lane, rewrite the
+objective, or enter Step 2 or Seed.
+
+Retain the supplied `RESUME_STATE_PATH` separately. Read that pinned state for `PLAN_FILE` and
+`TASK_N`, then run current task paths. Require `RESUME_FOUND=1` and the computed
+`RESUME_STATE_PATH` to equal the supplied path; otherwise stop without Restore or dispatch.
+Run Restore, then apply the restore guard below before continuing the existing wake instructions.
+Before any later fix round or task redo the ai-kit-spec-execute Step 0; the resumed plan otherwise
+reads fresh install paths.
+
+## Restore guard
+
+The current prompt and legacy prompts follow this same guard: before Restore, require `RESUME_FOUND=1`
+and the computed `RESUME_STATE_PATH` to equal the separately retained supplied path. Dispatch only if
+Restore exits 0 and its own output positively reports both `INJECTION_PINNED=1` and
+`INJECTION_MODE=external_cli`. Restore validates the external pin's nonempty string `key`, `runtime`
+and `model` before writing anything. If the path or pin is absent, mismatched, malformed, or not
+external_cli, stop and tell the owner; never rely on older scalars or `INJECTION_JSON.json` even if
+they exist. An ordinary resume without a pin may re-enter Step 2; a wake never does. Do not re-resolve.
+
+The `Agent` tool and one-shot `CronCreate` are Claude Code tools; check the host's tool list.
+Another host uses its own subagent mechanism; a host with none stops for manual resumption.
+Without `CronCreate`, Schedule-or-stop prints the wake.
 
 ## The prompt
 
 ```text
 Quota wake for this one task. For this re-dispatch only: do not resolve a candidate, do not
 read the plan, do not re-run the session-wake arm block and do not enter Step 2. The Flagged switch step of Classify is the one exception. Load the
-ai-kit-spec-execute-superpowers skill, then:
+ai-kit-spec-execute skill and go directly to Superpowers execution (do not run the router), then:
 1. Bind SKILL_DIR=<SKILL_DIR>, SHIM=<SHIM>, TOOLS_PY=<TOOLS_PY>, CWD=<CWD>, QUOTA_PATH=<QUOTA_PATH>,
    DISPATCH_BASE=<DISPATCH_BASE>, PROMPT_FILE=<PROMPT_FILE>, FORMAT_BLOCK_FILE=<FORMAT_BLOCK_FILE>,
    REPORT_FILE=<REPORT_FILE>, RESUME_STATE_PATH=<RESUME_STATE_PATH>, WAKE_SHIM=<WAKE_SHIM>,
    WAKE_OWNED=<WAKE_OWNED>, WAKE_HOST=<WAKE_HOST>, WAKE_ID=<WAKE_ID> and REPORT_MODE=append.
-2. In this order: read that state file (JSON, at RESUME_STATE_PATH from step 1) and bind PLAN_FILE (its plan_path) and TASK_N (its
+2. Run current Superpowers execution Step 0 and replace only SKILL_DIR, SHIM and TOOLS_PY with its fresh printed paths; preserve all other substituted and wake values. Save the supplied RESUME_STATE_PATH separately. In this order: read that state file (JSON, at RESUME_STATE_PATH from step 1) and bind PLAN_FILE (its plan_path) and TASK_N (its
    task_index): they are not among the substituted values. Run SKILL.md's task-paths block, filling
    the six placeholders on its first two lines (SKILL_DIR, SHIM, TOOLS_PY, CWD, PLAN_FILE, TASK_N) from the step 1 and step 2 values. This run never
    executes Step 2 or the Seed block: if RESUME_FOUND is not 1 (the state file exists), stop and
-   report (Seed would wipe the pin). Record the printed SCALARS path as the loader's literal. Then run
+   report (Seed would wipe the pin). Also require the computed RESUME_STATE_PATH to equal the supplied path: task paths derive it from the current cache, project and task. On mismatch stop without Restore or dispatch. Record the printed SCALARS path as the loader's literal. Then run
    the "Restore" script in references/state-management.md (never its Step 2 re-entry): it writes
-   RUN_DIR's JSON files, INJECTION_JSON.json among them, and prints FIX_ROUND, LAST_DISPATCHED_KEY,
-   ESCALATION_ANCHOR_KEY and INJECTION_KEY. Never paste the injection JSON into a command.
+   RUN_DIR's JSON files and prints INJECTION_PINNED, FIX_ROUND, LAST_DISPATCHED_KEY and
+   ESCALATION_ANCHOR_KEY; for a pin it also writes INJECTION_JSON.json and prints INJECTION_MODE,
+   INJECTION_KEY and INJECTION_RUNTIME. Follow the Restore guard in references/quota-wake.md:
+   stop unless Restore exited 0 and its output says INJECTION_PINNED=1 and INJECTION_MODE=external_cli
+   for the matching supplied state path, even if older local files or scalars exist. Never paste JSON into a command.
 3. If PROMPT_FILE still says WRITE the report, replace only that sentence with the APPEND
    sentence; leave the <objective> block byte-identical.
 4. Read references/dispatch-external-cli.md, then run its Dispatch step (both blocks, the
@@ -36,7 +71,7 @@ ai-kit-spec-execute-superpowers skill, then:
    TASK_BASE as FIX_BASE; append the round's ledger line), never incrementing FIX_ROUND. Either
    way, when the scalar file has no TASK_BASE, stop and tell the owner the
    review package needs the pre-dispatch commit (never use HEAD~1 or the current HEAD). Before any later fix round or task, redo
-   the ai-kit-spec-execute-superpowers Step 0 and take BRIEF_FILE from the restored ledger; from there a later fix round of
+   the ai-kit-spec-execute Step 0 and take BRIEF_FILE from the restored ledger; from there a later fix round of
    this task starts at Step 3 with the restored pin, and Step 2 runs only for a later task or an
    owner-named pair.
 6. When the job ends, run the skill's "Close the session wake" step with the WAKE_* values above.

@@ -18,8 +18,8 @@ DESIGN = REPO / "docs" / "config" / "design.md"
 AGENTS = REPO / "AGENTS.md"
 REVIEW_ROW = "| [`ai-kit-spec-review`](skills/ai-kit-spec-review/SKILL.md) |"
 CONFIG_ROW = "| [`ai-kit-spec-config`](skills/ai-kit-spec-config/SKILL.md) |"
-ADAPTER_ROW = ("| [`ai-kit-spec-execute-superpowers`]"
-               "(skills/ai-kit-spec-execute-superpowers/SKILL.md) |")
+ADAPTER_ROW = ("| [`ai-kit-spec-execute`]"
+               "(skills/ai-kit-spec-execute/SKILL.md) |")
 SKILL_DIR = REPO / "skills" / "ai-kit-spec-config"
 SKILL = SKILL_DIR / "SKILL.md"
 HEADLESS = SKILL_DIR / "references" / "headless.md"
@@ -313,7 +313,7 @@ class TestSkillSkeleton(unittest.TestCase):
 
     def test_description_names_both_callers(self):
         front = self.skill.split('---', 2)[1]
-        self.assertIn('ai-kit-spec-execute-superpowers', front)
+        self.assertIn('ai-kit-spec-execute', front)
         self.assertIn('proposes a review set and an execute set', front)
         self.assertNotIn('warns no config exists', front)
 

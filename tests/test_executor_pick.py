@@ -15,7 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-review"))
 sys.path.insert(
-    0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute-superpowers"))
+    0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute"))
 
 from ai_kit_spec import executor_pick, jev_names
 from ai_kit_spec_superpowers import cli as superpowers_cli
@@ -398,7 +398,7 @@ class TestWalkOrder(unittest.TestCase):
 
     def test_skill_passes_native_effort(self):
         skill = (Path(__file__).resolve().parents[1] / "skills"
-                 / "ai-kit-spec-execute-superpowers" / "SKILL.md")
+                 / "ai-kit-spec-execute" / "SKILL.md")
         text = " ".join(skill.read_text(encoding="utf-8").split())
         self.assertIn("pass `model` and `effort` as the `Agent` tool's `model` and `effort` "
                       "parameters (omit each when empty)", text)

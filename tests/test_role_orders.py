@@ -12,7 +12,7 @@ from contextlib import redirect_stderr, redirect_stdout
 
 _REPO_ROOT = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.join(_REPO_ROOT, "skills", "ai-kit-spec-review"))
-sys.path.insert(0, os.path.join(_REPO_ROOT, "skills", "ai-kit-spec-execute-superpowers"))
+sys.path.insert(0, os.path.join(_REPO_ROOT, "skills", "ai-kit-spec-execute"))
 
 from ai_kit_spec import cli, config_io, quota, role_orders
 from ai_kit_spec.runner_dispatch import RunnerResult

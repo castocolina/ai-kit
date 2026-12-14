@@ -1,5 +1,5 @@
 """Live-quota-aware candidate resolution and the real dispatch wrapper for
-ai-kit-spec-execute-superpowers. Never bypasses subagent-driven-development (design spec Section
+ai-kit-spec-execute. Never bypasses subagent-driven-development (design spec Section
 8; superpowers:executing-plans is out of scope -- see Global Constraints) -- build_dispatch_
 injection's output is an INPUT to that harness's own "Dispatch the implementer" step, not a
 replacement for it, and dispatch_superpowers_task is the ONLY place an external_cli injection

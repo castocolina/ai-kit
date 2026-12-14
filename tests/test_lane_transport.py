@@ -14,7 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-review"))
 sys.path.insert(
-    0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute-superpowers"))
+    0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute"))
 
 from ai_kit_spec import (
     cache,
@@ -1017,7 +1017,7 @@ class TestDispatchTaskTransport(unittest.TestCase):
     def test_the_transport_eval_fixtures_dispatch_as_shipped(self):
         """The superpowers transport eval's injection, record and runtimes snapshot, unchanged."""
         files = os.path.join(os.path.dirname(__file__), "..", "skills",
-                             "ai-kit-spec-execute-superpowers", "evals", "files", "transport")
+                             "ai-kit-spec-execute", "evals", "files", "transport")
         with open(os.path.join(files, "injection.json"), encoding="utf-8") as handle:
             injection = json.load(handle)
         with open(os.path.join(files, "runtimes.json"), encoding="utf-8") as handle:

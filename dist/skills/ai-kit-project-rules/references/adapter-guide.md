@@ -78,7 +78,7 @@ Mapping: a superpowers plan is one unit, with one checkpoint at its end. The che
 `--base` is the commit before the plan's first task, so the fold covers only this plan's
 commits.
 
-The `ai-kit-spec-execute-superpowers` skill runs these commands, in this order:
+The `ai-kit-spec-execute` skill runs these commands, in this order:
 
 1. Step 1, before the first task: `fold.py start --plan <plan file>`, then
    `fold.py boundary --plan <plan file> --point wave` (a boundary failure never stops the plan).

@@ -4457,12 +4457,12 @@ SCRIPTED_CALLERS = (
     "skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/recommend.py",
     "skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/effort_jev.py",
     "skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/changelog.py",
-    "skills/ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/dispatch_injection.py",
+    "skills/ai-kit-spec-execute/ai_kit_spec_superpowers/dispatch_injection.py",
     "tools/check_dogfood.py",
     # These four call jev without an agent too: curated-config's recommend command, superpowers'
     # dispatch command, the lane proposal commands and the catalog tier reader.
     "skills/ai-kit-gsd-curated-config/ai_kit_gsd_curated_config/cli.py",
-    "skills/ai-kit-spec-execute-superpowers/ai_kit_spec_superpowers/cli.py",
+    "skills/ai-kit-spec-execute/ai_kit_spec_superpowers/cli.py",
     "skills/ai-kit-spec-review/ai_kit_spec/propose_cmds.py",
     "skills/ai-kit-spec-review/ai_kit_spec/catalog_tiers.py",
 )

@@ -267,7 +267,7 @@ class TestFoldTracer(unittest.TestCase):
 
 class TestFoldWording(unittest.TestCase):
     def test_adapter_skill_documents_the_wording(self):
-        text = (REPO / "skills" / "ai-kit-spec-execute-superpowers" / "SKILL.md").read_text(
+        text = (REPO / "skills" / "ai-kit-spec-execute" / "SKILL.md").read_text(
             encoding="utf-8")
         self.assertIn(fold_check.FOLD_SKILL, text)
         self.assertIn(fold_check.FOLD_TODO, text)

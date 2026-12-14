@@ -12,7 +12,7 @@ MANIFEST = ROOT / "tools/dist_manifest.json"
 REVIEW = "ai-kit-spec-review"
 CONSUMERS = {
     "ai-kit-session-wake": "ai-kit-session-wake.py",
-    "ai-kit-spec-execute-superpowers": "ai-kit-spec-superpowers.py",
+    "ai-kit-spec-execute": "ai-kit-spec-superpowers.py",
     "ai-kit-gsd-curated-config": "ai-kit-gsd-curated-config.py",
 }
 
@@ -45,7 +45,7 @@ class DistClosure(unittest.TestCase):
     def test_manifest_covers_active_skills_and_groups(self):
         manifest = json.loads(MANIFEST.read_text())
         active = {p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md")}
-        self.assertEqual(len(active), 17)
+        self.assertEqual(len(active), 16)
         self.assertEqual({Path(p).name for p in manifest["skills"]}, active)
         self.assertEqual(set(manifest["groups"]), active)
         for consumer, providers in manifest["groups"].items():
@@ -55,8 +55,7 @@ class DistClosure(unittest.TestCase):
             **{consumer: {REVIEW} for consumer in (*CONSUMERS, "ai-kit-spec-config")},
             "ai-kit-cross-ai": {REVIEW},
             "ai-kit-gsd-spec-discuss": {"ai-kit-project-rules", "ai-kit-spec-goal-prompt"},
-            "ai-kit-spec-execute": {"ai-kit-spec-execute-superpowers"},
-            "ai-kit-spec-execute-superpowers": {
+            "ai-kit-spec-execute": {
                 REVIEW, "ai-kit-project-rules", "ai-kit-session-wake", "ai-kit-cross-ai"
             },
             REVIEW: {"ai-kit-spec-review-checklist", "ai-kit-spec-review-fixer"},

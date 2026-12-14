@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-review"))
 sys.path.insert(
-    0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute-superpowers")
+    0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute")
 )
 
 from ai_kit_spec import host_config
@@ -286,7 +286,7 @@ class TestHostConfigAuditEdges(_ScratchHome):
         self.assertFalse(os.path.exists(target))
 
 
-SKILL_DIR = Path(__file__).resolve().parents[1] / "skills" / "ai-kit-spec-execute-superpowers"
+SKILL_DIR = Path(__file__).resolve().parents[1] / "skills" / "ai-kit-spec-execute"
 RUN_SNAPSHOT = 'host-config-audit --snapshot "$RUN_DIR/host-config-before.json"'
 RUN_COMPARE = 'host-config-audit --compare "$RUN_DIR/host-config-before.json"'
 RM_SNAPSHOT = 'rm -f "$RUN_DIR/host-config-before.json"'

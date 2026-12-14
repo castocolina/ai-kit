@@ -340,7 +340,7 @@ class TestShipRule(unittest.TestCase):
         self.assertIn(old, (self.agents + "\n- " + old + ".\n").lower())
 
 
-_SP_DIR = _REPO / "skills" / "ai-kit-spec-execute-superpowers"
+_SP_DIR = _REPO / "skills" / "ai-kit-spec-execute"
 _SPEC_DISCUSS = _REPO / "skills" / "ai-kit-gsd-spec-discuss" / "SKILL.md"
 _SP_SEQUENCE = (
     "fold.py start --plan",
@@ -509,6 +509,19 @@ class TestAdapterSkillText(unittest.TestCase):
         self.assertTrue(_in_order(self.sp, _SP_SEQUENCE))
         # Non-vacuity: the reversed sequence is out of order.
         self.assertFalse(_in_order(self.sp, tuple(reversed(_SP_SEQUENCE))))
+
+    def test_superpowers_checks_pr_before_separate_ready(self):
+        text = _read(_SP_DIR / "references" / "fold-step.md")
+        block, continuation = text.split("```bash\n", 1)[1].split("```", 1)
+        self.assertNotIn('"$FOLD_PY" ready', block)
+        flat = " ".join(continuation.split())
+        self.assertIn(
+            "[Unit flow PR check](../../ai-kit-project-rules/references/fold.md#unit-flow)", flat)
+        self.assertIn("`pr: none`", flat)
+        self.assertIn("MVP target push", flat)
+        self.assertIn("skipped (no consent)", flat)
+        self.assertIn('"$FOLD_PY" ready', continuation)
+        self.assertLess(flat.index("Unit flow PR check"), flat.index('"$FOLD_PY" ready'))
 
     def test_superpowers_finishing_step_is_not_used(self):
         phrase = "finishing step does not merge, push or open a PR for this unit"

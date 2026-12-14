@@ -8,7 +8,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
 sys.path.insert(0, "skills/ai-kit-spec-review")
-sys.path.insert(0, "skills/ai-kit-spec-execute-superpowers")
+sys.path.insert(0, "skills/ai-kit-spec-execute")
 
 from ai_kit_spec.cli import main
 from ai_kit_spec.config_io import (

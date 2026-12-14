@@ -27,7 +27,7 @@ CALLERS = (
     "ai-kit-gsd-spec-discuss",
     "ai-kit-project-rules",
     "ai-kit-spec-goal-prompt",
-    "ai-kit-spec-execute-superpowers",
+    "ai-kit-spec-execute",
 )
 _TERMS = (
     ("laya", r"laya"),

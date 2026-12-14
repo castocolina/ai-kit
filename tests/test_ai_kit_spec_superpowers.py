@@ -14,15 +14,8 @@ import tempfile
 import unittest
 import unittest.mock
 
-# Bootstraps every package root this plan's tests need. ai_kit_spec_superpowers (this plan) and
-# ai_kit_spec (Plan 1, Foundation) both live outside this file's own directory, on no search path
-# by default. skills/ai-kit-spec-execute is ALSO added here (not just
-# skills/ai-kit-spec-execute-superpowers) because Task 5's detect_framework module lives there --
-# this is the ONE bootstrap block for the whole file, at the top; it is never repeated.
+# Bootstrap the review and combined executor package roots.
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-review"))
-sys.path.insert(
-    0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute-superpowers")
-)
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "ai-kit-spec-execute"))
 
 import detect_framework as router_detect_framework
@@ -39,7 +32,7 @@ from ai_kit_spec_superpowers import dispatch_injection, task_classification
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills",
                                  "ai-kit-session-wake"))
-from tests import fold_fixtures, index_fakes, session_wake_fakes
+from tests import fold_fixtures, forge_fakes, index_fakes, session_wake_fakes
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills",
                                  "ai-kit-project-rules", "scripts"))
@@ -2525,6 +2518,45 @@ class TestCliWriteResumableState(unittest.TestCase):
 
 
 class TestDetectFrameworkSuperpowers(unittest.TestCase):
+    def test_bare_filename_resolves_unique_file_or_returns_unknown(self):
+        cases = (
+            ((".planning/phases/one/target.md",), "gsd"),
+            (("docs/superpowers/plans/nested/target.md",), "superpowers"),
+            ((), "unknown"),
+            ((".planning/phases/one/target.md", "docs/superpowers/plans/target.md"), "unknown"),
+            ((".planning/phases/one/target.md", ".planning/phases/two/target.md"), "unknown"),
+        )
+        for matches, expected in cases:
+            with self.subTest(matches=matches), tempfile.TemporaryDirectory() as tmp:
+                root = pathlib.Path(tmp)
+                marker = root / ".planning/PROJECT.md"
+                marker.parent.mkdir(parents=True)
+                marker.touch()
+                (root / "docs/superpowers/plans").mkdir(parents=True)
+                for match in matches:
+                    path = root / match
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.touch()
+                self.assertEqual(
+                    router_detect_framework.detect_framework(tmp, document_path="target.md"),
+                    expected,
+                )
+
+    def test_conversation_signal_wins_over_ambiguous_bare_filename(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            for name in (".planning/PROJECT.md", ".planning/target.md",
+                         "docs/superpowers/plans/target.md"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            self.assertEqual(
+                router_detect_framework.detect_framework(
+                    tmp, document_path="target.md", conversation_signal="superpowers"
+                ),
+                "superpowers",
+            )
+
     def test_detects_superpowers_from_plans_directory(self):
         def isdir_fn(path):
             return path == os.path.join("/repo", "docs", "superpowers", "plans")
@@ -2619,7 +2651,7 @@ class TestUntrustedLocalExecuteEntry(unittest.TestCase):
 # ai-kit-session-wake and logs every call. Each test writes its own plan with N `### Task` headings.
 
 _SUPER_SKILL = pathlib.Path(__file__).resolve().parent.parent / "skills" / (
-    "ai-kit-spec-execute-superpowers") / "SKILL.md"
+    "ai-kit-spec-execute") / "SKILL.md"
 _SUPER_COMMANDS = ["dirname", "mkdir", "grep", "wc", "printf", "cat", "sed", "tr", "echo", "head",
                    "rm", "tee"]
 
@@ -2639,8 +2671,9 @@ def _super_wake_ref() -> str:
 
 def _super_block(needle: str) -> str:
     """The first fenced bash block of SKILL.md or its dispatch/wake references with `needle`."""
+    execution = _super_text().split("## Superpowers execution", 1)[1]
     for block in re.findall(r"```bash\n(.*?)```",
-                            _super_text() + "\n" + _super_dispatch_ref() + "\n" + _super_wake_ref(),
+                            execution + "\n" + _super_dispatch_ref() + "\n" + _super_wake_ref(),
                             re.DOTALL):
         if needle in block:
             return block
@@ -2658,7 +2691,7 @@ class TestSessionWakeStep(unittest.TestCase):
         self.root = tempfile.mkdtemp(prefix="super-wake-")
         self.addCleanup(shutil.rmtree, self.root, True)
         self.skills = os.path.join(self.root, "skills")
-        self.super_skill = os.path.join(self.skills, "ai-kit-spec-execute-superpowers")
+        self.super_skill = os.path.join(self.skills, "ai-kit-spec-execute")
         self.shim = os.path.join(self.skills, "ai-kit-session-wake", "ai-kit-session-wake.py")
         session_wake_fakes.stub_shim(self.shim)
         self.cwd = os.path.join(self.root, "project")
@@ -2760,6 +2793,51 @@ class TestSessionWakeStep(unittest.TestCase):
             handle.write("{}")
         second = self._run(block, extra)
         self.assertEqual("1", self._value(second.stdout, "RESUME_FOUND"))
+
+    def test_armed_wake_replays_task_paths_with_new_installation(self):
+        skill = _SUPER_SKILL.read_text(encoding="utf-8")
+        guidance = " ".join((_SUPER_REFS / "quota-wake.md").read_text(encoding="utf-8").split())
+        self.assertIn(
+            "already-armed one-shot quota wake that names `ai-kit-spec-execute-superpowers`",
+            " ".join(skill.split()),
+        )
+        self.assertIn("replace only SKILL_DIR, SHIM and TOOLS_PY with its fresh printed paths; "
+                      "preserve all other substituted and wake values", guidance)
+        cache = os.path.join(self.root, "cache")
+        os.makedirs(cache)
+        old_skill = os.path.join(self.skills, "ai-kit-spec-execute-superpowers")
+        old_shim = os.path.join(old_skill, "ai-kit-spec-superpowers.py")
+        old_tools = os.path.join(self.root, "old-tools.py")
+        new_shim = os.path.join(self.super_skill, "ai-kit-spec-superpowers.py")
+        new_tools = os.path.join(self.root, "new-tools.py")
+        for tools in (old_tools, new_tools):
+            pathlib.Path(tools).write_text(f"print({os.path.join(cache, 'quota.json')!r})\n")
+        block = _super_block("RESUME_FOUND=")
+        first = self._run(self._fill_task_paths(block, old_skill, old_shim, old_tools, "3"))
+        self.assertEqual(0, first.returncode, first.stderr)
+        state = pathlib.Path(self._value(first.stdout, "RESUME_STATE_PATH"))
+        scalars = pathlib.Path(self._value(first.stdout, "SCALARS"))
+        state_bytes = json.dumps({"framework": "superpowers", "plan_path": self.plan,
+                                  "task_index": "3", "excluded_keys": [], "reasons": {},
+                                  "injection_json": {"mode": "native"}}).encode() + b"\n"
+        state.write_bytes(state_bytes)
+        with scalars.open("a") as handle:
+            handle.write("WAKE_OWNED=1\nWAKE_HOST=opencode\nWAKE_ID=original-session\n")
+
+        replay = self._run(self._fill_task_paths(block, self.super_skill, new_shim, new_tools, "3"))
+        self.assertEqual(0, replay.returncode, replay.stderr)
+        self.assertEqual(str(state), self._value(replay.stdout, "RESUME_STATE_PATH"))
+        self.assertEqual("1", self._value(replay.stdout, "RESUME_FOUND"))
+        self.assertEqual(state_bytes, state.read_bytes())
+        loader = _super_block("while IFS= read -r l").replace(
+            "<the path the task-paths block printed>", str(scalars))
+        loaded = self._run(loader + '\nprintf "%s\\n" "$SKILL_DIR" "$SHIM" "$TOOLS_PY" '
+                           '"$WAKE_OWNED" "$WAKE_HOST" "$WAKE_ID"')
+        self.assertEqual(0, loaded.returncode, loaded.stderr)
+        self.assertEqual(
+            [self.super_skill, new_shim, new_tools, "1", "opencode", "original-session"],
+            loaded.stdout.splitlines(),
+        )
 
     def _state_write_blocks(self) -> list[str]:
         ref = (_SUPER_SKILL.parent / "references" / "state-management.md").read_text(
@@ -3018,8 +3096,9 @@ class TestSkillStepZero(unittest.TestCase):
         self.bash_bin: str = bash_bin
         self.root = tempfile.mkdtemp(prefix="super-step0-")
         self.addCleanup(shutil.rmtree, self.root, True)
-        self.skill = os.path.join(self.root, "skills", "ai-kit-spec-execute-superpowers")
+        self.skill = os.path.join(self.root, "skills", "ai-kit-spec-execute")
         os.makedirs(self.skill)
+        pathlib.Path(self.skill, "SKILL.md").write_text("", encoding="utf-8")
         with open(os.path.join(self.skill, "ai-kit-spec-superpowers.py"), "w") as shim:
             shim.write("")
         block = _super_block('TOOLS_PY="$REVIEW_SKILL_DIR/ai-kit-spec.py"')
@@ -3033,7 +3112,9 @@ class TestSkillStepZero(unittest.TestCase):
                               capture_output=True, text=True, timeout=60, check=False)
 
     def test_prints_skill_dir_shim_and_the_sibling_tools_py(self):
-        os.makedirs(os.path.join(self.root, "skills", "ai-kit-spec-review"))
+        review = pathlib.Path(self.root, "skills", "ai-kit-spec-review")
+        review.mkdir()
+        (review / "ai-kit-spec.py").write_text("", encoding="utf-8")
         proc = self._run()
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         lines = dict(line.split("=", 1) for line in proc.stdout.splitlines() if "=" in line)
@@ -3086,7 +3167,7 @@ class TestFoldStep(unittest.TestCase):
              "--repo", str(self.repo)],
             env=self.env, capture_output=True, text=True, check=False, timeout=300)
         self.assertEqual(0, started.returncode, started.stdout + started.stderr)
-        self.skill = self.root / "skills" / "ai-kit-spec-execute-superpowers"
+        self.skill = self.root / "skills" / "ai-kit-spec-execute"
         self.skill.mkdir()
         self.scalars = self.root / "superpowers-run-scalars.env"
         self.scalars.write_text(
@@ -3126,9 +3207,36 @@ class TestFoldStep(unittest.TestCase):
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         lines = proc.stdout.strip().splitlines()
         self.assertTrue(lines[0].startswith("flow checkpoint "), proc.stdout)
+        self.assertNotIn("flow ready", proc.stdout)
         self.assertEqual(f"outcome: {self.unit['id']} skipped (no consent)", lines[-1])
         self.assertEqual("2", self._git("rev-list", "--count", f"{self.pre_plan}..HEAD"))
         self.assertEqual(self.pre_plan, self._git("rev-parse", "HEAD~2"))
+
+    def test_checkpoint_without_github_pr_does_not_run_ready(self):
+        bare = self.root / "remote.git"
+        self._git("remote", "set-url", "origin", fold_fixtures.FIXTURE_URL)
+        self._git("config", f"url.{bare}.insteadOf", fold_fixtures.FIXTURE_URL)
+        forge_state = self.root / "forge-state.json"
+        forge_fakes.write_forge_fakes(
+            pathlib.Path(self.env["PATH"].split(os.pathsep)[0]), forge_state,
+            self.root / "forge.log", signed_in=False)
+        fold_py = self.root / "skills" / "ai-kit-project-rules" / "scripts" / "fold.py"
+        grant = subprocess.run(
+            [sys.executable, str(fold_py), "consent", "grant", "--add-exclude",
+             "--repo", str(self.repo)], env=self.env, capture_output=True,
+            text=True, check=False, timeout=30)
+        self.assertEqual(0, grant.returncode, grant.stdout + grant.stderr)
+        proc = self._run()
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertIn(f"outcome: {self.unit['id']} done", proc.stdout)
+        self.assertNotIn("flow ready", proc.stdout)
+        show = subprocess.run([sys.executable, str(fold_py), "show", "--plan",
+                               fold_fixtures.SP_PLAN, "--repo", str(self.repo)], env=self.env,
+                              capture_output=True, text=True, check=False, timeout=30)
+        self.assertEqual(0, show.returncode, show.stdout + show.stderr)
+        self.assertIn("state: finished", show.stdout)
+        self.assertIn("pr: none", show.stdout)
+        self.assertEqual([], forge_fakes.forge_state(forge_state)["prs"])
 
     def test_block_refuses_without_a_passing_code_review(self):
         for name, fields in (
@@ -3245,7 +3353,7 @@ class TestStartStep(unittest.TestCase):
         self.env = fold_fixtures.git_env(self.root / "home")
         self.repo = fold_fixtures.make_repo(self.root, self.env)
         fold_fixtures.isolated_fold(self.root)
-        skill = self.root / "skills" / "ai-kit-spec-execute-superpowers"
+        skill = self.root / "skills" / "ai-kit-spec-execute"
         skill.mkdir()
         text = (_SUPER_SKILL.parent / "references" / "start-step.md").read_text(encoding="utf-8")
         match = re.search(r"```bash\n(.*?)```", text, re.DOTALL)
@@ -3317,7 +3425,8 @@ class TestUnitBriefDelivery(unittest.TestCase):
                   "it lists the previous unit's changed files and the documents that mention them. "
                   "If it is missing, says no brief, or names another unit, say so and continue.")
     NEVER_NEXT = "**Never** run `fold.py boundary --next` during a run"
-    NEVER_NEXT_REASON = "rewrites this unit's `.aikit/brief/SKILL.md`"
+    NEVER_NEXT_REASON = ("it rewrites this unit's `.aikit/brief/SKILL.md` as `unit: next`, "
+                         "replacing the current unit's brief, with or without `--repo`")
     NO_PLAN_WRITER = "this skill never briefs a plan writer"
     OBJECTIVE_LINE = "the unit-brief line from `SKILL.md` Step 3"
     NATIVE_LINE = "The native brief carries the same unit-brief line"
@@ -3329,6 +3438,8 @@ class TestUnitBriefDelivery(unittest.TestCase):
     def _pins(self):
         start_step = (_SUPER_REFS / "start-step.md").read_text(encoding="utf-8")
         dispatch = (_SUPER_REFS / "dispatch-external-cli.md").read_text(encoding="utf-8")
+        state = (_SUPER_REFS / "state-management.md").read_text(encoding="utf-8")
+        state = state.split("## NEVER", 1)[1]
         skill = _super_text()
         return [
             ("start-step.md", start_step, self.BOUNDARY_LINE),
@@ -3339,7 +3450,8 @@ class TestUnitBriefDelivery(unittest.TestCase):
             ("dispatch-external-cli.md", dispatch, self.OBJECTIVE_LINE),
             ("SKILL.md", skill, self.BRIEF_LINE),
             ("SKILL.md", skill, self.NO_PLAN_WRITER),
-            ("SKILL.md", skill, self.NEVER_NEXT),
+            ("state-management.md", state, self.NEVER_NEXT),
+            ("state-management.md", state, self.NEVER_NEXT_REASON),
             ("SKILL.md", skill, self.NATIVE_LINE),
         ]
 
@@ -3355,11 +3467,14 @@ class TestUnitBriefDelivery(unittest.TestCase):
         self.assertIn(self.BRIEF_LINE, _super_text())
 
     def test_skill_forbids_boundary_next_during_a_run(self):
+        state = (_SUPER_REFS / "state-management.md").read_text(encoding="utf-8")
+        state = state.split("## NEVER", 1)[1]
+        self.assertIn(self.NEVER_NEXT, state)
+        self.assertIn(self.NEVER_NEXT_REASON, state)
         text = _super_text()
-        self.assertIn(self.NEVER_NEXT, text)
-        self.assertIn(self.NEVER_NEXT_REASON, text)
         self.assertIn(self.NO_PLAN_WRITER, text)
         self.assertIn(self.NATIVE_LINE, text)
+        self.assertIn("references/state-management.md", text)
 
     def test_each_pinned_string_is_required(self):
         for name, text, needle in self._pins():
@@ -3424,7 +3539,7 @@ class TestFixRoundAndWakeScope(unittest.TestCase):
                       self._flat(_SUPER_REFS / "dispatch-external-cli.md"))
         flat_prompt = " ".join(prompt.split())
         self.assertIn("For this re-dispatch only: do not resolve a candidate", flat_prompt)
-        self.assertIn("redo the ai-kit-spec-execute-superpowers Step 0 and take BRIEF_FILE "
+        self.assertIn("redo the ai-kit-spec-execute Step 0 and take BRIEF_FILE "
                       "from the restored ledger", flat_prompt)
         self.assertNotIn("point 3", flat_prompt)
 
@@ -3465,11 +3580,13 @@ class TestPinnedResumeAndReturnCode69OneRule(unittest.TestCase):
         wake = self._flat(_SUPER_REFS / "quota-wake.md")
         dispatch = (_SUPER_REFS / "dispatch-external-cli.md").read_text(encoding="utf-8")
         esc = self._flat(_SUPER_REFS / "escalation.md")
+        state = self._flat(_SUPER_REFS / "state-management.md")
         self.assertIn(
             "(Step 3; ai-kit-cross-ai sections 6 and 8). The one exception is a lane the owner "
             "flagged `usage_limited` that stops on quota: it moves to its configured fallback",
-            skill)
-        self.assertIn("Never re-resolve to another candidate after a failed dispatch.", skill)
+            state)
+        self.assertIn("Never re-resolve to another candidate after a failed dispatch.", state)
+        self.assertIn("references/state-management.md", skill)
         self.assertIn("A failed dispatch gets no same-round re-dispatch, except the flagged-lane "
                       "switch", skill)
         owner = stops.index("## Owner stop")
@@ -3579,7 +3696,8 @@ class TestRound21OneRule(unittest.TestCase):
 
     def test_node_crash_and_companion_skill_clauses(self):
         self.assertIn("that crash is a `real_error` of the pair, never a reason to switch pairs",
-                      self._flat(_SUPER_SKILL))
+                      self._flat(_SUPER_REFS / "dispatch-external-cli.md"))
+        self.assertIn("references/dispatch-external-cli.md", self._flat(_SUPER_SKILL))
         self.assertIn("Do NOT load the rest of ai-kit-session-wake",
                       self._flat(_SUPER_REFS / "session-wake.md"))
 
@@ -3815,6 +3933,7 @@ class TestJsonFilesAndOwnerNamedPair(unittest.TestCase):
 
     def test_restore_writes_hostile_json_to_files_and_rejects_a_mismatch(self):
         hostile = {"mode": "external_cli", "key": "codex/terra", "runtime": "codex",
+                   "model": "fake/placeholder-model-1",
                    "detail": 'quote " dollar $HOME tick ` $(touch pwned)', "ladder_keys": ["a"]}
         state = {"framework": "superpowers", "plan_path": "p.md", "task_index": "2",
                  "fix_round": 4, "excluded_keys": ["x"], "reasons": {"x": "auth", "y": "auth"},
@@ -3839,6 +3958,25 @@ class TestJsonFilesAndOwnerNamedPair(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.root, "pwned")))
         self.assertNotEqual(0, self._bash(block, **{**env, "TASK_N": "3"}).returncode)
 
+    def test_restore_rejects_incomplete_external_pin(self):
+        state = {"framework": "superpowers", "plan_path": "p.md", "task_index": "2",
+                 "fix_round": 4, "excluded_keys": ["x"], "reasons": {"x": "auth"},
+                 "last_dispatched_key": "a", "escalation_anchor_key": "a",
+                 "injection_json": {"mode": "external_cli"}}
+        path = pathlib.Path(self.root) / "state.json"
+        path.write_text(json.dumps(state), encoding="utf-8")
+        state_bytes = path.read_bytes()
+        scalars = pathlib.Path(self.root) / "scalars.env"
+        scalars.write_bytes(b"SENTINEL=preserve\n")
+        block = _ref_block("state-management.md", "state file does not match")
+        proc = self._bash(block, RESUME_STATE_PATH=str(path), PLAN_FILE="p.md", TASK_N="2",
+                          SCALARS=str(scalars))
+        self.assertNotEqual(0, proc.returncode)
+        self.assertNotIn("INJECTION_MODE", proc.stdout)
+        self.assertFalse((pathlib.Path(self.run_dir) / "INJECTION_JSON.json").exists())
+        self.assertEqual(b"SENTINEL=preserve\n", scalars.read_bytes())
+        self.assertEqual(state_bytes, path.read_bytes())
+
     def test_restore_drops_the_pinned_key_from_the_exclusions(self):
         # a real_error stop saves the failed key as permanent; its pinned re-dispatch frees it
         state = {"framework": "superpowers", "plan_path": "p.md", "task_index": "1",
@@ -3846,6 +3984,7 @@ class TestJsonFilesAndOwnerNamedPair(unittest.TestCase):
                  "reasons": {"a/one": "real_error", "z/old": "auth"},
                  "last_dispatched_key": "a/one", "escalation_anchor_key": "a/one",
                  "injection_json": {"mode": "external_cli", "key": "a/one",
+                                    "runtime": "codex", "model": "fake/placeholder-model-1",
                                     "ladder_keys": ["b/two", "a/one"]}}
         path = os.path.join(self.root, "state.json")
         with open(path, "w", encoding="utf-8") as handle:

@@ -4,12 +4,10 @@ MANDATORY: read this file in full before running its block; do NOT load it at an
 
 Closes the plan's unit: `fold.py checkpoint --plan "$PLAN_FILE" --base "$FOLD_BASE" --final` folds
 the plan's commits (`FOLD_BASE..HEAD`) into one commit per logical feature and marks the unit
-finished, then `fold.py ready --plan "$PLAN_FILE"` marks its PR ready. Run it once, after the code
-review step (`code-review.md`) passes; the block refuses unless that review passed for the tree of
-the current HEAD. The folding policy is the fold skill's `references/folding-policy.md`;
+finished. Run it once, after the code review step (`code-review.md`) passes; the block refuses unless
+that review passed for the tree of the current HEAD. Check the PR after checkpoint before deciding
+whether to run `ready`. The folding policy is the fold skill's `references/folding-policy.md`;
 the unit flow is its `references/adapter-guide.md`.
-
-## The block
 
 One `Bash` call. `<SCALARS path printed by the task-paths block>` is the literal path the
 task-paths block printed.
@@ -45,14 +43,13 @@ fi
 if [ "${UNIT_FLOW:-1}" = 0 ]; then  # Step 1 ran without the unit flow: fold only, no push, no PR
   python3 "$FOLD_PY" superpowers --plan "$PLAN_FILE" --base "$FOLD_BASE" --repo "$CWD"; exit $?
 fi
-python3 "$FOLD_PY" checkpoint --plan "$PLAN_FILE" --base "$FOLD_BASE" --final --repo "$CWD" || exit $?
-python3 "$FOLD_PY" ready --plan "$PLAN_FILE" --repo "$CWD"
+python3 "$FOLD_PY" checkpoint --plan "$PLAN_FILE" --base "$FOLD_BASE" --final --repo "$CWD"
 exit $?
 ```
 
 ## Running it
 
-- Run the block yourself, as written, in this run's checkout, and relay both flow reports verbatim
+- Run the block yourself, as written, in this run's checkout, and relay every flow report verbatim
   (a branch-moving, pushing step stays with the controller, never a subagent in another checkout).
 - Before the block, run the fold skill's Push consent check (its `SKILL.md`, "Push consent", item 1:
   `fold.py consent status`, `fold.py settings show`, `git remote -v`, all read-only); when the remote
@@ -60,12 +57,24 @@ exit $?
   command, ask, and wait for the answer. For an MVP checkpoint that can advance the target branch,
   name that branch and wait for the owner's explicit yes.
 - Before folding, the block closes the plan's recorded lane transports (`close-transports`, see `dispatch-external-cli.md` "Lane transport"); its JSON goes to `superpowers-run-<key>-close-transports.json` and a failure is a warning, never a stop.
-- The block runs `fold.py checkpoint --plan "$PLAN_FILE" --base "$FOLD_BASE" --final`, then
-  `fold.py ready --plan "$PLAN_FILE"`. The checkpoint's report is the flow report: its first line is
-  `flow checkpoint <unit>:`. Each report's last line is `outcome: <unit> <done | nothing to do |
+- The block runs only `fold.py checkpoint --plan "$PLAN_FILE" --base "$FOLD_BASE" --final`
+  (or the standalone fold below) and returns that command's exit status. Its flow report starts
+  `flow checkpoint <unit>:`. Each flow report ends `outcome: <unit> <done | nothing to do |
   skipped (no consent) | refused <reason>>`; a refusal before the unit resolves (an unreadable
-  plan, say) prints only `flow <command>: refused: <reason>: <detail>`. A `skipped (no consent)` outcome means no push ran: the
-  owner has not granted push consent yet.
+  plan, say) prints only `flow <command>: refused: <reason>: <detail>`. A `skipped (no consent)`
+  outcome means no push ran: relay the skipped lines, stop and keep the scalars for resumption.
+- After a successful checkpoint, apply the canonical [Unit flow PR check](../../ai-kit-project-rules/references/fold.md#unit-flow):
+  run `fold.py show --plan` and read `pr:`. An expected GitHub draft with `pr: none` stops for the
+  recovery path there; never open it by hand. For an MVP target push, verify the remote target holds
+  the unit tip, then report done without `ready`. The canonical rule also permits a non-GitHub
+  primary remote that has no PR integration; do not treat every `pr: none` as a GitHub failure.
+- For a valid draft, or a non-GitHub primary remote that has no PR integration, run
+  `python3 "$FOLD_PY" ready --plan "$PLAN_FILE" --repo "$CWD"` in a separate call and relay its
+  report. Shell variables do not persist between calls: reload the scalar file using the block's
+  loader and resolve `FOLD_PY` using the same lookup in the block (or carry the exact path it found);
+  use that same `fold.py` for `show` and `ready`. A skipped or refused `ready` stops and keeps the
+  scalars. Only `done` or `nothing to do` from the permitted `ready`, or a verified MVP target push,
+  completes the unit.
 - A refusal does not undo the steps before it: a catch-up push, the checkpoint's fold or its push
   can already be done when a later stage refuses, and the refusal report shows only its `refused:`
   line. Show the report, name the failed stage (`checkpoint` or `ready`) and the reason (the fold
@@ -81,11 +90,13 @@ exit $?
   Its report's last line is `outcome: <unit> <folded | nothing to fold | refused <reason>> (<mode>)`:
   `folded` and `nothing to fold` (exit 0) are its successful outcomes, so they clear the run's
   start scalars exactly as `done` and `nothing to do` do (`SKILL.md` Step 5); a refusal keeps them.
-- After a successful fold (the outcomes above), `SKILL.md` Step 5 clears the start scalars, then
+- Only after actual completion (the permitted `ready`, verified MVP target push, or successful
+  standalone fold above), `SKILL.md` Step 5 clears the start scalars, then
   clears the seed mark (so a later run of this plan seeds its first task at round 0) and removes the
   code review's run folder, in one call opened by the scalar loader:
   `printf 'SEEDED_TASK=\n' | tee -a "$SCALARS"; rm -f -- "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review/"*; rmdir -- "$(dirname "$QUOTA_PATH")/superpowers-run-${PROJECT_KEY}-code-review"`.
   A refusal keeps all of them.
 - superpowers' finishing step is not used to merge, push or open a PR for this unit. A plan run
   inline, without this skill, follows the same three commands: `fold.py start --plan`, then
-  `fold.py checkpoint --plan` with `--base` and `--final`, then `fold.py ready --plan`.
+  `fold.py checkpoint --plan` with `--base` and `--final`, then the canonical PR check and, only
+  when it permits, `fold.py ready --plan`.
