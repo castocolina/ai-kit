@@ -22,6 +22,12 @@ Commit `2437c26` makes the area selector fall back to the full suite on uncertai
 
 The current Makefile checker findings were corrected in `9091b7d`; `tmp/suc55/makefind.log` records 74 passing tests. Judge loop 54.6 reviewed and corrected `ai-kit-project-rules` alongside three other existing skills; their post-fix digests are stale by design, not fresh rejudgments. The strict gate remains open, with no waiver.
 
+## `d2d65ec` follow-up evidence
+
+The quick summaries for `261213-u61`, `u62` and `u63` record project-local test inventory, safe managed-asset refresh and GitHub/GitLab CI proposals. The tested worktree was `b652ab4`, subsequently committed as `d2d65ec`. `tmp/suc55/focused64.log` records 83 passing tests across five area modules, including local generated `make test-ci` runs with synthetic providers; the refresh rehearsal preserved an edited concurrency starter. These are not hosted-pipeline or real-application integration evidence.
+
+`tmp/suc55/test63.log` records 300 passing modules and 57 installer checks; `tmp/suc55/smoke63.log` records passing lint checks and an initial dogfood failure on an older worktree with W027. After a migration rehearsal, `tmp/suc55/dog63.log` records dogfood passing with advisories, including stale judge digests. The summaries record a passing dist check, and `tmp/suc55/install63.log` records successful scratch installer dry run, install and repeat. These are recorded results, not checks rerun for this update.
+
 ## Outstanding checks
 
-Close the Phase 45.1 prerequisite; integrate and execute smart selection and the appropriate concurrency test in fresh fixtures, verify all area criteria and actual container capabilities, then run the project gates. No suite, installation or live container operation was run for this report; direct source reads replaced the unavailable graph service.
+Close the Phase 45.1 prerequisite; establish smart selection and the appropriate concurrency test in a real application's runner, hooks and CI, and verify all area criteria and actual container capabilities. Resolve the existing project validation and architecture limitations, judge evidence and host-pipeline uncertainties before closing; synthetic provider runs do not prove a live pipeline. Run the remaining project gates against the closing target. In the earlier report, no suite, installation or live container operation was run; direct source reads replaced the unavailable graph service.
