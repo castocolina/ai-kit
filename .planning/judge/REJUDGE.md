@@ -42,6 +42,7 @@ Rubric: loop 54.3: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 Rubric: loop 54.4: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 Rubric: loop 54.5: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 Rubric: loop 54.6: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
+Rubric: loop 54.7: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 
 ## Judged skills
 | Skill | Batch | Loop | Round | Rounds | Judges | Why this many | Worst percent | Worst grade | Critical | High | Refuted | Bar | Spread | Digest |
@@ -63,7 +64,7 @@ Rubric: loop 54.6: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-spec-goal-prompt | 32.4 | 54.6 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 94.4 | A | 0 | 2 | 0 | met: grade B or better; lowest percent 94.4, loop 54.1 base 92.0 | - | 1869c89cde52 |
 | ai-kit-commit-fold | 39.2 | 44.3 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 92.0 | A | 0 | 3 | 0 | met: grade B or better; lowest percent 92.0, loop 44.2 base 85.6 | - | 098937805712 |
 | decisions-advisor | 44.4 | 54.5 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 96.8 | A | 0 | 0 | 0 | met: no critical or high finding; lowest percent 96.8, loop 54.2 base 95.2 | - | 1135866477f0 |
-| decisions-classifier | 44.4 | 54.5 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 90.4 | A | 0 | 1 | 0 | met: grade B or better; lowest percent 90.4, loop 54.3 base 95.2 | - | fff7b196e7ea |
+| decisions-classifier | 44.4 | 54.7 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 96.0 | A | 0 | 1 | 0 | met: grade B or better; lowest percent 96.0, loop 54.5 base 90.4 | - | 2bd182714429 |
 | ai-kit-project-rules | 45 | 54.6 | 1 | 1 | 1 | 1: no deterministic trigger; jev not asked (--no-jev) | 94.4 | A | 0 | 1 | 0 | met: grade B or better; lowest percent 94.4, loop 54.2 base 97.6 | - | 4149999f3c21 |
 
 ## Verdicts
@@ -94,7 +95,7 @@ Rubric: loop 54.6: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-spec-goal-prompt | 54.6 | 1 | native:gpt-6.2-sol-medium | Independent native Sol medium review after successful lane ping | - | 118/125 | 94.4 | A | 0 | 2 |
 | ai-kit-commit-fold | 44.3 | 1 | native:gpt-6.2-sol-medium | Independent Codex gpt-6.2-sol medium native subagent | - | 115/125 | 92.0 | A | 0 | 3 |
 | decisions-advisor | 54.5 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping | - | 121/125 | 96.8 | A | 0 | 0 |
-| decisions-classifier | 54.5 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping | - | 113/125 | 90.4 | A | 0 | 1 |
+| decisions-classifier | 54.7 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping | - | 120/125 | 96.0 | A | 0 | 1 |
 | ai-kit-project-rules | 54.6 | 1 | native:gpt-6.2-sol-medium | Independent native Sol medium review after successful lane ping | - | 118/125 | 94.4 | A | 0 | 1 |
 
 ## Judge count inputs
@@ -117,7 +118,7 @@ Rubric: loop 54.6: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-spec-goal-prompt | 54.6 | 92.0 | 0 | 2 | - | verdicts/54.1/ai-kit-spec-goal-prompt/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 | ai-kit-commit-fold | 44.3 | 85.6 | 0 | 3 | 4cd6928f33b7b0229e7315ead8edbd69369ab622 | verdicts/44.2/ai-kit-commit-fold/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 |
 | decisions-advisor | 54.5 | 95.2 | 0 | 1 | d9c40316e351f343a5683d1924152c4958937515 | verdicts/54.2/decisions-advisor/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
-| decisions-classifier | 54.5 | 95.2 | 0 | 2 | - | verdicts/54.3/decisions-classifier/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
+| decisions-classifier | 54.7 | 90.4 | 0 | 1 | fae7c410c497539a4ddf8f167e11d9b435c08b02 | verdicts/54.5/decisions-classifier/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 | ai-kit-project-rules | 54.6 | 97.6 | 0 | 0 | d9c40316e351f343a5683d1924152c4958937515 | verdicts/54.2/ai-kit-project-rules/r1/native_gpt-6.2-sol-medium.json | jev not asked (--no-jev) | 1 | no deterministic trigger; jev not asked (--no-jev) |
 
 ## Evals and tests
@@ -514,6 +515,14 @@ Members: native:gpt-6.2-sol-medium
 Substitutes: native:gpt-6.2-sol-medium: judge list empty
 
 ### Loop 54.6
+
+| Judge | Probe | Status line | Reason |
+|---|---|---|---|
+
+Members: native:gpt-6.2-sol-medium
+Substitutes: native:gpt-6.2-sol-medium: judge list empty
+
+### Loop 54.7
 
 | Judge | Probe | Status line | Reason |
 |---|---|---|---|

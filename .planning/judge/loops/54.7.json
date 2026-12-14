@@ -1,0 +1,38 @@
+{
+ "counts": {
+  "decisions-classifier": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 1,
+    "judged_at": "fae7c410c497539a4ddf8f167e11d9b435c08b02",
+    "percent": 90.4,
+    "source": "verdicts/54.5/decisions-classifier/r1/native_gpt-6.2-sol-medium.json"
+   },
+   "reasons": [
+    "last verdict had a critical or high finding"
+   ]
+  }
+ },
+ "loop": "54.7",
+ "pool": {
+  "judges": [],
+  "members": [
+   "native:gpt-6.2-sol-medium"
+  ],
+  "native": "native:gpt-6.2-sol-medium",
+  "probes": [],
+  "substitutes": [
+   {
+    "judge": "native:gpt-6.2-sol-medium",
+    "reason": "judge list empty"
+   }
+  ]
+ }
+}

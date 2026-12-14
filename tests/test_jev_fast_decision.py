@@ -2559,6 +2559,9 @@ class TestDocs(unittest.TestCase):
         self.assertLess(positions[1], positions[2])
 
     def test_doc_probe_command(self):
+        probe = self.body.index('--probe')
+        self.assertLess(self.body.index('re-running the ai-kit installer'), probe)
+        self.assertLess(self.body.index('Never retry, switch backends'), probe)
         # The kill switch is the session override in reference.md, not a prefix on each command
         # (Resolved Open Question 1): jev is on by default, so the command carries no assignment.
         self.assertIn("if disabled or unavailable, use your own reasoning", self.body)

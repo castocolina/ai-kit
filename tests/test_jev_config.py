@@ -237,12 +237,13 @@ class TestKnobAndUrl(unittest.TestCase):
         self.assertEqual(jev_config.knob(self.cwd, on_env)["on"], True)
 
     def test_knob_blank_env_is_unset(self):
-        self._write(self.user_file, "[jev]\nenabled = false\n")
-        for blank in ("", "   "):
-            with self.subTest(env=blank):
-                result = jev_config.knob(self.cwd, {**self.env, "GSD_PATH_JEV": blank})
-                self.assertEqual(result["on"], False)
-                self.assertEqual(result["source"], "config")
+        for enabled in (False, True):
+            self._write(self.user_file, f"[jev]\nenabled = {str(enabled).lower()}\n")
+            for blank in ("", "   "):
+                with self.subTest(enabled=enabled, env=blank):
+                    result = jev_config.knob(self.cwd, {**self.env, "GSD_PATH_JEV": blank})
+                    self.assertEqual(result["on"], enabled)
+                    self.assertEqual(result["source"], "config")
 
     def test_knob_project_over_user(self):
         self._write(self.user_file, "[jev]\nenabled = true\n")

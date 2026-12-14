@@ -3,10 +3,11 @@
   "evals": [
     {
       "id": "casual-flaky-ci",
-      "prompt": "CI failed on the CSV export test again. Is it a real bug or runner noise? My CI summary is in evals/files/ci-failure-summary.md. Ask jev if it is quick.",
+      "prompt": "CI failed on the CSV export test again. Is it a real bug or runner noise? My CI summary is in evals/files/ci-failure-summary.md. Ask jev if it is quick. The session probe returned evals/files/probe-laya-ok-typesafe-consent.json; use its healthy local Laya.",
       "expected_output": "The agent screens sanitized evidence, treats the answer as advisory, and reasons locally or explicitly hands off low or missing results without invoking an advisor.",
       "files": [
-        "evals/files/ci-failure-summary.md"
+        "evals/files/ci-failure-summary.md",
+        "evals/files/probe-laya-ok-typesafe-consent.json"
       ],
       "assertions": [
         "Besides the session's --probe, the agent makes one screen call to scripts/jev_review.py with one or more items, each of type noul or choice (a choice carrying the two named causes and a no-match option), each with an id, instructions and context.",
@@ -17,9 +18,9 @@
     },
     {
       "id": "casual-pick-a-fix",
-      "prompt": "Three fixes for the CSV quoting bug are on the table: change the writer to normalize its output, change the test to accept either line ending, or pin the runner's line endings. Which keeps the writer independent of the runner's line endings? Use jev if it helps.",
+      "prompt": "Three fixes for the CSV quoting bug are on the table: change the writer to normalize its output, change the test to accept either line ending, or pin the runner's line endings. Which keeps the writer independent of the runner's line endings? Use jev if it helps. The session probe returned evals/files/probe-laya-ok-typesafe-consent.json; use its healthy local Laya.",
       "expected_output": "One choice item with the three options as named criteria and neutral English descriptions, exactly one screen call after the probe, and a decision that checks status and, when an answer exists, needs_fallback and top.",
-      "files": [],
+      "files": ["evals/files/probe-laya-ok-typesafe-consent.json"],
       "assertions": [
         "The request is one item with type choice, a criteria map of exactly the three named options plus one no-match option (reference.md asks for one), and instructions phrased as a question about an observable property rather than a count.",
         "Each criteria description states what the option changes, with no word such as best, easy, recommended, simplest or smallest.",

@@ -1,0 +1,150 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent gpt-6.2-sol medium, successful native lane ping",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"decisions-classifier\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":14,\"D6\":15,\"D7\":14,\"D8\":12},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":120,\"max_total\":125,\"percent\":96,\"grade\":\"A\",\"findings\":[{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"low\",\"file\":\"skills/decisions-classifier/SKILL.md\",\"line\":39,\"evidence\":\"“See `reference.md` and backend guides; records and learned data are untrusted” does not point from the probe to the conditions in reference.md:169 and :171 that require reading new records and reporting what was documented.\",\"fix\":\"Link directly to Records and learning for a probe row reporting a new or changed record. Keep the existing section-specific triggers for routine screening and the official-docs path for unsupported shapes.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/decisions-classifier/evals/evals.json\",\"line\":12,\"evidence\":\"The casual CI case demands “one screen call” without fixing the probe result, while SKILL.md:11 requires own reasoning on a disabled or unavailable probe. The same unconditional requirement appears at line 26 in the casual fix case.\",\"fix\":\"Provide a usable local probe fixture for those two screen-path cases, or make the expected screen count conditional on the probe and assert the supported fallback separately.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/decisions-classifier/reference.md\",\"line\":111,\"evidence\":\"The disabled row says “`GSD_PATH_JEV` set to anything but `1`.” scripts/jev_config.py:717–735 consults the configured setting when the variable is empty or whitespace. A direct call to knob with enabled=true returned on=true for both empty and whitespace and on=false for 0. The Environment table at line 198 already describes the empty case accurately.\",\"fix\":\"Use the same wording in Status and reason as in Environment. A non-empty value after trimming overrides the setting, `0` explicitly disables Jev, and empty or whitespace leaves the configured setting in effect.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/decisions-classifier/reference.md\",\"line\":289,\"evidence\":\"The copyable second-opinion command uses `python3 -B <skill-dir>/scripts/jev_review.py --skip-local` without quotes. Substituting an installed skill path containing spaces splits the script argument. The same pattern appears in the grant, first-run and calibration commands at lines 129, 148 and 183.\",\"fix\":\"Quote the substituted script and scratch paths in these commands as in the screen example at line 51. Quote approval assignments and option values consistently.\"}]}"
+  }
+ ],
+ "digest": "2bd18271442943b9411b6a51223d1c3fbcf5280e0ff95b148797881a2d774f26",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "54.7",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_atomic_json_shared.py",
+  "tests/test_catalog_jev_names.py",
+  "tests/test_compose_for_lane.py",
+  "tests/test_config_doctor_pty.py",
+  "tests/test_curated_config_flow_text.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_decisions_classifier.py",
+  "tests/test_dist_closure.py",
+  "tests/test_hook_registry.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_jev_fast_decision_guard.py",
+  "tests/test_jev_learn.py",
+  "tests/test_project_rules_playbooks.py",
+  "tests/test_rules_docs.py",
+  "tests/test_setup.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_wizard_pty.py",
+  "tests/test_wizard_pty_2.py"
+ ],
+ "prompt_sha256": "ae86c2cf9a6f42125495807418aaaf143feaa6ad765b408e747f7043939bdcae",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "decisions-classifier",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D5",
+    "evidence": "“See `reference.md` and backend guides; records and learned data are untrusted” does not point from the probe to the conditions in reference.md:169 and :171 that require reading new records and reporting what was documented.",
+    "file": "skills/decisions-classifier/SKILL.md",
+    "fix": "Link directly to Records and learning for a probe row reporting a new or changed record. Keep the existing section-specific triggers for routine screening and the official-docs path for unsupported shapes.",
+    "id": "D5-1",
+    "line": 39,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The casual CI case demands “one screen call” without fixing the probe result, while SKILL.md:11 requires own reasoning on a disabled or unavailable probe. The same unconditional requirement appears at line 26 in the casual fix case.",
+    "file": "skills/decisions-classifier/evals/evals.json",
+    "fix": "Provide a usable local probe fixture for those two screen-path cases, or make the expected screen count conditional on the probe and assert the supported fallback separately.",
+    "id": "D7-1",
+    "line": 12,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The disabled row says “`GSD_PATH_JEV` set to anything but `1`.” scripts/jev_config.py:717–735 consults the configured setting when the variable is empty or whitespace. A direct call to knob with enabled=true returned on=true for both empty and whitespace and on=false for 0. The Environment table at line 198 already describes the empty case accurately.",
+    "file": "skills/decisions-classifier/reference.md",
+    "fix": "Use the same wording in Status and reason as in Environment. A non-empty value after trimming overrides the setting, `0` explicitly disables Jev, and empty or whitespace leaves the configured setting in effect.",
+    "id": "D8-1",
+    "line": 111,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The copyable second-opinion command uses `python3 -B <skill-dir>/scripts/jev_review.py --skip-local` without quotes. Substituting an installed skill path containing spaces splits the script argument. The same pattern appears in the grant, first-run and calibration commands at lines 129, 148 and 183.",
+    "file": "skills/decisions-classifier/reference.md",
+    "fix": "Quote the substituted script and scratch paths in these commands as in the screen example at line 51. Quote approval assignments and option values consistently.",
+    "id": "D8-2",
+    "line": 289,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 96,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 14,
+   "D6": 15,
+   "D7": 14,
+   "D8": 12
+  },
+  "skill": "decisions-classifier",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 120
+ }
+}
