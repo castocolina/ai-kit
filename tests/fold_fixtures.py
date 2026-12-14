@@ -130,6 +130,8 @@ def make_remote(root, env, repo, github=True):
     """
     bare = pathlib.Path(root) / "remote.git"
     run_git(repo, env, "init", "--bare", "-q", "-b", "main", str(bare))
+    # receive-pack needs its own setting; sender maintenance settings do not prevent its auto-gc.
+    run_git(bare, env, "config", "--local", "receive.autogc", "false")
     url = FIXTURE_URL if github else str(bare)
     run_git(repo, env, "remote", "add", "origin", url)
     if github:

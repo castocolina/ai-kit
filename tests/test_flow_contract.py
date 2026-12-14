@@ -222,6 +222,10 @@ class TestFlowTracer(_FlowCase):
 class TestContractEdges(_FlowCase):
     """The unit contract refuses unknown, missing and malformed fields before any side effect."""
 
+    def test_copied_remote_disables_receive_autogc_locally(self):
+        value = f.run_git(self.bare, self.env, "config", "--local", "--get", "receive.autogc")
+        self.assertEqual(value.strip(), "false")
+
     def test_unknown_field_is_named(self):
         with self.assertRaises(FlowError) as raised:
             flow_record.load_unit({"schema": 1, "id": "u", "kind": "stacked", "branch": "b",
