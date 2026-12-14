@@ -194,6 +194,7 @@
     "tests/test_project_rules_area_testing.py",
     "tests/test_project_rules_areas.py",
     "tests/test_project_rules_bootstrap.py",
+    "tests/test_project_rules_concurrency.py",
     "tests/test_project_rules_content.py",
     "tests/test_project_rules_generated.py",
     "tests/test_project_rules_generated_cli.py",

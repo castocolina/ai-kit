@@ -1,6 +1,7 @@
 """Standalone dependency selector for generated test runners."""
 import ast
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -9,7 +10,8 @@ from pathlib import Path
 DOC_SUFFIXES = {".md", ".rst", ".txt"}
 SOURCE_SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx"}
 JS_IMPORT = re.compile(
-    r"""(?:import\s+(?:[^'"]+from\s+)?|export\s+[^'"]+from\s+|require\()\s*['"]([^'"]+)['"]"""
+    r"""(?:import\s+(?:[^'";\n]+from\s+)?|export\s+[^'";\n]+from\s+)\s*['"]([^'"]+)['"]"""
+    r"""|\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)"""
 )
 DYNAMIC = re.compile(r"__import__\s*\(|importlib|import\s*\(")
 
@@ -82,7 +84,19 @@ def _select_mapped(root: Path, changed: list[str], tests: list[str], total: int)
     ]
     if missing:
         return _full(tests, total, f"unmapped file: {missing[0]}")
-    selected = sorted({test for path in changed for test in _dependents(graph, path)})
+    reverse: dict[str, set[str]] = {node: set() for node in graph}
+    for node, deps in graph.items():
+        for dep in deps:
+            reverse.setdefault(dep, set()).add(node)
+    selected = set()
+    for path in changed:
+        if Path(path).suffix not in SOURCE_SUFFIXES:
+            continue
+        dependents = _dependents(reverse, path)
+        if not dependents:
+            return _full(tests, total, f"unmapped file: {path}")
+        selected.update(dependents)
+    selected = sorted(selected)
     return {
         "mode": "subset",
         "tests": selected,
@@ -284,12 +298,25 @@ def _import_target(node: ast.AST) -> str | None:
 def _js_edges(
     text: str, rel: str, by_module: dict[str, str], edges: dict[str, set[str]]
 ) -> str | None:
-    for match in JS_IMPORT.finditer(text):
-        if not match.group(1).startswith("."):
-            return f"unresolved package import: {match.group(1)}"
-        resolved = _resolve_js(rel, match.group(1), by_module)
+    matches = list(JS_IMPORT.finditer(text))
+    remainder = JS_IMPORT.sub("", text)
+    remainder = re.sub(r"\bexport\s+(?:const|let|var|function|class)\b", "", remainder)
+    if re.search(r"\b(?:import|export|require)\b", remainder):
+        return f"unresolved dynamic or unsupported import: {rel}"
+    for match in matches:
+        statement = match.group()
+        if "/*" in statement or "//" in statement or re.search(
+            r"\b(?:import|export|require)\b", statement[7:]
+        ):
+            return f"unresolved dynamic or unsupported import: {rel}"
+        spec = match.group(1) or match.group(2)
+        if spec.startswith("node:"):
+            continue
+        if not spec.startswith(("./", "../")):
+            return f"unresolved package import: {spec}"
+        resolved = _resolve_js(rel, spec, by_module)
         if resolved is None:
-            return f"unresolved import: {match.group(1)}"
+            return f"unresolved import: {spec}"
         edges[rel].add(resolved)
     return None
 
@@ -303,30 +330,20 @@ def _module_key(rel: str) -> str:
 
 
 def _resolve_js(src: str, spec: str, by_module: dict[str, str]) -> str | None:
-    base = Path(src).parent
-    raw = (base / spec).as_posix()
+    raw = posixpath.normpath(posixpath.join(posixpath.dirname(src), spec))
+    if raw == ".." or raw.startswith("../") or raw.startswith("/"):
+        return None
     candidates = [raw, raw + ".js", raw + ".ts", raw + ".tsx", str(Path(raw).with_suffix(".js"))]
-    # `from '../src/dep'` matches src/dep.ts
-    for key in (raw.lstrip("./"), _module_key(raw)):
-        if key in by_module:
-            return by_module[key]
     for cand in candidates:
-        norm = Path(cand).as_posix().replace("/./", "/")
-        while "/../" in f"/{norm}":
-            norm = re.sub(r"(^|/)[^/]+/\.\./", "/", norm).lstrip("/")
-        if norm in by_module.values():
-            return norm
-        if _module_key(norm) in by_module:
-            return by_module[_module_key(norm)]
+        if cand in by_module.values():
+            return cand
+        if _module_key(cand) in by_module:
+            return by_module[_module_key(cand)]
     return None
 
 
-def _dependents(graph: dict[str, set[str]], origin: str) -> set[str]:
+def _dependents(reverse: dict[str, set[str]], origin: str) -> set[str]:
     """Tests that import origin, directly or through something that imports it."""
-    reverse: dict[str, set[str]] = {node: set() for node in graph}
-    for node, deps in graph.items():
-        for dep in deps:
-            reverse.setdefault(dep, set()).add(node)
     seen = {origin}
     stack = [origin]
     while stack:

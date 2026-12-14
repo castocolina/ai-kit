@@ -814,7 +814,7 @@
   },
   "ai-kit-project-rules/assets/area-testing/selector.py": {
     "mode": 420,
-    "sha256": "9ad9fd673b80a252bf9d31128f90efdd740715b06e45f248b753a73de5e05c86",
+    "sha256": "46dfbdb1db096a059caa2fcc59a133f54e87cc3b0c33cf5ea9ad464f0b1b1769",
     "type": "file"
   },
   "ai-kit-project-rules/assets/assessment-base.md": {
@@ -1007,7 +1007,7 @@
   },
   "ai-kit-project-rules/references/area-workflow.md": {
     "mode": 420,
-    "sha256": "084155f76b9e199074e6d47e70a7431f1e151207f57f15e6f97f51119477faa0",
+    "sha256": "c77c9bb86c9876bbf54743651ac0df9abd4d7d80c2d42412866c46d7510bd34f",
     "type": "file"
   },
   "ai-kit-project-rules/references/assessment.md": {
@@ -1081,7 +1081,7 @@
   },
   "ai-kit-project-rules/scripts/area_testing.py": {
     "mode": 420,
-    "sha256": "40d942e6496b92598aefd221868a1d2415e973fd93ff87e7f65a565cc50a716e",
+    "sha256": "60d96482e14d3a1f4251f3526e5da8e952b585fb7ff03126cb339e770747452a",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/areas.py": {

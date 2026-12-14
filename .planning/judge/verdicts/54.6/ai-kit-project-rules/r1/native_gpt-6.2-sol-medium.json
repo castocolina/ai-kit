@@ -1,0 +1,215 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent native Sol medium review after successful lane ping",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-project-rules\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":14,\"D6\":15,\"D7\":13,\"D8\":12},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":118,\"max_total\":125,\"percent\":94.4,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":36,\"evidence\":\"“static checks alone cannot verify runtime behavior” repeats the general distinction established in steps 1–2. The specific rerun and report actions already explain how to enforce it.\",\"fix\":\"Keep the trusted rerun and reporting instructions. Record removal of the repeated general sentence if it is cut.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":79,\"evidence\":\"“Area and playbook details ... are in [area workflow]” repeats the scenario-gated route at lines 26 and 35 after the unrelated generated-rules branch.\",\"fix\":\"Keep the area-workflow loading trigger in the command table and approval step. Record removal of the duplicate pointer if it is cut.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/evals/trigger-queries.json\",\"line\":9,\"evidence\":\"“Which plans of phase 7 are still unfolded, and which units does fold.py show --all list?” exercises inventory. The main trigger set does not exercise either of the newer restack and checkpoint/draft intents or directly contrast those with a standalone draft request.\",\"fix\":\"Replace two redundant positive queries with realistic restack and checkpoint/draft prompts, and replace a distant negative with a standalone draft PR request.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/evals/evals.json\",\"line\":65,\"evidence\":\"“in the returned order” implies an explicit order field for normal read-only serial mode. ai-kit-project-rules.py:174–176 returns the ordinary domains mapping before the order field assigned at lines 181–183, which requires --mutate.\",\"fix\":\"Assert that the six returned domains appear once in the domains mapping's order. Keep the no-write and no-mutate case.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-project-rules/references/fold.md\",\"line\":47,\"evidence\":\"The example “gh pr view <branch> --json state” does not bind the lookup to the intended PR or repository. In a multi-remote or fork checkout a same-named branch can lead to another PR, and the standalone gsd and superpowers forms rely on this external check because they pass no merged refs.\",\"fix\":\"Require a verified PR URL in the intended repository or its PR number plus an explicit repository selector. Verify the PR head repository and branch before treating its state as permission to rewrite. If the intended PR cannot be identified, stop for the existing owner decision.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/references/fold.md\",\"line\":286,\"evidence\":\"“raw prints a one-entry list as a bare string” and “config-set replaces the array” are version-sensitive GSD CLI behaviors. The installation workflow gives no local verification step or source/date for these config commands before rewriting the entire agent skill list.\",\"fix\":\"Identify the checked GSD build and cite the dated config-get/config-set implementation or instruct the agent to verify the installed commands' behavior before changing the list. Keep the exact-array preservation and authorization steps.\"}]}"
+  }
+ ],
+ "digest": "4149999f3c21950d65b710c255f40e50fd1aab2bee46c91c9234d9da5c705aa0",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "54.6",
+ "modules": [
+  "tests/test_agents_md_links.py",
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_project_rules_agents.py",
+  "tests/test_ai_kit_project_rules_all.py",
+  "tests/test_ai_kit_project_rules_all_e2e.py",
+  "tests/test_ai_kit_project_rules_arch.py",
+  "tests/test_ai_kit_project_rules_cicd.py",
+  "tests/test_ai_kit_project_rules_consolidation.py",
+  "tests/test_ai_kit_project_rules_docker.py",
+  "tests/test_ai_kit_project_rules_makefile.py",
+  "tests/test_ai_kit_project_rules_precommit.py",
+  "tests/test_ai_kit_rules_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_skilltext.py",
+  "tests/test_ai_kit_spec_jsonc_read.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_atomic_json_shared.py",
+  "tests/test_config_design_record.py",
+  "tests/test_dist_closure.py",
+  "tests/test_flow_boundary.py",
+  "tests/test_flow_brief.py",
+  "tests/test_flow_checkpoint.py",
+  "tests/test_flow_checkpoint_2.py",
+  "tests/test_flow_contract.py",
+  "tests/test_flow_contract_2.py",
+  "tests/test_flow_contract_3.py",
+  "tests/test_flow_docs.py",
+  "tests/test_flow_index.py",
+  "tests/test_flow_index_e2e.py",
+  "tests/test_flow_show_all.py",
+  "tests/test_flow_stack.py",
+  "tests/test_flow_stack_2.py",
+  "tests/test_flow_stack_3.py",
+  "tests/test_flow_stack_4.py",
+  "tests/test_flow_unit_refusals.py",
+  "tests/test_fold_migration.py",
+  "tests/test_gate_scope.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_project_rules_area_ci.py",
+  "tests/test_project_rules_area_container.py",
+  "tests/test_project_rules_area_setup.py",
+  "tests/test_project_rules_area_testing.py",
+  "tests/test_project_rules_areas.py",
+  "tests/test_project_rules_bootstrap.py",
+  "tests/test_project_rules_concurrency.py",
+  "tests/test_project_rules_content.py",
+  "tests/test_project_rules_generated.py",
+  "tests/test_project_rules_generated_cli.py",
+  "tests/test_project_rules_playbooks.py",
+  "tests/test_project_rules_playbooks_close.py",
+  "tests/test_project_rules_playbooks_lifecycle.py",
+  "tests/test_project_rules_policy.py",
+  "tests/test_project_rules_routes.py",
+  "tests/test_rules_docs.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_setup_dev.py",
+  "tests/test_sibling_resolution.py",
+  "tests/test_skill_evals_shape.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_discuss_branch_flow.py",
+  "tests/test_tool_advisor_core.py"
+ ],
+ "prompt_sha256": "cccf2dd812003fc4bc94e0fdbfd723476cdc018f76ccfaac42c20b57a31a5fbd",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-project-rules",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“static checks alone cannot verify runtime behavior” repeats the general distinction established in steps 1–2. The specific rerun and report actions already explain how to enforce it.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Keep the trusted rerun and reporting instructions. Record removal of the repeated general sentence if it is cut.",
+    "id": "D1-1",
+    "line": 36,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“Area and playbook details ... are in [area workflow]” repeats the scenario-gated route at lines 26 and 35 after the unrelated generated-rules branch.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Keep the area-workflow loading trigger in the command table and approval step. Record removal of the duplicate pointer if it is cut.",
+    "id": "D5-1",
+    "line": 79,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“Which plans of phase 7 are still unfolded, and which units does fold.py show --all list?” exercises inventory. The main trigger set does not exercise either of the newer restack and checkpoint/draft intents or directly contrast those with a standalone draft request.",
+    "file": "skills/ai-kit-project-rules/evals/trigger-queries.json",
+    "fix": "Replace two redundant positive queries with realistic restack and checkpoint/draft prompts, and replace a distant negative with a standalone draft PR request.",
+    "id": "D7-1",
+    "line": 9,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“in the returned order” implies an explicit order field for normal read-only serial mode. ai-kit-project-rules.py:174–176 returns the ordinary domains mapping before the order field assigned at lines 181–183, which requires --mutate.",
+    "file": "skills/ai-kit-project-rules/evals/evals.json",
+    "fix": "Assert that the six returned domains appear once in the domains mapping's order. Keep the no-write and no-mutate case.",
+    "id": "D7-2",
+    "line": 65,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The example “gh pr view <branch> --json state” does not bind the lookup to the intended PR or repository. In a multi-remote or fork checkout a same-named branch can lead to another PR, and the standalone gsd and superpowers forms rely on this external check because they pass no merged refs.",
+    "file": "skills/ai-kit-project-rules/references/fold.md",
+    "fix": "Require a verified PR URL in the intended repository or its PR number plus an explicit repository selector. Verify the PR head repository and branch before treating its state as permission to rewrite. If the intended PR cannot be identified, stop for the existing owner decision.",
+    "id": "D8-1",
+    "line": 47,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“raw prints a one-entry list as a bare string” and “config-set replaces the array” are version-sensitive GSD CLI behaviors. The installation workflow gives no local verification step or source/date for these config commands before rewriting the entire agent skill list.",
+    "file": "skills/ai-kit-project-rules/references/fold.md",
+    "fix": "Identify the checked GSD build and cite the dated config-get/config-set implementation or instruct the agent to verify the installed commands' behavior before changing the list. Keep the exact-array preservation and authorization steps.",
+    "id": "D8-2",
+    "line": 286,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 94.4,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 14,
+   "D6": 15,
+   "D7": 13,
+   "D8": 12
+  },
+  "skill": "ai-kit-project-rules",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 118
+ }
+}

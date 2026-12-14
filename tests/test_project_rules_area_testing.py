@@ -198,7 +198,7 @@ class AreaTestingTest(unittest.TestCase):
     def test_js_static_edges_and_unsupported_stack_fallback(self):
         """A missed JS edge drops dependents; a Go file treated as mapped looks complete."""
         self._js("src/a.js", "module.exports = 1\n")
-        self._js("src/b.js", "module.exports = 2\n")
+        self._js("src/b.js", "export function b() { return 2 }\n")
         self._js("src/dep.ts", "import './a.js'\nexport const n = 1\n")
         self._js("tests/a.test.js", "require('../src/a.js')\n")
         self._js("tests/dep.test.ts", "import '../src/dep'\n")
@@ -211,6 +211,70 @@ class AreaTestingTest(unittest.TestCase):
         self.assertEqual(go["selection"]["mode"], "full")
         joined = " ".join(go["unresolved"]).lower()
         self.assertTrue("go" in joined or "unsupported" in joined)
+
+    def test_escaping_js_import_finishes_and_runs_full_suite(self):
+        self._js("src/a.js", "export const a = 1\n")
+        self._js("tests/a.test.js", "import '../../external'\n")
+        self._js("tests/b.test.js", "export const b = 1\n")
+        files = self._write_proposals(self._propose(kind="cli"))
+        proc = subprocess.run(
+            [sys.executable, str(files[".aikit/testing/check-tests"]),
+             "--changed", "src/a.js", "--dry-modules"],
+            cwd=self.root, env=self.env, capture_output=True, text=True, timeout=3, check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("tests/a.test.js", proc.stdout)
+        self.assertIn("tests/b.test.js", proc.stdout)
+
+    def test_js_hidden_local_path_and_node_builtin(self):
+        self._js("src/.hidden.js", "export const value = 1\n")
+        self._js("tests/a.test.js", "import 'node:assert/strict'\nimport '../src/.hidden.js'\n")
+        self._js("tests/b.test.js", "import 'node:fs'\n")
+        result = self._propose(kind="cli", changed=["src/.hidden.js"])["selection"]
+        self.assertEqual(result["mode"], "subset")
+        self.assertEqual(result["tests"], ["tests/a.test.js"])
+
+    def test_js_commented_multiline_imports_do_not_lose_dependents(self):
+        self._js("src/a.js", "export const a = 1\n")
+        self._js("tests/plain.test.js", "import '../src/a.js'\n")
+        self._js("tests/import.test.js", "import /* comment */ {\n  a\n} from '../src/a.js'\n")
+        self._js("tests/export.test.js", "export { a } /* comment */\nfrom '../src/a.js'\n")
+        result = self._propose(kind="cli", changed=["src/a.js"])["selection"]
+        self.assertEqual(result["mode"], "full")
+        self.assertEqual(result["tests"], [
+            "tests/export.test.js", "tests/import.test.js", "tests/plain.test.js",
+        ])
+
+    def test_js_unknown_edges_force_full_suite(self):
+        for expression in ("require(name)", "import(name)", "require.resolve('./a')",
+                           "require('./a' + name)", "export * from 'unknown-package'",
+                           "require /* comment */ ('../src/a.js')",
+                           "import /* comment */ '../src/a.js'",
+                           "export { a } /* comment */ from '../src/a.js'"):
+            with self.subTest(expression=expression):
+                self._js("src/a.js", "export const a = 1\n")
+                self._js("tests/a.test.js", f"{expression}\n")
+                result = self._propose(kind="cli", changed=["src/a.js"])["selection"]
+                self.assertEqual(result["mode"], "full")
+
+    def test_each_changed_source_requires_a_dependent_test(self):
+        self._python_app()
+        self._py("src/orphan.py", "VALUE = 4\n")
+        for changes in (["src/orphan.py"], ["src/a.py", "src/orphan.py"]):
+            with self.subTest(changes=changes):
+                result = self._propose(kind="cli", changed=changes)["selection"]
+                self.assertEqual(result["mode"], "full")
+                self.assertEqual(len(result["tests"]), 3)
+
+    def test_python_multiple_imports_select_every_dependency(self):
+        self._py("src/a.py", "VALUE = 1\n")
+        self._py("src/b.py", "VALUE = 2\n")
+        self._py("tests/test_both.py", "import src.a, src.b\n")
+        for path in ("src/a.py", "src/b.py"):
+            with self.subTest(path=path):
+                result = self._propose(kind="cli", changed=[path])["selection"]
+                self.assertEqual(result["tests"], ["tests/test_both.py"])
+                self.assertEqual(result["mode"], "subset")
 
     def test_counts_duration_and_saved_time(self):
         """A saved time without a baseline, or a hidden failed exit, would mislead the hook."""
@@ -356,7 +420,7 @@ class AreaTestingTest(unittest.TestCase):
                 self.assertIn(reason, proc.stderr.lower())
                 self.assertIn("shared-state", proc.stderr.lower())
 
-    def test_check_testing_fails_a_pending_template_and_passes_an_implemented_one(self):
+    def test_check_testing_rejects_pending_and_falsely_relabeled_skipped_templates(self):
         """A required template that never runs would let a multi-user project look compliant."""
         self._python_app()
         pending = self._propose(kind="api")
@@ -378,11 +442,11 @@ class AreaTestingTest(unittest.TestCase):
         self.assertIn("PENDING", text)
         files[template].write_text(text.replace("PENDING", "IMPLEMENTED"), encoding="utf-8")
         files[".aikit/testing/project-kind"].write_text("api\n", encoding="utf-8")
-        good = subprocess.run(
+        relabeled = subprocess.run(
             [sys.executable, str(checker)],
             cwd=self.root, env=self.env, capture_output=True, text=True, check=False,
         )
-        self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
+        self.assertNotEqual(relabeled.returncode, 0, relabeled.stdout + relabeled.stderr)
         cli_root = Path(self.tmp.name) / "cli"
         cli_root.mkdir()
         saved = self.root

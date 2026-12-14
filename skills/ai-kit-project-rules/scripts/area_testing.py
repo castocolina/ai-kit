@@ -104,10 +104,12 @@ def _unresolved(root: Path, kind: str, kwargs: dict) -> list[str]:
 
 def _makefile(kind: str) -> str:
     required = "required" if kind in {"api", "service", "multi-user"} else "optional"
+    concurrency_check = "\tpython3 .aikit/testing/check-testing\n" if required == "required" else ""
     return (
         "# area-testing include. Root Makefile should add: -include .aikit/testing.mk\n"
         "test-unit:\n\tpython3 .aikit/testing/check-tests --tier unit\n"
         "test-integration:\n\tpython3 .aikit/testing/check-tests --tier integration\n"
+        f"{concurrency_check}"
         "test-e2e:\n\tpython3 .aikit/testing/check-tests --tier e2e\n"
         "test-arch:\n\tpython3 .aikit/testing/check-tests --tier arch\n"
         "test: test-unit test-integration test-e2e test-arch\n"
@@ -287,7 +289,7 @@ if __name__ == "__main__":
 
 _CHECK_TESTING = r'''#!/usr/bin/env python3
 """Verify runner share, serial exceptions and the concurrency template. Stdlib only."""
-import sys
+import unittest
 from pathlib import Path
 
 MAX_SHARE = 0.40
@@ -303,13 +305,15 @@ def main():
         print("check-testing is not in validate")
         return 1
     template = (here / "test_concurrency.py").read_text(encoding="utf-8")
-    if "pending project kind" in (here / "DELEGATION.md").read_text(encoding="utf-8"):
-        pass
-    kind_line = [line for line in mk.splitlines() if line.startswith("# concurrency:")]
-    required = any("required" in line for line in kind_line)
     kind_file = here / "project-kind"
-    if kind_file.exists() and kind_file.read_text(encoding="utf-8").strip() == "pending":
-        print("pending project kind is not compliant")
+    kind = kind_file.read_text(encoding="utf-8").strip() if kind_file.exists() else ""
+    if kind not in {"cli", "desktop", "api", "service", "multi-user"}:
+        print("pending or unrecognized project kind is not compliant")
+        return 1
+    required = kind in {"api", "service", "multi-user"}
+    kind_line = [line for line in mk.splitlines() if line.startswith("# concurrency:")]
+    if kind_line != [f"# concurrency: {'required' if required else 'optional'}"]:
+        print("concurrency requirement does not match project kind")
         return 1
     if not required:
         print("optional concurrency template")
@@ -319,6 +323,16 @@ def main():
         return 1
     if "IMPLEMENTED" not in template:
         print("pending required template")
+        return 1
+    try:
+        suite = unittest.defaultTestLoader.discover(str(here), pattern="test_concurrency.py")
+        result = unittest.TextTestRunner().run(suite)
+    except SystemExit:
+        print("concurrency template exited during discovery or execution")
+        return 1
+    if not (result.testsRun and result.wasSuccessful()
+            and not result.skipped and not result.expectedFailures):
+        print("required concurrency template did not pass without skips")
         return 1
     print("ok")
     return 0
