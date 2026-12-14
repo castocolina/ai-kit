@@ -6,6 +6,8 @@
 
 **Architecture:** Extend skill.
 
+The documented contract is that `--draft` prints the proposed commit message to stderr and leaves the index untouched.
+
 **Tech Stack:** Bash, Claude Code skills.
 
 ---
