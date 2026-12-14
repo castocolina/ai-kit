@@ -1,6 +1,6 @@
 ---
 phase: 28-fast-environment-proof-gates
-verified: 2026-12-14T01:41:00Z
+verified: 2026-12-14T03:59:00Z
 status: passed
 score: 5/5 verified
 covered_files:
@@ -51,28 +51,48 @@ covered_files:
   - "tools/run_unittest_parallel.py"
   - "tools/staged_mapper.py"
   - "tools/time_prepush.py"
-covered_digest: "v4:sha256:86e4d0f68d9d71b8b6a4101010601c6e28d8c1857d464327e2ee75529745982a"
+covered_digest: "v4:sha256:1fa23f9c0bb51c98e4553e826ddb5a5aac65dc82c51aa070520b0e185d5ae6c2"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
   previous_status: passed
   previous_score: 5/5
   gaps_closed:
-    - "Full test and current counts verified on the integrated tree."
+    - "Current test-hook timing passes; focused six-environment checks cover the three modules added since the historical full matrix."
   gaps_remaining: []
   regressions: []
+  tested_commit: "4c6a67b"
+  tested_tree: "41c4dc7f36a976201d3e059eaeea61e8204d4dc4"
+  verifier: "Independent GPT-6.2-sol; 5/5 carry-forward pass using current and historical evidence."
+  limitations:
+    - "The current six-environment check covers three modules only; the full 299-module matrix is historical."
+    - "The current timing measures test hooks only, not a whole push."
 ---
 
 # Phase 28: Fast, environment-proof gates Verification Report
 
 **Phase Goal:** The owner can commit and push without waiting on slow tests or tests that pass or fail depending on the caller's environment.
-**Evidence reconciled:** 2026-12-14 01:41:00 UTC; verified tree `7b33da64833f34839243a4904e0c5719d9bf5864` (`0cc1716^{tree}`).
+**Evidence reconciled:** 2026-12-14 03:59:00 UTC; tested commit `4c6a67b`, tree `41c4dc7f36a976201d3e059eaeea61e8204d4dc4`.
 **Status:** Passed; all five must-haves are verified by current local and explicitly identified historical evidence.
-**Re-verification:** The GSD fingerprint covers this candidate. Recorded runs are tied to their stated trees, not assumed to cover later inventories.
+**Re-verification:** The GSD fingerprint covers this candidate. An independent GPT-6.2-sol verifier supports a 5/5 carry-forward pass based on current and distinctly historical proof. Recorded runs are tied to their stated trees, not assumed to cover later inventories.
+
+## Current evidence (2026-12-14 03:59 UTC)
+
+- **GATE-01:** `tmp/scope71/commit73.log` records the staged hook's shared-machinery fallback passing 284/284 modules, with two over-budget modules deferred to push. `tmp/scope71/test73.log` records 13 staged-commit tests executed.
+- **GATE-02:** `tmp/scope71/timing73.log` measures the test hooks only, back-to-back in hook order via `tools/time_prepush.py` `_timed` and verdict: 24 CPUs, 40% allocation, starting load 2.15; core 257/257 in 41.596 s and wizard 14/14 in 13.071 s, subtotal 54.667 s, under 60 s. This is not a whole-push timing.
+- **GATE-03:** The historical `ac88c20` full matrix covers 299 modules in six environments. `tmp/scope71/delta73.log` adds a **limited** fresh check of `tests.test_project_rules_concurrency`, `tests.test_superpowers_reentry` and `tests.test_superpowers_review_reentry`: identical in all six environments using `env_matrix` setups and report checks with the direct parallel module runner and expected set limited to these three. Despite the make labels in the log, this is not a full current matrix. `tmp/scope71/podman73.log` records current clean-room Podman results for all 302 modules, 57 installer checks and lint.
+- **GATE-04:** `tmp/scope71/test73.log` records all 12 self-test shards and runner tests passing. Runner and shards are unchanged since the historical stress run; that run remains a bounded observation, not a guarantee at every load.
+- **GATE-05:** `tmp/scope71/recheck73.log` records architecture 3/3 passing after correction of a synthetic hardcoded model label.
+
+Only covered changes since `0cc1716` are two new test module names in the generated Makefile and pre-commit listings; the actual core hook also includes those names.
+
+## Earlier evidence reconciliation (historical: 2026-12-14 01:41 UTC)
+
+The following refers to tree `7b33da64833f34839243a4904e0c5719d9bf5864` (`0cc1716^{tree}`); its current-tree descriptions and counts are historical.
 
 The current plain `make test` run in `tmp/suc55/finaltest.log` records the matching tree and 300 passing modules (252 + 3 + 11 + 31 + 3), 57 installer checks, and 13 executed staged-commit cases. `tmp/suc55/smoke59.log` records the same tree, passing lint and dogfood, with all three no-write guards executed. Dogfood also reported judge-record warnings.
 
-## Current evidence and limits
+## Earlier current evidence and limits (historical)
 
 - **GATE-01 — staged commit gate:** `tmp/suc55/envmatrix.log` records 13 executed staged-commit end-to-end tests in each environment at `ac88c20`. The matrix also records 57 installer checks passing per environment. The current plain run also executed all 13 staged-commit cases and passed all 57 installer checks.
 - **GATE-02 — push timing and isolation:** `tmp/suc55/timing.log` records `c3b376f`: test hooks 68.7 s against a 60 s target, verdict fail; `tmp/suc55/timing3.log` records `daa5848`: 57.2 s, verdict pass. The runs had different starting loads (0.92 and 6.47) and both precede the Pi oracle and extra project tests; neither is a timing of the integrated tree. The no-range worst-case whole-push measurements were 264.4 s and 173.6 s respectively, not the test-hook subtotal. `tmp/suc55/validate28.log` records the listed validation hooks passing at `ac88c20`, with judge-record warnings; it is not current-tree validation.
@@ -122,7 +142,7 @@ Historical UAT (28-UAT.md, 2/2): the agent acted on the owner's delegation on 20
 
 ## Gaps Summary
 
-The historical verifier reported no gaps. Current local verification passes all five must-haves; the six-environment proof and timings above do not cover the new inventory.
+The historical verifier reported no gaps. The 03:59 UTC re-verification carries forward all five must-haves using current and historical evidence; the current six-environment check is limited to three modules, and the current timing covers test hooks only.
 
 ---
 
