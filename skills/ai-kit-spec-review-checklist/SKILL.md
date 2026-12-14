@@ -40,7 +40,8 @@ budget rules, tool-preference rule and legacy-tool-usage finding apply to the wh
      always means the generic checklists.
    - **`ARCHETYPE` given**: trust it — the orchestrator has project context you don't. Several
      archetypes mean a fused doc: apply each one's checklist. `ARCHETYPE = per document:` gives
-     each listed path its own archetype(s) (`+` joins fused ones). With no `ARCHETYPE`, classify
+     each listed path its own archetype(s); accept `+` between supplied fused archetypes.
+     With no `ARCHETYPE`, classify
      from the profile's `doc_types`, then by content shape.
    - **No `FRAMEWORK_PROFILE_PATH` (fallback)**: first match the document's own path against
      `references/doc-paths.md` (every profile's `doc_types` globs, counted only for a profile
@@ -93,6 +94,10 @@ Every reviewable document is one of four, or several **fused** in one file:
 | `requirements` | testable behavior the system must exhibit | numbered requirements, SHALL/EARS/user-stories, acceptance criteria |
 | `design` | how — architecture, data flow, contracts | components, interfaces, data models, diagrams; no step-by-step tasks |
 | `plan` | ordered, actionable work items | `### Task N`, `- [ ]` checkboxes, exact files/commands |
+
+Introductory motivation or goals supporting a design do not alone make it fused. Classify it
+as design; add intent when distinct intent content independently states the problem, scope or
+success outcomes beyond that design introduction. Apply the same distinction to other archetypes.
 
 `constitution` and `state` documents are **context** — `Read` them for grounding, don't
 review them.
@@ -223,10 +228,18 @@ declared worktree, target directory or cross-repo path, `Read` `references/decla
   > premise means two readers form different mental models and the doc's motivation may
   > collapse once corrected.
 
+  For a false claim contradicted by existing source, include a short exact quote of the
+  contradictory source and its path and line or section inside the existing finding line. Quote
+  only safe evidence; never quote secrets. If no safe quote is available, cite the source path
+  and location and explain the contradiction without disclosing sensitive content. For an absent
+  file, cite the checked path and explain its absence rather than inventing a quote.
+
 ## Phase 3 — Output template
 
 Minimal and structured — the reader may be an agent. No narration or summaries. State required
-*outcomes*, not suggested edits.
+*outcomes*, not suggested edits. For every outcome, including failures, emit the exact Status
+line as the final raw output line (not in a code fence or inline code). Do not append progress,
+notes, or any other text after it.
 
 Per issue, on one line ending with the period after Why:
 `- **<title>** — Location: <section/lines>. Required: <verifiable outcome>. Why: <reason>.`
@@ -234,7 +247,9 @@ With several files, Location starts with the file's path
 (`<path>: <section/lines>`); on a fused document, even reviewed alone, every finding uses
 `<path> [<archetype>]: <section/lines>`. A Cross-Document finding starts with the file that
 must change and names the other. With several files the `### Document Type` line lists
-`<path>=<archetype(s)>` per file.
+`<path>=<archetype(s)>` per file. On the `### Document Type` line, separate fused archetypes
+with comma-space, for example `generic · intent, design`; this output format also applies per
+file even when the dispatch input used `+`.
 
 ### Approved
 

@@ -1,0 +1,124 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent gpt-6.2-sol medium, successful native lane ping",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-spec-review-checklist\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":13,\"D8\":13},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":120,\"max_total\":125,\"percent\":96,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-checklist/SKILL.md\",\"line\":305,\"evidence\":\"“Editing the document under review | Never — editing corrupts the audit trail and prevents re-review on the same state” repeats the audit-only boundary at lines 11–13 and the same-state rationale at lines 28–31.\",\"fix\":\"Keep the audit-only rule and the shared-state rationale with the initial boundary. Move any unique rationale from this row there and record the removal of the duplicate row.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-checklist/evals/evals.json\",\"line\":173,\"evidence\":\"“The ### Document Type line reads generic · requirements, plan (both archetypes listed).” The only fused-output eval checks a single reviewed path. The suite never supplies an explicit per-document map with a fused path or asserts that commentary or a trailing fence cannot follow the final status.\",\"fix\":\"Add an output eval with two reviewed paths and an explicit per-document map containing a fused value joined with +. Check the comma-space output for the fused entry, the finding locations and that the exact raw Status line is last.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-spec-review-checklist/references/profile-fields.md\",\"line\":12,\"evidence\":\"“verify that MODIFIED/REMOVED target a real existing requirement once renames are resolved” conflicts with references/frameworks/openspec.md lines 46–49 and SKILL.md lines 140–143. For a REMOVED name already absent after early sync, the mandatory field guide requires the target to exist while the OpenSpec rules explicitly accept the absence.\",\"fix\":\"Keep the delta headings in the field guide and direct the reviewer to the resolved profile for target existence and ordering, expressly allowing already-synced REMOVED entries in OpenSpec.\"}]}"
+  }
+ ],
+ "digest": "e3c88d6ac0f4f126b636507430852f51c7b2c1a51fa84f2f0854d0aba99901d4",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "54.4",
+ "modules": [
+  "tests/test_ai_kit_spec.py",
+  "tests/test_ai_kit_spec_review_checklist.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_dist_closure.py",
+  "tests/test_framework_profiles.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "d1b067c1e13ba477015aec82d42e6dce37eb4966fe33dc6fb30a360efdfb704b",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": false,
+ "skill": "ai-kit-spec-review-checklist",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“Editing the document under review | Never — editing corrupts the audit trail and prevents re-review on the same state” repeats the audit-only boundary at lines 11–13 and the same-state rationale at lines 28–31.",
+    "file": "skills/ai-kit-spec-review-checklist/SKILL.md",
+    "fix": "Keep the audit-only rule and the shared-state rationale with the initial boundary. Move any unique rationale from this row there and record the removal of the duplicate row.",
+    "id": "D1-1",
+    "line": 305,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“The ### Document Type line reads generic · requirements, plan (both archetypes listed).” The only fused-output eval checks a single reviewed path. The suite never supplies an explicit per-document map with a fused path or asserts that commentary or a trailing fence cannot follow the final status.",
+    "file": "skills/ai-kit-spec-review-checklist/evals/evals.json",
+    "fix": "Add an output eval with two reviewed paths and an explicit per-document map containing a fused value joined with +. Check the comma-space output for the fused entry, the finding locations and that the exact raw Status line is last.",
+    "id": "D7-1",
+    "line": 173,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“verify that MODIFIED/REMOVED target a real existing requirement once renames are resolved” conflicts with references/frameworks/openspec.md lines 46–49 and SKILL.md lines 140–143. For a REMOVED name already absent after early sync, the mandatory field guide requires the target to exist while the OpenSpec rules explicitly accept the absence.",
+    "file": "skills/ai-kit-spec-review-checklist/references/profile-fields.md",
+    "fix": "Keep the delta headings in the field guide and direct the reviewer to the resolved profile for target existence and ordering, expressly allowing already-synced REMOVED entries in OpenSpec.",
+    "id": "D8-1",
+    "line": 12,
+    "severity": "high"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 96,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 13,
+   "D8": 13
+  },
+  "skill": "ai-kit-spec-review-checklist",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 120
+ }
+}

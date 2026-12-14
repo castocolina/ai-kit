@@ -61,7 +61,7 @@ Stop and ask the caller (don't edit) when:
 
 **All-or-nothing per finding.** If ANY part of a finding's `Required:` triggers escalation, escalate the WHOLE finding without performing any edit, even if other parts of the same finding look like trivial text fixes. Reason: a partial fix leaves the document in a half-resolved state — the caller cannot tell whether the text edit is correct without the strategy decision that was escalated.
 
-Escalation output: list the finding under `### Findings escalated` in the Fix Summary, with why it cannot be auto-fixed and the decision the caller must make; no edit is made for it.
+Escalation output: list the finding under `### Findings escalated` in the Fix Summary, with why it cannot be auto-fixed and the decision the caller must make; no edit is made for it. For a cross-document finding, name each unavailable path from `Location:` in its `Reason for escalation`, identifying whether it was not passed or not on disk.
 
 ## After editing
 
@@ -70,7 +70,7 @@ Escalation output: list the finding under `### Findings escalated` in the Fix Su
 
 ## Output
 
-After editing, emit one structured summary for the whole run, however many documents it edited. The orchestrator parses it to decide whether to re-invoke the reviewer.
+Emit one structured summary for the whole run, however many documents it edited. The orchestrator parses it to decide whether to re-invoke the reviewer. For start failures, normal runs, escalations and mechanical re-passes, make the chosen `### Status: ...` the final raw line of the response, with no text after it. Put risk information in the relevant existing finding section before the status; emit no trailing risk paragraph.
 
 ```
 ## Fix Summary: <doc path(s)>

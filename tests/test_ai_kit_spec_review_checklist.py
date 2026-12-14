@@ -229,6 +229,44 @@ class TestStatusContract(unittest.TestCase):
             self.assertIn("### Status: Failure — input not on disk.", _flat(self.text))
 
 
+class TestReportContractRules(unittest.TestCase):
+    def test_final_status_is_raw_and_last_for_every_outcome(self):
+        text = _flat(SKILL_MD.read_text(encoding="utf-8"))
+        self.assertIn(
+            "For every outcome, including failures, emit the exact Status line as the final raw "
+            "output line",
+            text,
+        )
+        self.assertIn("Do not append progress, notes, or any other text after it", text)
+
+    def test_headless_progress_uses_a_separate_channel_or_is_omitted(self):
+        text = _flat(HEADLESS_MD.read_text(encoding="utf-8"))
+        self.assertIn("a separate commentary channel excluded from the final response", text)
+        self.assertIn("On single-channel hosts, omit progress", text)
+        self.assertIn("never after the final Status line", text)
+
+    def test_fused_archetypes_keep_input_and_output_formats_distinct(self):
+        text = _flat(SKILL_MD.read_text(encoding="utf-8"))
+        self.assertIn("accept `+` between supplied fused archetypes", text)
+        self.assertIn("separate fused archetypes with comma-space", text)
+        self.assertIn("`generic · intent, design`", text)
+
+    def test_design_motivation_is_not_itself_a_distinct_intent(self):
+        text = _flat(SKILL_MD.read_text(encoding="utf-8"))
+        self.assertIn(
+            "Introductory motivation or goals supporting a design do not alone make it fused", text
+        )
+        self.assertIn("distinct intent content", text)
+
+    def test_false_claim_finding_includes_safe_exact_source_evidence(self):
+        text = _flat(SKILL_MD.read_text(encoding="utf-8"))
+        self.assertIn(
+            "a short exact quote of the contradictory source and its path and line or section", text
+        )
+        self.assertIn("never quote secrets", text)
+        self.assertIn("inside the existing finding line", text)
+
+
 class TestTemplates(unittest.TestCase):
     def setUp(self):
         self.text = SKILL_MD.read_text(encoding="utf-8")

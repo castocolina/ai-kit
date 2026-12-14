@@ -1,0 +1,133 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent gpt-6.2-sol medium, successful native lane ping",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-spec-review-fixer\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":18,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":14,\"D8\":12},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":119,\"max_total\":125,\"percent\":95.2,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-review-fixer/SKILL.md\",\"line\":110,\"evidence\":\"The Common Mistakes rows from “Adding new features or components” through “Performing the fix without reading the file” restate the choices already made explicit in Before editing, Editing rules and Escalation conditions. The adjacent Gotchas add distinct worktree and parser information.\",\"fix\":\"Keep each operational rule at its first point of use. Record the removal of the duplicate reminders, preserving the disagreement rule and the reformatting incident in Editing rules.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-fixer/evals/evals.json\",\"line\":86,\"evidence\":\"The mechanical re-pass must produce “one sentence naming what a user gets with --draft” and Edits Applied. Its two input files give only the flag name and an output sink with unspecified behavior. A compliant fixer could escalate for a missing design decision, as the casual case allows for the same finding.\",\"fix\":\"Supply the mechanical re-pass with a grounded user outcome, for example one explicit draft behavior sentence in its plan-after-first-pass fixture outside the editable Goal line, and assert that the Goal restates that behavior while the backing sentence stays unchanged.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-spec-review-fixer/SKILL.md\",\"line\":68,\"evidence\":\"Step 5 says “Edit a finding that fails this check again, or escalate it.” Step 6 invokes restoration when “a write or read-back fails.” A write and read can both succeed while the resulting text still fails the Required or scope check. The escalation branch does not say to undo that edit before reporting it, despite promising no edit for an escalated finding.\",\"fix\":\"Order snapshot, edit, and validation per finding. Explicitly restore that finding's changes before escalating after a failed Required or scope check, including any unintended edits, then verify restoration without reverting earlier findings. Use the existing Failure branch if restoration fails.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-review-fixer/SKILL.md\",\"line\":104,\"evidence\":\"The duplicate-title Gotcha says to add “Location: <its Location verbatim>.” or the finding goes to the owner “instead of a mechanical re-pass.” That resolves the summary-to-report match only. A MEDIUM finding with an otherwise matching Location still reaches a title-only re-pass, where references/unusual-inputs.md:13 escalates it as ambiguous.\",\"fix\":\"Clarify in the Gotcha that Location lets the caller match the summary for classification, and a shared-title mechanical re-pass still escalates with the affected Location requested under the documented title-only handoff.\"}]}"
+  }
+ ],
+ "digest": "966eb62c9a0e717e663bd62769dd9ba54ec804d2b46c77d48a847247ec9e3cf0",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "54.4",
+ "modules": [
+  "tests/test_ai_kit_spec_review_checklist.py",
+  "tests/test_ai_kit_spec_review_fixer.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_dist_closure.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_wizard_pty.py"
+ ],
+ "prompt_sha256": "7633c6134a6614737538d0a1c7a90f7e5a369d156e9d8407ad1fc4112cbd8450",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": false,
+ "skill": "ai-kit-spec-review-fixer",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "The Common Mistakes rows from “Adding new features or components” through “Performing the fix without reading the file” restate the choices already made explicit in Before editing, Editing rules and Escalation conditions. The adjacent Gotchas add distinct worktree and parser information.",
+    "file": "skills/ai-kit-spec-review-fixer/SKILL.md",
+    "fix": "Keep each operational rule at its first point of use. Record the removal of the duplicate reminders, preserving the disagreement rule and the reformatting incident in Editing rules.",
+    "id": "D1-1",
+    "line": 110,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The mechanical re-pass must produce “one sentence naming what a user gets with --draft” and Edits Applied. Its two input files give only the flag name and an output sink with unspecified behavior. A compliant fixer could escalate for a missing design decision, as the casual case allows for the same finding.",
+    "file": "skills/ai-kit-spec-review-fixer/evals/evals.json",
+    "fix": "Supply the mechanical re-pass with a grounded user outcome, for example one explicit draft behavior sentence in its plan-after-first-pass fixture outside the editable Goal line, and assert that the Goal restates that behavior while the backing sentence stays unchanged.",
+    "id": "D7-1",
+    "line": 86,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "Step 5 says “Edit a finding that fails this check again, or escalate it.” Step 6 invokes restoration when “a write or read-back fails.” A write and read can both succeed while the resulting text still fails the Required or scope check. The escalation branch does not say to undo that edit before reporting it, despite promising no edit for an escalated finding.",
+    "file": "skills/ai-kit-spec-review-fixer/SKILL.md",
+    "fix": "Order snapshot, edit, and validation per finding. Explicitly restore that finding's changes before escalating after a failed Required or scope check, including any unintended edits, then verify restoration without reverting earlier findings. Use the existing Failure branch if restoration fails.",
+    "id": "D8-1",
+    "line": 68,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The duplicate-title Gotcha says to add “Location: <its Location verbatim>.” or the finding goes to the owner “instead of a mechanical re-pass.” That resolves the summary-to-report match only. A MEDIUM finding with an otherwise matching Location still reaches a title-only re-pass, where references/unusual-inputs.md:13 escalates it as ambiguous.",
+    "file": "skills/ai-kit-spec-review-fixer/SKILL.md",
+    "fix": "Clarify in the Gotcha that Location lets the caller match the summary for classification, and a shared-title mechanical re-pass still escalates with the affected Location requested under the documented title-only handoff.",
+    "id": "D8-2",
+    "line": 104,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 95.2,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 18,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 14,
+   "D8": 12
+  },
+  "skill": "ai-kit-spec-review-fixer",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 119
+ }
+}

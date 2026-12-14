@@ -1,0 +1,57 @@
+{
+ "counts": {
+  "ai-kit-spec-review-checklist": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 1,
+    "judged_at": "d9c40316e351f343a5683d1924152c4958937515",
+    "percent": 96,
+    "source": "verdicts/54.2/ai-kit-spec-review-checklist/r1/native_gpt-6.2-sol-medium.json"
+   },
+   "reasons": [
+    "last verdict had a critical or high finding"
+   ]
+  },
+  "ai-kit-spec-review-fixer": {
+   "count": 2,
+   "jev": {
+    "asked": false,
+    "item": null,
+    "level": null,
+    "note": "not asked (deterministic two)"
+   },
+   "last_v4": {
+    "critical": 0,
+    "high": 2,
+    "judged_at": "dd1947c0aca98c1f1a6261976a87883332d48851",
+    "percent": 90.4,
+    "source": "verdicts/44.2/ai-kit-spec-review-fixer/r1/opencode_router-env_my-referee-one.json"
+   },
+   "reasons": [
+    "last verdict had a critical or high finding"
+   ]
+  }
+ },
+ "loop": "54.4",
+ "pool": {
+  "judges": [],
+  "members": [
+   "native:gpt-6.2-sol-medium"
+  ],
+  "native": "native:gpt-6.2-sol-medium",
+  "probes": [],
+  "substitutes": [
+   {
+    "judge": "native:gpt-6.2-sol-medium",
+    "reason": "judge list empty"
+   }
+  ]
+ }
+}

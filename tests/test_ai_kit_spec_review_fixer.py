@@ -81,6 +81,21 @@ class TestStatusContract(unittest.TestCase):
         self.assertIn("### Status: Failure — document not on disk", self.text)
         self.assertIn("with no edits", self.text)
 
+    def test_status_is_the_final_raw_line_for_every_outcome(self):
+        output = "\n".join(_section(self.text, "Output"))
+        self.assertIn("final raw line of the response", output)
+        self.assertIn("no text after it", output)
+        for case in ("start failures", "normal runs", "escalations", "mechanical re-passes"):
+            with self.subTest(case=case):
+                self.assertIn(case, output)
+        self.assertTrue(_fix_summary_blocks(self.text)[0][-1].startswith("### Status:"))
+
+    def test_risks_stay_in_existing_finding_sections(self):
+        output = "\n".join(_section(self.text, "Output"))
+        self.assertIn("risk information in the relevant existing finding section", output)
+        self.assertIn("before the status", output)
+        self.assertIn("no trailing risk paragraph", output)
+
     def test_mixed_run_reports_escalation_required(self):
         self.assertIn(
             "`Escalation Required` when any finding was escalated, even when others were edited",
@@ -124,6 +139,13 @@ class TestRules(unittest.TestCase):
         escalation = "\n".join(_section(self.text, "Escalation conditions"))
         self.assertNotIn("more than one document", escalation)
         self.assertIn("names a document you were not given or that is not on disk", escalation)
+
+    def test_missing_cross_document_paths_are_named_without_partial_edits(self):
+        escalation = "\n".join(_section(self.text, "Escalation conditions"))
+        self.assertIn("each unavailable path from `Location:`", escalation)
+        self.assertIn("Reason for escalation", escalation)
+        self.assertIn("without performing any edit", escalation)
+        self.assertIn("not passed or not on disk", escalation)
 
     def test_fix_summary_section_order(self):
         blocks = _fix_summary_blocks(self.text)

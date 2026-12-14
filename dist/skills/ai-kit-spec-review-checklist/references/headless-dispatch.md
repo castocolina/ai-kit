@@ -15,16 +15,14 @@ failure mode (an unconstrained run can exhaust the budget before it writes a rep
 budget-unaware run can run out of turns mid-review with no final report at all):
 
 1. **Minimize output tokens.** A tool `Read`/`search_graph`/`rg` call is enough — don't
-   also restate or re-print what it returned. Progress updates are a single short line ("reading
-   Task 4...") never a paragraph. Prefer targeted reads (line ranges, `search_graph`
+   also restate or re-print what it returned. Prefer targeted reads (line ranges, `search_graph`
    queries, `rg` matches) over reading whole files when only one section is needed.
-2. **Print each finding the moment you're confident in it**, as one plain progress line
+2. **Report progress only on a separate commentary channel excluded from the final response**,
+   when available. Use one short line per confident finding
    (`found <SEVERITY>: <title> — <location>`), never in the report's `- **<title>** —` bullet
-   shape: a bullet above the first severity heading would be parsed as a finding of its own.
-   Then keep reviewing — don't hold findings back "for the summary." If you run out of budget
-   before `### Status:`, the orchestrator records a Failure ("Reviewer did not emit a Status
-   line") and these lines are the only trace a person reading the transcript can recover. The
-   final report still restates every finding in the template shape, plus anything else found.
+   shape. On single-channel hosts, omit progress. The final report contains every finding in
+   the template shape. Progress is never after the final Status line; the exact raw Status line
+   is the last line of every final response, including failures.
 
 **When budget is visibly tight, prioritize reaching `### Status:` over deriving LOW findings
 and notes** — those are the only checks you may skip. If a blocking check (any CRITICAL, HIGH or

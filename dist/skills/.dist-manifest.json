@@ -1696,7 +1696,7 @@
   },
   "ai-kit-spec-review-checklist/SKILL.md": {
     "mode": 420,
-    "sha256": "6665a1f2088318600ed6191e1bd056244d8be42cf3de7f3a7ae1e7863ba00803",
+    "sha256": "7e6b3d904594fcdab49bd38651218224aabc41ac8e935e6f2204cb316ef7621b",
     "type": "file"
   },
   "ai-kit-spec-review-checklist/references": {
@@ -1754,7 +1754,7 @@
   },
   "ai-kit-spec-review-checklist/references/headless-dispatch.md": {
     "mode": 420,
-    "sha256": "70e1881a75514fec7a580df265e7ae83a0792d905b44c575f7b827d14847290a",
+    "sha256": "6ea12e038e6feba2885fe732b15a83f6bf5f5a6927441324cba5e157ae2b26a2",
     "type": "file"
   },
   "ai-kit-spec-review-checklist/references/profile-fields.md": {
@@ -1768,7 +1768,7 @@
   },
   "ai-kit-spec-review-fixer/SKILL.md": {
     "mode": 420,
-    "sha256": "440a0f37d04befe751ff8d14ba2ce9c376c4989a4d2e57cbd5228c0a35496bc4",
+    "sha256": "14719d506b74d36efdb56b7168d61cb7008ca33263f579bd49bd9b74daec536b",
     "type": "file"
   },
   "ai-kit-spec-review-fixer/references": {
