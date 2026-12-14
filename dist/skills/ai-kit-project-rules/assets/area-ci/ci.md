@@ -1,15 +1,21 @@
 # CI and architecture
 
-Jobs run the project's make targets in this order: `make validate`, then `make test`
-(which includes `arch-test`), then image build and deploy only when the repository
-already has those targets. Foreign jobs, secrets and deploy steps stay as written.
+Include `.aikit/ci.mk` from the root Makefile. CI requires `make`, Python 3,
+`.aikit/testing/check-tests`, and the project's own test dependencies on the
+runner. `make test-ci` runs `validate` then the CI test selector, which includes
+architecture checks. Provision any project-specific tools in the runner separately.
 
-A new external action is not added until its immutable revision is verified. Until
-then the checkout action is pending.
+GitHub uses `.github/workflows/ai-kit.yml`, with a verified immutable checkout
+revision, full history, read-only contents permission, and no persisted checkout
+credentials. GitLab uses `.aikit/ci.gitlab.yml`: add this local include to the
+root GitLab CI file before it can run:
 
-`make test` runs `arch-test`, which parses project Python with `ast` and fails when
-one project module imports another. It does not import the modules it checks.
-Integration and end-to-end tests stay the project's own suites; run them through
-`make test` after `arch-test`. The generated files are owned only while their
-managed header still matches. Prerequisites: a root Makefile that includes
-`.aikit/ci.mk`, and Python on `PATH` for the local checks.
+```yaml
+include:
+  - local: .aikit/ci.gitlab.yml
+```
+
+The GitLab runner must have full history and the required tools. Static include
+reading cannot verify conditional or remote includes. Neither proposal deploys
+or configures secrets. Existing CI files are not changed; generated files are
+owned only while their managed header matches their contents.

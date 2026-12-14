@@ -10,10 +10,36 @@ from pathlib import Path
 ASSETS = Path(__file__).resolve().parents[1] / "assets" / "area-ci"
 MARKERS = {
     ".aikit/ci.mk": "# ai-kit:ci sha256={digest}",
+    ".aikit/ci.gitlab.yml": "# ai-kit:ci sha256={digest}",
+    ".github/workflows/ai-kit.yml": "# ai-kit:ci sha256={digest}",
     "scripts/check-arch.py": "# ai-kit:ci sha256={digest}",
     "scripts/check-ci.py": "# ai-kit:ci sha256={digest}",
     "docs/run-book/ci.md": "<!-- ai-kit:runbook topic=ci sha256={digest} -->",
 }
+
+GITHUB = """name: ai-kit CI
+on:
+  push:
+    branches: ['**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: make test-ci
+"""
+GITLAB = """ai-kit-test:
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - make test-ci
+"""
 
 
 def _marker(relative: str, body: str) -> str:
@@ -39,49 +65,9 @@ def _proposal(root: Path, relative: str, body: str) -> dict:
     return {"path": relative, "original_sha256": digest, "content": content, "owned": owned}
 
 
-def _targets(root: Path) -> set[str]:
-    makefile = root / "Makefile"
-    text = makefile.read_text(encoding="utf-8") if makefile.is_file() else ""
-    names = set()
-    for line in text.splitlines():
-        if ":" in line[:40]:
-            names.add(line.split(":", 1)[0].strip())
-    return names
-
-
-def _jobs(kind: str, targets: set[str]) -> list[str]:
-    steps = ["make validate", "make test"]
-    if "image" in targets or "docker-build" in targets:
-        steps.append("make image")
-    if kind != "cli" and "deploy" in targets:
-        steps.append("make deploy")
-    return steps
-
-
-def _workflow(existing: str, steps: list[str]) -> str:
-    job = ["  validate:", "    runs-on: ubuntu-latest", "    steps:"]
-    job.extend(f"      - run: {step}" for step in steps)
-    block = "\n".join(job) + "\n"
-    if not existing.strip():
-        return "name: ci\njobs:\n" + block
-    if "\njobs:" in "\n" + existing:
-        return existing.rstrip() + "\n" + block
-    return existing.rstrip() + "\njobs:\n" + block
-
-
-def _workflow_path(root: Path) -> str | None:
-    directory = root / ".github" / "workflows"
-    if not directory.is_dir():
-        return None
-    names = sorted(path.name for path in directory.iterdir() if path.suffix in {".yml", ".yaml"})
-    return f".github/workflows/{names[0]}" if names else None
-
-
 def propose(root: Path, *, kind: str = "cli") -> dict:
-    """Return CI proposals. `kind` selects deploy jobs; it never writes."""
+    """Return managed CI proposals without running project commands or writing files."""
     root = Path(root)
-    targets = _targets(root)
-    steps = _jobs(kind, targets)
     managed = (
         "scripts/check-arch.py",
         "scripts/check-ci.py",
@@ -92,28 +78,31 @@ def propose(root: Path, *, kind: str = "cli") -> dict:
         _proposal(root, relative, (ASSETS / Path(relative).name).read_text(encoding="utf-8"))
         for relative in managed
     ]
-    workflow = _workflow_path(root)
-    if workflow:
-        current = (root / workflow).read_text(encoding="utf-8")
-        desired = _workflow(current, steps)
-        proposals.append({
-            "path": workflow,
-            "original_sha256": hashlib.sha256(current.encode()).hexdigest(),
-            "content": desired,
-            "owned": False,
-        })
     checks = [
-        "local checks: scripts/check-ci.py, scripts/check-arch.py",
-        "make order: validate, test (arch-test included)",
+        "CI runs make test-ci: validate, then the CI test selector (including architecture)",
+        "requires root Makefile to include .aikit/ci.mk, Python 3, make and project test tools",
+        "CI configuration is proposed without executing project commands",
     ]
-    unresolved = ["pending: actions/checkout has no verified immutable revision"]
+    unresolved = []
     gitlab = (root / ".gitlab-ci.yml").is_file() or (root / ".gitlab-ci.yaml").is_file()
+    workflows = root / ".github" / "workflows"
+    github = workflows.is_dir() and any(
+        path.suffix in {".yml", ".yaml"} for path in workflows.iterdir()
+    )
+    if github or not gitlab:
+        proposals.append(_proposal(root, ".github/workflows/ai-kit.yml", GITHUB))
     if gitlab:
+        fragment = ".aikit/ci.gitlab.yml"
+        proposals.append(_proposal(root, fragment, GITLAB))
         skill = str(Path(__file__).resolve().parents[1])
         sys.path.insert(0, skill)
         ci_parse = importlib.import_module("ai_kit_project_rules_cicd.ci_parse")
         included = ci_parse.local_include_sites(str(root))
         unresolved.extend(included["unresolved"])
-        checks.append("gitlab local includes read: " + ", ".join(
-            name for name in included if name != "unresolved") or "none")
+        if fragment not in included:
+            unresolved.append(f"pending: add a local include for {fragment} to GitLab root CI")
+        checks.append(
+            "GitLab local include reading is static; "
+            "conditions and remote includes are not verified"
+        )
     return {"proposals": proposals, "checks": checks, "unresolved": unresolved}

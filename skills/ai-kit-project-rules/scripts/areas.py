@@ -20,6 +20,7 @@ import area_testing
 from bootstrap import safe, write
 
 MANIFEST = ".aikit/areas.json"
+STARTER = ".aikit/testing/test_concurrency.py"
 FRAGMENTS = (".aikit/setup.mk", ".aikit/testing.mk", ".aikit/ci.mk", ".aikit/container.mk")
 
 _PUSH_HOOK = """#!/usr/bin/env python3
@@ -182,6 +183,8 @@ def _collect(root: Path, results: list[dict], managed: dict) -> tuple:
             seen.add(name)
             raw = _current(root, name)
             actual = digest(raw) if raw is not None else None
+            if name == STARTER and (raw is not None or name in managed):
+                continue
             if actual != item["original_sha256"]:
                 if (
                     name not in managed
@@ -318,8 +321,10 @@ def apply(root: Path, result: dict) -> list[str]:
             write(destination, item["content"])
             if name in (".aikit/testing/pre-commit", ".aikit/testing/pre-push"):
                 os.chmod(destination, destination.stat().st_mode | 0o111)
-            managed[name] = digest(item["content"].encode())
+            if name != STARTER:
+                managed[name] = digest(item["content"].encode())
             written.append(name)
+        managed.pop(STARTER, None)
         write(_path(root, MANIFEST), json.dumps(managed, indent=2, sort_keys=True) + "\n")
     except OSError as exc:
         raise OSError(f"partial apply; completed {written}: {exc}") from exc

@@ -14,6 +14,40 @@ JS_IMPORT = re.compile(
     r"""|\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)"""
 )
 DYNAMIC = re.compile(r"__import__\s*\(|importlib|import\s*\(")
+TOOL_DIRS = {".aikit", ".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
+DEPENDENCY_DIRS = {".venv", "venv", "node_modules"}
+INVENTORY_PATHS = ["--", ".", *(
+    f":(exclude,glob)**/{name}/**" for name in sorted(TOOL_DIRS | DEPENDENCY_DIRS)
+)]
+
+
+def project_files(root: Path):
+    """Yield project files without following symlinks or scanning dependencies."""
+    tracked = _git_paths(root, ["ls-files", "--cached", "-z"])
+    untracked = _git_paths(root, ["ls-files", "--others", "--exclude-standard", "-z",
+                                   *INVENTORY_PATHS])
+    if tracked is not None and untracked is not None:
+        for rel in sorted(set(tracked + untracked)):
+            path = root / rel
+            if (not TOOL_DIRS.intersection(Path(rel).parts) and not path.is_symlink()
+                    and path.is_file()
+                    and not any((root / parent).is_symlink() for parent in Path(rel).parents)):
+                yield path
+        return
+    try:
+        probe = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=root,
+                               capture_output=True, check=False)
+    except OSError as exc:
+        raise OSError("git inventory failed") from exc
+    if probe.returncode == 0 or (root / ".git").exists():
+        raise OSError("git inventory failed")
+    for directory, dirs, files in os.walk(root, followlinks=False):
+        dirs[:] = sorted(name for name in dirs if name not in TOOL_DIRS | DEPENDENCY_DIRS
+                         and not (Path(directory) / name).is_symlink())
+        for name in sorted(files):
+            path = Path(directory) / name
+            if not path.is_symlink() and path.is_file():
+                yield path
 
 
 def _changed(root: Path, kwargs: dict) -> list[str] | None:
@@ -56,7 +90,7 @@ def _git_paths(root: Path, args: list[str]) -> list[str] | None:
         return None
     if proc.returncode != 0:
         return None
-    return [raw.decode() for raw in proc.stdout.split(b"\0") if raw]
+    return [os.fsdecode(raw) for raw in proc.stdout.split(b"\0") if raw]
 
 
 def _select(root: Path, changed: list[str] | None, kwargs: dict, graph_note: str | None) -> dict:
@@ -147,19 +181,22 @@ def _index_tree(git) -> str | None:
         return "deletion or rename in index"
     if git("diff", "--name-only", "-z", "--no-renames"):
         return "worktree differs from index"
-    untracked = git("ls-files", "--others", "--exclude-standard", "-z").split(b"\0")
+    untracked = git("ls-files", "--others", "--exclude-standard", "-z",
+                    *INVENTORY_PATHS).split(b"\0")
     if any(_outside_tooling(p) for p in untracked):
         return "untracked worktree files"
-    ignored = git("ls-files", "--others", "--ignored", "--exclude-standard", "-z").split(b"\0")
+    ignored = git("ls-files", "--others", "--ignored", "--exclude-standard", "-z",
+                  *INVENTORY_PATHS).split(b"\0")
     if any(_ignored_source(p) for p in ignored):
         return "ignored worktree source files"
     return None
 
 
 def _outside_tooling(path: bytes) -> bool:
-    if not path or path.startswith(b".aikit/"):
+    if not path:
         return False
-    return b"__pycache__" not in path.split(b"/")
+    parts = set(os.fsdecode(path).split("/"))
+    return not parts.intersection(TOOL_DIRS | DEPENDENCY_DIRS)
 
 
 def _ignored_source(path: bytes) -> bool:
@@ -209,27 +246,20 @@ def _full(tests: list[str], total: int, reason: str) -> dict:
 
 
 def _test_files(root: Path) -> list[str]:
-    found = []
-    for path in root.rglob("*"):
-        if not path.is_file() or ".aikit" in path.parts:
-            continue
-        rel = path.relative_to(root).as_posix()
-        name = path.name
-        py_test = name.startswith("test_") and name.endswith(".py")
-        js_test = name.endswith((".test.js", ".test.ts", ".spec.js", ".spec.ts"))
-        if py_test or js_test:
-            found.append(rel)
-    return sorted(found)
+    return sorted(path.relative_to(root).as_posix() for path in project_files(root)
+                  if _is_test(path.name))
 
 
 def _shared(path: str) -> bool:
     name = Path(path).name
-    return path.startswith("shared/") or name in {"Makefile", "pyproject.toml", "package.json"}
+    return path.startswith("shared/") or name in {
+        "Makefile", "pyproject.toml", "package.json", "__init__.py"
+    }
 
 
 def _graph(root: Path) -> tuple[dict[str, set[str]], str | None]:
     """path -> modules it imports (repo-relative). Empty reason means the graph is complete."""
-    all_files = [path for path in root.rglob("*") if path.is_file() and ".aikit" not in path.parts]
+    all_files = list(project_files(root))
     unsupported = next((path for path in all_files if path.suffix in {".go", ".rs", ".java"}), None)
     if unsupported:
         return {}, f"unsupported stack: {unsupported.relative_to(root)}"
@@ -357,8 +387,9 @@ def _dependents(reverse: dict[str, set[str]], origin: str) -> set[str]:
 
 def _is_test(rel: str) -> bool:
     name = Path(rel).name
-    return (name.startswith("test_") and name.endswith(".py")) or name.endswith(
-        (".test.js", ".test.ts", ".spec.js", ".spec.ts")
+    path = Path(name)
+    return (name.startswith("test_") and name.endswith(".py")) or (
+        path.suffix in SOURCE_SUFFIXES - {".py"} and path.stem.endswith((".test", ".spec"))
     )
 
 

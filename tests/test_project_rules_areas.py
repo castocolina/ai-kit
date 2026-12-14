@@ -38,6 +38,124 @@ class AreasTests(unittest.TestCase):
         path_patch.start()
         self.addCleanup(path_patch.stop)
 
+    def test_ci_selects_push_ranges_and_falls_back_safely(self):
+        def git(*args):
+            return subprocess.check_output(
+                ["git", "-C", str(self.root), "-c", "user.name=Test",
+                 "-c", "user.email=test@example.com", *args], text=True
+            ).strip()
+
+        git("init", "-q")
+        (self.root / "tests").mkdir()
+        (self.root / "app.py").write_text("VALUE = 1\n")
+        (self.root / "other.py").write_text("VALUE = 1\n")
+        for name in ("app", "other"):
+            (self.root / f"tests/test_{name}.py").write_text(
+                f"import unittest\nimport {name}\nclass Test(unittest.TestCase):\n"
+                " def test_value(self): self.assertEqual(1, 1)\n"
+            )
+        areas.apply(self.root, areas.propose(self.root))
+        git("add", ".")
+        git("commit", "-qm", "base")
+        base = git("rev-parse", "HEAD")
+        (self.root / "app.py").write_text("VALUE = 2\n")
+        git("add", "app.py")
+        git("commit", "-qm", "source")
+        source = git("rev-parse", "HEAD")
+        (self.root / "README.md").write_text("Documentation\n")
+        git("add", "README.md")
+        git("commit", "-qm", "docs")
+        tip = git("rev-parse", "HEAD")
+        event = Path(self.bin.name) / "event.json"
+        runner = ["make", "test-ci"]
+        clean_env = {key: value for key, value in os.environ.items()
+                     if not key.startswith(("GITHUB_", "GITLAB_", "CI_"))}
+
+        def run(provider, before, after, **changes):
+            env = clean_env.copy()
+            if provider == "github":
+                event.write_text(json.dumps({"before": before, "after": after}))
+                env.update(GITHUB_EVENT_NAME="push", GITHUB_REF="refs/heads/main",
+                           GITHUB_EVENT_PATH=str(event))
+            else:
+                env.update(CI_PIPELINE_SOURCE="push", CI_COMMIT_BRANCH="main",
+                           CI_COMMIT_BEFORE_SHA=before, CI_COMMIT_SHA=after)
+            env.update(changes)
+            return subprocess.run(runner, cwd=self.root, env=env, capture_output=True, text=True)
+
+        for provider in ("github", "gitlab"):
+            with self.subTest(provider=provider):
+                result = run(provider, base, tip)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("ci wiring present", result.stdout)
+                self.assertIn("selected 1/2", result.stdout)
+                docs = run(provider, source, tip)
+                self.assertEqual(docs.returncode, 0, docs.stdout + docs.stderr)
+                self.assertIn("selected 0/2", docs.stdout)
+                override = ({"GITHUB_EVENT_NAME": "pull_request"} if provider == "github"
+                            else {"CI_PIPELINE_SOURCE": "schedule"})
+                result = run(provider, base, tip, **override)
+                self.assertIn("selected 2/2", result.stdout)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                for before, after in (("0" * len(base), tip), (tip, base), (base[:8], tip)):
+                    result = run(provider, before, after)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertIn("selected 2/2", result.stdout)
+                (self.root / "scripts/check-arch.py").write_text(
+                    "import sys\nprint('architecture command failed', file=sys.stderr)\n"
+                    "raise SystemExit(7)\n"
+                )
+                result = run(provider, base, tip)
+                git("checkout", "--", "scripts/check-arch.py")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("architecture command failed", result.stderr)
+                self.assertIn("Error 7", result.stderr)
+
+        (self.root / "tests/test_other.py").write_text(
+            "import unittest\nimport other\nclass Test(unittest.TestCase):\n"
+            " def test_value(self): self.fail('unrelated failure')\n"
+        )
+        git("add", "tests/test_other.py")
+        git("commit", "-qm", "unrelated failure")
+        failing_base = git("rev-parse", "HEAD")
+        (self.root / "app.py").write_text("VALUE = 3\n")
+        git("add", "app.py")
+        git("commit", "-qm", "source again")
+        failing_source = git("rev-parse", "HEAD")
+        (self.root / "README.md").write_text("More documentation\n")
+        git("add", "README.md")
+        git("commit", "-qm", "docs again")
+        failing_tip = git("rev-parse", "HEAD")
+        for provider in ("github", "gitlab"):
+            with self.subTest(provider=provider, scenario="unrelated and docs"):
+                result = run(provider, failing_base, failing_tip)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("selected 1/2", result.stdout)
+                self.assertEqual(run(provider, failing_source, failing_tip).returncode, 0)
+                result = run(provider, "0" * len(base), failing_tip)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("unrelated failure", result.stderr)
+                self.assertIn("selected 2/2", result.stdout)
+
+        (self.root / "tests/test_app.py").write_text(
+            "import unittest\nimport app\nclass Test(unittest.TestCase):\n"
+            " def test_value(self): self.fail('selected failure')\n"
+        )
+        git("add", "tests/test_app.py")
+        git("commit", "-qm", "selected failure")
+        selected_tip = git("rev-parse", "HEAD")
+        for provider in ("github", "gitlab"):
+            result = run(provider, failing_tip, selected_tip)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("selected failure", result.stderr)
+            self.assertIn("selected 1/2", result.stdout)
+
+        for test in (self.root / "tests").glob("test_*.py"):
+            test.unlink()
+        result = run("github", "0" * len(base), selected_tip)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no tests discovered", result.stderr)
+
     def test_container_backends_use_unavailable_fakes(self):
         for name in ("docker", "podman", "container"):
             with self.subTest(name=name):
@@ -58,6 +176,66 @@ class AreasTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             areas.propose(self.root)
         self.assertEqual((self.root / ".aikit/testing.mk").read_text(), "user edit\n")
+
+    def test_reapply_refreshes_intact_managed_selector(self):
+        areas.apply(self.root, areas.propose(self.root))
+        selector = self.root / ".aikit/testing/selector.py"
+        updated = self.root / "updated-selector.py"
+        updated.write_text("# updated selector\n")
+        with patch.object(areas.area_testing, "_ASSET", updated):
+            areas.apply(self.root, areas.propose(self.root))
+        self.assertEqual(selector.read_text(), "# updated selector\n")
+        manifest = json.loads((self.root / ".aikit/areas.json").read_text())
+        self.assertEqual(
+            manifest[".aikit/testing/selector.py"], areas.digest(selector.read_bytes())
+        )
+
+    def test_concurrency_starter_is_user_owned_and_legacy_edits_migrate(self):
+        areas.apply(self.root, areas.propose(self.root, "api"))
+        starter = self.root / ".aikit/testing/test_concurrency.py"
+        manifest_path = self.root / ".aikit/areas.json"
+        manifest = json.loads(manifest_path.read_text())
+        self.assertNotIn(".aikit/testing/test_concurrency.py", manifest)
+        manifest[".aikit/testing/test_concurrency.py"] = areas.digest(starter.read_bytes())
+        manifest_path.write_text(json.dumps(manifest))
+        starter.write_text("# user implemented concurrency\n")
+        updated = self.root / "updated-selector.py"
+        updated.write_text("# refreshed selector\n")
+        with patch.object(areas.area_testing, "_ASSET", updated):
+            areas.apply(self.root, areas.propose(self.root, "api"))
+        self.assertEqual(starter.read_text(), "# user implemented concurrency\n")
+        self.assertNotIn(
+            ".aikit/testing/test_concurrency.py", json.loads(manifest_path.read_text())
+        )
+        self.assertEqual((self.root / ".aikit/testing/selector.py").read_text(),
+                         "# refreshed selector\n")
+        areas.apply(self.root, areas.propose(self.root, "cli"))
+        self.assertEqual(starter.read_text(), "# user implemented concurrency\n")
+
+    def test_legacy_missing_starter_is_not_recreated_during_migration(self):
+        areas.apply(self.root, areas.propose(self.root))
+        starter = self.root / ".aikit/testing/test_concurrency.py"
+        manifest_path = self.root / ".aikit/areas.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest[".aikit/testing/test_concurrency.py"] = areas.digest(starter.read_bytes())
+        manifest_path.write_text(json.dumps(manifest))
+        starter.unlink()
+        areas.apply(self.root, areas.propose(self.root))
+        self.assertFalse(starter.exists())
+        self.assertNotIn(
+            ".aikit/testing/test_concurrency.py", json.loads(manifest_path.read_text())
+        )
+
+    def test_edited_managed_selector_refuses_refresh(self):
+        areas.apply(self.root, areas.propose(self.root))
+        selector = self.root / ".aikit/testing/selector.py"
+        selector.write_text("# user edit\n")
+        updated = self.root / "updated-selector.py"
+        updated.write_text("# newer selector\n")
+        with patch.object(areas.area_testing, "_ASSET", updated), \
+             self.assertRaisesRegex(ValueError, "managed file edited"):
+            areas.propose(self.root)
+        self.assertEqual(selector.read_text(), "# user edit\n")
 
     def test_cli_consent_binds_the_reviewed_preview(self):
         entry = ROOT / "skills/ai-kit-project-rules/ai-kit-project-rules.py"

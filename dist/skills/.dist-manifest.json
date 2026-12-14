@@ -767,12 +767,12 @@
   },
   "ai-kit-project-rules/assets/area-ci/ci.md": {
     "mode": 420,
-    "sha256": "4e944517ed7edc5568a41440fb7db7ce93fea3c1abcf904fa0f62844579bf1d1",
+    "sha256": "8e9c8b1cf88cb681f072c7ee5447b07013a2f09af0d8df42d19da186d80ff0b0",
     "type": "file"
   },
   "ai-kit-project-rules/assets/area-ci/ci.mk": {
     "mode": 420,
-    "sha256": "17b204a9fc14dd4e1301872b3d922852eb0f05da582d3c80b19772fe6b5581c4",
+    "sha256": "3a47333079dd4eed7b3214d9fe09329893ca0c30941ce2c6ff285b726481ca77",
     "type": "file"
   },
   "ai-kit-project-rules/assets/area-container": {
@@ -809,12 +809,12 @@
   },
   "ai-kit-project-rules/assets/area-testing/README.md": {
     "mode": 420,
-    "sha256": "6ef5b4e68f3ad8c283e5e6dbced017640c41404d31946e93db228928c887ce41",
+    "sha256": "168f028a902be3a2f5fe1b9fa742529074392760157f798e723b181b725f34ca",
     "type": "file"
   },
   "ai-kit-project-rules/assets/area-testing/selector.py": {
     "mode": 420,
-    "sha256": "46dfbdb1db096a059caa2fcc59a133f54e87cc3b0c33cf5ea9ad464f0b1b1769",
+    "sha256": "ba845ed2cd414c2b8e462bb40005c780a3456e0bd87d275bbe60e5db9ea0cd82",
     "type": "file"
   },
   "ai-kit-project-rules/assets/assessment-base.md": {
@@ -1007,7 +1007,7 @@
   },
   "ai-kit-project-rules/references/area-workflow.md": {
     "mode": 420,
-    "sha256": "c77c9bb86c9876bbf54743651ac0df9abd4d7d80c2d42412866c46d7510bd34f",
+    "sha256": "3eff7159738ef08a4c126a6265add9c1965d08123f76fd2072eccb39cfff59b8",
     "type": "file"
   },
   "ai-kit-project-rules/references/assessment.md": {
@@ -1066,7 +1066,7 @@
   },
   "ai-kit-project-rules/scripts/area_ci.py": {
     "mode": 420,
-    "sha256": "a5fcdd83700d62c962b9029c4d2428109796d36bb88481123d8d2c02da194fd4",
+    "sha256": "a86aa7775433a59c90467686c49ad62f60de5ae573c7e64020d4b2bd3dce0b92",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/area_container.py": {
@@ -1081,12 +1081,12 @@
   },
   "ai-kit-project-rules/scripts/area_testing.py": {
     "mode": 420,
-    "sha256": "60d96482e14d3a1f4251f3526e5da8e952b585fb7ff03126cb339e770747452a",
+    "sha256": "be58c67ea1fafb1a5250e95440d50b2f19f63c550e1dc2b579a108722b4ba37f",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/areas.py": {
     "mode": 420,
-    "sha256": "1624b72cc19565822f63a7a9dec155f912e29ab384f99794fd1f4504b72e053d",
+    "sha256": "f540f734db4cb2cd1e62a0a1bd6384b07a087741ecab48f39f2dc79f927a39f4",
     "type": "file"
   },
   "ai-kit-project-rules/scripts/atomic_json.py": {

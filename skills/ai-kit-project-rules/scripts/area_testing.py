@@ -86,14 +86,14 @@ def _proposal(root: Path, rel: str, content: str) -> dict:
     digest = hashlib.sha256(current.encode()).hexdigest()
     if current == content:
         return {"path": rel, "original_sha256": digest, "content": content, "owned": True}
-    return {"path": rel, "original_sha256": digest, "content": current, "owned": False}
+    return {"path": rel, "original_sha256": digest, "content": content, "owned": False}
 
 
 def _unresolved(root: Path, kind: str, kwargs: dict) -> list[str]:
     items = []
     if kind not in {"cli", "desktop", "api", "service", "multi-user"}:
         items.append(f"pending project kind: {kind}")
-    for path in root.rglob("*"):
+    for path in _selector.project_files(root):
         if path.suffix in {".go", ".rs", ".java"}:
             items.append(f"unsupported stack: {path.suffix.lstrip('.')}")
             break
@@ -171,7 +171,7 @@ def _check_tests(serial: list[str] | tuple[str, ...]) -> str:
 
 _CHECK_TESTS = r'''#!/usr/bin/env python3
 """Project-local test selector and parallel runner. Stdlib only. Never evals project text."""
-import argparse, os, subprocess, sys, time
+import argparse, json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import selector
@@ -208,6 +208,34 @@ def cpus():
 def workers(n):
     return max(1, min(n, int(share() * cpus())))
 
+def ci_range():
+    github = any(key.startswith("GITHUB_") for key in os.environ)
+    gitlab = any(key.startswith("GITLAB_") for key in os.environ) or any(
+        key in os.environ for key in ("CI_PIPELINE_SOURCE", "CI_COMMIT_BRANCH",
+                                      "CI_COMMIT_BEFORE_SHA", "CI_COMMIT_SHA")
+    )
+    if github == gitlab:
+        return None
+    if github:
+        if (os.environ.get("GITHUB_EVENT_NAME") != "push"
+                or not os.environ.get("GITHUB_REF", "").startswith("refs/heads/")
+                or os.environ.get("GITHUB_REF") == "refs/heads/"):
+            return None
+        try:
+            with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                payload = json.load(event)
+            base, tip = payload["before"], payload["after"]
+        except (OSError, KeyError, ValueError, TypeError):
+            return None
+    else:
+        if os.environ.get("CI_PIPELINE_SOURCE") != "push" or not os.environ.get("CI_COMMIT_BRANCH"):
+            return None
+        base, tip = os.environ.get("CI_COMMIT_BEFORE_SHA"), os.environ.get("CI_COMMIT_SHA")
+    if not all(isinstance(sha, str) and re.fullmatch(r"(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})", sha)
+               and int(sha, 16) for sha in (base, tip)) or len(base) != len(tip):
+        return None
+    return [base, tip]
+
 def main(argv):
     if "--share-only" in argv:
         print(share())
@@ -217,11 +245,17 @@ def main(argv):
     parser.add_argument("--changed", action="append")
     parser.add_argument("--staged", action="store_true")
     parser.add_argument("--push", nargs=2, metavar=("BASE", "TIP"))
+    parser.add_argument("--ci", action="store_true")
     parser.add_argument("--dry-modules", action="store_true")
     parser.add_argument("--modules", nargs="+")
     args = parser.parse_args(argv)
     root = Path.cwd()
+    if args.ci:
+        if args.push or args.staged or args.changed is not None or args.modules or args.tier:
+            parser.error("--ci cannot be combined with test selection options")
+        args.push = ci_range()
     tests = selector._test_files(root)
+    selection = None
     if args.modules is not None:
         modules = args.modules
         reason = "explicit modules"
@@ -241,6 +275,21 @@ def main(argv):
             print(f"full suite: {reason}", file=sys.stderr)
         print("\n".join(modules))
         return 0
+    if selection is not None and selection["mode"] == "docs":
+        return check_docs(root, args)
+    if ((selection is not None and selection["mode"] == "full" and selection["total"] == 0)
+            or (args.ci and selection is None and not tests)):
+        print(f"full suite unavailable: no tests discovered ({reason})", file=sys.stderr)
+        return 1
+    if args.ci:
+        try:
+            arch_code = subprocess.run([sys.executable, "scripts/check-arch.py"], cwd=root,
+                                       check=False).returncode
+        except OSError as exc:
+            print(f"architecture check failed: {exc}", file=sys.stderr)
+            return 1
+        if arch_code:
+            return arch_code
     started = time.monotonic()
     serial = [m for m in modules if m in SERIAL]
     parallel = [m for m in modules if m not in SERIAL]
@@ -250,6 +299,39 @@ def main(argv):
     print(f"selected {len(modules)}/{len(tests)} ({reason}); saved unknown")
     print(f"duration {time.monotonic() - started:.3f}")
     return code
+
+def check_docs(root, args):
+    started = time.monotonic()
+    try:
+        if args.staged:
+            commands = [["git", "diff", "--check", "--cached"]]
+        elif args.push:
+            commands = [["git", "diff", "--check", *args.push, "--"]]
+        else:
+            commands = []
+            for name in args.changed:
+                path = root / name
+                if Path(name).is_absolute() or path.is_symlink() or not path.is_file():
+                    print(f"cannot check document: {name}", file=sys.stderr)
+                    return 1
+                if not path.resolve().is_relative_to(root.resolve()):
+                    print(f"document outside project: {name}", file=sys.stderr)
+                    return 1
+                commands.append(["git", "diff", "--no-index", "--check", "--", os.devnull, name])
+        for command in commands:
+            code = subprocess.run(command, cwd=root, check=False).returncode
+            if code and not (code == 1 and "--no-index" in command):
+                return code
+    except OSError as exc:
+        print(f"doc check failed: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        tests = selector._test_files(root)
+        if args.tier:
+            tests = [m for m in tests if tier(m) == args.tier]
+        print(f"selected 0/{len(tests)} (docs-only); saved unknown")
+        print(f"duration {time.monotonic() - started:.3f}")
+    return 0
 
 def tier(module):
     parts = Path(module).parts

@@ -13,6 +13,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPTS = REPO / "skills/ai-kit-project-rules/scripts"
@@ -316,7 +317,9 @@ class AreaTestingTest(unittest.TestCase):
         (self.root / ".aikit/testing.mk").write_text("# owner edit\n", encoding="utf-8")
         kept = self._by_path(self._propose(kind="cli"))[".aikit/testing.mk"]
         self.assertFalse(kept["owned"])
-        self.assertEqual(kept["content"], "# owner edit\n")
+        self.assertEqual(kept["content"].encode(), include["content"].encode())
+        self.assertEqual(kept["original_sha256"], _sha("# owner edit\n"))
+        self.assertEqual((self.root / ".aikit/testing.mk").read_bytes(), b"# owner edit\n")
 
     def test_generated_runner_parallel_serial_and_share(self):
         """A share that can rise, a serial file running with the pool, or a non-overlapping pair
@@ -586,6 +589,123 @@ class AreaTestingTest(unittest.TestCase):
         self.assertIn("selected 2/2", renamed.stdout)
         self.assertIn("deletion", renamed.stdout.lower())
 
+    def test_generated_runner_inventory_and_git_guards(self):
+        self._js("src/a.mjs", "export const a = 1\n")
+        self._js("tests/a.test.mjs", "import '../src/a.mjs'\nthrow new Error('node failure')\n")
+        self._js("tests/b.spec.cjs", "// unrelated\n")
+        self._py("pkg/__init__.py", "VALUE = 1\n")
+        self._py("tests/test_init.py", (
+            "import unittest\nclass T(unittest.TestCase):\n"
+            "    def test_failure(self): self.fail('init failure')\n"
+        ))
+        self._py("vendor/node_modules/tracked.py", "VALUE = 1\n")
+        self._py(".gitignore", "ignored/\n")
+        self._init_git()
+        self._git("add", "-A")
+        self._git("commit", "-q", "-m", "base")
+        base = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=self.root, text=True
+        ).strip()
+        self._py("nested/.venv/lib/test_noise.py", "import unknown_dependency\n")
+        self._js("nested/node_modules/pkg/noise.js", "import 'missing-package'\n")
+        inventory = {p.relative_to(self.root).as_posix()
+                     for p in area_testing._selector.project_files(self.root)}
+        self.assertIn("vendor/node_modules/tracked.py", inventory)
+        self.assertNotIn("nested/.venv/lib/test_noise.py", inventory)
+        self.assertNotIn("nested/node_modules/pkg/noise.js", inventory)
+        files = self._write_proposals(self._propose())
+        runner = files[".aikit/testing/check-tests"]
+        def run(*args):
+            return subprocess.run([sys.executable, str(runner), *args], cwd=self.root,
+                                  env=self.env, capture_output=True, text=True, check=False)
+        self._js("src/a.mjs", "export const a = 2\n")
+        self._git("add", "src/a.mjs")
+        staged = run("--staged", "--dry-modules")
+        self.assertEqual(staged.stdout.splitlines(), ["tests/a.test.mjs"])
+        self.assertNotEqual(run("--staged").returncode, 0)
+        self._git("commit", "-q", "-m", "change")
+        pushed = run("--push", base, "HEAD", "--dry-modules")
+        self.assertEqual(pushed.stdout.splitlines(), ["tests/a.test.mjs"])
+        self._py("ignored/hidden.py", "VALUE = 1\n")
+        guarded = run("--push", base, "HEAD")
+        self.assertIn("ignored worktree source", guarded.stdout)
+        self.assertIn("tests/test_init.py", run("--push", base, "HEAD", "--dry-modules").stdout)
+        (self.root / "ignored/hidden.py").unlink()
+        self._py("pkg/__init__.py", "VALUE = 2\n")
+        self._git("add", "pkg/__init__.py")
+        init = run("--staged")
+        self.assertNotEqual(init.returncode, 0)
+        self.assertIn("init failure", init.stderr)
+        self.assertIn("selected 3/3", init.stdout)
+
+    def test_git_inventory_prunes_at_source_and_preserves_tracked_paths(self):
+        self._init_git()
+        self._py(".gitignore", "ignored/\n")
+        self._py("vendor/node_modules/tracked.py", "VALUE = 1\n")
+        external = Path(self.tmp.name).parent / (Path(self.tmp.name).name + "-external")
+        external.write_text("VALUE = 1\n", encoding="utf-8")
+        self.addCleanup(external.unlink)
+        (self.root / "linked.py").symlink_to(external)
+        self._git("add", "-A")
+        for name in ("venv", ".venv", "node_modules", "__pycache__", ".pytest_cache"):
+            for prefix in ("", "nested/", "ignored/", "ignored/nested/"):
+                self._py(f"{prefix}{name}/noise.py", "VALUE = 1\n")
+        self._py("ignored/first_party.py", "VALUE = 1\n")
+        self._py("src/ordinary.py", "VALUE = 1\n")
+        raw = os.fsencode(self.root) + b"/src/invalid-\xff.py"
+        with open(raw, "wb") as handle:
+            handle.write(b"VALUE = 1\n")
+        selector = area_testing._selector
+        original = subprocess.run
+        outputs = []
+
+        def capture(args, **kwargs):
+            result = original(args, **kwargs)
+            if args[:2] == ["git", "ls-files"] and "--others" in args:
+                outputs.append(result.stdout)
+            return result
+
+        with mock.patch.object(selector.subprocess, "run", side_effect=capture):
+            inventory = [p.relative_to(self.root).as_posix()
+                         for p in selector.project_files(self.root)]
+            reason = selector._tree_mismatch(self.root, {"scope": "staged"})
+            (self.root / "src/ordinary.py").unlink()
+            os.unlink(raw)
+            ignored_reason = selector._tree_mismatch(self.root, {"scope": "staged"})
+        self.assertEqual(inventory, sorted(inventory))
+        self.assertIn("vendor/node_modules/tracked.py", inventory)
+        self.assertIn(os.fsdecode(b"src/invalid-\xff.py"), inventory)
+        self.assertNotIn("linked.py", inventory)
+        self.assertEqual(reason, "untracked worktree files")
+        self.assertTrue(outputs)
+        self.assertTrue(all(b"noise.py" not in output for output in outputs))
+        self.assertEqual(ignored_reason, "ignored worktree source files")
+
+    def test_git_inventory_failure_does_not_fall_back_to_pruned_walk(self):
+        self._init_git()
+        self._py("vendor/node_modules/tracked.py", "VALUE = 1\n")
+        self._git("add", "-A")
+        selector = area_testing._selector
+        original = subprocess.run
+
+        def fail_ls_files(args, **kwargs):
+            if args[:2] == ["git", "ls-files"]:
+                return subprocess.CompletedProcess(args, 128, b"", b"index failure")
+            return original(args, **kwargs)
+
+        with (mock.patch.object(selector.subprocess, "run", side_effect=fail_ls_files),
+              self.assertRaisesRegex(OSError, "git.*inventory")):
+            list(selector.project_files(self.root))
+
+    def test_non_git_inventory_prunes_nested_dependencies_and_symlinks(self):
+        self._python_app()
+        self._py("nested/.venv/lib/test_noise.py", "import unknown_dependency\n")
+        self._js("nested/node_modules/pkg/noise.js", "import 'missing-package'\n")
+        (self.root / "linked.py").symlink_to(self.root / "src/a.py")
+        result = self._propose(kind="cli", changed=["src/a.py"])["selection"]
+        self.assertEqual(result["mode"], "subset")
+        self.assertEqual(result["tests"], ["tests/test_a.py", "tests/test_dep.py"])
+
     def test_delegation_brief_carries_the_acceptance_fxtures(self):
         """A brief missing A, shared, unmapped or docs would send the wrong contract."""
         self._python_app()
@@ -628,6 +748,55 @@ class AreaTestingTest(unittest.TestCase):
             cwd=self.root, env=self.env, capture_output=True, text=True, check=False,
         )
         self.assertNotEqual(proc.returncode, 0)
+
+
+    def test_docs_checks_use_the_selected_git_snapshot_and_skip_tests(self):
+        self._py("tests/test_fail.py", "raise RuntimeError('tests must not run')\n")
+        self._py("docs/guide.md", "clean\n")
+        self._init_git()
+        self._git("add", "-A")
+        self._git("commit", "-q", "-m", "base")
+        base = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=self.root, text=True
+        ).strip()
+        runner = self._write_proposals(self._propose())[".aikit/testing/check-tests"]
+
+        def run(*args):
+            return subprocess.run([sys.executable, str(runner), *args], cwd=self.root,
+                                  env=self.env, capture_output=True, text=True, check=False)
+
+        self._py("docs/guide.md", "bad whitespace  \n")
+        self._git("add", "docs/guide.md")
+        staged = run("--staged")
+        self.assertNotEqual(staged.returncode, 0)
+        self.assertIn("trailing whitespace", staged.stdout + staged.stderr)
+        self.assertNotIn("tests must not run", staged.stderr)
+        self._git("commit", "-q", "-m", "bad docs")
+        pushed = run("--push", base, "HEAD")
+        self.assertNotEqual(pushed.returncode, 0)
+        self.assertIn("trailing whitespace", pushed.stdout + pushed.stderr)
+        changed = run("--changed", "docs/guide.md")
+        self.assertNotEqual(changed.returncode, 0)
+        self.assertIn("trailing whitespace", changed.stdout + changed.stderr)
+        self.assertEqual(run("--staged").returncode, 0)
+        self._py("docs/guide.md", "clean again\n")
+        self.assertEqual(run("--changed", "docs/guide.md").returncode, 0)
+
+    def test_full_fallback_without_discovered_tests_fails_except_dry_run_and_empty_tier(self):
+        self._py("src/a.py", "VALUE = 1\n")
+        runner = self._write_proposals(self._propose())[".aikit/testing/check-tests"]
+
+        def run(*args):
+            return subprocess.run([sys.executable, str(runner), *args], cwd=self.root,
+                                  env=self.env, capture_output=True, text=True, check=False)
+
+        failed = run("--changed", "src/a.py")
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("no", failed.stderr.lower())
+        self.assertIn("test", failed.stderr.lower())
+        self.assertEqual(run("--changed", "src/a.py", "--dry-modules").returncode, 0)
+        self.assertEqual(run("--tier", "integration").returncode, 0)
+        self.assertEqual(run().returncode, 0)
 
 
 def time_from(proc: subprocess.CompletedProcess[str]) -> float:
