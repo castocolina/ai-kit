@@ -118,6 +118,19 @@ class TestRules(unittest.TestCase):
             "\n".join(_section(self.text, "Before editing")),
         )
 
+    def test_user_visible_outcomes_require_grounding(self):
+        rules = "\n".join(_section(self.text, "Editing rules"))
+        for clause in (
+            "source statement of the outcome",
+            "flag name, task label or review request",
+            "preserve the existing text",
+            "defer optional findings with a reason",
+            "escalate mandatory or mechanical findings",
+            "missing information and the caller decision",
+        ):
+            with self.subTest(clause=clause):
+                self.assertIn(clause, rules)
+
     def test_mechanical_repass_rule(self):
         lead = (
             "| When the prompt carries a `Mechanical re-pass:` line, "
@@ -146,6 +159,40 @@ class TestRules(unittest.TestCase):
         self.assertIn("Reason for escalation", escalation)
         self.assertIn("without performing any edit", escalation)
         self.assertIn("not passed or not on disk", escalation)
+
+    def test_per_finding_snapshot_validation_and_safe_recovery(self):
+        steps = "\n".join(_section(self.text, "After editing"))
+        clauses = (
+            "Before each finding's first write",
+            "snapshot the full current contents of every relevant document",
+            "Apply that finding",
+            "`Read` each changed document back in full",
+            "Compare it with its pre-finding snapshot",
+            "Only then mark it `addressed`",
+        )
+        positions = [steps.index(clause) for clause in clauses]
+        self.assertEqual(positions, sorted(positions))
+        for clause in (
+            "nothing changed outside the named locations",
+            "undo ALL changes made by that finding across all documents it touched",
+            "including unintended edits",
+            "before escalating it",
+            "Preserve earlier accepted findings and concurrent changes",
+            "conditional write that cannot overwrite intervening changes",
+            "verify restoration in every affected document",
+            "stop editing",
+            "every unresolved document and location",
+        ):
+            with self.subTest(clause=clause):
+                self.assertIn(clause, steps)
+
+    def test_shared_title_location_does_not_disambiguate_repass(self):
+        gotchas = "\n".join(_section(self.text, "Gotchas"))
+        for clause in ("for classification", "Location: <its Location verbatim>",
+                       "title-only mechanical re-pass", "matches multiple findings",
+                       "escalate it", "affected Location"):
+            with self.subTest(clause=clause):
+                self.assertIn(clause, gotchas)
 
     def test_fix_summary_section_order(self):
         blocks = _fix_summary_blocks(self.text)

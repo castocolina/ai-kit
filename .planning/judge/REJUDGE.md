@@ -131,7 +131,7 @@ Rubric: loop 54.4: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-spec-config | 27 evals | 20 | 10 | 15 | - |
 | ai-kit-spec-execute | 6 evals | 16 | 8 | 7 | - |
 | ai-kit-spec-review | 23 evals | 20 | 10 | 179 | - |
-| ai-kit-spec-review-checklist | 18 evals | 20 | 10 | 7 | - |
+| ai-kit-spec-review-checklist | 19 evals | 20 | 10 | 7 | - |
 | ai-kit-cross-ai | 17 evals | 20 | 10 | 17 | - |
 | ai-kit-session-wake | 6 evals | 18 | 9 | 27 | - |
 | ai-kit-spec-execute-superpowers | 23 evals | 22 | 12 | 34 | - |

@@ -1759,7 +1759,7 @@
   },
   "ai-kit-spec-review-checklist/references/profile-fields.md": {
     "mode": 420,
-    "sha256": "1923bbda70b6bd32edcdc33534b27e6704c9170b3413cd2f8e9f88cdf054edd1",
+    "sha256": "770476d216228d68ce84ed3a0667c89439a3d68e176dc48a80b9579eb94590b2",
     "type": "file"
   },
   "ai-kit-spec-review-fixer": {
@@ -1768,7 +1768,7 @@
   },
   "ai-kit-spec-review-fixer/SKILL.md": {
     "mode": 420,
-    "sha256": "14719d506b74d36efdb56b7168d61cb7008ca33263f579bd49bd9b74daec536b",
+    "sha256": "5501eed799dcba1a8af4bd4e4f45c48ab610fec9c4a095f31715cae708c51c45",
     "type": "file"
   },
   "ai-kit-spec-review-fixer/references": {

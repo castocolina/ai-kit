@@ -39,6 +39,7 @@ For each finding, before any edit:
 | Rule | Why |
 |---|---|
 | Address each CRITICAL and each HIGH. No silent skips. | The report is the contract. Skipping = approving the defect. |
+| Before writing a user-visible behavior, require a source statement of the outcome in the document or a file read for the finding; a flag name, task label or review request to state an outcome is not evidence of what happens. If the statement is missing, preserve the existing text: defer optional findings with a reason; escalate mandatory or mechanical findings with the missing information and the caller decision needed. | Do not invent behavior to satisfy a finding. |
 | If a finding requires changing a load-bearing premise (e.g. "re-evaluate whether feature X is still warranted"), STOP and escalate to the caller before editing. | This is a design judgment, not a text edit. The author/orchestrator decides. |
 | Edit only the sections the finding's `Location:` field names (or strictly necessary sibling text for coherence). | No scope creep. |
 | Do not add features, components, or sections not present in the original document. One exception: a section a finding's `Required:` explicitly asks for, when the document or a file you read already settles all of its content; if writing it needs a new decision, escalate the finding. | Design changes require a new design pass, not a fix pass. |
@@ -65,8 +66,8 @@ Escalation output: list the finding under `### Findings escalated` in the Fix Su
 
 ## After editing
 
-5. `Read` every edited location back from disk and compare each document with your step-1 read: the text must satisfy the finding's `Required:`, and nothing may differ outside the named locations, their sibling text and a section the `Required:` asks for. Edit a finding that fails this check again, or escalate it; never list it as `addressed`.
-6. Copy each location just before a finding first writes it. When a write or read-back fails, restore those copies in every document that finding wrote (not the step-1 text, which undoes earlier findings; a multi-document finding lands everywhere or nowhere) and list it under `Findings escalated` with what failed.
+5. Before each finding's first write, snapshot the full current contents of every relevant document, including all documents the finding may change. Apply that finding, then `Read` each changed document back in full. Compare it with its pre-finding snapshot: check that the result satisfies every `Required:` outcome and that nothing changed outside the named locations, strictly necessary sibling text and a section the `Required:` explicitly asks for. Only then mark it `addressed` and proceed to the next finding. The snapshots include earlier accepted findings; never restore the step-1 text over them.
+6. If any write, read-back, outcome or scope check fails, undo ALL changes made by that finding across all documents it touched, including unintended edits, before escalating it. Preserve earlier accepted findings and concurrent changes: identify this finding's own changes against its snapshots and observed writes, and restore only those changes using a conditional write that cannot overwrite intervening changes. Read back and verify restoration in every affected document before listing the finding under `Findings escalated` with what failed. If ownership of a change is uncertain, a safe conditional restore is unavailable, or restoration or verification fails, stop editing; report `Failure` with every unresolved document and location rather than overwriting concurrent work or claiming escalation succeeded.
 
 ## Output
 
@@ -93,7 +94,7 @@ Emit one structured summary for the whole run, however many documents it edited.
 ### Status: Edits Applied | Escalation Required | No Edits | Failure — <reason>
 ```
 
-Pick the Status like this: `Escalation Required` when any finding was escalated, even when others were edited (both lists are then filled); `Edits Applied` when edits were made and nothing was escalated; `No Edits` when nothing was edited and nothing escalated (every remaining finding skipped or deferred); `Failure — <reason>` only when the run could not start (a document not on disk, or a missing input), with no edits, or a failed write could not be restored (references/unusual-inputs.md). After `Edits Applied` with only MEDIUM/LOW deferrals left, the reviewer can be run again; after `Escalation Required`, the caller decides.
+Pick the Status like this: `Escalation Required` when any finding was escalated, even when others were edited (both lists are then filled); `Edits Applied` when edits were made and nothing was escalated; `No Edits` when nothing was edited and nothing escalated (every remaining finding skipped or deferred); `Failure — <reason>` only when the run could not start (a document not on disk, or a missing input), with no edits, or recovery after a failed write, read-back, outcome or scope check cannot be safely completed and verified. For recovery failure, name every unresolved document and location in the relevant finding section (see references/unusual-inputs.md). After `Edits Applied` with only MEDIUM/LOW deferrals left, the reviewer can be run again; after `Escalation Required`, the caller decides.
 
 Read [references/worked-example.md](references/worked-example.md) when unsure how narrow an addressed edit and its summary line should be: one finding, the edit, the read-back and the line.
 
@@ -101,7 +102,7 @@ Read [references/worked-example.md](references/worked-example.md) when unsure ho
 
 - With worktrees, the codebase root is often not your CWD: a relative path read from the CWD gets the main checkout's copy, not the reviewed one.
 - Inline document text vanishes when this subagent ends, so an edit to it fixes nothing; the next review reads the unfixed file and contradicts the Fix Summary.
-- The orchestrator matches each escalated or skipped line to its report finding by the bold title, and by the Location only when two findings share it: copy the title verbatim, add `Location: <its Location verbatim>.` after the Severity field for a shared title, or the finding goes to the owner instead of a mechanical re-pass.
+- The orchestrator matches each escalated or skipped line to its report finding for classification by the bold title, and by the Location only when two findings share it: copy the title verbatim and add `Location: <its Location verbatim>.` after the Severity field for a shared title, or the finding goes to the owner. This does not disambiguate the title-only mechanical re-pass handoff: if a re-pass title matches multiple findings, escalate it and ask the caller to name the affected Location as described in [references/unusual-inputs.md](references/unusual-inputs.md).
 
 ## Common Mistakes
 

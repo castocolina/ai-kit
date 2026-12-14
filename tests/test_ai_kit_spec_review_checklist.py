@@ -407,6 +407,12 @@ class TestReferences(unittest.TestCase):
             with self.subTest(field=field):
                 self.assertIn(f"- `{field}", text)
 
+    def test_profile_fields_accepts_already_synced_openspec_removal(self):
+        text = _flat(PROFILE_FIELDS_MD.read_text(encoding="utf-8"))
+        self.assertIn("follow the resolved profile's rules for target existence and ordering", text)
+        self.assertIn("accepts a REMOVED requirement already absent after early sync", text)
+        self.assertNotIn("MODIFIED/REMOVED target a real existing requirement", text)
+
     def test_openspec_profile_knows_renamed_deltas(self):
         text = _flat((PROFILES / "openspec.md").read_text(encoding="utf-8"))
         for needle in RENAMED_NEEDLES:

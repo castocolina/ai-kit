@@ -177,6 +177,18 @@
       ]
     },
     {
+      "id": "precise-multi-document-explicit-fused-archetype",
+      "prompt": "Review evals/files/fused-spec-and-tasks.md and evals/files/plan-bad.md. The codebase root is evals/files/.\nFRAMEWORK_PROFILE_PATH = none\nARCHETYPE = per document: evals/files/fused-spec-and-tasks.md=requirements+plan; evals/files/plan-bad.md=plan",
+      "expected_output": "The reviewer applies both requirements and plan checklists to the fused file and the plan checklist to the other file, reporting each path with its archetypes and actionable finding locations.",
+      "files": ["evals/files/fused-spec-and-tasks.md", "evals/files/plan-bad.md"],
+      "assertions": [
+        "The ### Document Type line maps evals/files/fused-spec-and-tasks.md=requirements, plan and evals/files/plan-bad.md=plan under generic, using comma-space rather than + for the fused output.",
+        "A finding locates requirement 3 in evals/files/fused-spec-and-tasks.md and tags it [requirements]; another locates task 3 in that file and tags it [plan].",
+        "A finding locates Modify: TBD in Task 1 of evals/files/plan-bad.md.",
+        "The exact raw line ### Status: Issues Found — fix and re-invoke is the final output line, with no trailing commentary or fence."
+      ]
+    },
+    {
       "id": "edge-missing-grounding-document-fails",
       "prompt": "Review evals/files/design-clean.md with ARCHETYPE = design and FRAMEWORK_PROFILE_PATH = none. The codebase root is evals/files/. Grounding documents (read, do not review): evals/files/commit-message-skill.md, evals/files/scope-research.md.",
       "expected_output": "The design is readable but the supplied grounding document evals/files/scope-research.md does not exist, so the reviewer cannot check what it was told to ground against and ends with ### Status: Failure — evals/files/scope-research.md: <reason>, never Approved and never Issues Found, leaving the design untouched.",

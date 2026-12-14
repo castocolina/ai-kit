@@ -9,8 +9,8 @@ author's format reference, not needed for a review.
   I want…, so that…" + acceptance criteria; `freeform` → judge testability, no fixed shape.
 - `acceptance_criteria_format`: `gwt` (Given/When/Then) or `ears` expected on requirements.
 - `delta_model: true` (OpenSpec): delta specs use `## ADDED/MODIFIED/REMOVED/RENAMED
-  Requirements`; verify that MODIFIED/REMOVED target a real existing requirement once renames
-  are resolved (the profile's notes give the rename rules).
+  Requirements`; follow the resolved profile's rules for target existence and ordering. OpenSpec
+  accepts a REMOVED requirement already absent after early sync.
 - `ambiguity_markers` (e.g. `[NEEDS CLARIFICATION]`): any left unresolved → HIGH.
 - `parallel_task_marker` (e.g. `[P]`): verify marked tasks are truly independent.
 - `constitution` docs present: a design/plan violating a stated constitutional gate → finding.
