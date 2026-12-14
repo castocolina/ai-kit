@@ -1,12 +1,12 @@
-# Single executor: pre-merge review summary
+# Single executor: final verification summary
 
 ## Candidate
 
-Based on `4a66671`, the candidate has one discoverable merged executor. GSD execution stays native; Ponytail guidance is explicit for native and external implementation and fixes. Old wake paths re-resolve and require a pin and matching task.
+Final tested candidate `9ac9ee1` (tree `4fd7d0936ec85524a2ab4ca1a27b1821428c8e36`) implements the objective with one discoverable `ai-kit-spec-execute`. GSD execution stays native; Ponytail guidance is explicit for native and external implementation and fixes. Old wake paths re-resolve and require a pin and matching task. The earlier candidate was based on `4a66671`.
 
 ## Review findings
 
-A standalone Sol medium review, after a ping, graded the single executor A (117/125); this was not a dual review. All six findings received responses. The two highs, D8-1 (bare filename) and D8-2 (external pin), were fixed. The review digest is stale.
+Single native Sol medium judge loop 54.10 graded the executor A 93.6 (117/125) pre-fix; this was not a dual review. All six findings received responses. The two highs, D8-1 (bare filename) and D8-2 (external pin), were fixed. The review digest is stale by design.
 
 The shape gate caught 39 triggers; the candidate now has 24 balanced triggers and 31 behavior evals. These are not live-behavior claims.
 
@@ -16,6 +16,13 @@ The shape gate caught 39 triggers; the candidate now has 24 balanced triggers an
 - Name discovery found one executor each in Codex, Claude and OpenCode; Pi excludes the executor, and Cursor was absent. The exact retired live Claude symlink was removed while the current link was retained. This was CLI smoke only.
 - Phase 44.2 successor transport replay, recorded in `tmp/ex74/transport/result.json`, used a fake Node runner. Five fixtures were verified against `98d6d31`; historical PPFPP remains because of the preview count. The successor has one preview and one execution, no session ID or pane, and lane rounds 2→1. It involved no real provider or owner. The full-plan setup case remains open.
 
+## Final verification
+
+- `tmp/ex74/finaltest.log` and `tmp/ex74/podman.log` each record 302 modules and 57 shell checks plus lint. The six-environment run covered only an 8-module delta, not a full matrix. Dogfood passed three guards, and project config checksums were unchanged.
+- `tmp/ex74/timing.log`: test hooks subtotal 54.5 s; diagnostic total 172.7 s with no range; staged hook 97.2 s with pyproject fallback.
+- `tmp/ex74/strict.log` still fails on 14 stale digests, two retired records and the phase 44.2 goal cap. A separate stats/audit refresh is forthcoming; no phase closure is claimed.
+- Real scratch wizard default and repeat migrations covered Codex and shared-root OpenCode, including legacy symlinks, owned copies and foreign-content protections. Step 5 checks the expected draft PR between checkpoint and ready; no ready is issued on a verified MVP target.
+
 ## Open before closure
 
-External merged PRs outside first-parent ancestry and multi-plan phase checkpoints need separate review before FLOW-01/02 closure. No authenticated forge was used. Final gates have not been claimed, and no push is claimed.
+Live quota remains unverified. External merged PRs outside first-parent ancestry and multi-plan GSD checkpoints need separate review before FLOW-01/02 closure. No authenticated forge was used; full-plan replay remains open. The milestone remains in progress; no push is claimed.

@@ -1,6 +1,6 @@
 ---
 phase: 28-fast-environment-proof-gates
-verified: 2026-12-14T03:59:00Z
+verified: 2026-12-14T04:39:57Z
 status: passed
 score: 5/5 verified
 covered_files:
@@ -51,32 +51,42 @@ covered_files:
   - "tools/run_unittest_parallel.py"
   - "tools/staged_mapper.py"
   - "tools/time_prepush.py"
-covered_digest: "v4:sha256:1fa23f9c0bb51c98e4553e826ddb5a5aac65dc82c51aa070520b0e185d5ae6c2"
+covered_digest: "v4:sha256:fb9b879e35b738c9c1159b52675c9f42a859b73c8688901d3eb764a12f2d9b67"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
   previous_status: passed
   previous_score: 5/5
   gaps_closed:
-    - "Current test-hook timing passes; focused six-environment checks cover the three modules added since the historical full matrix."
+    - "GATE-02's conditional test-hook subtotal is 54.5 s, below 60 s."
   gaps_remaining: []
   regressions: []
-  tested_commit: "4c6a67b"
-  tested_tree: "41c4dc7f36a976201d3e059eaeea61e8204d4dc4"
-  verifier: "Independent GPT-6.2-sol; 5/5 carry-forward pass using current and historical evidence."
+  tested_commit: "9ac9ee1"
+  tested_tree: "4fd7d0936ec85524a2ab4ca1a27b1821428c8e36"
+  verifier: "Independent GPT-6.2-sol approved carry-forward for 01/03/04/05 and 02 conditional on test-hook subtotal <=60 s; condition met."
   limitations:
-    - "The current six-environment check covers three modules only; the full 299-module matrix is historical."
-    - "The current timing measures test hooks only, not a whole push."
+    - "The current six-environment check covers eight modules only; the full 299-module matrix is historical."
+    - "Push-worst is a diagnostic, not an actual push; focused delta ran during deferred-e2e only."
+    - "Dogfood passed with separate stale judge-record and round-cap warnings."
 ---
 
 # Phase 28: Fast, environment-proof gates Verification Report
 
 **Phase Goal:** The owner can commit and push without waiting on slow tests or tests that pass or fail depending on the caller's environment.
-**Evidence reconciled:** 2026-12-14 03:59:00 UTC; tested commit `4c6a67b`, tree `41c4dc7f36a976201d3e059eaeea61e8204d4dc4`.
-**Status:** Passed; all five must-haves are verified by current local and explicitly identified historical evidence.
-**Re-verification:** The GSD fingerprint covers this candidate. An independent GPT-6.2-sol verifier supports a 5/5 carry-forward pass based on current and distinctly historical proof. Recorded runs are tied to their stated trees, not assumed to cover later inventories.
+**Evidence reconciled:** 2026-12-14 04:39:57 UTC; tested commit `9ac9ee1`, tree `4fd7d0936ec85524a2ab4ca1a27b1821428c8e36`.
+**Status:** Passed, 5/5 by current and explicitly historical evidence. The independent GPT-6.2-sol verifier approved carry-forward for GATE-01/03/04/05 and conditioned GATE-02 on a measured test-hook subtotal of at most 60 s; the recorded 54.5 s meets that condition. The fingerprint is from `tmp/ex74/fp28.json`.
 
-## Current evidence (2026-12-14 03:59 UTC)
+## Current evidence (2026-12-14 04:39 UTC)
+
+- **GATE-01:** `tmp/ex74/commit.log` records the commit hook passing 278/278 modules in 97.2 s after `pyproject.toml` triggered the shared-machinery fallback; two over-budget e2e modules were deferred to push. `tmp/ex74/finaltest.log` and `tmp/ex74/podman.log` each record all 13 staged-commit cases executed.
+- **GATE-02:** `tmp/ex74/timing.log` records core 41.5 s (257/257) and wizard 13.0 s (14/14), test-hook subtotal 54.5 s against 60 s. The no-range push-worst diagnostic is 172.7 s, including 89.4 s deferred-e2e (2/2); it is not an actual push. The focused delta ran concurrently during deferred-e2e only, not the measured test hooks.
+- **GATE-03:** `tmp/ex74/finaltest.log` and `tmp/ex74/podman.log` record host and clean-room Podman runs, each 302/302 modules, 57 installer checks and passing lint. Podman records the markdown-to-PDF e2e module as passing with zero tests run. The independent verifier confirmed all 5,336 tracked archive contents match. The historical `ac88c20` full matrix covers 299 modules in six environments; `tmp/ex74/delta.py` and `tmp/ex74/delta.log` instead run a limited direct parallel check of eight modules, identical in six environments. Despite the make labels, this is not a full current matrix.
+- **GATE-04:** Host and Podman logs each record all 12 self-test shards and 28 runner cases passing. Historical stress evidence remains a bounded observation.
+- **GATE-05:** Both logs record architecture 3/3 modules, including 131 `tests.test_arch` tests. Only covered file changed since `4c6a67b` is `tests/test_arch.py`, with skill-path renames. `tmp/ex74/dogfood.log` separately records dogfood passing with all three no-write guards executed, alongside stale judge-record and round-cap warnings.
+
+## Earlier evidence reconciliation (historical: 2026-12-14 03:59 UTC)
+
+The following refers to commit `4c6a67b`, tree `41c4dc7f36a976201d3e059eaeea61e8204d4dc4`; its current-tree descriptions and counts are historical.
 
 - **GATE-01:** `tmp/scope71/commit73.log` records the staged hook's shared-machinery fallback passing 284/284 modules, with two over-budget modules deferred to push. `tmp/scope71/test73.log` records 13 staged-commit tests executed.
 - **GATE-02:** `tmp/scope71/timing73.log` measures the test hooks only, back-to-back in hook order via `tools/time_prepush.py` `_timed` and verdict: 24 CPUs, 40% allocation, starting load 2.15; core 257/257 in 41.596 s and wizard 14/14 in 13.071 s, subtotal 54.667 s, under 60 s. This is not a whole-push timing.
@@ -142,7 +152,7 @@ Historical UAT (28-UAT.md, 2/2): the agent acted on the owner's delegation on 20
 
 ## Gaps Summary
 
-The historical verifier reported no gaps. The 03:59 UTC re-verification carries forward all five must-haves using current and historical evidence; the current six-environment check is limited to three modules, and the current timing covers test hooks only.
+The historical verifier reported no gaps. The 04:39 UTC re-verification carries forward all five must-haves using current and historical evidence; the current six-environment check is limited to eight modules, and the push-worst diagnostic is not an actual push.
 
 ---
 
