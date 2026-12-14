@@ -33,34 +33,59 @@ absolute tool paths. If the host cannot load the wake, explicitly load the new
 to resolve only trusted installed tool paths. Keep the original task state and
 pinned lane; stop if uncertain, and do not start a duplicate task.
 
-### Direct skills CLI route (template)
+### Direct skills CLI route
 
-The following is a template, not a verified public release: replace both
-placeholders only after a dist-bearing ref is published and verified, and choose a
-supported agent ID. Do not execute the angle-bracket placeholders as shell syntax.
+Use a clean target or verify ownership before applying either command. The
+upstream CLI can overwrite a same-name skill and has no ai-kit ledger,
+migration, conflict check or reconciliation.
+
+For a different ref or host, replace both placeholders with a published and
+verified ref and a supported agent ID before running the command.
 
 ```text
 npx --yes skills@1.9.0 add https://github.com/castocolina/ai-kit/tree/<published-ref>/dist/skills --agent <id> --global --copy --yes
 ```
 
-A full commit SHA pins the source immutably; a tag can move and `main` updates.
+This example targets Codex and pins the public commit used for verification.
+
+```bash
+npx --yes skills@1.9.0 add https://github.com/castocolina/ai-kit/tree/cd6168a2ce427d1952ad5878df03a66a17aac491/dist/skills --agent codex --global --copy --yes
+```
+
+The public GitHub source transport was verified with a preprovisioned
+`skills@1.9.0` package using `npx --offline --no --yes`. The 16 installed trees
+matched the committed distribution. A fresh npm registry download remains untested.
+
+A full commit SHA pins the source immutably. A tag can move and `main` updates.
 The `skills@1.9.0` package and source ref are independent pins. npm options precede
-the package and skills options follow it. Bare `castocolina/ai-kit` is not
-equivalent: it can discover source skills instead of dist. This upstream route is
-ownership-blind and can overwrite a same-name target: use a clean target or verify
-ownership independently. It has no ai-kit ledger, migration, conflict check or
-reconciliation. It installs skills only, not agents, commands, hooks or status
-lines. ai-kit's own dry run invokes no npx; the upstream CLI's list is not a dry
-run. [Skills commands](https://github.com/vercel-labs/skills/blob/v1.9.0/docs/commands.md)
+the package and skills options follow it. Bare `castocolina/ai-kit` discovered
+the source executor and copied its evals at the tested commit. The direct route
+installs skills only. Use the ai-kit installer for agents, commands, hooks and
+status lines. ai-kit's dry run shows the installation plan without invoking npx.
+The upstream CLI lists available skills. [Skills commands](https://github.com/vercel-labs/skills/blob/v1.9.0/docs/commands.md)
 [Skills agents](https://github.com/vercel-labs/skills/blob/v1.9.0/docs/agents.md)
 [npm exec](https://docs.npmjs.com/cli/v11/commands/npm-exec/)
 
-### Local Claude marketplace
+### Claude marketplace
 
-The [local marketplace](.claude-plugin/marketplace.json) selects the dist skills
-and retains default non-skill component discovery. Run this from a checkout with
-built `dist/skills` and an installed Claude CLI. The subshell isolates the home,
-configuration and cleanup trap.
+The public marketplace selects the dist skills and retains default non-skill
+component discovery. Install it with the Claude CLI.
+
+```bash
+claude plugin marketplace add https://github.com/castocolina/ai-kit.git
+claude plugin install ai-kit@ai-kit --scope user
+claude plugin details ai-kit
+```
+
+The public marketplace was verified in a scratch sandbox with Claude Code 2.1.334.
+Plugin details reported 16 dist skills, `ai-kit-judge`, and no hooks, MCP servers
+or LSP servers. Its clone resolved to commit
+`cd6168a2ce427d1952ad5878df03a66a17aac491`. The marketplace URL tracks the
+repository's default branch.
+
+The local marketplace also works from a checkout with built `dist/skills` and an
+installed Claude CLI. The subshell isolates the home, configuration and cleanup
+trap. [Local marketplace manifest](.claude-plugin/marketplace.json)
 
 ```bash
 (
@@ -78,13 +103,11 @@ configuration and cleanup trap.
 )
 ```
 
-Offline verification with Claude Code 2.1.334 used a scratch HOME and a local distribution build.
-Plugin details reported the exact 17 dist
-skills and `ai-kit-judge`. A separate synthetic duplicate fixture retained a
-sample command and tester agent and loaded no source-only skill. The public
-marketplace is not yet published. Standalone `--plugin-dir` discovery has not
-been established as dist-only. Plugin-manifest skill paths add to default
-discovery. [Marketplace guide](https://code.claude.com/docs/en/plugins/create-marketplace)
+Earlier offline verification used a scratch HOME and a local distribution build
+with 17 skills and `ai-kit-judge`. A separate synthetic duplicate fixture retained
+a sample command and tester agent and loaded no source-only skill.
+Standalone `--plugin-dir` discovery has not been established as dist-only.
+Plugin-manifest skill paths add to default discovery. [Marketplace guide](https://code.claude.com/docs/en/plugins/create-marketplace)
 [Plugin manifest](https://code.claude.com/docs/en/plugins/manifest-reference)
 
 ## Contents
@@ -139,10 +162,11 @@ after updating the checkout: copies do not update themselves.
 Select skill hosts with `--skill-hosts=claude,opencode,codex,cursor,pi` or
 `AI_KIT_SKILL_HOSTS` (the flag wins). Without either, Claude is selected, plus Pi
 when its agent directory exists. This is independent of `--with-statusline` host
-selection. Claude uses `${CLAUDE_CONFIG_DIR:-~/.claude}/skills`; OpenCode, Codex
-and Cursor share `~/.agents/skills`; Pi uses
-`${PI_CODING_AGENT_DIR:-~/.pi/agent}/skills`. Shared roots do not prove what each
-host discovers; Codex discovery and release-host separation remain unverified.
+selection. Claude uses `${CLAUDE_CONFIG_DIR:-~/.claude}/skills`. OpenCode, Codex
+and Cursor share `~/.agents/skills`. Pi uses `${PI_CODING_AGENT_DIR:-~/.pi/agent}/skills`.
+Claude, OpenCode, Codex and Pi listed their expected skills after a selected
+public-commit install. A Codex-only selection also exposed its shared copies to
+Pi. Cursor skill discovery remains unverified.
 [Skills agents](https://github.com/vercel-labs/skills/blob/v1.9.0/docs/agents.md)
 
 Pi's selectable roots, when present in dist, are `ai-kit-cross-ai`,

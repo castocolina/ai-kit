@@ -51,4 +51,22 @@ The installer and host processes ran in a network namespace with only private lo
 
 None of these checked retired names appeared in either listing: `ai-kit-commit-fold`, `ai-kit-agents-md`, `ai-kit-makefile`, `ai-kit-pre-commit`, `ai-kit-architecture`, `ai-kit-docker`, `ai-kit-ci`, `decisions-choice`, `decisions-noul`, `decisions-score`, or `ai-kit-project-rules-` followed by `agents`, `makefile`, `precommit`, `arch`, `docker`, `cicd` or `all`. No names with the `ai-kit-project-rules-` prefix appeared in OpenCode. Processes were reaped and the disposable directory was removed.
 
-This verifies only these two local listings against installer output; Cursor discovery, public transport and owner-attended rollout remain unverified.
+This historical probe verified only these two local listings against installer output. Later public transport and installed-output observations follow.
+
+## Public commit installed-output checks — 2026-12-14
+
+Public `refs/heads/main`, the bootstrap clone and the marketplace clone all resolved to `cd6168a2ce427d1952ad5878df03a66a17aac491`. The raw installer matched the tracked bytes with SHA-256 `44f57f942b067d168a4c2a4474d33f84789a2073b62cefdf930b44b4fe4e6dad`. Feeding those bytes to `bash -s -- install --headless --skills ai-kit-spec-execute --skill-hosts=claude,opencode,codex,cursor,pi` installed the executor and its six direct and transitive dependencies in Claude and the shared root. The executor-only selection produced zero Pi copies and excluded the seven shared paths. A second fixture explicitly requested executor, project-rules, cross-AI and wake, producing seven Claude and shared-root copies and six eligible Pi copies. Fresh and existing dry runs, apply and bare replay exited 0 in both fixtures. Both dry runs left the scratch home unchanged.
+
+`npx --offline --no --yes skills@1.9.0 add https://github.com/castocolina/ai-kit/tree/cd6168a2ce427d1952ad5878df03a66a17aac491/dist/skills --agent codex --global --copy --yes` used a preprovisioned package with Node 24.18.0 and npm 11.16.0 for the public GitHub transport. All 16 installed trees matched committed dist bytes and modes, with no evals, tests or symlinks. A separate bare `castocolina/ai-kit` apply with `--skill ai-kit-spec-execute` copied 25 eval files. A fresh npm registry download remains untested.
+
+Claude's `plugin marketplace add https://github.com/castocolina/ai-kit.git`, `plugin install ai-kit@ai-kit --scope user` and `plugin details ai-kit` exited 0 in a scratch sandbox. Details listed 16 dist skills and `ai-kit-judge` with zero hooks, MCP servers or LSP servers.
+
+| Host | Installed-output observation |
+| --- | --- |
+| Claude Code 2.1.334 | Initialize control request listed the seven expected IDs once among 51 named commands. |
+| OpenCode 2.5.1 | Authenticated loopback `GET /api/skill` returned 200 and listed the seven expected IDs once among 10 IDs. |
+| Codex CLI 0.154.0 | Stdio `skills/list` listed the seven expected IDs once among 13 entries with no discovery errors. A filesystem sandbox provided a synthetic passwd entry, scratch home and independent `/work` directory. |
+| Pi 1.9.0 | Offline RPC `get_commands` listed the six eligible IDs once when selected. With Pi omitted, it listed all seven shared skills, including the executor, and no Pi settings file was created. The scratch home kept its absolute path inside the sandbox so the exact exclusions applied. |
+| Cursor CLI 2026.11.13-eacade1 | Credential-free ACP initialize succeeded. `session/new` returned error `-32000 Authentication required` and advertised `cursor_login`. |
+
+No retired IDs appeared in the successful listings. Claude, OpenCode and Codex each discovered one executor and one project-rules entry. Cursor discovery requires an authorized authenticated check, and the Pi-omitted contract remains unresolved. The owner-attended rollout, machine doctor observation, other host combinations and remaining wizard acceptance evidence are still outstanding. No model was invoked. The probe homes, clones and processes were cleaned up. Local logs are retained under `tmp/u75/dist/`.
