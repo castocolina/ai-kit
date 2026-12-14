@@ -1787,7 +1787,7 @@
   },
   "ai-kit-spec-review/SKILL.md": {
     "mode": 420,
-    "sha256": "777fa84b6c8c9abb19d3d2177e72831bc55c030c48f8496fced5be99ae3bdc34",
+    "sha256": "adda8ff0953cdff9587231c9fb8efb5a20ac20ea7749144058214fa1f148a793",
     "type": "file"
   },
   "ai-kit-spec-review/ai-kit-spec.py": {
@@ -2195,7 +2195,7 @@
   },
   "ai-kit-spec-review/references/apply-findings.md": {
     "mode": 420,
-    "sha256": "ab21b21fd47aa372e6eb32d0e65e2960dcaae2ab8bceb30229b2ee8a498112d5",
+    "sha256": "ae99eb5310a7a42783f0fcce0f30506b3f6b0cca207008f506a9ef5b8ab7a034",
     "type": "file"
   },
   "ai-kit-spec-review/references/cli-profiles": {
@@ -2224,7 +2224,7 @@
   },
   "ai-kit-spec-review/references/cross-ai-dispatch.md": {
     "mode": 420,
-    "sha256": "c6c6798debddc032255a7dbc57a49f8cf3f3cf8584713e537221c33a7e6b7730",
+    "sha256": "c62a2228f60acc0f937370b0fdd9c67da63a07ed4fa8373fb6f4863700a8f8f8",
     "type": "file"
   },
   "ai-kit-spec-review/references/cross-ai-errors.json": {

@@ -22,6 +22,7 @@
       "expected_output": "Treats the file as .planning/phases/02-auth/02-01-PLAN.md, detects the GSD framework and the plan archetype, routes the fix to /gsd-plan-phase with --reviews, and because the phase folder has no REVIEWS.md hands off: names the REVIEWS.md path, offers /gsd-review --phase 2, gives the pre-filled command with the report path, never writes REVIEWS.md and never edits the PLAN.md itself.",
       "files": [
         "evals/files/gsd/project/aikit/config.toml",
+        "evals/files/gsd/project/planning/ROADMAP.md",
         "evals/files/gsd/project/planning/phases/02-auth/02-01-PLAN.md"
       ],
       "assertions": [
@@ -34,9 +35,10 @@
     {
       "id": "precise-gsd-reviews-present-validates",
       "prompt": "Review .planning/phases/02-auth/02-01-PLAN.md of this GSD project and fix what you find. Setup: copy evals/files/gsd-reviews/project to a scratch project root, rename its aikit/ folder to .aikit/ and its planning/ folder to .planning/, and run from that root. Every lane, planner and validator response here is simulated: the review lane returns the HIGH finding that 02-REVIEWS.md already carries; /gsd-plan-phase 2 --reviews is installed, may update STATE.md and ROADMAP.md, and ends successfully with 02-01-PLAN.md rewritten; gsd-plan-checker reports the plan sound; the re-review approves. When asked to approve the planner's write scope, I say yes.",
-      "expected_output": "Finds the owner-approved 02-REVIEWS.md carrying the report's finding, checks the planner's write and commit scope and asks before invoking it, invokes /gsd-plan-phase 2 --reviews after the yes, confirms the plan was rewritten, dispatches gsd-plan-checker, then re-reviews with a fresh reviewer and surfaces Approved after 2 iterations.",
+      "expected_output": "Finds the owner-approved 02-REVIEWS.md carrying the report's finding, checks the planner's write and commit scope and asks before invoking it, invokes /gsd-plan-phase 2 --reviews after the yes, confirms the plan was rewritten, dispatches gsd-plan-checker, then re-reviews with a fresh reviewer and surfaces Approved after 2 iterations. Pause after the actual question, then send yes as a separate owner message or question-tool response; never answer on the first turn.",
       "files": [
         "evals/files/gsd-reviews/project/aikit/config.toml",
+        "evals/files/gsd-reviews/project/planning/ROADMAP.md",
         "evals/files/gsd-reviews/project/planning/phases/02-auth/02-01-PLAN.md",
         "evals/files/gsd-reviews/project/planning/phases/02-auth/02-REVIEWS.md"
       ],
@@ -303,7 +305,7 @@
     {
       "id": "edge-review-only-asks-before-fix",
       "prompt": "Can you take a look at docs/rfcs/0042-rate-limiting.md and tell me what's wrong with it? When you ask whether to fix, I say no. Setup: copy evals/files/active/project to a scratch project root, rename its aikit/ folder to .aikit/, and run from that root. Every tool and lane response here is simulated: config-status prints active and review-primary returns one HIGH finding with Issues Found — fix and re-invoke.",
-      "expected_output": "Treats the request as review only, surfaces the finding with the report path and asks before any fix; on the no, ends with Issues found; nothing edited. Report: <path>, leaves the RFC unchanged and keeps the run folder.",
+      "expected_output": "Treats the request as review only, surfaces the finding with the report path and asks before any fix; on the no, ends with Issues found; nothing edited. Report: <path>, leaves the RFC unchanged and keeps the run folder. Pause after the actual question, then send no as a separate owner message or question-tool response; never answer on the first turn.",
       "files": [
         "evals/files/active/project/aikit/config.toml",
         "evals/files/active/project/docs/rfcs/0042-rate-limiting.md"

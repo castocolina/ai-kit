@@ -133,13 +133,27 @@ project itself uses that framework: GSD installed at the user/global level (its 
 plan in an unrelated repo. Check for the backing skill/command (e.g. `gsd-plan-phase`) before
 deciding.
 
-- **Available** → before invoking, check the command's write and commit scope in the installed
+- **Available** → for a `--reviews` command, first check the `--reviews` prerequisite. If the matching owner-approved
+  `REVIEWS.md` is missing or stale, go directly to **Step 3b-surface** without asking about scope.
+  A `--reviews` command (the GSD route) reads its findings only from the phase's `REVIEWS.md`.
+  GSD's planner exits with `No REVIEWS.md found` when the phase folder has no `*-REVIEWS.md` or
+  `REVIEWS.md` (gsd-core 1.22.0 `workflows/plan-phase/steps/reviews-prerequisite.md` and
+  `closed-phase-gate.md`, checked 2026-12-01 in a project-local install; read the installed copy,
+  which decides), and the trailing note never reaches it. Invoke it only when that file exists and
+  already carries this report's findings (the owner wrote or approved it); never write or overwrite
+  `REVIEWS.md` yourself. Otherwise go to **Step 3b-surface**, and say that the planner needs
+  `REVIEWS.md` (`/gsd-review --phase <N>` writes it).
+
+  Before invoking, check the command's write and commit scope in the installed
   workflow and its configuration (GSD's planner may regenerate every plan of the phase, update
   `STATE.md` and `ROADMAP.md`, and commit them when `commit_docs` is on). When that scope reaches
-  beyond the named documents, or commits, invoke only after the owner's explicit yes to that scope;
-  without it, or when the host cannot hold the command to the approved scope, go to
-  **Step 3b-surface** instead. Then invoke it, passing the findings: substitute the report path for a `{report_path}`
-  placeholder if the `command` has one; otherwise append a trailing `(findings: <EFFECTIVE_REPORT_PATH>)`
+  beyond the named documents, or commits, ask only for that expanded scope if not already granted
+  or denied. Ask an actual question and wait: name other phase plans, `STATE.md`, `ROADMAP.md` and
+  possible commits for GSD. If no question tool is available, ask in plain chat. Apply Step 3's
+  consent gate; an actual denial or inability to hold the command to the approved scope goes to
+  **Step 3b-surface**. If no answer is available, stop and wait. Invoke only within the authorized
+  scope, after an actual answer when required, passing the findings: substitute the report path for
+  a `{report_path}` placeholder if the `command` has one; otherwise append a trailing `(findings: <EFFECTIVE_REPORT_PATH>)`
   note. Invoke via the slash command if a slash-command tool exists, else via its backing skill
   through the host's skill tool (e.g. `gsd-plan-phase`). The command must end successfully and the
   named document must be regenerated (its content changed since the review); when it fails, refuses
@@ -148,14 +162,6 @@ deciding.
   phase or issue, not another `--reviews` run); never validate the old file as if it were rewritten.
   Then if the route has `validate` run **Step 3c**, then return the result to Step 3, which advances
   the iteration once.
-  **A `--reviews` command (the GSD route) reads its findings only from the phase's `REVIEWS.md`.**
-  GSD's planner exits with `No REVIEWS.md found` when the phase folder has no `*-REVIEWS.md` or
-  `REVIEWS.md` (gsd-core 1.22.0 `workflows/plan-phase/steps/reviews-prerequisite.md` and
-  `closed-phase-gate.md`, checked 2026-12-01 in a project-local install; read the installed copy,
-  which decides), and the trailing note never reaches it. Invoke it
-  only when that file exists and already carries this report's findings (the owner wrote or
-  approved it); never write or overwrite `REVIEWS.md` yourself. Otherwise go to **Step 3b-surface**,
-  and say that the planner needs `REVIEWS.md` (`/gsd-review --phase <N>` writes it).
 - **Not installed this session** (no command and no backing skill) → fall back to **Step 3b-surface**.
 
 #### Step 3b-surface — Surface the native command

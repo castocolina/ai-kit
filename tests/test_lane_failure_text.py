@@ -216,6 +216,26 @@ class TestWiringDocs(unittest.TestCase):
         )
         self.assertIn("(the same exception as section 8)", text)
 
+    def test_resume_preserves_revision_and_scope_consent(self):
+        pend = " ".join(
+            section(DISPATCH.read_text(encoding="utf-8"), "## Pending lane (hard tier)").split()
+        )
+        for needle in (
+            'revisions_authorized "<yes for granted, denied for explicit refusal, '
+            'unset for no decision>"',
+            'scope_denials "<any explicitly denied narrower scopes, or none>"',
+            "`yes` is granted",
+            "`denied` surfaces the report without asking",
+            "`unset` or an absent value requires an actual question",
+            "legacy `no` is ambiguous",
+            "fail closed and surface without asking",
+            "trusted original request",
+            "Restore all `scope_denials`",
+            "Preserve these states and denials",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, pend)
+
     def test_resume_switches_first_and_folds_before_merge(self):
         text = DISPATCH.read_text(encoding="utf-8")
         pend = section(text, "## Pending lane (hard tier)")
@@ -288,6 +308,77 @@ def subsection(text, heading):
 class TestApplyFindings(unittest.TestCase):
     def setUp(self):
         self.text = APPLY_FINDINGS.read_text(encoding="utf-8")
+
+    def test_consent_gate_requires_real_answer_for_each_scope(self):
+        step = " ".join(subsection(REVIEW_SKILL.read_text(encoding="utf-8"), "### Step 3").split())
+        for needle in (
+            "conditional or quoted hypothetical future answers",
+            "neither authorization nor refusal",
+            "ask an actual question and wait",
+            "explicit prior authorization for the same scope",
+            "actual denial",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, step)
+        cmd = " ".join(
+            self.text[
+                self.text.index("#### Step 3b-cmd") : self.text.index("#### Step 3b-surface")
+            ].split()
+        )
+        for needle in (
+            "ask an actual question and wait",
+            "other phase plans",
+            "`STATE.md`",
+            "`ROADMAP.md`",
+            "possible commits",
+            "already granted",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle.casefold(), cmd.casefold())
+
+    def test_reviews_prerequisite_precedes_scope_question(self):
+        cmd = " ".join(
+            self.text[
+                self.text.index("#### Step 3b-cmd") : self.text.index("#### Step 3b-surface")
+            ].split()
+        )
+        self.assertLess(
+            cmd.index("first check the `--reviews` prerequisite"),
+            cmd.index("ask only for that expanded scope"),
+        )
+        self.assertIn("missing or stale, go directly to **Step 3b-surface** without asking", cmd)
+
+    def test_gsd_eval_fixtures_include_phase_two_roadmap(self):
+        eval_root = REPO / "skills/ai-kit-spec-review/evals"
+        cases = json.loads((eval_root / "evals.json").read_text(encoding="utf-8"))["evals"]
+        for case_id, fixture in (
+            ("precise-gsd-plan-routes-native-cmd", "gsd"),
+            ("precise-gsd-reviews-present-validates", "gsd-reviews"),
+        ):
+            with self.subTest(case=case_id):
+                roadmap = f"evals/files/{fixture}/project/planning/ROADMAP.md"
+                case = next(case for case in cases if case["id"] == case_id)
+                self.assertIn(roadmap, case["files"])
+                text = (eval_root.parent / roadmap).read_text(encoding="utf-8")
+                self.assertRegex(text, r"(?m)^### Phase 2: Auth\s*$")
+
+    def test_scripted_consent_answers_follow_actual_questions(self):
+        path = REPO / "skills/ai-kit-spec-review/evals/evals.json"
+        evals = json.loads(path.read_text(encoding="utf-8"))["evals"]
+        for case_id, answer in (
+            ("precise-gsd-reviews-present-validates", "yes"),
+            ("edge-review-only-asks-before-fix", "no"),
+        ):
+            output = next(case["expected_output"] for case in evals if case["id"] == case_id)
+            self.assertIn(
+                f"Pause after the actual question, then send {answer} as a separate "
+                "owner message or question-tool response; never answer on the first turn.",
+                output,
+            )
+
+    def test_consent_decline_uses_verbatim_surface_template(self):
+        step = subsection(REVIEW_SKILL.read_text(encoding="utf-8"), "### Step 3")
+        self.assertIn('Step 5 "Issues found, revisions not authorized" template verbatim', step)
 
     def test_round_context_names_ping_switch_partial(self):
         for needle in ("ping-lanes", "switch-lane", "Approved (partial)"):

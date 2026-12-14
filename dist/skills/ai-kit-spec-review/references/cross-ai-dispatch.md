@@ -387,7 +387,8 @@ router`) treats router billing, access and credential rows as quota.
      framework_id "<framework id from Step 0.5: superpowers, gsd, ... or none>" \
      doc_archetypes "<one DOC_PATHS entry=its ARCHETYPE per document, in DOC_PATHS order, separated by a newline>" \
      not_before "<now plus retry_after_s, ISO 8601 with offset>" \
-     revisions_authorized "<yes, or no when the request asked only for a review or was unclear>"
+     revisions_authorized "<yes for granted, denied for explicit refusal, unset for no decision>" \
+     scope_denials "<any explicitly denied narrower scopes, or none>"
    ```
    Drop --lane-log and --round when no round log exists.
    The payload is flat string pairs: doc_archetypes holds one line per document, path=archetype, split at the last = sign, so a mixed review keeps each document's own archetype for the fold check, the reviewer prompts' per-document lines and Step 3's fix routing after the resume.
@@ -444,7 +445,12 @@ the skill with this resume pointer: RUN_TMP_DIR=<RUN_TMP_DIR>, iteration <N>, re
    is a nonempty string array exactly matching the trusted arguments, and executes only those
    trusted arguments without a shell. It writes stdout and stderr to `iter<N>-<key>.md` and
    `iter<N>-<key>.err` and the terminal code to `.exit`. Read the loop inputs after a successful
-   claim; absent or `no` `revisions_authorized` requires asking before a fixer.
+   claim and apply Step 3's consent gate: `yes` is granted, `denied` surfaces the report without
+   asking, and `unset` or an absent value requires an actual question before a fixer. A legacy
+   `no` is ambiguous: fail closed and surface without asking unless the trusted original request
+   resolves it as denied or unset. Restore all `scope_denials` and honor them even when general
+   revision consent is granted; if narrower-scope consent cannot be recovered, do not assume it.
+   Preserve these states and denials when writing a subsequent resume.
 
    A launch error (an unreadable or malformed `-argv.json`, a missing binary) still writes a
    terminal record: 127 in `.exit` and its `cross-ai: resume launch failed:` reason in `.err`.

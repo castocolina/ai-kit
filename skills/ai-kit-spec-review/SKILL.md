@@ -379,8 +379,15 @@ text, then `Approved`), the order `merge-reports` applies, in single mode too.
 
 ### Step 3 — Apply findings (when Issues Found, iter < cap)
 
-Only when the request authorizes revisions (Your Task). Otherwise surface the findings with
-`EFFECTIVE_REPORT_PATH` and ask first; a no ends the loop (Step 5, revisions not authorized).
+**Consent gate:** Follow the request's revision rules (Your Task). Examples of conditional or quoted
+hypothetical future answers (e.g. “when asked, I say yes/no”) are neither authorization nor refusal.
+Honor an actual denial. Reuse explicit prior authorization for the same scope. When permission is
+missing, surface the findings with `EFFECTIVE_REPORT_PATH`, ask an actual question and wait for the
+owner's answer before any fixer or rewrite. If no question tool is available, ask in plain chat.
+An actual no to revisions ends the loop: keep the report folder and open the response with the
+Step 5 "Issues found, revisions not authorized" template verbatim, substituting the actual
+`EFFECTIVE_REPORT_PATH`. A denial of expanded planner scope instead follows Step 3b-surface.
+Explicit denials in the initial user request still win; no answer means stop and wait.
 
 Resolve a revise route per flagged archetype and dispatch to one of four handlers: 3a (generic fixer for direct edits), 3b-skill (native framework skill), 3b-cmd (slash command), or 3b-surface (hand off to user). Run 3c validation after successful native revise if the route requires it.
 
