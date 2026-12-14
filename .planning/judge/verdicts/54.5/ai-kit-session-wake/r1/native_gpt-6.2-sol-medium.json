@@ -1,0 +1,189 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent gpt-6.2-sol medium, successful native lane ping",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-session-wake\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":14,\"D5\":14,\"D6\":15,\"D7\":14,\"D8\":8},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":115,\"max_total\":125,\"percent\":92.0,\"grade\":\"A\",\"findings\":[{\"id\":\"D4-1\",\"dimension\":\"D4\",\"severity\":\"low\",\"file\":\"skills/ai-kit-session-wake/SKILL.md\",\"line\":3,\"evidence\":\"“Use when an unattended session needs an exact-session wake” supplies a trigger but leaves the actual capability implicit, including whether it can resume a still-running host.\",\"fix\":\"Arm, inspect and remove a wake timer that resumes the same unattended session after its host process exits. Use when work should continue after the host closes, when the current host reports its own usage limit or reset, or when the owner asks about wake status, cleanup, reconnect, private rate-limit capture or platform support. Cross-AI subprocess limits belong to ai-kit-cross-ai's hard tier.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"low\",\"file\":\"skills/ai-kit-session-wake/SKILL.md\",\"line\":134,\"evidence\":\"“See `references/companion.md`” follows a blanket rule, leaving it unclear whether ordinary quota triage requires the reference.\",\"fix\":\"Keep the blanket prohibition inline. Tell the agent to load the companion reference when older or synthetic output proposes a companion or when the owner asks about an existing companion or its cleanup.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-session-wake/evals/trigger-queries.json\",\"line\":19,\"evidence\":\"“Find unused Python functions in the billing package and list them for deletion” is an easy negative. Most of the positives already name the feature or the requested wake explicitly.\",\"fix\":\"Replace the unrelated negative with a plausible overlapping request about waking a sleeping machine or restarting a service from scratch. Include a casual positive that asks to pick up unfinished work after a vanished host, without using “wake” or naming a subcommand.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-session-wake/references/optional-recovery.md\",\"line\":28,\"evidence\":\"“The owner must explicitly register it ... Registration is separate from the owner consent controls” omits the affirmative personal hook setting. Headless setup only wires the hook, and the event handler checks personal_enabled before consulting capture consent. Following the documented headless path on a default install silently skips capture.\",\"fix\":\"Document all three checks in this procedure and summarize them in SKILL.md: hook registration, personal `[hooks.enabled]` with `wake-capture = true`, and one-shot consent through `enable`. Use setup hook status to confirm the wiring and effective setting. Update the capture eval to require all three.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-session-wake/references/arm-exit-codes.md\",\"line\":15,\"evidence\":\"The first-arm `rollback failed` row sends the agent to `disarm` after the rollback deleted the state and unit files. In that exact branch, `_disarm_locked` returns 0 with “nothing to disarm” before attempting scheduler cleanup, even though the earlier disable or reload failed.\",\"fix\":\"Make the branch report that suppression remains unconfirmed. Require a scheduler-side status check for the exact timer and preserve the warning when it cannot be checked. If retaining `disarm` as the remediation, make that command handle the missing-file rollback case and add a regression covering failed first-arm rollback followed by disarm.\"},{\"id\":\"D8-3\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-session-wake/SKILL.md\",\"line\":210,\"evidence\":\"“Read them with `status`” can send the resumed agent to a command that omits `refs`, although the generated resume prompt requires reading every state file listed in `refs`.\",\"fix\":\"Use `status` for routine inspection. In the timer-resumed branch, direct the agent to read the exact state path named by the resume prompt and the listed refs as read-only inputs.\"},{\"id\":\"D8-4\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-session-wake/references/reset-time.md\",\"line\":36,\"evidence\":\"The version-sensitive status-line field `rate_limits.five_hour.resets_at` has a vendor source but no checked date. The current [Claude Code status-line documentation](https://code.claude.com/docs/en/statusline) confirms the field and its epoch-seconds unit.\",\"fix\":\"Record the date the linked status-line field and units were checked. In the enrollment example, tell the owner to stop if the value is absent.\"},{\"id\":\"D8-5\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-session-wake/references/reset-time.md\",\"line\":68,\"evidence\":\"“The documented StopFailure event does not promise this message format” cites the vendor schema but omits the checked date. The current [Claude Code hook reference](https://code.claude.com/docs/en/hooks#stopfailure) documents rendered error text without promising this reset format.\",\"fix\":\"Date the linked StopFailure schema check and retain the distinction between the documented event fields and the locally observed reset message.\"}]}"
+  }
+ ],
+ "digest": "741c8ba44da4437a47873d9d1364a49853144d77978e2a02956bea2e2945a328",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "54.5",
+ "modules": [
+  "tests/test_ai_kit_project_rules_agents.py",
+  "tests/test_ai_kit_session_wake.py",
+  "tests/test_ai_kit_session_wake_fire.py",
+  "tests/test_ai_kit_session_wake_reset.py",
+  "tests/test_ai_kit_spec_goal_prompt_cli.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_host.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_claude_session_wake_hook.py",
+  "tests/test_dist_closure.py",
+  "tests/test_dist_sync.py",
+  "tests/test_hook_registry_e2e.py",
+  "tests/test_project_rules_playbooks.py",
+  "tests/test_quota_policy_text.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_wake_cli_integration.py",
+  "tests/test_wake_network_recovery.py",
+  "tests/test_wake_platform_notice.py",
+  "tests/test_wake_quota_grid.py",
+  "tests/test_wake_quota_grid_schedule.py",
+  "tests/test_wizard_pty.py"
+ ],
+ "prompt_sha256": "e2f985088ed295d35bf8be33b248dcb2cc6ac4739a498f60737f17085b195e43",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-session-wake",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D4",
+    "evidence": "“Use when an unattended session needs an exact-session wake” supplies a trigger but leaves the actual capability implicit, including whether it can resume a still-running host.",
+    "file": "skills/ai-kit-session-wake/SKILL.md",
+    "fix": "Arm, inspect and remove a wake timer that resumes the same unattended session after its host process exits. Use when work should continue after the host closes, when the current host reports its own usage limit or reset, or when the owner asks about wake status, cleanup, reconnect, private rate-limit capture or platform support. Cross-AI subprocess limits belong to ai-kit-cross-ai's hard tier.",
+    "id": "D4-1",
+    "line": 3,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“See `references/companion.md`” follows a blanket rule, leaving it unclear whether ordinary quota triage requires the reference.",
+    "file": "skills/ai-kit-session-wake/SKILL.md",
+    "fix": "Keep the blanket prohibition inline. Tell the agent to load the companion reference when older or synthetic output proposes a companion or when the owner asks about an existing companion or its cleanup.",
+    "id": "D5-1",
+    "line": 134,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“Find unused Python functions in the billing package and list them for deletion” is an easy negative. Most of the positives already name the feature or the requested wake explicitly.",
+    "file": "skills/ai-kit-session-wake/evals/trigger-queries.json",
+    "fix": "Replace the unrelated negative with a plausible overlapping request about waking a sleeping machine or restarting a service from scratch. Include a casual positive that asks to pick up unfinished work after a vanished host, without using “wake” or naming a subcommand.",
+    "id": "D7-1",
+    "line": 19,
+    "severity": "low"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“The owner must explicitly register it ... Registration is separate from the owner consent controls” omits the affirmative personal hook setting. Headless setup only wires the hook, and the event handler checks personal_enabled before consulting capture consent. Following the documented headless path on a default install silently skips capture.",
+    "file": "skills/ai-kit-session-wake/references/optional-recovery.md",
+    "fix": "Document all three checks in this procedure and summarize them in SKILL.md: hook registration, personal `[hooks.enabled]` with `wake-capture = true`, and one-shot consent through `enable`. Use setup hook status to confirm the wiring and effective setting. Update the capture eval to require all three.",
+    "id": "D8-1",
+    "line": 28,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The first-arm `rollback failed` row sends the agent to `disarm` after the rollback deleted the state and unit files. In that exact branch, `_disarm_locked` returns 0 with “nothing to disarm” before attempting scheduler cleanup, even though the earlier disable or reload failed.",
+    "file": "skills/ai-kit-session-wake/references/arm-exit-codes.md",
+    "fix": "Make the branch report that suppression remains unconfirmed. Require a scheduler-side status check for the exact timer and preserve the warning when it cannot be checked. If retaining `disarm` as the remediation, make that command handle the missing-file rollback case and add a regression covering failed first-arm rollback followed by disarm.",
+    "id": "D8-2",
+    "line": 15,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Read them with `status`” can send the resumed agent to a command that omits `refs`, although the generated resume prompt requires reading every state file listed in `refs`.",
+    "file": "skills/ai-kit-session-wake/SKILL.md",
+    "fix": "Use `status` for routine inspection. In the timer-resumed branch, direct the agent to read the exact state path named by the resume prompt and the listed refs as read-only inputs.",
+    "id": "D8-3",
+    "line": 210,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The version-sensitive status-line field `rate_limits.five_hour.resets_at` has a vendor source but no checked date. The current [Claude Code status-line documentation](https://code.claude.com/docs/en/statusline) confirms the field and its epoch-seconds unit.",
+    "file": "skills/ai-kit-session-wake/references/reset-time.md",
+    "fix": "Record the date the linked status-line field and units were checked. In the enrollment example, tell the owner to stop if the value is absent.",
+    "id": "D8-4",
+    "line": 36,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“The documented StopFailure event does not promise this message format” cites the vendor schema but omits the checked date. The current [Claude Code hook reference](https://code.claude.com/docs/en/hooks#stopfailure) documents rendered error text without promising this reset format.",
+    "file": "skills/ai-kit-session-wake/references/reset-time.md",
+    "fix": "Date the linked StopFailure schema check and retain the distinction between the documented event fields and the locally observed reset message.",
+    "id": "D8-5",
+    "line": 68,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 92.0,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 14,
+   "D5": 14,
+   "D6": 15,
+   "D7": 14,
+   "D8": 8
+  },
+  "skill": "ai-kit-session-wake",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 115
+ }
+}

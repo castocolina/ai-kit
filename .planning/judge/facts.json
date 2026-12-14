@@ -249,7 +249,7 @@
     "tests/test_wizard_pty_2.py"
    ],
    "near_misses": 9,
-   "queries": 18
+   "queries": 19
   },
   "ai-kit-spec-config": {
    "evals": 27,
@@ -672,19 +672,23 @@
     "tests/test_atomic_json_shared.py",
     "tests/test_catalog_jev_names.py",
     "tests/test_compose_for_lane.py",
+    "tests/test_config_doctor_pty.py",
     "tests/test_curated_config_flow_text.py",
     "tests/test_curated_config_skills.py",
     "tests/test_decisions_classifier.py",
     "tests/test_dist_closure.py",
+    "tests/test_hook_registry.py",
     "tests/test_jev_fast_decision.py",
     "tests/test_jev_fast_decision_guard.py",
     "tests/test_jev_learn.py",
     "tests/test_project_rules_playbooks.py",
     "tests/test_setup.py",
-    "tests/test_skill_text_history.py"
+    "tests/test_skill_text_history.py",
+    "tests/test_wizard_pty.py",
+    "tests/test_wizard_pty_2.py"
    ],
    "near_misses": 10,
-   "queries": 20
+   "queries": 21
   },
   "jev-fast-decision": {
    "evals": null,
@@ -703,7 +707,6 @@
     "tests/test_catalog_jev_names.py",
     "tests/test_config_design_record.py",
     "tests/test_config_dir_parity.py",
-    "tests/test_config_doctor_pty.py",
     "tests/test_curated_config_flow_text.py",
     "tests/test_curated_config_skills.py",
     "tests/test_decision_probe.py",
@@ -723,9 +726,7 @@
     "tests/test_secret_shapes_copy_install.py",
     "tests/test_setup.py",
     "tests/test_skill_table.py",
-    "tests/test_skill_text_history.py",
-    "tests/test_wizard_pty.py",
-    "tests/test_wizard_pty_2.py"
+    "tests/test_skill_text_history.py"
    ],
    "near_misses": null,
    "queries": null

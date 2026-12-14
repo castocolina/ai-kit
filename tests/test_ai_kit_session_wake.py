@@ -1940,8 +1940,8 @@ class TestSessionWakeSkillText(_Scratch):
         ref = " ".join(_reference_text("arm-exit-codes.md").split())
         self.assertIn("MANDATORY on exit 2: load `references/arm-exit-codes.md`", text)
         self.assertIn(
-            "The only follow-ups are continue, `status`, `disarm` (plus one re-`arm` after an "
-            "invalid state)",
+            "The follow-ups are continue, `status`, `disarm` (plus one re-`arm` after an "
+            "invalid state), or the read-only exact timer scheduler check",
             text,
         )
         self.assertNotIn("always one of three", ref)
@@ -1954,6 +1954,13 @@ class TestSessionWakeSkillText(_Scratch):
         self.assertIn("MANDATORY when `arm` exits 2", ref)
         self.assertIn("Do NOT load it for exit 0 or 3", ref)
         self.assertIn("the timer may still be enabled or running", ref)
+        for needle in (
+            'systemctl --user show "ai-kit-session-wake-<host>-<session-id>.timer"',
+            "--property=LoadState --property=ActiveState --property=UnitFileState",
+            "suppression unconfirmed", "absent/not-found unit", "require owner follow-up",
+            "nothing to disarm", "without contacting systemd", "neither proves suppression",
+        ):
+            self.assertIn(needle, ref)
 
     def test_optional_recovery_and_post_arm_failure_guidance(self):
         text = " ".join(_skill_text().split())
@@ -1961,6 +1968,11 @@ class TestSessionWakeSkillText(_Scratch):
         for doc in (text, recovery):
             for term in ("down-to-up", "hourly", "--with-hooks=wake-capture:claude"):
                 self.assertIn(term, doc)
+        for doc in (text, recovery):
+            for term in ("[hooks.enabled]", "wake-capture = true", "hooks status",
+                         "personal setting", "one-shot consent"):
+                self.assertIn(term, doc)
+            self.assertIn("does not prove", doc)
         exits = _reference_text("arm-exit-codes.md")
         self.assertIn("quota schedule failed", exits)
         self.assertIn("generic timer armed", exits)
@@ -1997,6 +2009,12 @@ class TestSessionWakeSkillText(_Scratch):
         for term in ("account", "window", "stale", "unknown", "revalidate"):
             self.assertIn(term, reset)
         self.assertIn("a refresh keeps the count", _reference_text("wake-cap.md").lower())
+        for term in ("2026-12-13", "epoch-seconds", "absent or null", "optional `error_details`",
+                     "does not promise this locally observed message format"):
+            self.assertIn(term, reset)
+        for term in ("exact wake state path", "every file listed in its `refs`",
+                     "read-only inputs", "`status` does not show `refs`"):
+            self.assertIn(term, normalized)
 
     def test_doc_block_env_raises_on_an_unresolved_command_and_keeps_systemctl_fake(self):
         """26-10 Task 1 step 4: an unresolved name raises; systemctl, loginctl and notify-send

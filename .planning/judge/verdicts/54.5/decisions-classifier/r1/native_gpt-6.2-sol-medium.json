@@ -1,0 +1,171 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent gpt-6.2-sol medium, successful native lane ping",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"decisions-classifier\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":14,\"D4\":15,\"D5\":12,\"D6\":15,\"D7\":12,\"D8\":11},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":113,\"max_total\":125,\"percent\":90.4,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/decisions-classifier/SKILL.md\",\"line\":11,\"evidence\":\"“Cite observations; separate facts from assumptions; flag contradictions or gaps” repeats general reasoning guidance in the always-loaded workflow and in the reference checklist.\",\"fix\":\"Keep the guidance in reference.md under Writing an item and use the main paragraph for the classifier-specific requirement to keep risk, reversibility and ambiguity as separate judgments.\"},{\"id\":\"D3-1\",\"dimension\":\"D3\",\"severity\":\"low\",\"file\":\"skills/decisions-classifier/SKILL.md\",\"line\":29,\"evidence\":\"“Legacy unbound gates open only the exact built-in TypeSafe HTTPS endpoint” explains host scope but leaves the failure mode of a pre-existing grant implicit when a user is authorizing one session.\",\"fix\":\"Add a gotcha beside the consent recipe explaining that dropping JEV_ALLOW_REMOTE leaves recorded consent in force and that revoking a recorded grant requires the user's authorization.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/decisions-classifier/SKILL.md\",\"line\":13,\"evidence\":\"“Read … relevant screen or ladder input and output sections” gives no exact section names for the primary one-off route. The only inline command dispatches ladder. The main result workflow also has no conditional pointer to Second opinion for a conflicting confident local answer.\",\"fix\":\"Point one-off requests to Request shape, Screen example and Response shape, scripted calls to Ladder input and Ladder output, and conflicting confident local answers to Second opinion. Keep the detailed recipes in reference.md.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/decisions-classifier/evals/evals.json\",\"line\":26,\"evidence\":\"“one jev call (a screen call or ladder)” lets a one-off eval pass through ladder even though SKILL.md selects screen for that input. The same eval pairs “Which is smallest?” with no concrete observable definition of smallest.\",\"fix\":\"Give the one-off task a concrete observable dimension supported by its input and assert exactly one screen call after the probe. Keep ladder dispatch coverage in the scripted caller case.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/decisions-classifier/evals/trigger-queries.json\",\"line\":9,\"evidence\":\"The positive “low, medium, high, or unknown” treats insufficient evidence as a score level despite the guidance to withhold a score. The positives also omit a script that needs per-rung results.\",\"fix\":\"Add a realistic positive for scripted per-rung results and turn the unknown-level prompt into a case with ordered levels and an explicit insufficient-evidence outcome outside the scoring rubric.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/decisions-classifier/reference.md\",\"line\":182,\"evidence\":\"“if --probe says disabled, add GSD_PATH_JEV=1 for this run” instructs the agent to bypass a disabled setting even when the user switched Jev off. The knob in scripts/jev_config.py gives that override precedence and also uses disabled for invalid configuration.\",\"fix\":\"Stop calibration on a disabled probe unless the owner explicitly authorizes a temporary enable. Report settings.problem when present and keep the scratch-state verification before proposing thresholds.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/decisions-classifier/SKILL.md\",\"line\":18,\"evidence\":\"“Which file is to blame?” asks for a causal conclusion from “traceback ends in writer.py.” The options include “neither” but omit insufficient evidence, so a valid response can confuse an observed stack location with an established cause.\",\"fix\":\"Ask which file appears in the observed frame, or supply causal observations and make insufficient evidence an explicit outcome.\"}]}"
+  }
+ ],
+ "digest": "fff7b196e7ea0d93297375755c05a531cfdb4c610a52fde8c1def6f97d8e4867",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "54.5",
+ "modules": [
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_spec_goal_prompt_render.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_atomic_json_shared.py",
+  "tests/test_catalog_jev_names.py",
+  "tests/test_compose_for_lane.py",
+  "tests/test_curated_config_flow_text.py",
+  "tests/test_curated_config_skills.py",
+  "tests/test_decisions_classifier.py",
+  "tests/test_dist_closure.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_jev_fast_decision_guard.py",
+  "tests/test_jev_learn.py",
+  "tests/test_project_rules_playbooks.py",
+  "tests/test_setup.py",
+  "tests/test_skill_text_history.py"
+ ],
+ "prompt_sha256": "501c05e43341f906607582c1ae8c0059ca60ad3422045067db9446f98f09ce4a",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "decisions-classifier",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“Cite observations; separate facts from assumptions; flag contradictions or gaps” repeats general reasoning guidance in the always-loaded workflow and in the reference checklist.",
+    "file": "skills/decisions-classifier/SKILL.md",
+    "fix": "Keep the guidance in reference.md under Writing an item and use the main paragraph for the classifier-specific requirement to keep risk, reversibility and ambiguity as separate judgments.",
+    "id": "D1-1",
+    "line": 11,
+    "severity": "low"
+   },
+   {
+    "dimension": "D3",
+    "evidence": "“Legacy unbound gates open only the exact built-in TypeSafe HTTPS endpoint” explains host scope but leaves the failure mode of a pre-existing grant implicit when a user is authorizing one session.",
+    "file": "skills/decisions-classifier/SKILL.md",
+    "fix": "Add a gotcha beside the consent recipe explaining that dropping JEV_ALLOW_REMOTE leaves recorded consent in force and that revoking a recorded grant requires the user's authorization.",
+    "id": "D3-1",
+    "line": 29,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“Read … relevant screen or ladder input and output sections” gives no exact section names for the primary one-off route. The only inline command dispatches ladder. The main result workflow also has no conditional pointer to Second opinion for a conflicting confident local answer.",
+    "file": "skills/decisions-classifier/SKILL.md",
+    "fix": "Point one-off requests to Request shape, Screen example and Response shape, scripted calls to Ladder input and Ladder output, and conflicting confident local answers to Second opinion. Keep the detailed recipes in reference.md.",
+    "id": "D5-1",
+    "line": 13,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“one jev call (a screen call or ladder)” lets a one-off eval pass through ladder even though SKILL.md selects screen for that input. The same eval pairs “Which is smallest?” with no concrete observable definition of smallest.",
+    "file": "skills/decisions-classifier/evals/evals.json",
+    "fix": "Give the one-off task a concrete observable dimension supported by its input and assert exactly one screen call after the probe. Keep ladder dispatch coverage in the scripted caller case.",
+    "id": "D7-1",
+    "line": 26,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The positive “low, medium, high, or unknown” treats insufficient evidence as a score level despite the guidance to withhold a score. The positives also omit a script that needs per-rung results.",
+    "file": "skills/decisions-classifier/evals/trigger-queries.json",
+    "fix": "Add a realistic positive for scripted per-rung results and turn the unknown-level prompt into a case with ordered levels and an explicit insufficient-evidence outcome outside the scoring rubric.",
+    "id": "D7-2",
+    "line": 9,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“if --probe says disabled, add GSD_PATH_JEV=1 for this run” instructs the agent to bypass a disabled setting even when the user switched Jev off. The knob in scripts/jev_config.py gives that override precedence and also uses disabled for invalid configuration.",
+    "file": "skills/decisions-classifier/reference.md",
+    "fix": "Stop calibration on a disabled probe unless the owner explicitly authorizes a temporary enable. Report settings.problem when present and keep the scratch-state verification before proposing thresholds.",
+    "id": "D8-1",
+    "line": 182,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“Which file is to blame?” asks for a causal conclusion from “traceback ends in writer.py.” The options include “neither” but omit insufficient evidence, so a valid response can confuse an observed stack location with an established cause.",
+    "file": "skills/decisions-classifier/SKILL.md",
+    "fix": "Ask which file appears in the observed frame, or supply causal observations and make insufficient evidence an explicit outcome.",
+    "id": "D8-2",
+    "line": 18,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 90.4,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 14,
+   "D4": 15,
+   "D5": 12,
+   "D6": 15,
+   "D7": 12,
+   "D8": 11
+  },
+  "skill": "decisions-classifier",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 113
+ }
+}

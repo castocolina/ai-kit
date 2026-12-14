@@ -1,5 +1,6 @@
 [
   {"query": "Arm a wake to resume this exact session if the host dies during an unattended run", "should_trigger": true},
+  {"query": "if this host vanishes overnight, can you pick up the unfinished work in this same session?", "should_trigger": true},
   {"query": "My session hit a usage limit and the host printed a reset time; can it continue after reset?", "should_trigger": true},
   {"query": "What does wakes 24/24 mean, and why did the generic wake give up?", "should_trigger": true},
   {"query": "Check or disarm the session wake armed for this exact session id", "should_trigger": true},
@@ -16,5 +17,5 @@
   {"query": "Explain how Linux network namespaces isolate a container from the host routes", "should_trigger": false},
   {"query": "Parse this nginx access log and count requests that returned status 429", "should_trigger": false},
   {"query": "Draft a status update about the deployment window for tomorrow morning's release", "should_trigger": false},
-  {"query": "Find unused Python functions in the billing package and list them for deletion", "should_trigger": false}
+  {"query": "Wake my sleeping Linux machine at 7am so its backup service can start from scratch", "should_trigger": false}
 ]

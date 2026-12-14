@@ -1230,7 +1230,7 @@
   },
   "ai-kit-session-wake/SKILL.md": {
     "mode": 420,
-    "sha256": "b931b99a5b3f7a3a2afaba7e868125bae5a294aa3812e05673e5613b3c932f16",
+    "sha256": "3719ebd3499aa165a2dec264d8e5539894a2611a38abeb57770202052603e5b7",
     "type": "file"
   },
   "ai-kit-session-wake/ai-kit-session-wake.py": {
@@ -1333,7 +1333,7 @@
   },
   "ai-kit-session-wake/references/arm-exit-codes.md": {
     "mode": 420,
-    "sha256": "91ae0997484840d4d7870480a78ca27552d5ac1661ccf38ed1bf7c190e21ea1e",
+    "sha256": "fed693958e41e17fb49554a8e3ec87040300189457eb8420b1f8efed3430a0f4",
     "type": "file"
   },
   "ai-kit-session-wake/references/arm-options.md": {
@@ -1348,12 +1348,12 @@
   },
   "ai-kit-session-wake/references/optional-recovery.md": {
     "mode": 420,
-    "sha256": "5d875a731937075e41df1a5a5a529a705ebf284cff245637c5672e7d895599a6",
+    "sha256": "35bb0ad7f25dc6e836446a8ab7affbf3287b38639310bdcc6aaec150c2b5b369",
     "type": "file"
   },
   "ai-kit-session-wake/references/reset-time.md": {
     "mode": 420,
-    "sha256": "e12fe5113c04d7caaff39ab5e66d69a863dd4c51973b74cca6044860b114fffa",
+    "sha256": "3a49a53321a652dd6e2d90a6d724ba232b36b4f0245fcd7c902620f09f23ca21",
     "type": "file"
   },
   "ai-kit-session-wake/references/unverified.md": {
@@ -2419,7 +2419,7 @@
   },
   "decisions-classifier/SKILL.md": {
     "mode": 420,
-    "sha256": "f44419820f41693378cdbe1d4f4191f4ea129564b23440faf2bcf4034733c3aa",
+    "sha256": "6114a2cced1933a173dd33c453fd2f5566f8a53a442a42f00cbfc8318804ac83",
     "type": "file"
   },
   "decisions-classifier/backends": {
@@ -2438,7 +2438,7 @@
   },
   "decisions-classifier/reference.md": {
     "mode": 420,
-    "sha256": "e58239e61bbbfff7912b33263bbddb9c9f79112584e3d7f8e1cfa78d99c353d2",
+    "sha256": "795b20a28ff36d298fd0c54fd0421f410dcd1ad73358777744ced1b3759164cc",
     "type": "file"
   },
   "decisions-classifier/scripts": {

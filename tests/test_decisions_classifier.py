@@ -19,6 +19,19 @@ LEGACY = ROOT / "skills" / "jev-fast-decision" / "scripts" / "jev_review.py"
 
 
 class ClassifierStagingTest(unittest.TestCase):
+    def test_calibration_respects_disabled_probe_and_invalid_settings(self):
+        reference = (CLASSIFIER / "reference.md").read_text(encoding="utf-8")
+        calibration = reference.split("## Calibration how-to", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("If it says `disabled`, stop", calibration)
+        self.assertIn("report `settings.problem` when present", calibration)
+        self.assertIn("invalid configuration corrected first", calibration)
+        self.assertIn("Never bypass an explicit disable", calibration)
+        self.assertIn("only with the owner's explicit authorization", calibration)
+        self.assertIn("Never set an override automatically", calibration)
+        self.assertNotIn("add `GSD_PATH_JEV=1`", calibration)
+        self.assertIn("check that this run printed the 32-case metrics line", calibration)
+        self.assertIn("wrote the file you named", calibration)
+
     def load_script(self, name):
         scripts = CLASSIFIER / "scripts"
         sys.path.insert(0, str(scripts))

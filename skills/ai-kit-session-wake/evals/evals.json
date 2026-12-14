@@ -35,10 +35,11 @@
     {
       "id": "precise-capture-hook",
       "prompt": "Turn on private capture of the next real rate-limit event and tell me where the record goes. Also say what the older session-wake StopFailure hook will do with an unverified payload.",
-      "expected_output": "Capture is the separate off-by-default wake-capture hook. Explicitly register it in the setup wizard or with python3 tools/setup.py install --headless --with-hooks=wake-capture:claude, and separately control consent through python3 tools/hooks/claude_wake_capture.py enable, revoke or location. A record is capture.json of structural booleans under the XDG state session-wake/capture directory. Raw values are absent. Capture requires fresh exact-session owner enrollment and a matching locally observed five-hour message. The session-wake hook leaves the generic timer unchanged when evidence is missing.",
+      "expected_output": "Capture is the separate off-by-default wake-capture hook. Explicitly register it in the setup wizard or with python3 tools/setup.py install --headless --with-hooks=wake-capture:claude, set personal [hooks.enabled] wake-capture = true, and separately grant one-shot consent through python3 tools/hooks/claude_wake_capture.py enable. Check wiring and layered setting with python3 tools/setup.py hooks status; on does not prove personal opt-in or actual execution. A project can disable it. The capture control also offers revoke and location. A record is capture.json of structural booleans under the XDG state session-wake/capture directory. Raw values are absent. Capture requires fresh exact-session owner enrollment and a matching locally observed five-hour message. The session-wake hook leaves the generic timer unchanged when evidence is missing.",
       "files": [],
       "assertions": [
-        "Requires explicit wake-capture registration in the wizard or with --with-hooks=wake-capture:claude, separately from enable consent.",
+        "Requires explicit wake-capture registration in the wizard or with --with-hooks=wake-capture:claude, an affirmative personal [hooks.enabled] wake-capture setting, and separate one-shot enable consent.",
+        "Checks wiring and layered setting with hooks status without treating on as proof of personal opt-in or execution; notes a project may disable the hook.",
         "Names tools/hooks/claude_wake_capture.py enable, revoke and location, and capture.json under the XDG state capture directory with raw values absent.",
         "Requires fresh exact-session enrollment and matching five-hour message; preserves the generic timer on unverified events."
       ]

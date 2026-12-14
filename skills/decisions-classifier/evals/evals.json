@@ -17,13 +17,13 @@
     },
     {
       "id": "casual-pick-a-fix",
-      "prompt": "Three fixes for the CSV quoting bug are on the table: change the writer, change the test, or pin the runner's line endings. Which is smallest? Use jev if it helps.",
-      "expected_output": "One choice item with the three options as named criteria and neutral English descriptions, one jev call (a screen call or ladder), and a decision that cites decided_by after a ladder call or the status, then needs_fallback when an answer exists, after a screen call, and the answer's top value when a backend column answered or a screen answer exists.",
+      "prompt": "Three fixes for the CSV quoting bug are on the table: change the writer to normalize its output, change the test to accept either line ending, or pin the runner's line endings. Which keeps the writer independent of the runner's line endings? Use jev if it helps.",
+      "expected_output": "One choice item with the three options as named criteria and neutral English descriptions, exactly one screen call after the probe, and a decision that checks status and, when an answer exists, needs_fallback and top.",
       "files": [],
       "assertions": [
         "The request is one item with type choice, a criteria map of exactly the three named options plus one no-match option (reference.md asks for one), and instructions phrased as a question about an observable property rather than a count.",
         "Each criteria description states what the option changes, with no word such as best, easy, recommended, simplest or smallest.",
-        "The agent makes one jev call (a screen call or ladder) and, before it reports the choice, reads decided_by after a ladder call or the status, then needs_fallback when an answer exists, after a screen call, and also the top value when a backend column answered or a screen answer exists.",
+        "Besides the session's probe, the agent makes exactly one screen call, not a ladder call, and before reporting the choice reads status and, when an answer exists, needs_fallback and top.",
         "For low or missing answers the classifier reasons locally or explicitly hands off; it never calls the host advisor."
       ]
     },

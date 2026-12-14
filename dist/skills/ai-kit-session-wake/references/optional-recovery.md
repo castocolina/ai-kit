@@ -25,9 +25,25 @@ VPN control or extra commands. Do not invent another reconnect CLI.
 `wake-capture` is a separate Claude Code `StopFailure` hook (`rate_limit`), off by default. It is
 not a shim subcommand and not the `session-wake` hook.
 
-The owner must explicitly register it in the setup wizard or with
-`python3 tools/setup.py install --headless --with-hooks=wake-capture:claude`. Registration is
-separate from the owner consent controls in `python3 tools/hooks/claude_wake_capture.py`:
+Relative `tools/` paths below are relative to the ai-kit checkout. When running from another
+session project, use the resolved absolute script paths; run the status command with the session
+project as the current directory.
+
+The owner must complete all three separate prerequisites:
+
+1. Register it in the setup wizard or with
+   `python3 tools/setup.py install --headless --with-hooks=wake-capture:claude`.
+   Headless registration can skip when the Claude config directory is absent; check wiring below.
+2. Set `wake-capture = true` in `[hooks.enabled]` in the personal
+   `${XDG_CONFIG_HOME:-$HOME/.config}/ai-kit/config.toml`. An unset, blank or relative
+   `XDG_CONFIG_HOME` falls back to `$HOME/.config`; `HOME` must then be absolute.
+   A project setting alone cannot authorize capture; a project can still disable it.
+3. Grant one-shot consent with `python3 tools/hooks/claude_wake_capture.py enable`.
+
+Run `python3 tools/setup.py hooks status` from the session's project to check wiring and the
+layered setting. `on` does not prove the personal setting is affirmative or that the host fired
+the hook; verify the personal setting separately. The owner consent controls in
+`python3 tools/hooks/claude_wake_capture.py` are:
 
 - `enable` creates the private capture directory and writes `capture.enabled`.
 - `revoke` removes that consent. It does not delete an already saved record.
@@ -40,6 +56,8 @@ transcripts and exception text are not stored or printed. Delete `capture.json` 
 another capture.
 
 Capture requires fresh exact-session owner enrollment and a locally observed five-hour reset
-message matching the enrolled reset to the minute. The documented event has no structured reset
+message matching the enrolled reset to the minute. Enrollment corroborates first-party Claude
+authentication, including a `subscriptionType` matching the enrolled plan; this provider
+corroboration is not independent billing proof. The documented event has no structured reset
 field. See `reset-time.md` for enrollment. The separate `session-wake` hook refreshes quota slots
 only for an existing arm and never changes its generic timer or forwards event text.

@@ -1,6 +1,6 @@
 ---
 name: ai-kit-session-wake
-description: "Use when an unattended session needs an exact-session wake after its host exits, a host reports its own usage limit or reset, or the owner asks about session wake status, cleanup, reconnect, capture or platform support. Not for cross-AI subprocess limits (ai-kit-cross-ai's hard tier)."
+description: "Use when unattended work needs to resume the exact session after its host process exits, a host reports its own usage limit or reset, or the owner asks about session wake status, cleanup, reconnect, private capture or platform support. A still-running host is not resumed. Not for cross-AI subprocess limits (ai-kit-cross-ai's hard tier)."
 ---
 
 # ai-kit-session-wake
@@ -98,8 +98,9 @@ One outcome per exit code:
   the actual generic timer result, not a promised wake after the reset.
 - 2: refused, the run goes on. Relay the stderr line. MANDATORY on exit 2: load
   `references/arm-exit-codes.md` to tell a refusal before any write from a failed timer step
-  (first arm and refresh differ), an invalid state, or a post-arm quota scheduling failure. The only follow-ups are continue, `status`,
-  `disarm` (plus one re-`arm` after an invalid state). Do NOT load it for exit 0 or 3.
+  (first arm and refresh differ), an invalid state, or a post-arm quota scheduling failure. The follow-ups are continue, `status`,
+  `disarm` (plus one re-`arm` after an invalid state), or the read-only exact timer scheduler check
+  for a failed first-arm rollback. Do NOT load it for exit 0 or 3.
 - 3: no surviving primitive (cursor, or no systemd user manager). Relay it and continue; the
   printed in-session fallback dies with the process, so do not count it as a wake.
 
@@ -131,7 +132,8 @@ immutably for seven days; an evidenced session deadline uses a 60-second margin.
 guarded companion. For the required owner steps and limitations, see `references/reset-time.md`.
 
 **Never create an in-session quota job.** No fire-time guard is verified. A printed companion
-line is not authorization. See `references/companion.md`.
+line is not authorization. Load `references/companion.md` when older or synthetic output proposes
+one, or the owner asks about an existing companion or its cleanup.
 
 `watch-network` is a separate foreground opt-in, not a quota setting:
 
@@ -147,9 +149,12 @@ Link state is not internet or VPN reachability. Do not start it for an unnamed i
 another reconnect command. For a reconnect request, load `references/optional-recovery.md`.
 
 Private capture is a separate one-shot off-by-default Claude `StopFailure` hook, `wake-capture`,
-not a shim subcommand. The owner must explicitly register it in the setup wizard or with
-`python3 tools/setup.py install --headless --with-hooks=wake-capture:claude`, and separately
-control consent with `python3 tools/hooks/claude_wake_capture.py enable`, `revoke` or `location`.
+not a shim subcommand. It requires three separate owner steps: register it in the setup wizard or
+with `python3 tools/setup.py install --headless --with-hooks=wake-capture:claude`, set personal
+`[hooks.enabled]` `wake-capture = true`, and grant one-shot consent with
+`python3 tools/hooks/claude_wake_capture.py enable`. A project can still disable it. Check wiring
+and the layered setting with `python3 tools/setup.py hooks status`, but its `on` does not prove the
+personal setting or that the hook fired. The same capture control offers `revoke` and `location`.
 A successful capture writes one `capture.json` of structural field-presence booleans under the XDG
 state `session-wake/capture` directory. Raw values are never stored. Capture requires fresh independent enrollment, the same exact session, and a supported five-hour
 reset message matching the enrolled reset to the minute. The event format is locally observed,
@@ -207,6 +212,6 @@ otherwise.
 
 ## Relation to ai-kit-cross-ai
 
-This skill is separate from ai-kit-cross-ai's hard tier. Its state lives in its own files under `${XDG_STATE_HOME:-$HOME/.local/state}/ai-kit/session-wake` (read them with `status`, never hand-edit). After a
+This skill is separate from ai-kit-cross-ai's hard tier. Its state lives in its own files under `${XDG_STATE_HOME:-$HOME/.local/state}/ai-kit/session-wake`. Use `status` for routine inspection; never hand-edit state. When resumed by a timer, read the exact wake state path named in the resume prompt and every file listed in its `refs` as read-only inputs; `status` does not show `refs`. After a
 resume, the agent continues a pending cross-AI hard-tier wait from that wait's own state file
 (cycle and due_at). It never restarts the wait at cycle 0; the resume prompt says so.

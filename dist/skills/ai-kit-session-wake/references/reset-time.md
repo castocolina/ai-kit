@@ -34,7 +34,8 @@ one wake 60 seconds before it. Never extrapolate a deadline from a percentage.
    plan evidence. Do not paste auth output into a hook.
 3. Observe `rate_limits.five_hour.resets_at` in that session's status-line input, and record the
    observation time and reset as epoch seconds. The [status-line documentation](https://code.claude.com/docs/en/statusline)
-   does not bind that field to an account ID or provide a session exhaustion deadline; confirm
+   was checked on 2026-12-13 for this field and its epoch-seconds unit. It does not bind that field
+   to an account ID or provide a session exhaustion deadline; confirm
    the account and the five-hour window yourself. Do not substitute a generic rate-limit message.
    To observe only those fields, temporarily set the documented status-line command to:
 
@@ -42,8 +43,8 @@ one wake 60 seconds before it. Never extrapolate a deadline from a percentage.
    jq -c '{session_id, observed_at: (now | floor), rate_limits: {five_hour: {resets_at: .rate_limits.five_hour.resets_at}}}'
    ```
 
-   Read its output in that session; ignore everything else and do not store the raw status-line
-   input. Remove or restore the previous status-line command afterward. The reset renderer was
+   Read its output in that session; if `resets_at` is absent or null, stop enrollment rather than
+   guessing. Ignore everything else and do not store the raw status-line input. Remove or restore the previous status-line command afterward. The reset renderer was
    inspected in the installed Claude binary; a live StopFailure event remains unverified.
 4. Run the capture hook's owner control, using the installed hook path:
 
@@ -65,8 +66,9 @@ The optional Claude `session-wake` StopFailure hook refreshes only quota slots o
 it leaves the generic timer untouched and passes no event text. It needs the setup-provided absolute
 shim argument: refresh existing hook registrations through setup. Both hooks require the hook's
 session environment ID to match the event. The locally observed five-hour message must match the
-enrolled reset in its explicit time zone to minute precision. The [documented StopFailure event](https://code.claude.com/docs/en/hooks#stopfailure)
-does not promise this message format, so matching and capture are not guaranteed.
+enrolled reset in its explicit time zone to minute precision. The [documented StopFailure event](https://code.claude.com/docs/en/hooks#stopfailure),
+checked on 2026-12-13, has optional `error_details` but does not promise this locally observed
+message format, so matching and capture are not guaranteed.
 
 A freshly observed window remains eligible for delivery through one minute after its reset, never
 beyond the five-minute freshness limit. The record does not create evidence for a subsequent window;
