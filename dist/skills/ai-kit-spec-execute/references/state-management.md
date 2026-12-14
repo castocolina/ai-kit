@@ -88,8 +88,7 @@ pair is re-dispatched, so it must not stay excluded for a later round), to `PRIO
 file may hold more) to `PRIOR_REASONS_JSON`; empties `WAVE_TRIED_JSON`/`WAVE_REASONS_JSON`; writes
 `INJECTION_JSON` when the file holds `injection_json`; and prints the scalars, appending the same
 lines to `$SCALARS` (`FIX_ROUND`, `LAST_DISPATCHED_KEY` and `ESCALATION_ANCHOR_KEY`, each empty when
-absent); then re-enter Step 2 (at a restored `$FIX_ROUND >= 4` it ends in `references/escalation.md`'s resolve block, and Step 3 dispatches that result, never the plain pick), unless the printed `INJECTION_MODE`, `INJECTION_KEY` and
-`INJECTION_RUNTIME` show a pinned injection: that always goes to Step 3, at any `$FIX_ROUND`. Check the Restore exit status first: on failure STOP and report the state path, without dispatch or re-resolution. `INJECTION_PINNED=0` means no pin (ordinary resume only); `INJECTION_PINNED=1` and the mode printed by this invocation identify the restored pin, never stale scalars or files.
+absent); then re-enter Step 2 and apply Step 3's first-matching round table to the restored round and the new result, unless Restore printed a pinned injection: that always goes to Step 3, at any `$FIX_ROUND`, unchanged. Check the Restore exit status first: on failure STOP and report the state path, without dispatch or re-resolution. `INJECTION_PINNED=0` means no pin (ordinary resume only); `INJECTION_PINNED=1` and the mode printed by this invocation identify the restored pin, never stale scalars or files.
 
 ```bash
 python3 - "$RESUME_STATE_PATH" "$RUN_DIR" "$PLAN_FILE" "$TASK_N" "$SCALARS" <<'PY'
@@ -131,8 +130,7 @@ with open(scalars, "a", encoding="utf-8") as f:
 PY
 ```
 
-A resume does not increment the round, so with a restored `$FIX_ROUND >= 4` and no `injection_json`
-that plain Step 2 result (any mode) is only the source of `ladder_keys`: never act on its mode or dispatch it; before any dispatch, compute the floor from the restored `$ESCALATION_ANCHOR_KEY` and run `references/escalation.md`'s resolve block. A candidate that was only quota-exhausted when the
+A resume does not increment the round. With no pinned `injection_json`, rounds 1–3 use the new Step 2 result. Then, with a restored `$FIX_ROUND >= 4` and no `injection_json`, apply Step 3's first-matching table: session-model mode or session fallback keeps the native injection without escalation or bump, while `native` on Claude Code uses subagent-driven-development's own model bump. For the remaining rounds 4–5 ladder-escalation routes, that plain Step 2 result is only the source of `ladder_keys`: never act on its mode or dispatch it; before any dispatch, compute the floor from the restored `$ESCALATION_ANCHOR_KEY` and run `references/escalation.md`'s resolve block. A candidate that was only quota-exhausted when the
 state was written is eligible again: the next `resolve-injection`
 refreshes quota, so it gets a real chance to have recovered. A permanently excluded one is never
 retried (a pinned key is the exception: Restore drops it, since it is re-dispatched), and the task

@@ -46,6 +46,8 @@ Rubric: loop 54.7: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 Rubric: loop 54.8: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 Rubric: loop 54.9: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 Rubric: loop 54.10: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
+Rubric: loop 54.11: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
+Rubric: loop 54.12: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 
 ## Judged skills
 | Skill | Batch | Loop | Round | Rounds | Judges | Why this many | Worst percent | Worst grade | Critical | High | Refuted | Bar | Spread | Digest |
@@ -56,7 +58,7 @@ Rubric: loop 54.10: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | jev-fast-decision | 32.1 | 44.2 | 3 | 3 | 2 | 2: last verdict had a critical or high finding | 88.8 | B | 0 | 2 | 0 | met: grade B or better; lowest percent 88.8, loop 44.1 base 87.2 | 4.0 | 869aeb69bcca |
 | markdown-to-pdf | 32.1 | 32.1 | 3 | 3 | 2 | 2: last verdict had a critical or high finding | 84.0 | B | 0 | 0 | 0 | met: no critical or high finding; lowest percent 84.0, loop 32 base 71.2 | 1.6 | 7eff8867401f |
 | ai-kit-spec-config | 32.2 | 54.3 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 96.0 | A | 0 | 2 | 0 | met: grade B or better; lowest percent 96.0, loop 44.2 base 89.6 | - | 0403f1a2c7ab |
-| ai-kit-spec-execute | 32.2 | 54.10 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding; last percent 80.8 is within 7.0 points of 80 | 93.6 | A | 0 | 2 | 0 | met: grade B or better | - | 01d056df7454 |
+| ai-kit-spec-execute | 32.2 | 54.12 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 91.2 | A | 0 | 3 | 0 | met: grade B or better; lowest percent 91.2, loop 54.10 base 93.6 | - | 6c04d7d9d97e |
 | ai-kit-spec-review | 32.2 | 54.8 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 93.6 | A | 0 | 1 | 0 | met: grade B or better; lowest percent 93.6, loop 54.6 base 92.8 | - | 67212fdb316a |
 | ai-kit-spec-review-checklist | 32.2 | 54.4 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 96.0 | A | 0 | 1 | 0 | met: grade B or better; lowest percent 96.0, loop 54.2 base 96.0 | - | e3c88d6ac0f4 |
 | ai-kit-cross-ai | 32.3 | 54.2 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 94.4 | A | 0 | 1 | 0 | met: grade B or better; lowest percent 94.4, loop 44.2 base 89.6 | - | d814345dd16e |
@@ -68,7 +70,7 @@ Rubric: loop 54.10: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-commit-fold | 39.2 | 44.3 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 | 92.0 | A | 0 | 3 | 0 | met: grade B or better; lowest percent 92.0, loop 44.2 base 85.6 | - | 098937805712 |
 | decisions-advisor | 44.4 | 54.5 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 96.8 | A | 0 | 0 | 0 | met: no critical or high finding; lowest percent 96.8, loop 54.2 base 95.2 | - | 1135866477f0 |
 | decisions-classifier | 44.4 | 54.7 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 96.0 | A | 0 | 1 | 0 | met: grade B or better; lowest percent 96.0, loop 54.5 base 90.4 | - | 2bd182714429 |
-| ai-kit-project-rules | 45 | 54.6 | 1 | 1 | 1 | 1: no deterministic trigger; jev not asked (--no-jev) | 94.4 | A | 0 | 1 | 0 | met: grade B or better; lowest percent 94.4, loop 54.2 base 97.6 | - | 4149999f3c21 |
+| ai-kit-project-rules | 45 | 54.11 | 1 | 1 | 1 (second judge unavailable) | 2: last verdict had a critical or high finding | 94.4 | A | 0 | 0 | 0 | met: no critical or high finding; lowest percent 94.4, loop 54.6 base 94.4 | - | 3a0eb6350d7b |
 
 ## Verdicts
 | Skill | Loop | Round | Judge | Lane status | Substitute | Score | Percent | Grade | Critical | High |
@@ -84,7 +86,7 @@ Rubric: loop 54.10: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | markdown-to-pdf | 32.1 | 3 | opencode:router-env/my-referee-three | AIKIT-XAI status=ok cli=opencode model=router-env/my-referee-three exit=0 cli_rc=0 elapsed=94s out=33369 tree=clean action=stop route=unknown rule=- pattern=none attempts=1 cycles=0 | - | 107/125 | 85.6 | B | 0 | 0 |
 | markdown-to-pdf | 32.1 | 3 | native:opus-xhigh | native, xhigh (frontmatter, documented; not observed) | replaces opencode:router-env/my-referee-two: failed: attempt n=13 rung=first cycle=1 session=ses_e46abaaafffee4jovG1Lvyonoj status=transient rule=omniroute-model-unavailable pattern=verified at=2026-11-08T04:04:34.037Z took=84s; then attempt 14 ran 630 s with stdout +0 bytes; orchestrator stopped the worker (same router failure as round 2, jev native_substitute 0.97) | 105/125 | 84.0 | B | 0 | 0 |
 | ai-kit-spec-config | 54.3 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping | - | 120/125 | 96.0 | A | 0 | 2 |
-| ai-kit-spec-execute | 54.10 | 1 | native:gpt-6.2-sol-medium | Independent native gpt-6.2-sol medium after successful ping | - | 117/125 | 93.6 | A | 0 | 2 |
+| ai-kit-spec-execute | 54.12 | 1 | native:gpt-6.2-sol-medium | Independent native gpt-6.2-sol medium after successful ping | - | 114/125 | 91.2 | A | 0 | 3 |
 | ai-kit-spec-review | 54.8 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping. Judge corrected percent rounding. | - | 117/125 | 93.6 | A | 0 | 1 |
 | ai-kit-spec-review-checklist | 54.4 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping | - | 120/125 | 96.0 | A | 0 | 1 |
 | ai-kit-cross-ai | 54.2 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping | - | 118/125 | 94.4 | A | 0 | 1 |
@@ -97,7 +99,7 @@ Rubric: loop 54.10: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-commit-fold | 44.3 | 1 | native:gpt-6.2-sol-medium | Independent Codex gpt-6.2-sol medium native subagent | - | 115/125 | 92.0 | A | 0 | 3 |
 | decisions-advisor | 54.5 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping | - | 121/125 | 96.8 | A | 0 | 0 |
 | decisions-classifier | 54.7 | 1 | native:gpt-6.2-sol-medium | Independent gpt-6.2-sol medium, successful native lane ping | - | 120/125 | 96.0 | A | 0 | 1 |
-| ai-kit-project-rules | 54.6 | 1 | native:gpt-6.2-sol-medium | Independent native Sol medium review after successful lane ping | - | 118/125 | 94.4 | A | 0 | 1 |
+| ai-kit-project-rules | 54.11 | 1 | native:gpt-6.2-sol-medium | Independent native gpt-6.2-sol medium after successful ping | - | 118/125 | 94.4 | A | 0 | 0 |
 
 ## Judge count inputs
 | Skill | Loop | Last v4 percent | Critical | High | Base commit | Source | jev | Count | Reasons |
@@ -108,7 +110,7 @@ Rubric: loop 54.10: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | jev-fast-decision | 44.2 | 87.2 | 0 | 3 | - | verdicts/44.1/jev-fast-decision/r2/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 | markdown-to-pdf | 32.1 | 71.2 | 0 | 2 | a760f97e165b30cabc5aecaaab0faf7b2b369947 | verdicts/32/markdown-to-pdf/r1/native_opus-xhigh.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 | ai-kit-spec-config | 54.3 | 89.6 | 0 | 2 | 63f0a8e683841ebf9ceba850adeea8ed20a7d8dd | verdicts/44.2/ai-kit-spec-config/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
-| ai-kit-spec-execute | 54.10 | 80.8 | 0 | 1 | - | .planning/phases/31-removals-and-small-defects/31-VERIFICATION.md:69 | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 80.8 is within 7.0 points of 80 |
+| ai-kit-spec-execute | 54.12 | 93.6 | 0 | 2 | - | verdicts/54.10/ai-kit-spec-execute/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 | ai-kit-spec-review | 54.8 | 92.8 | 0 | 2 | 9091b7d2df5490c062ad138b75dbaf88c0127a35 | verdicts/54.6/ai-kit-spec-review/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 | ai-kit-spec-review-checklist | 54.4 | 96.0 | 0 | 1 | d9c40316e351f343a5683d1924152c4958937515 | verdicts/54.2/ai-kit-spec-review-checklist/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 | ai-kit-cross-ai | 54.2 | 89.6 | 0 | 3 | 8e4d7339edf757d96c06f57b934f7ea9f4a0a868 | verdicts/44.2/ai-kit-cross-ai/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
@@ -120,7 +122,7 @@ Rubric: loop 54.10: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-commit-fold | 44.3 | 85.6 | 0 | 3 | 4cd6928f33b7b0229e7315ead8edbd69369ab622 | verdicts/44.2/ai-kit-commit-fold/r3/opencode_router-env_my-referee-one.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding; last percent 85.6 is within 7.0 points of 80 |
 | decisions-advisor | 54.5 | 95.2 | 0 | 1 | d9c40316e351f343a5683d1924152c4958937515 | verdicts/54.2/decisions-advisor/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 | decisions-classifier | 54.7 | 90.4 | 0 | 1 | fae7c410c497539a4ddf8f167e11d9b435c08b02 | verdicts/54.5/decisions-classifier/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
-| ai-kit-project-rules | 54.6 | 97.6 | 0 | 0 | d9c40316e351f343a5683d1924152c4958937515 | verdicts/54.2/ai-kit-project-rules/r1/native_gpt-6.2-sol-medium.json | jev not asked (--no-jev) | 1 | no deterministic trigger; jev not asked (--no-jev) |
+| ai-kit-project-rules | 54.11 | 94.4 | 0 | 1 | - | verdicts/54.6/ai-kit-project-rules/r1/native_gpt-6.2-sol-medium.json | not asked (deterministic two) | 2 | last verdict had a critical or high finding |
 
 ## Evals and tests
 | Skill | evals.json | Trigger queries | Near-misses | Test modules | Brought to the bar by |
@@ -143,7 +145,7 @@ Rubric: loop 54.10: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 | ai-kit-commit-fold | none | none | none | 32 | not named |
 | decisions-advisor | 18 evals | 16 | 8 | 19 | - |
 | decisions-classifier | 12 evals | 21 | 10 | 24 | - |
-| ai-kit-project-rules | 14 evals | 20 | 8 | 73 | - |
+| ai-kit-project-rules | 14 evals | 20 | 8 | 74 | - |
 
 - ai-kit-spec-review-fixer: tests/test_ai_kit_spec_review_checklist.py, tests/test_ai_kit_spec_review_fixer.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_config_doctor_pty.py, tests/test_dist_closure.py, tests/test_skill_text_history.py, tests/test_wizard_pty.py, tests/test_wizard_pty_2.py
 - ai-kit-usage-metrics: tests/test_ai_kit_usage_metrics.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_banned_tool_mentions.py, tests/test_gate_scope.py, tests/test_skill_text_history.py
@@ -163,7 +165,7 @@ Rubric: loop 54.10: version 5, spec_sha 69ef37e9424c0a7ea9dd2293b559e43ec8176379
 - ai-kit-commit-fold: tests/test_ai_kit_commit_fold.py, tests/test_ai_kit_commit_fold_adapters.py, tests/test_ai_kit_commit_fold_e2e.py, tests/test_ai_kit_gsd_spec_discuss.py, tests/test_ai_kit_gsd_spec_discuss_e2e.py, tests/test_ai_kit_project_rules_consolidation.py, tests/test_ai_kit_spec_superpowers.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_check_dogfood.py, tests/test_dist_sync.py, tests/test_flow_boundary.py, tests/test_flow_checkpoint.py, tests/test_flow_checkpoint_2.py, tests/test_flow_contract.py, tests/test_flow_contract_2.py, tests/test_flow_contract_3.py, tests/test_flow_index.py, tests/test_flow_index_e2e.py, tests/test_flow_show_all.py, tests/test_flow_stack.py, tests/test_flow_stack_2.py, tests/test_flow_stack_3.py, tests/test_flow_stack_4.py, tests/test_flow_unit_refusals.py, tests/test_fold_check.py, tests/test_fold_migration.py, tests/test_jev_config.py, tests/test_project_rules_generated_cli.py, tests/test_skill_text_history.py, tests/test_spec_discuss_branch_flow.py
 - decisions-advisor: tests/test_ai_kit_caller_text.py, tests/test_ai_kit_gsd_spec_discuss.py, tests/test_ai_kit_spec_goal_prompt_evals.py, tests/test_ai_kit_spec_goal_prompt_render.py, tests/test_ai_kit_spec_goal_prompt_variants.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_check_dogfood.py, tests/test_compose_for_lane.py, tests/test_cross_ai_settings_text.py, tests/test_cross_ai_skill_text.py, tests/test_curated_config_skills.py, tests/test_jev_fast_decision.py, tests/test_project_rules_content.py, tests/test_project_rules_playbooks.py, tests/test_project_rules_policy.py, tests/test_rules_docs.py, tests/test_setup.py, tests/test_skill_text_history.py
 - decisions-classifier: tests/test_ai_kit_caller_text.py, tests/test_ai_kit_gsd_spec_discuss.py, tests/test_ai_kit_spec_goal_prompt_render.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_atomic_json_shared.py, tests/test_catalog_jev_names.py, tests/test_compose_for_lane.py, tests/test_config_doctor_pty.py, tests/test_curated_config_flow_text.py, tests/test_curated_config_skills.py, tests/test_decisions_classifier.py, tests/test_dist_closure.py, tests/test_hook_registry.py, tests/test_jev_fast_decision.py, tests/test_jev_fast_decision_guard.py, tests/test_jev_learn.py, tests/test_project_rules_playbooks.py, tests/test_rules_docs.py, tests/test_setup.py, tests/test_skill_text_history.py, tests/test_wizard_pty.py, tests/test_wizard_pty_2.py
-- ai-kit-project-rules: tests/test_agents_md_links.py, tests/test_ai_kit_caller_text.py, tests/test_ai_kit_commit_fold.py, tests/test_ai_kit_commit_fold_adapters.py, tests/test_ai_kit_commit_fold_e2e.py, tests/test_ai_kit_gsd_spec_discuss.py, tests/test_ai_kit_gsd_spec_discuss_e2e.py, tests/test_ai_kit_project_rules_agents.py, tests/test_ai_kit_project_rules_all.py, tests/test_ai_kit_project_rules_all_e2e.py, tests/test_ai_kit_project_rules_arch.py, tests/test_ai_kit_project_rules_cicd.py, tests/test_ai_kit_project_rules_consolidation.py, tests/test_ai_kit_project_rules_docker.py, tests/test_ai_kit_project_rules_makefile.py, tests/test_ai_kit_project_rules_precommit.py, tests/test_ai_kit_rules_common.py, tests/test_ai_kit_spec_goal_prompt_common.py, tests/test_ai_kit_spec_goal_prompt_golden.py, tests/test_ai_kit_spec_goal_prompt_skilltext.py, tests/test_ai_kit_spec_jsonc_read.py, tests/test_ai_kit_spec_superpowers.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_atomic_json_shared.py, tests/test_config_design_record.py, tests/test_dist_closure.py, tests/test_flow_boundary.py, tests/test_flow_brief.py, tests/test_flow_checkpoint.py, tests/test_flow_checkpoint_2.py, tests/test_flow_contract.py, tests/test_flow_contract_2.py, tests/test_flow_contract_3.py, tests/test_flow_docs.py, tests/test_flow_index.py, tests/test_flow_index_e2e.py, tests/test_flow_show_all.py, tests/test_flow_stack.py, tests/test_flow_stack_2.py, tests/test_flow_stack_3.py, tests/test_flow_stack_4.py, tests/test_flow_unit_refusals.py, tests/test_fold_check.py, tests/test_fold_migration.py, tests/test_gate_scope.py, tests/test_jev_fast_decision.py, tests/test_lane_failure_text.py, tests/test_project_rules_area_ci.py, tests/test_project_rules_area_container.py, tests/test_project_rules_area_setup.py, tests/test_project_rules_area_testing.py, tests/test_project_rules_areas.py, tests/test_project_rules_bootstrap.py, tests/test_project_rules_concurrency.py, tests/test_project_rules_content.py, tests/test_project_rules_generated.py, tests/test_project_rules_generated_cli.py, tests/test_project_rules_playbooks.py, tests/test_project_rules_playbooks_close.py, tests/test_project_rules_playbooks_lifecycle.py, tests/test_project_rules_policy.py, tests/test_project_rules_routes.py, tests/test_rules_docs.py, tests/test_secret_shapes_copy_install.py, tests/test_setup.py, tests/test_setup_dev.py, tests/test_sibling_resolution.py, tests/test_skill_evals_shape.py, tests/test_skill_text_history.py, tests/test_spec_discuss_branch_flow.py, tests/test_tool_advisor_core.py
+- ai-kit-project-rules: tests/test_agents_md_links.py, tests/test_ai_kit_caller_text.py, tests/test_ai_kit_commit_fold.py, tests/test_ai_kit_commit_fold_adapters.py, tests/test_ai_kit_commit_fold_e2e.py, tests/test_ai_kit_gsd_spec_discuss.py, tests/test_ai_kit_gsd_spec_discuss_e2e.py, tests/test_ai_kit_project_rules_agents.py, tests/test_ai_kit_project_rules_all.py, tests/test_ai_kit_project_rules_all_e2e.py, tests/test_ai_kit_project_rules_arch.py, tests/test_ai_kit_project_rules_cicd.py, tests/test_ai_kit_project_rules_consolidation.py, tests/test_ai_kit_project_rules_docker.py, tests/test_ai_kit_project_rules_makefile.py, tests/test_ai_kit_project_rules_precommit.py, tests/test_ai_kit_rules_common.py, tests/test_ai_kit_spec_execute_router.py, tests/test_ai_kit_spec_goal_prompt_common.py, tests/test_ai_kit_spec_goal_prompt_golden.py, tests/test_ai_kit_spec_goal_prompt_skilltext.py, tests/test_ai_kit_spec_jsonc_read.py, tests/test_ai_kit_spec_superpowers.py, tests/test_arch.py, tests/test_arch_hardcoded_models.py, tests/test_arch_no_grok_runtime.py, tests/test_atomic_json_shared.py, tests/test_config_design_record.py, tests/test_dist_closure.py, tests/test_flow_boundary.py, tests/test_flow_brief.py, tests/test_flow_checkpoint.py, tests/test_flow_checkpoint_2.py, tests/test_flow_contract.py, tests/test_flow_contract_2.py, tests/test_flow_contract_3.py, tests/test_flow_docs.py, tests/test_flow_index.py, tests/test_flow_index_e2e.py, tests/test_flow_show_all.py, tests/test_flow_stack.py, tests/test_flow_stack_2.py, tests/test_flow_stack_3.py, tests/test_flow_stack_4.py, tests/test_flow_unit_refusals.py, tests/test_fold_check.py, tests/test_fold_migration.py, tests/test_gate_scope.py, tests/test_jev_fast_decision.py, tests/test_lane_failure_text.py, tests/test_project_rules_area_ci.py, tests/test_project_rules_area_container.py, tests/test_project_rules_area_setup.py, tests/test_project_rules_area_testing.py, tests/test_project_rules_areas.py, tests/test_project_rules_bootstrap.py, tests/test_project_rules_concurrency.py, tests/test_project_rules_content.py, tests/test_project_rules_generated.py, tests/test_project_rules_generated_cli.py, tests/test_project_rules_playbooks.py, tests/test_project_rules_playbooks_close.py, tests/test_project_rules_playbooks_lifecycle.py, tests/test_project_rules_policy.py, tests/test_project_rules_routes.py, tests/test_rules_docs.py, tests/test_secret_shapes_copy_install.py, tests/test_setup.py, tests/test_setup_dev.py, tests/test_sibling_resolution.py, tests/test_skill_evals_shape.py, tests/test_skill_text_history.py, tests/test_spec_discuss_branch_flow.py, tests/test_tool_advisor_core.py
 
 ## Judge pool
 
@@ -548,6 +550,22 @@ Members: native:gpt-6.2-sol-medium
 Substitutes: native:gpt-6.2-sol-medium: judge list empty
 
 ### Loop 54.10
+
+| Judge | Probe | Status line | Reason |
+|---|---|---|---|
+
+Members: native:gpt-6.2-sol-medium
+Substitutes: native:gpt-6.2-sol-medium: judge list empty
+
+### Loop 54.11
+
+| Judge | Probe | Status line | Reason |
+|---|---|---|---|
+
+Members: native:gpt-6.2-sol-medium
+Substitutes: native:gpt-6.2-sol-medium: judge list empty
+
+### Loop 54.12
 
 | Judge | Probe | Status line | Reason |
 |---|---|---|---|

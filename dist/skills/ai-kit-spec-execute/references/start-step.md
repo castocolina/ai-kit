@@ -54,7 +54,7 @@ cd "$CWD" && [ -f "$PLAN_FILE" ] || {
   yes, record `UNIT_FLOW=0` with `FOLD_BASE`; Step 5 then folds with the plain form, with no push
   and no PR. On no, stop.
 - Any other refusal (`dirty_tree`, `plan_not_carried`, `wrong_parent`, ...): show the report with
-  the fold skill's next step for that reason (its `SKILL.md` tables) and stop before the first
+  the fold skill's next step for that reason ([Read the report](../../ai-kit-project-rules/references/fold.md#read-the-report)) and stop before the first
   task. A refusal does not undo steps it already finished (a catch-up push after the sync); never
   move the branch by hand.
 - `ERROR: ... left the tree after start`: an older fold skill is installed. Stop and tell the user.

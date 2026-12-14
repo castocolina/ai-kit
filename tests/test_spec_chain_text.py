@@ -411,7 +411,8 @@ SESSION_MODE_SENTENCE = (
 NO_LADDER_SENTENCE = (
     "In session-model mode, or when the task's injection carries the session fallback, "
     "rounds 4–5 run on the session model with no ladder escalation and no model bump; "
-    "the escalation rule above applies to every other mode."
+    "the escalation rule above applies to the other modes named in its heading, "
+    "not native on Claude Code."
 )
 
 

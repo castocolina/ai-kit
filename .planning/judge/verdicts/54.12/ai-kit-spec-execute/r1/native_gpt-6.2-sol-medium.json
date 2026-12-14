@@ -1,0 +1,190 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent native gpt-6.2-sol medium after successful ping",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-spec-execute\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":9,\"D6\":15,\"D7\":14,\"D8\":12},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":114,\"max_total\":125,\"percent\":91.2,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-spec-execute/SKILL.md\",\"line\":105,\"evidence\":\"“a double-quoted expansion is never re-parsed, so quotes, $, backticks and newlines stay inert” restates normal shell expansion immediately after providing the exact invocation and the task-specific persistence rule.\",\"fix\":\"Keep the scalar loader, the instruction never to paste JSON, and the two quoted argv forms. Record removal of the general shell-expansion explanation, which the model can supply unprompted.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-execute/SKILL.md\",\"line\":295,\"evidence\":\"“After the checkpoint, follow the canonical Unit flow PR check” begins a long inline branch and cleanup summary that repeats references/fold-step.md lines 63–115. This contributes to a 30,760-byte mandatory main file despite the on-demand fold reference.\",\"fix\":\"Keep the Code review pass gate and the fold-step reference in Step 5. Put all branch-specific outcomes, cleanup commands, and the conditional closing notice at the matching workflow steps in references/fold-step.md, retaining the config-check notice cross-link.\"},{\"id\":\"D5-2\",\"dimension\":\"D5\",\"severity\":\"high\",\"file\":\"skills/ai-kit-spec-execute/references/fold-step.md\",\"line\":68,\"evidence\":\"“its SKILL.md, ‘Push consent’, item 1” names a section absent from the sibling ai-kit-project-rules/SKILL.md. The actual consent check is at references/fold.md#push-consent in that sibling.\",\"fix\":\"Link directly to ../../ai-kit-project-rules/references/fold.md#push-consent for the required pre-checkpoint consent check.\"},{\"id\":\"D5-3\",\"dimension\":\"D5\",\"severity\":\"high\",\"file\":\"skills/ai-kit-spec-execute/references/fold-step.md\",\"line\":94,\"evidence\":\"“the fold skill’s SKILL.md, ‘Read the report’” names a section absent from ai-kit-project-rules/SKILL.md. The same missing refusal guidance is referenced as “its SKILL.md tables” in references/start-step.md line 55.\",\"fix\":\"Link both refusal call sites directly to ../../ai-kit-project-rules/references/fold.md#read-the-report.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-execute/evals/trigger-queries.json\",\"line\":59,\"evidence\":\"“my superpowers plan is already implemented; fold its commits into one commit per feature” tests the standalone-fold exclusion, while the positive queries omit the neighboring active run after final review that the description expressly routes into this skill.\",\"fix\":\"Pair this negative with a realistic positive in which the still-active Superpowers run has passed final review and the user asks to finish its existing fold and ready steps. Replace an overlapping positive to keep the suite balanced.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"high\",\"file\":\"skills/ai-kit-spec-execute/SKILL.md\",\"line\":192,\"evidence\":\"“this result in any mode supplies only ladder_keys and skips the mode branch below: go straight to references/escalation.md” sends a restored, unpinned round four to the ladder even if the new injection resolves native on Claude Code. The first-matching table at lines 225–229 instead delegates the model bump to Superpowers on that branch.\",\"fix\":\"Make the same ordered decision in the restored Step 2 branch and the Step 3 table. Preserve the pinned and session-mode exceptions, let Claude-native keep its own bump, and run the anchored floor only for the routes that table assigns to ladder escalation. Update the same unconditional direction in state-management.md and cover a restored no-pin round that now resolves native on Claude Code.\"},{\"id\":\"D8-2\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-spec-execute/reuse-fix-injection.py\",\"line\":30,\"evidence\":\"“if mode == \\\"external_cli\\\" and (not key or not runtime or not model)” accepts whitespace-only fields in saved same-task state. A direct invocation against stdin with model and runtime set to two spaces exits 0 and emits INJECTION_MODE=external_cli, whereas the pinned Restore branch requires a nonblank stripped string.\",\"fix\":\"Require nonblank external_cli key, runtime and model before appending scalars, preserving the permitted empty fields for native session models. Add a whitespace-only external injection case alongside the malformed input checks in test_superpowers_reentry.py.\"}]}"
+  }
+ ],
+ "digest": "6c04d7d9d97e9885b636b1930ac6394195270e584c76cc350fa58c9c6a38e8b0",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "54.12",
+ "modules": [
+  "tests/test_adapter_escalation_flags.py",
+  "tests/test_adapter_executor_switch.py",
+  "tests/test_adapter_session_fallback.py",
+  "tests/test_adapter_single_definitions.py",
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_spec_execute_router.py",
+  "tests/test_ai_kit_spec_legacy_config.py",
+  "tests/test_ai_kit_spec_runtimes_table.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_ai_kit_spec_trust.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_code_review.py",
+  "tests/test_cross_ai_skill_text.py",
+  "tests/test_dispatch_guidance_gates.py",
+  "tests/test_dist_closure.py",
+  "tests/test_dist_sync.py",
+  "tests/test_executor_pick.py",
+  "tests/test_flow_docs.py",
+  "tests/test_fold_check.py",
+  "tests/test_gate_scope.py",
+  "tests/test_host_config_audit.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_lane_failure_text.py",
+  "tests/test_lane_settings.py",
+  "tests/test_lane_transport.py",
+  "tests/test_lens_delivery.py",
+  "tests/test_lite_block.py",
+  "tests/test_project_rules_playbooks_close.py",
+  "tests/test_quota_policy_text.py",
+  "tests/test_role_orders.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_chain_text.py",
+  "tests/test_spec_config_flow_text.py",
+  "tests/test_superpowers_reentry.py",
+  "tests/test_superpowers_review_reentry.py"
+ ],
+ "prompt_sha256": "0931f6baac27af935e0cadd9fdc9247ed360e530ff9535764e127fa0cb3bcbcc",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-spec-execute",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“a double-quoted expansion is never re-parsed, so quotes, $, backticks and newlines stay inert” restates normal shell expansion immediately after providing the exact invocation and the task-specific persistence rule.",
+    "file": "skills/ai-kit-spec-execute/SKILL.md",
+    "fix": "Keep the scalar loader, the instruction never to paste JSON, and the two quoted argv forms. Record removal of the general shell-expansion explanation, which the model can supply unprompted.",
+    "id": "D1-1",
+    "line": 105,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“After the checkpoint, follow the canonical Unit flow PR check” begins a long inline branch and cleanup summary that repeats references/fold-step.md lines 63–115. This contributes to a 30,760-byte mandatory main file despite the on-demand fold reference.",
+    "file": "skills/ai-kit-spec-execute/SKILL.md",
+    "fix": "Keep the Code review pass gate and the fold-step reference in Step 5. Put all branch-specific outcomes, cleanup commands, and the conditional closing notice at the matching workflow steps in references/fold-step.md, retaining the config-check notice cross-link.",
+    "id": "D5-1",
+    "line": 295,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“its SKILL.md, ‘Push consent’, item 1” names a section absent from the sibling ai-kit-project-rules/SKILL.md. The actual consent check is at references/fold.md#push-consent in that sibling.",
+    "file": "skills/ai-kit-spec-execute/references/fold-step.md",
+    "fix": "Link directly to ../../ai-kit-project-rules/references/fold.md#push-consent for the required pre-checkpoint consent check.",
+    "id": "D5-2",
+    "line": 68,
+    "severity": "high"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“the fold skill’s SKILL.md, ‘Read the report’” names a section absent from ai-kit-project-rules/SKILL.md. The same missing refusal guidance is referenced as “its SKILL.md tables” in references/start-step.md line 55.",
+    "file": "skills/ai-kit-spec-execute/references/fold-step.md",
+    "fix": "Link both refusal call sites directly to ../../ai-kit-project-rules/references/fold.md#read-the-report.",
+    "id": "D5-3",
+    "line": 94,
+    "severity": "high"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "“my superpowers plan is already implemented; fold its commits into one commit per feature” tests the standalone-fold exclusion, while the positive queries omit the neighboring active run after final review that the description expressly routes into this skill.",
+    "file": "skills/ai-kit-spec-execute/evals/trigger-queries.json",
+    "fix": "Pair this negative with a realistic positive in which the still-active Superpowers run has passed final review and the user asks to finish its existing fold and ready steps. Replace an overlapping positive to keep the suite balanced.",
+    "id": "D7-1",
+    "line": 59,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“this result in any mode supplies only ladder_keys and skips the mode branch below: go straight to references/escalation.md” sends a restored, unpinned round four to the ladder even if the new injection resolves native on Claude Code. The first-matching table at lines 225–229 instead delegates the model bump to Superpowers on that branch.",
+    "file": "skills/ai-kit-spec-execute/SKILL.md",
+    "fix": "Make the same ordered decision in the restored Step 2 branch and the Step 3 table. Preserve the pinned and session-mode exceptions, let Claude-native keep its own bump, and run the anchored floor only for the routes that table assigns to ladder escalation. Update the same unconditional direction in state-management.md and cover a restored no-pin round that now resolves native on Claude Code.",
+    "id": "D8-1",
+    "line": 192,
+    "severity": "high"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "“if mode == \"external_cli\" and (not key or not runtime or not model)” accepts whitespace-only fields in saved same-task state. A direct invocation against stdin with model and runtime set to two spaces exits 0 and emits INJECTION_MODE=external_cli, whereas the pinned Restore branch requires a nonblank stripped string.",
+    "file": "skills/ai-kit-spec-execute/reuse-fix-injection.py",
+    "fix": "Require nonblank external_cli key, runtime and model before appending scalars, preserving the permitted empty fields for native session models. Add a whitespace-only external injection case alongside the malformed input checks in test_superpowers_reentry.py.",
+    "id": "D8-2",
+    "line": 30,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 91.2,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 9,
+   "D6": 15,
+   "D7": 14,
+   "D8": 12
+  },
+  "skill": "ai-kit-spec-execute",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 114
+ }
+}

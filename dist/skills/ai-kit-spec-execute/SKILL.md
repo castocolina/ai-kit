@@ -1,6 +1,6 @@
 ---
 name: ai-kit-spec-execute
-description: "Executes or resumes checked-in Superpowers plans under superpowers:subagent-driven-development task by task with fresh workers and quota-aware lanes, including paused quota wakes and legacy 'Quota wake for this one task' prompts; routes GSD phases to native /gsd-execute-phase. Use for executing or resuming plans and phases, not writing or reviewing plans, explicit native /gsd-execute-phase, or inline superpowers:executing-plans."
+description: "Executes or resumes checked-in Superpowers plans under superpowers:subagent-driven-development task by task with fresh workers and quota-aware lanes, including paused quota wakes and legacy 'Quota wake for this one task' prompts; routes GSD phases to native /gsd-execute-phase. Use for executing or resuming plans and phases, including completing an active Superpowers run after final review through its fold, push and ready steps; standalone folding an already implemented plan belongs to ai-kit-project-rules. Not for writing or reviewing plans, explicit native /gsd-execute-phase, or inline superpowers:executing-plans."
 ---
 
 # ai-kit-spec-execute
@@ -166,7 +166,7 @@ resumable-state bash.
 
 Step 2 runs once per task, before its first dispatch, and again only for a resume without a pinned `injection_json`, a trust-local yes, or the Rounds 4–5 re-resolution (Step 3). A restored `injection_json` is pinned ([`references/state-management.md#pinned-resume`](references/state-management.md#pinned-resume)). Fix rounds 1–3 reuse the task's `$INJECTION_JSON` unchanged. **Session-model mode:** when the scalar `CONFIG_CHECK` is `once` or `notice`, run block 3 of `references/config-check.md` in place of the `resolve-injection` block for every task (it writes `$RUN_DIR/INJECTION_JSON.json` with mode `native` and an empty key, runtime and model, and records `INJECTION_MODE=native`); the rest of Step 2 and Step 3 run unchanged, so the task dispatches natively with `model` omitted (the session model).
 
-**Resume check — before any resolution** (a re-invoke starts here with no memory; the task-paths block printed `RESUME_FOUND`): run [`references/state-management.md#pinned-resume`](references/state-management.md#pinned-resume) — Seed on `RESUME_FOUND=0` (never from the quota-wake prompt), Restore on `RESUME_FOUND=1`. A pinned injection goes straight to Step 3, reusing the existing `$PROMPT_FILE` (switch only its WRITE sentence to APPEND; never recompose the objective). Seed's `REUSE_FIX_INJECTION` marker instead goes straight to Step 3's Rounds 1–3 path, using the task ledger for the fix-round brief and findings as described there, without resolving or replacing even a session-model injection. Otherwise run the rest of this step on the restored values, and a restored `$FIX_ROUND >= 4` ends in `references/escalation.md`'s resolve block (Step 3).
+**Resume check — before any resolution** (a re-invoke starts here with no memory; the task-paths block printed `RESUME_FOUND`): run [`references/state-management.md#pinned-resume`](references/state-management.md#pinned-resume) — Seed on `RESUME_FOUND=0` (never from the quota-wake prompt), Restore on `RESUME_FOUND=1`. A pinned injection goes straight to Step 3, reusing the existing `$PROMPT_FILE` (switch only its WRITE sentence to APPEND; never recompose the objective). Seed's `REUSE_FIX_INJECTION` marker instead goes straight to Step 3's Rounds 1–3 path, using the task ledger for the fix-round brief and findings as described there, without resolving or replacing even a session-model injection. Otherwise run the rest of this step on the restored values, then apply Step 3's first-matching round table for a restored `$FIX_ROUND >= 4`.
 
 Right after that skill's `scripts/task-brief PLAN_FILE N` writes `$BRIEF_FILE`:
 
@@ -189,7 +189,7 @@ for n in BRIEF_FILE INJECTION_MODE; do printf '%s=%s\n' "$n" "${!n}"; done | tee
 
 **Non-zero exit or an untrusted-project-config line** (`resolve-injection exit 2`; stderr `ai-kit-spec: ignoring untrusted project-local config <path>; ...`): **MANDATORY: read [`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop)** for the stop, the one-per-run `trust-local` ask and the re-run. (NEVER index).
 
-**Restored `$FIX_ROUND >= 4` with no pinned `injection_json`, checked first:** after a zero exit and the trust handling above, this result in any mode supplies only `ladder_keys` and skips the mode branch below: go straight to `references/escalation.md`'s resolve block (Step 3's round table).
+**Restored `$FIX_ROUND >= 4` with no pinned `injection_json`:** after a zero exit and the trust handling above, apply Step 3's first-matching round table. Session-model mode and session fallback keep their native injection; native on Claude Code uses Superpowers' own bump. For all other modes, this result supplies only `ladder_keys`: skip the mode branch below and run `references/escalation.md`'s resolve block before dispatch.
 
 **Branch on `$INJECTION_MODE` before reading any other field.** Only `native` and `external_cli` carry
 `key`/`runtime` (`$INJECTION_KEY` is the ladder key such as `codex/terra`, `$INJECTION_RUNTIME` the runtime id,
@@ -209,8 +209,7 @@ fi
 
 - **`no_candidate`, `quota_exhausted`** — **MANDATORY: read [`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop)** (reason-to-fix list, the `any_quota_recoverable` gate, the resumable-state write). Do NOT load it for any other mode at this mode check.
 - **Otherwise** `$INJECTION_JSON` carries `mode`, `key`, `runtime`, `model`, `ladder_keys`, `effort` (absent, so empty, for the session fallback and session-model mode), and for
-  `external_cli` also `service_tier` and `pool`. Go to Step 3 (a restored `$FIX_ROUND >= 4` with no pinned
-  `injection_json`: dispatch only the result of `references/escalation.md`'s resolve block, never this pick).
+  `external_cli` also `service_tier` and `pool`. Go to Step 3 and apply its first-matching round table.
 
 ## Step 3: Dispatch the implementer — apply the injection
 
@@ -218,7 +217,7 @@ The (runtime, model) pair contract and the native-versus-subprocess routing are 
 
 **At the start of every fix round, in either mode, increment `$FIX_ROUND` and set
 `ESCALATION_ANCHOR_KEY="$LAST_DISPATCHED_KEY"` first** (block below; new rounds only, never on a resume,
-a re-invoke that kept its scalars or a Step-2 re-entry, which keep the round and anchor, yet at 4 or more still take the floor below). Rounds 1–3 keep `$INJECTION_JSON` and skip Step 2. A failed dispatch gets no same-round re-dispatch, except the flagged-lane switch ([references/resolution-stops.md#owner-stop](references/resolution-stops.md#owner-stop)). What a round dispatches, new or restored, first matching row wins:
+a re-invoke that kept its scalars or a Step-2 re-entry, which keep the round and anchor; at 4 or more apply the table below). Rounds 1–3 keep `$INJECTION_JSON` and skip Step 2. A failed dispatch gets no same-round re-dispatch, except the flagged-lane switch ([references/resolution-stops.md#owner-stop](references/resolution-stops.md#owner-stop)). What a round dispatches, new or restored, first matching row wins:
 
 | Case | Dispatch |
 |---|---|
@@ -237,7 +236,7 @@ the round and before computing `$ESCALATION_EXCLUDE_JSON`**: the floor is relati
 `$ESCALATION_ANCHOR_KEY` (the dispatch that got stuck), never to the key Step 2 just picked, and is
 applied before the round's dispatch, never after a failed one. An empty or unknown anchor is an owner
 stop ([`references/resolution-stops.md#owner-stop`](references/resolution-stops.md#owner-stop)).
-Do NOT load it at rounds 1–3. In session-model mode, or when the task's injection carries the session fallback, rounds 4–5 run on the session model with no ladder escalation and no model bump; the escalation rule above applies to every other mode. The session fallback keeps its injection's `model` (a picked one, or empty for the session model). The stuck lane's `escalate_runtime` and `escalate_model` flags decide whether, and along which kind, the round moves (`references/escalation.md`).
+Do NOT load it at rounds 1–3. In session-model mode, or when the task's injection carries the session fallback, rounds 4–5 run on the session model with no ladder escalation and no model bump; the escalation rule above applies to the other modes named in its heading, not native on Claude Code. The session fallback keeps its injection's `model` (a picked one, or empty for the session model). The stuck lane's `escalate_runtime` and `escalate_model` flags decide whether, and along which kind, the round moves (`references/escalation.md`).
 
 ```bash
 FIX_ROUND=$((FIX_ROUND + 1)); ESCALATION_ANCHOR_KEY="$LAST_DISPATCHED_KEY"  # new round only, never on a resume

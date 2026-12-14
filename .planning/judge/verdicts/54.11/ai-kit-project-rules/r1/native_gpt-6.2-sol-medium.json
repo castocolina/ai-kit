@@ -1,0 +1,217 @@
+{
+ "attempts": [
+  {
+   "error": null,
+   "lane_ok": true,
+   "note": "Independent native gpt-6.2-sol medium after successful ping",
+   "status_line": null,
+   "verdict_line": "{\"skill\":\"ai-kit-project-rules\",\"judge\":\"native:gpt-6.2-sol-medium\",\"rubric_version\":5,\"spec_sha\":\"69ef37e9424c0a7ea9dd2293b559e43ec8176379\",\"scores\":{\"D1\":19,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":14,\"D6\":15,\"D7\":12,\"D8\":13},\"max\":{\"D1\":20,\"D2\":15,\"D3\":15,\"D4\":15,\"D5\":15,\"D6\":15,\"D7\":15,\"D8\":15},\"total\":118,\"max_total\":125,\"percent\":94.4,\"grade\":\"A\",\"findings\":[{\"id\":\"D1-1\",\"dimension\":\"D1\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":57,\"evidence\":\"“Serial never writes. Weak never writes.” repeats the read-only outcomes in the mode table immediately above it.\",\"fix\":\"Keep the non-obvious consent split for strong and delegated here, put the explicit no-write guarantee for serial and weak in their existing rows, and record removal of the repeated phrasing.\"},{\"id\":\"D5-1\",\"dimension\":\"D5\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":27,\"evidence\":\"“Fold or unit flow” sends status-only, history rewrite, unit mutation and setup requests to one 393-line guide without a section target.\",\"fix\":\"Keep fold.md as the detailed guide. Link to its Choose the task, Unit flow or GSD install section according to the request, so a status question can start at its read-only route.\"},{\"id\":\"D7-1\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/evals/evals.json\",\"line\":18,\"evidence\":\"The output evals cover fold inventory (“reports 07-01 as unfolded”) and generated-ADR drift but have no agent-facing case for a recorded branch refused by the mutation guard. The script test checks the refusal, not the agent's interpretation or recovery.\",\"fix\":\"Add an output eval with a supplied recorded-PR refusal or synthetic merged-PR fixture. Assert that the agent preserves local refs, reports the failed preflight and checks tips and PR state read-only before proposing recovery.\"},{\"id\":\"D7-2\",\"dimension\":\"D7\",\"severity\":\"low\",\"file\":\"skills/ai-kit-project-rules/evals/trigger-queries.json\",\"line\":9,\"evidence\":\"The main trigger set has 12 positives and 8 negatives, but its stack query asks which units “fold.py show --all” lists. The separate fold trigger set includes an explicit checkpoint push, while the main set omits indirect stack prompts such as child branches needing to follow a changed parent.\",\"fix\":\"Use an indirect stack maintenance request as a positive and a closely worded ordinary PR or branch operation as a negative. Replace redundant easy positives to keep the main set near ten per class.\"},{\"id\":\"D7-3\",\"dimension\":\"D7\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/ai-kit-project-rules.py\",\"line\":261,\"evidence\":\"The top-level --help works, but a read-only CLI probe of check makefile --help emitted a checker report: the dispatcher forwarded --help to the domain checker as the repository input. mode --help printed a usage error and returned 2.\",\"fix\":\"Handle --help on documented domain and mode routes before repository lookup, and pin that result with a smoke test that checkers are not run on help requests.\"},{\"id\":\"D8-1\",\"dimension\":\"D8\",\"severity\":\"medium\",\"file\":\"skills/ai-kit-project-rules/SKILL.md\",\"line\":69,\"evidence\":\"The instruction names “tools” but gives no data type and the copyable command uses '<json>'. scripts/rules_policy.py:33 iterates the input, so a plausible string such as \\\"git\\\" renders as \\\"g, i, t\\\" in the owned instructions.\",\"fix\":\"State that tools is an array of verified tool-name strings. Supply one copyable --preview example with a real facts object, then keep the existing consent step for applying it.\"}]}"
+  }
+ ],
+ "digest": "3a0eb6350d7bb68d9b84b128b45b49c944c43076daee5843532c6499fadac944",
+ "embedded": [
+  {
+   "path": "SKILL.md",
+   "sha256": "6ea8501f787b45784deeb066b2a9c0b2e473e656d03aa342f54e4153130d889f"
+  },
+  {
+   "path": "references/rubric.md",
+   "sha256": "57215d2c35085c53587d2f3a8467c0a04ca1a5711588c9cdc4d2f3dd9500a4eb"
+  },
+  {
+   "path": "references/agentskills/best-practices.md",
+   "sha256": "e8e04ac73e97e6dea1ebbf4541508157d408ef38624800389f64a2a4c5f94805"
+  },
+  {
+   "path": "references/agentskills/specification.md",
+   "sha256": "a59238cc2d552f184f7f472c10611f680a3da74ae4565d7d4146bf7d09335d88"
+  },
+  {
+   "path": "references/agentskills/optimizing-descriptions.md",
+   "sha256": "e8e5c26b50b96406d89d6d70f275d540a3a055d06169eb3912f13afc282008ee"
+  },
+  {
+   "path": "references/agentskills/evaluating-skills.md",
+   "sha256": "c25cbbd465e048b78ccea0baa110b7f4cc1e5c3a9f776030394c1b5841bfdcf8"
+  },
+  {
+   "path": "references/agentskills/using-scripts.md",
+   "sha256": "beaa60112245e5256aeb38cb27e7333782c59486217e02ea782d78be2d8f2fe3"
+  },
+  {
+   "path": "references/verdict.schema.json",
+   "sha256": "616568aa143b706cc6363220b0906a9c15bae4ccc998ad1be0cf887569817e4d"
+  }
+ ],
+ "judge": "native:gpt-6.2-sol-medium",
+ "loop": "54.11",
+ "modules": [
+  "tests/test_agents_md_links.py",
+  "tests/test_ai_kit_caller_text.py",
+  "tests/test_ai_kit_commit_fold.py",
+  "tests/test_ai_kit_commit_fold_adapters.py",
+  "tests/test_ai_kit_commit_fold_e2e.py",
+  "tests/test_ai_kit_gsd_spec_discuss.py",
+  "tests/test_ai_kit_gsd_spec_discuss_e2e.py",
+  "tests/test_ai_kit_project_rules_agents.py",
+  "tests/test_ai_kit_project_rules_all.py",
+  "tests/test_ai_kit_project_rules_all_e2e.py",
+  "tests/test_ai_kit_project_rules_arch.py",
+  "tests/test_ai_kit_project_rules_cicd.py",
+  "tests/test_ai_kit_project_rules_consolidation.py",
+  "tests/test_ai_kit_project_rules_docker.py",
+  "tests/test_ai_kit_project_rules_makefile.py",
+  "tests/test_ai_kit_project_rules_precommit.py",
+  "tests/test_ai_kit_rules_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_common.py",
+  "tests/test_ai_kit_spec_goal_prompt_golden.py",
+  "tests/test_ai_kit_spec_goal_prompt_skilltext.py",
+  "tests/test_ai_kit_spec_jsonc_read.py",
+  "tests/test_ai_kit_spec_superpowers.py",
+  "tests/test_arch.py",
+  "tests/test_arch_hardcoded_models.py",
+  "tests/test_arch_no_grok_runtime.py",
+  "tests/test_atomic_json_shared.py",
+  "tests/test_config_design_record.py",
+  "tests/test_dist_closure.py",
+  "tests/test_flow_boundary.py",
+  "tests/test_flow_brief.py",
+  "tests/test_flow_checkpoint.py",
+  "tests/test_flow_checkpoint_2.py",
+  "tests/test_flow_contract.py",
+  "tests/test_flow_contract_2.py",
+  "tests/test_flow_contract_3.py",
+  "tests/test_flow_docs.py",
+  "tests/test_flow_index.py",
+  "tests/test_flow_index_e2e.py",
+  "tests/test_flow_show_all.py",
+  "tests/test_flow_stack.py",
+  "tests/test_flow_stack_2.py",
+  "tests/test_flow_stack_3.py",
+  "tests/test_flow_stack_4.py",
+  "tests/test_flow_unit_refusals.py",
+  "tests/test_fold_check.py",
+  "tests/test_fold_migration.py",
+  "tests/test_gate_scope.py",
+  "tests/test_jev_fast_decision.py",
+  "tests/test_lane_failure_text.py",
+  "tests/test_project_rules_area_ci.py",
+  "tests/test_project_rules_area_container.py",
+  "tests/test_project_rules_area_setup.py",
+  "tests/test_project_rules_area_testing.py",
+  "tests/test_project_rules_areas.py",
+  "tests/test_project_rules_bootstrap.py",
+  "tests/test_project_rules_concurrency.py",
+  "tests/test_project_rules_content.py",
+  "tests/test_project_rules_generated.py",
+  "tests/test_project_rules_generated_cli.py",
+  "tests/test_project_rules_playbooks.py",
+  "tests/test_project_rules_playbooks_close.py",
+  "tests/test_project_rules_playbooks_lifecycle.py",
+  "tests/test_project_rules_policy.py",
+  "tests/test_project_rules_routes.py",
+  "tests/test_rules_docs.py",
+  "tests/test_secret_shapes_copy_install.py",
+  "tests/test_setup.py",
+  "tests/test_setup_dev.py",
+  "tests/test_sibling_resolution.py",
+  "tests/test_skill_evals_shape.py",
+  "tests/test_skill_text_history.py",
+  "tests/test_spec_discuss_branch_flow.py",
+  "tests/test_tool_advisor_core.py"
+ ],
+ "prompt_sha256": "d83969614efc98e39764f8a7e0f6d78bcecd5dcaf761e8a552972e221203e6ba",
+ "round": 1,
+ "rubric_version": 5,
+ "schema": 1,
+ "ships_code": true,
+ "skill": "ai-kit-project-rules",
+ "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+ "substitute": null,
+ "verdict": {
+  "findings": [
+   {
+    "dimension": "D1",
+    "evidence": "“Serial never writes. Weak never writes.” repeats the read-only outcomes in the mode table immediately above it.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Keep the non-obvious consent split for strong and delegated here, put the explicit no-write guarantee for serial and weak in their existing rows, and record removal of the repeated phrasing.",
+    "id": "D1-1",
+    "line": 57,
+    "severity": "low"
+   },
+   {
+    "dimension": "D5",
+    "evidence": "“Fold or unit flow” sends status-only, history rewrite, unit mutation and setup requests to one 393-line guide without a section target.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "Keep fold.md as the detailed guide. Link to its Choose the task, Unit flow or GSD install section according to the request, so a status question can start at its read-only route.",
+    "id": "D5-1",
+    "line": 27,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The output evals cover fold inventory (“reports 07-01 as unfolded”) and generated-ADR drift but have no agent-facing case for a recorded branch refused by the mutation guard. The script test checks the refusal, not the agent's interpretation or recovery.",
+    "file": "skills/ai-kit-project-rules/evals/evals.json",
+    "fix": "Add an output eval with a supplied recorded-PR refusal or synthetic merged-PR fixture. Assert that the agent preserves local refs, reports the failed preflight and checks tips and PR state read-only before proposing recovery.",
+    "id": "D7-1",
+    "line": 18,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The main trigger set has 12 positives and 8 negatives, but its stack query asks which units “fold.py show --all” lists. The separate fold trigger set includes an explicit checkpoint push, while the main set omits indirect stack prompts such as child branches needing to follow a changed parent.",
+    "file": "skills/ai-kit-project-rules/evals/trigger-queries.json",
+    "fix": "Use an indirect stack maintenance request as a positive and a closely worded ordinary PR or branch operation as a negative. Replace redundant easy positives to keep the main set near ten per class.",
+    "id": "D7-2",
+    "line": 9,
+    "severity": "low"
+   },
+   {
+    "dimension": "D7",
+    "evidence": "The top-level --help works, but a read-only CLI probe of check makefile --help emitted a checker report: the dispatcher forwarded --help to the domain checker as the repository input. mode --help printed a usage error and returned 2.",
+    "file": "skills/ai-kit-project-rules/ai-kit-project-rules.py",
+    "fix": "Handle --help on documented domain and mode routes before repository lookup, and pin that result with a smoke test that checkers are not run on help requests.",
+    "id": "D7-3",
+    "line": 261,
+    "severity": "medium"
+   },
+   {
+    "dimension": "D8",
+    "evidence": "The instruction names “tools” but gives no data type and the copyable command uses '<json>'. scripts/rules_policy.py:33 iterates the input, so a plausible string such as \"git\" renders as \"g, i, t\" in the owned instructions.",
+    "file": "skills/ai-kit-project-rules/SKILL.md",
+    "fix": "State that tools is an array of verified tool-name strings. Supply one copyable --preview example with a real facts object, then keep the existing consent step for applying it.",
+    "id": "D8-1",
+    "line": 69,
+    "severity": "medium"
+   }
+  ],
+  "grade": "A",
+  "judge": "native:gpt-6.2-sol-medium",
+  "max": {
+   "D1": 20,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 15,
+   "D6": 15,
+   "D7": 15,
+   "D8": 15
+  },
+  "max_total": 125,
+  "percent": 94.4,
+  "rubric_version": 5,
+  "scores": {
+   "D1": 19,
+   "D2": 15,
+   "D3": 15,
+   "D4": 15,
+   "D5": 14,
+   "D6": 15,
+   "D7": 12,
+   "D8": 13
+  },
+  "skill": "ai-kit-project-rules",
+  "spec_sha": "69ef37e9424c0a7ea9dd2293b559e43ec8176379",
+  "total": 118
+ }
+}

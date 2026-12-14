@@ -63,11 +63,12 @@ _WRITE_METHODS = frozenset({"write_text", "write_bytes", "unlink", "rmtree", "mk
 # The unit flow's push consent (commit-fold's per-repository push approval) is not the jev
 # backend consent this rule guards. Only its literal flow forms are cleared: the skipped-push
 # outcome, the `fold.py consent` verbs, "push consent", the settings key's gloss and the
-# `no_consent` reason code. Any other consent wording, such as "no consent", "consent status"
-# or a bare `consent` key, still counts.
+# `no_consent` reason code and the exact markdown destination for that push check. Any other
+# consent wording, such as "no consent", "consent status" or a bare `consent` key, still counts.
 _PUSH_CONSENT = re.compile(
     r"skipped \(no consent\)|fold\.py consent (?:grant|revoke|status)\b|\bpush consent\b"
-    r"|push approval \(`consent`\)|`no_consent`|--consent\b",
+    r"|push approval \(`consent`\)|`no_consent`|--consent\b"
+    r"|(?<=\()\.\./\.\./ai-kit-project-rules/references/fold\.md#push-consent(?=\))",
     re.IGNORECASE,
 )
 
@@ -172,6 +173,11 @@ class TestCallerText(unittest.TestCase):
         self.assertEqual([], scan("Pushes need push consent; `fold.py consent grant` records it."))
         self.assertEqual([], scan("outcome: u skipped (no consent)"))
         self.assertEqual([], scan("Run `fold.py consent revoke`; push approval (`consent`)."))
+        link = "[push check](../../ai-kit-project-rules/references/fold.md#push-consent)"
+        self.assertEqual([], scan(link))
+        self.assertEqual(["consent"],
+                         scan("[backend](../../backend/references/fold.md#push-consent)"))
+        self.assertEqual(["consent"], scan(f"{link} and backend consent is required."))
         self.assertEqual(["consent"], scan("The backend consent step asks first."))
         self.assertEqual(["consent"], scan("Consent is asked before the consent step."))
         for sample in ("When jev runs with no consent, it decides locally.",

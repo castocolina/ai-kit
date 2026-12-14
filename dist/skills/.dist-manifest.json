@@ -1465,7 +1465,7 @@
   },
   "ai-kit-spec-execute/SKILL.md": {
     "mode": 420,
-    "sha256": "d186e2b559d8c2f6952df11a92bc52a2a13f94259fbe6103461b5e4a8a8e4d81",
+    "sha256": "cb67e704be5a0c6a394ff42d88c768f32beed544f6587e638a78c60bf4464333",
     "type": "file"
   },
   "ai-kit-spec-execute/ai-kit-spec-superpowers.py": {
@@ -1533,7 +1533,7 @@
   },
   "ai-kit-spec-execute/references/fold-step.md": {
     "mode": 420,
-    "sha256": "0b6a67dc7ba2a9f10d2271f32db2015f81ce94ea334a05a0ab1f27b0df14d9b5",
+    "sha256": "72eb81b51c80a70759de12743b32ab08112d3b91bb7b60bfb7d6e58159252a4a",
     "type": "file"
   },
   "ai-kit-spec-execute/references/lite-block.md": {
@@ -1563,17 +1563,17 @@
   },
   "ai-kit-spec-execute/references/start-step.md": {
     "mode": 420,
-    "sha256": "cd33bd811b923148d263e1f90f286bfc3f8cb7e9796cf517e2578fccb528916f",
+    "sha256": "b929bf1221187be4f359750dbbfe6961949e7bcb35cf38a4f98cf5b4c490b1db",
     "type": "file"
   },
   "ai-kit-spec-execute/references/state-management.md": {
     "mode": 420,
-    "sha256": "8f6241dc1d21062b9c5ace97c4f44102138cafc26e244a7cea677073bcee9307",
+    "sha256": "d98c4ceeede3b98e6bca73e1c8ee2c9b592db90e6749e0c89340a3e545997209",
     "type": "file"
   },
   "ai-kit-spec-execute/reuse-fix-injection.py": {
     "mode": 420,
-    "sha256": "d8b00bfee21747761bfaabe6ce21c60d2a89ebf101ce50f769c8484c944ae560",
+    "sha256": "659ba12839f5cbd5ba54aa635b04f2a6674316412c69e6e922416be29ea36ba8",
     "type": "file"
   },
   "ai-kit-spec-goal-prompt": {

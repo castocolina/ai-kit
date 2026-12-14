@@ -27,7 +27,9 @@ def main():
             raise ValueError("invalid mode, fields, or last dispatched key")
         if (runtime is not None and not safe_string(runtime)) or not safe_string(model):
             raise ValueError("invalid mode, fields, or last dispatched key")
-        if mode == "external_cli" and (not key or not runtime or not model):
+        if mode == "external_cli" and not all(
+            value and value.strip() for value in (key, runtime, model)
+        ):
             raise ValueError("invalid mode, fields, or last dispatched key")
         for name in ("effort", "service_tier", "pool", "fallback"):
             value = inj.get(name)

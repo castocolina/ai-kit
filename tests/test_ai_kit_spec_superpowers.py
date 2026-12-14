@@ -3653,14 +3653,18 @@ class TestRound21OneRule(unittest.TestCase):
         pick = "is only the source of `ladder_keys`: never act on its mode or dispatch it"
         floor = "before any dispatch, compute the floor from the restored `$ESCALATION_ANCHOR_KEY`"
         state = self._flat(_SUPER_REFS / "state-management.md")
-        self.assertIn(pick, state)
+        self.assertIn(
+            "For the remaining rounds 4–5 ladder-escalation routes, that plain Step 2 result "
+            + pick,
+            state,
+        )
         self.assertIn(floor, state)
         for path in (_SUPER_SKILL, _SUPER_REFS / "escalation.md"):
             self.assertNotIn(pick, self._flat(path), path.name)
         self.assertIn("references/state-management.md#pinned-resume", self._flat(_SUPER_SKILL))
         self.assertIn("(state-management.md#pinned-resume)",
                       self._flat(_SUPER_REFS / "escalation.md"))
-        self.assertIn("yet at 4 or more still take the floor below", self._flat(_SUPER_SKILL))
+        self.assertIn("at 4 or more apply the table below", self._flat(_SUPER_SKILL))
 
     def test_quoted_expansion_keeps_hostile_json_whole(self):
         hostile = json.dumps({"k/m": 'a"b`c$d\ne;\' rm'})
@@ -4690,12 +4694,26 @@ class TestRound22Wording(unittest.TestCase):
     def _flat(path) -> str:
         return " ".join(path.read_text(encoding="utf-8").split())
 
-    def test_step2_end_and_restore_never_dispatch_the_plain_pick_at_round_four(self):
+    def test_step2_end_and_restore_apply_round_four_exceptions_and_ladder(self):
         skill = self._flat(_SUPER_SKILL)
         restore = self._flat(_SUPER_REFS / "state-management.md")
-        self.assertIn("dispatch only the result of `references/escalation.md`'s resolve block, "
-                      "never this pick", skill)
-        self.assertIn("Step 3 dispatches that result, never the plain pick", restore)
+        self.assertIn("Session-model mode and session fallback keep their native injection; "
+                      "native on Claude Code uses Superpowers' own bump. For all other modes, "
+                      "this result supplies only `ladder_keys`: skip the mode branch below and run "
+                      "`references/escalation.md`'s resolve block before dispatch", skill)
+        self.assertIn(
+            "session-model mode or session fallback keeps the native injection without "
+            "escalation or bump, while `native` on Claude Code uses "
+            "subagent-driven-development's own model bump. For the remaining rounds "
+            "4–5 ladder-escalation routes, that plain Step 2 result is only the source of "
+            "`ladder_keys`: never act on its mode or dispatch it",
+            restore,
+        )
+        self.assertIn(
+            "| Pinned `injection_json`, any round | the saved injection, unchanged |", skill
+        )
+        self.assertIn("| Rounds 4–5, any other mode | only the result of "
+                      "`references/escalation.md`'s resolve block |", skill)
 
     def test_step0_placeholder_dirname_dot_is_skipped(self):
         block = _super_block('case "$d" in')

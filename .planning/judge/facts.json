@@ -157,6 +157,7 @@
     "tests/test_ai_kit_project_rules_makefile.py",
     "tests/test_ai_kit_project_rules_precommit.py",
     "tests/test_ai_kit_rules_common.py",
+    "tests/test_ai_kit_spec_execute_router.py",
     "tests/test_ai_kit_spec_goal_prompt_common.py",
     "tests/test_ai_kit_spec_goal_prompt_golden.py",
     "tests/test_ai_kit_spec_goal_prompt_skilltext.py",

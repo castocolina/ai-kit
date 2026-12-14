@@ -88,6 +88,15 @@ class SeedReentryTests(unittest.TestCase):
             (json.dumps({**valid, "model": None}), "lane/a", True),
             (json.dumps({**valid, "key": ""}), "", False),
             (json.dumps({**valid, "mode": "external_cli", "runtime": ""}), "lane/a", True),
+            (
+                json.dumps({**valid, "mode": "external_cli", "key": "  ", "runtime": "codex"}),
+                "  ", True,
+            ),
+            (json.dumps({**valid, "mode": "external_cli", "runtime": "  "}), "lane/a", True),
+            (
+                json.dumps({**valid, "mode": "external_cli", "runtime": "codex", "model": "  "}),
+                "lane/a", True,
+            ),
         ]
         for raw, last, present in cases:
             with self.subTest(raw=raw, last=last, present=present):

@@ -1,6 +1,19 @@
 # Fold the finished plan (Step 5)
 
-MANDATORY: read this file in full before running its block; do NOT load it at any other point. Before the first fold command, run `playbooks_close.py` counts and untracked checks from `end-of-unit.md`; `references/folding-policy.md` governs the fold.
+MANDATORY: read this file in full before running its block; do NOT load it at any other point.
+Before the first fold command, locate the sibling `ai-kit-project-rules` using the block's
+`FOLD_PY` lookup (load the scalars first); stop if it is not found. From that skill's root,
+read `assets/playbooks/end-of-unit.md`, `references/folding-policy.md` (the fold policy), and
+`references/adapter-guide.md` (the unit flow). Its helper is `scripts/playbooks_close.py`.
+All these paths are under the discovered sibling. With `FOLD_PY` resolved, derive its root with
+`RULES_DIR="$(dirname "$(dirname "$FOLD_PY")")"`. Before running the block:
+
+- Run `python3 "$RULES_DIR/scripts/playbooks_close.py" counts --verdict <verdict-path> --summary <summary-path>` with paths to the actual available evidence; add `--draft <draft-path>` when checking an existing close draft. Do not invent evidence or assume paths are set. If required evidence is missing, report it as unknown and stop before close text, as the playbook directs.
+- Run `python3 "$RULES_DIR/scripts/playbooks_close.py" untracked --root "$CWD"` for the current checkout.
+
+Inspect `unresolved` in the counts JSON: the helper reports unresolved evidence even when it exits
+successfully. Follow the playbook's fresh-evidence and untracked-file instructions; do not remove
+another run's files.
 
 Closes the plan's unit: `fold.py checkpoint --plan "$PLAN_FILE" --base "$FOLD_BASE" --final` folds
 the plan's commits (`FOLD_BASE..HEAD`) into one commit per logical feature and marks the unit
@@ -51,7 +64,7 @@ exit $?
 
 - Run the block yourself, as written, in this run's checkout, and relay every flow report verbatim
   (a branch-moving, pushing step stays with the controller, never a subagent in another checkout).
-- Before the block, run the fold skill's Push consent check (its `SKILL.md`, "Push consent", item 1:
+- Before the block, run the fold skill's [Push consent check](../../ai-kit-project-rules/references/fold.md#push-consent) (item 1:
   `fold.py consent status`, `fold.py settings show`, `git remote -v`, all read-only); when the remote
   or targets differ from what the owner approved, an old grant does not cover them: run no syncing
   command, ask, and wait for the answer. For an MVP checkpoint that can advance the target branch,
@@ -78,7 +91,7 @@ exit $?
 - A refusal does not undo the steps before it: a catch-up push, the checkpoint's fold or its push
   can already be done when a later stage refuses, and the refusal report shows only its `refused:`
   line. Show the report, name the failed stage (`checkpoint` or `ready`) and the reason (the fold
-  skill's `SKILL.md`, "Read the report", lists what to tell the user for each one, and
+  skill's [Read the report](../../ai-kit-project-rules/references/fold.md#read-the-report) lists what to tell the user for each one, and
   `references/unit-contract.md` lists the flow's reason codes). Before telling the owner what
   completed, check read-only: the local tip (`git -C "$CWD" rev-parse HEAD`), the recorded unit
   state and PR number (`fold.py show --plan "$PLAN_FILE" --repo "$CWD"`, the `fold.py` the block found;

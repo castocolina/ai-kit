@@ -50,6 +50,10 @@ class TestExecuteRouterGsdBranch(unittest.TestCase):
         self.assertIn("superpowers:subagent-driven-development", description)
         self.assertIn("superpowers:executing-plans", description)
         self.assertIn("Quota wake for this one task", description)
+        self.assertIn("active Superpowers run after final review", description)
+        self.assertIn("fold, push and ready", description)
+        self.assertIn("standalone folding an already implemented plan", description)
+        self.assertIn("ai-kit-project-rules", description)
         self.assertNotIn(REMOVED_ADAPTER, description)
         self.assertNotIn(REMOVED_SUPERPOWERS_ADAPTER, description)
 
@@ -97,6 +101,45 @@ class TestExecuteRouterGsdBranch(unittest.TestCase):
                     self.assertIn("usage", result.stdout.lower())
                     if filename == "ai-kit-spec-superpowers.py":
                         self.assertIn("resolve-injection", result.stdout)
+
+    def test_fold_step_points_to_existing_sibling_playbook_paths(self):
+        text = (ROUTER_SKILL.parent / "references" / "fold-step.md").read_text(encoding="utf-8")
+        sibling = ROUTER_SKILL.parent.parent / "ai-kit-project-rules"
+        for path in (
+            "assets/playbooks/end-of-unit.md",
+            "scripts/playbooks_close.py",
+            "references/folding-policy.md",
+            "references/adapter-guide.md",
+        ):
+            with self.subTest(path=path):
+                self.assertIn(path, text)
+                self.assertTrue((sibling / path).is_file())
+        self.assertNotIn("references/end-of-unit.md", text)
+
+    def test_fold_guidance_links_to_existing_consent_and_refusal_sections(self):
+        refs = ROUTER_SKILL.parent / "references"
+        sibling = refs / "../../ai-kit-project-rules/references/fold.md"
+        target = sibling.read_text(encoding="utf-8")
+        fold = (refs / "fold-step.md").read_text(encoding="utf-8")
+        start = (refs / "start-step.md").read_text(encoding="utf-8")
+        self.assertIn("## Push consent", target)
+        self.assertIn("## Read the report", target)
+        self.assertIn("../../ai-kit-project-rules/references/fold.md#push-consent", fold)
+        for text in (fold, start):
+            self.assertIn("../../ai-kit-project-rules/references/fold.md#read-the-report", text)
+
+    def test_restored_unpinned_round_uses_the_ordered_dispatch_table(self):
+        step2 = self.text.split("## Step 2:", 1)[1].split("## Step 3:", 1)[0]
+        table = self.text.split("| Case | Dispatch |", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("Step 3's first-matching round table", step2)
+        self.assertNotIn("in any mode supplies only `ladder_keys`", step2)
+        self.assertNotIn("dispatch only the result", step2)
+        self.assertIn("| Pinned `injection_json`, any round |", table)
+        self.assertIn("session-model mode or session fallback", table)
+        self.assertIn(
+            "`native` on Claude Code | subagent-driven-development's own model bump", table
+        )
+        self.assertIn("any other mode | only the result of `references/escalation.md`", table)
 
     def test_helper_is_non_vacuous(self):
         synthetic = (
