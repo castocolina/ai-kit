@@ -97,10 +97,11 @@ def require_open(repo, settings, entry):
         data = json.loads(out) if code == 0 else None
     except (ValueError, TypeError):
         data = None
-    valid_number = (isinstance(data, dict) and isinstance(data.get("number"), int)
-                    and not isinstance(data["number"], bool) and data["number"] == number)
-    if not valid_number or data.get("headRefName") != entry["branch"] or (
-            data.get("isCrossRepository") is not False):
+    if not isinstance(data, dict):
+        raise FlowError("pr_failed", "recorded PR identity could not be verified")
+    if (not isinstance(data.get("number"), int) or isinstance(data["number"], bool)
+            or data["number"] != number or data.get("headRefName") != entry["branch"]
+            or data.get("isCrossRepository") is not False):
         raise FlowError("pr_failed", "recorded PR identity could not be verified")
     if data.get("state") == "MERGED":
         raise FlowError("merged_branch_push", f"refusing to rewrite merged unit {entry['branch']}")
