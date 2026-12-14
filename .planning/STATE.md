@@ -9,7 +9,7 @@ stopped_at: "Recovery integrated; verification gaps remain open"
 last_updated: "2026-12-13"
 last_activity: 2026-12-13
 last_activity_desc: Integrated recovery changes and refreshed continuity
-state_head: 049a58d
+state_head: 2a4b9ed
 progress:
   total_phases: 45
   completed_phases: 29
@@ -29,13 +29,13 @@ See: .planning/PROJECT.md (updated 2026-11-02)
 
 ## Current Position
 
-As of 2026-12-13, integrated code is at `049a58d`; the recovery worktrees and their lanes have been integrated. Rollback checkpoint `checkpoint/v2-recovery-93ca6c9` remains. The earlier milestone audit at `93ca6c9` is historical evidence against release candidate `1242ec5`; the updated [milestone audit](v2.0-MILESTONE-AUDIT.md) is not a completion verdict. Continue from the [recovery goal](goals/2026-12-13-v2-recovery.md), checking evidence against the integrated candidate. Owner and platform checks remain open.
+As of 2026-12-13, candidate `2a4b9ed` is in progress; the earlier integrated candidate `049a58d` is historical, and the recovery worktrees and their lanes have been integrated. Rollback checkpoint `checkpoint/v2-recovery-93ca6c9` remains. The earlier milestone audit at `93ca6c9` is historical evidence against release candidate `1242ec5`; the updated [milestone audit](v2.0-MILESTONE-AUDIT.md) is not a completion verdict. Continue from the [recovery goal](goals/2026-12-13-v2-recovery.md), checking evidence against the integrated candidate. Owner and platform checks remain open.
 
 The historical roadmap has 29 of 45 phases checked; 127 of 196 requirements are checked, and 30 specs are recorded. All 387 indexed plans have summaries; summaries do not establish closure. Native verification includes 29 stale reports; other findings include gaps and human checks. Phase 54 is `gaps_found` with no outstanding implementation plan: see its [verification](phases/54-owner-attended-live-checks-and-consent-items/54-VERIFICATION.md), [roadmap audit](phases/54-owner-attended-live-checks-and-consent-items/54-ROADMAP-AUDIT.md), [archive audit](phases/54-owner-attended-live-checks-and-consent-items/54-ARCHIVES.md), [prior phases](phases/54-owner-attended-live-checks-and-consent-items/54-PRIOR-PHASES.md), and [Herdr experiment](phases/54-owner-attended-live-checks-and-consent-items/54-HERDR.md). The installed commit-fold capability matches 0.3.2. No release or live acceptance is claimed.
 
-Public installation at `9834e35` was previously verified; the earlier `113ad23` release was verified against GitHub HEAD, a public clone and clean prompt metadata. Later [phase 44.2 replay findings](phases/44.2-worked-skills-reach-grade-a/44.2-REPLAY.md) and [scratch-world evidence](phases/44.2-worked-skills-reach-grade-a/44.2-WORLDS.md) do not close the strict gate, remaining replay or live proofs; synthetic evidence is not live verification. The later routing experiment is bounded, not proof of live activation.
+Public candidate `1c071f4` is historical. Public installation at `9834e35` was previously verified; the earlier `113ad23` release was verified against GitHub HEAD, a public clone and clean prompt metadata. Later [phase 44.2 replay findings](phases/44.2-worked-skills-reach-grade-a/44.2-REPLAY.md) and [scratch-world evidence](phases/44.2-worked-skills-reach-grade-a/44.2-WORLDS.md) do not close the strict gate, remaining replay or live proofs; synthetic evidence is not live verification. The later routing experiment is bounded, not proof of live activation.
 
-The strict gate fails on 14 stale digests, the retired fold record and the phase 44.2 historical goal round cap; no waiver applies. At `049a58d`, 58 selected modules, an isolated mixed phase 16–17 render, `make lint`, `make check-dogfood`, the scratch installer dry run, install and repeat, and host listings passed. Pi excludes the goal skill by design; Cursor was unavailable. An initial OpenAPI endpoint returned 503; a fresh attempt was clean. Dogfood also passed after W027 was resolved in a historical regression run on preserved `27851d0`, where 269 tests passed. See the [verification summary](261213-sbd-SUMMARY.md), [review summary](261213-skh-SUMMARY.md), and [scratch-world evidence](phases/44.2-worked-skills-reach-grade-a/44.2-WORLDS.md) for final results to be appended separately.
+At `2a4b9ed`, the strict gate fails on 14 stale digests, the retired fold record and the phase 44.2 historical goal round cap; no waiver applies. Historically at `049a58d`, 58 selected modules, an isolated mixed phase 16–17 render, `make lint`, `make check-dogfood`, the scratch installer dry run, install and repeat, and host listings passed. Pi excludes the goal skill by design; Cursor was unavailable. An initial OpenAPI endpoint returned 503; a fresh attempt was clean. Dogfood also passed after W027 was resolved in a historical regression run on preserved `27851d0`, where 269 tests passed. See the [verification summary](quick/261213-sbd-align-classifier-examples-with-safe-shel/261213-sbd-SUMMARY.md), [review summary](quick/261213-skh-keep-verified-phases-out-of-execution-ra/261213-skh-SUMMARY.md), and [scratch-world evidence](phases/44.2-worked-skills-reach-grade-a/44.2-WORLDS.md) for the separate follow-up and its limits.
 
 ### Historical candidate evidence
 
@@ -280,7 +280,7 @@ Phase 16: 4/4 success criteria verified 2026-10-14; the one human item (real cod
 ## Session Continuity
 
 Last activity: 2026-12-13
-Position: Integrated code is at `049a58d`; the rollback checkpoint remains. Recovery lanes are integrated; audit gaps, strict checks and owner/platform checks remain open.
+Position: Candidate `2a4b9ed` is in progress; `049a58d` and public `1c071f4` are historical, and the rollback checkpoint remains. Recovery lanes are integrated; audit gaps, strict checks and owner/platform checks remain open.
 Resume file: `goals/2026-12-13-v2-recovery.md`, the historical milestone audit and the linked phase 54 reports; the earlier goal file is historical.
 
 ## Operator Next Steps

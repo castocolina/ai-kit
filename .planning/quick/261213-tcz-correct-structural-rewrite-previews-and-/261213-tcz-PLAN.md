@@ -1,5 +1,5 @@
 ---
-status: in_progress
+status: complete
 ---
 
 # Quick plan: Correct structural rewrite previews and bounded advice
